@@ -23,7 +23,7 @@ interface HarnessOptions {
   failing?: Record<string, string>
 }
 
-const TOOL_NAMES = ['write', 'edit', 'multi_file_edit', 'ast_replace', 'move_file', 'copy_file', 'run_tests', 'bash', 'pwsh', 'read', 'probe']
+const TOOL_NAMES = ['write', 'edit', 'multi_file_edit', 'ast_replace', 'codemod', 'move_file', 'copy_file', 'run_tests', 'bash', 'pwsh', 'read', 'probe']
 
 /** Boot the core spine and the gate with the file and shell tools the gate watches. */
 async function harness({ config = {}, failing = {} }: HarnessOptions = {}): Promise<Context> {
@@ -252,10 +252,22 @@ describe('when the gate stays silent', () => {
     const ctx = await harness()
     const { agent } = await run(ctx, [
       toolCallResponse('c1', 'multi_file_edit', { edits: [{ file_path: 'a.ts' }], preview: true }),
+      toolCallResponse('c2', 'codemod', { steps: [], paths: ['src'] }),
       textResponse('done'),
     ])
 
     expect(reminders(agent)).toHaveLength(0)
+  })
+
+  it('counts a codemod that applies its preview', async () => {
+    const ctx = await harness()
+    const { agent } = await run(ctx, [
+      toolCallResponse('c1', 'codemod', { steps: [], paths: ['src'], apply: 'id' }),
+      textResponse('done'),
+      textResponse('ok'),
+    ])
+
+    expect(reminders(agent)).toHaveLength(1)
   })
 
   it('ignores calls to tools it does not watch', async () => {

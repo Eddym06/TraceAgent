@@ -43,7 +43,7 @@ El plugin de política es opcional: sin él las herramientas funcionan contra el
 
 | Herramienta | Argumentos | Comportamiento |
 |---|---|---|
-| `read` | `file_path`, `offset?`, `limit?` | Contenido UTF-8 con números de línea y pie de paginación; `offset` empieza en 1 y `limit` tiene por defecto y como máximo el `readLimit` configurado |
+| `read` | `file_path`, `offset?`, `limit?`, `symbol?`, `fresh?` | Contenido UTF-8 con números de línea y pie de paginación; `offset` empieza en 1 y `limit` tiene por defecto y como máximo el `readLimit` configurado. `symbol` lee una sola declaración mediante el esquema del servicio opcional `lsp`; repetir la lectura de una ventana sin cambios devuelve una nota corta salvo que `fresh` sea true |
 | `read_image` | `file_path` | Lee y persiste una fuente PNG/JPEG/WebP/GIF; una ruta sin extensión (incluidas las rutas normalizadas de objetos adjuntos) se identifica por la firma del archivo; la normalización puede reducirla antes de la siguiente petición al modelo, así que el modelo no necesita crear una miniatura |
 | `write` | `file_path`, `content` | Crea o reemplaza por completo un archivo; con el plugin de política, sobrescribir exige un `read` previo de la versión sin cambios, crear no |
 | `edit` | `file_path`, `old_string`, `new_string`, `replace_all?` | Reemplazo literal que exige una coincidencia única salvo que `replace_all` sea true; con el plugin de política, exige un `read` previo y un archivo sin cambios |
@@ -62,6 +62,8 @@ Todas las claves son opcionales; los valores por defecto son los topes de lectur
 | `readMaxLineLength` | `2000` | Caracteres que se conservan por línea antes de truncar |
 | `readMaxBytes` | `51200` | Tope en bytes de las líneas seleccionadas por una llamada a `read`; el desborde cierra la ventana con un pie de tope |
 | `readStreamMinSize` | `10485760` | Los archivos de este tamaño o mayores (o de tamaño desconocido) se leen en flujo en lugar de cargarse enteros en memoria |
+| `readCache` | `true` | Responde a un `read` repetido de una ventana sin cambios con una nota corta en lugar del texto otra vez; `false` también quita el argumento `fresh` |
+| `readSharedCacheBytes` | `33554432` | Presupuesto en bytes de los textos completos de archivo que una sesión comparte con sus subagentes: un archivo que uno de ellos ya leyó en la misma versión no se vuelve a leer del backend. `0` desactiva el uso compartido. La nota de ventana sin cambios sigue siendo por sesión |
 
 El [catálogo de configuración](../../../docs/config-catalog.md#eddym06traceagent-tool-fs) generado es la fuente exhaustiva de cada campo aceptado y de su JSDoc.
 
@@ -104,7 +106,10 @@ Las herramientas son el ejecutor; la política es una puerta de eventos. Las her
 | Archivo | Función |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Entrada del plugin: `Config`, composición de herramientas, puerta de adjuntos de `read_image` |
-| [`src/read.ts`](src/read.ts) | Ejecutor de `read`: un stat, decisión de flujo, construcción de ventana, observación |
+| [`src/read.ts`](src/read.ts) | Ejecutor de `read`: un stat, ventana por símbolo, respuesta de ventana sin cambios, decisión de flujo, construcción de ventana, observación |
+| [`src/read-cache.ts`](src/read-cache.ts) | Memoria por sesión de las ventanas leídas que confirma el registro de la sesión; se olvida al compactar o podar |
+| [`src/read-shared.ts`](src/read-shared.ts) | Textos de archivo compartidos por un árbol de sesiones (una sesión raíz y sus subagentes), por destino y versión, con límite de bytes y desalojo del menos usado |
+| [`src/read-symbol.ts`](src/read-symbol.ts) | Del nombre de una declaración a su ventana de líneas mediante el esquema opcional de `lsp` |
 | [`src/read-image.ts`](src/read-image.ts) | Ejecutor de `read_image`: puertas de ruta y tipo de medio, bytes acotados, guardado del adjunto |
 | [`src/write.ts`](src/write.ts) | Ejecutor de `write`: cascada de intención, escritura atómica, observación |
 | [`src/edit.ts`](src/edit.ts) | Ejecutor de `edit`: cascada de intención, edición literal, observación |
@@ -152,12 +157,12 @@ Lee estas páginas cuando el contrato a nivel de paquete no baste. Van de las he
 
 #### Qué ve el modelo
 
-Al ensamblar, cada sección de guía comprueba `ctx.tools.get(name, scope)` y se muestra solo mientras su herramienta es visible para ese agente. Los párrafos de write y replace_lines recomiendan edit solo mientras edit es visible. El texto de abajo no cambia cuando las cinco herramientas están disponibles; las restricciones, su retirada y los cambios de registro surten efecto en el siguiente ensamblado. La misma comprobación sirve para las restricciones directas del agente y para el `toolFilter` de subagentes, incluidas las capacidades PTC detrás de `run_code`. Las frases de leer antes de mutar en write/edit describen la política de observación, no la obligación de invocar la herramienta llamada `read`. Permanecen cuando `read` está oculta: la política sigue protegiendo las mutaciones, y otra operación que observe, como `str_replace_editor` con `command: view`, puede establecer la misma observación del archivo. La visibilidad de las herramientas no desactiva esa precondición. Cuando hay comprobaciones de validación configuradas, los párrafos de write, edit, replace_lines y delete añaden cada uno una frase que nombra las comprobaciones y declara que un éxito informado ya las superó.
+Al ensamblar, cada sección de guía comprueba `ctx.tools.get(name, scope)` y se muestra solo mientras su herramienta es visible para ese agente. Los párrafos de write y replace_lines recomiendan edit solo mientras edit es visible. El texto de abajo no cambia cuando las cinco herramientas están disponibles; las restricciones, su retirada y los cambios de registro surten efecto en el siguiente ensamblado. La misma comprobación sirve para las restricciones directas del agente y para el `toolFilter` de subagentes, incluidas las capacidades PTC detrás de `run_code`. Las frases de leer antes de mutar en write/edit describen la política de observación, no la obligación de invocar la herramienta llamada `read`. Permanecen cuando `read` está oculta: la política sigue protegiendo las mutaciones, y otra operación que observe, como `str_replace_editor` con `command: view`, puede establecer la misma observación del archivo. La visibilidad de las herramientas no desactiva esa precondición. Cuando hay comprobaciones de validación configuradas, los párrafos de write, edit, replace_lines y delete añaden cada uno una frase que nombra las comprobaciones y declara que un éxito informado ya las superó. La última frase de la guía de read solo aparece mientras `readCache` está activo.
 
 ##### Guía de read
 
 ```markdown
-Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.
+Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files, or symbol to read one function, class, or method by name. Reading the same lines again while the file is unchanged returns a short note instead of the text, because the earlier result is still in the conversation.
 ```
 
 ##### Guía de write
@@ -210,7 +215,7 @@ Estable en el prefijo mientras no cambien las definiciones visibles ni su orden.
 
 #### Qué ve el modelo
 
-Una lectura correcta es exactamente `<path><displayPath></path>`, salto de línea, `<type>file</type>`, salto de línea, `<content>`, las líneas numeradas como `<lineNumber>: <text>`, una línea en blanco, un pie y `</content>`. El pie es exactamente `(Output capped. Showing lines <start>-<end>. Use offset=<next> to continue.)`, `(Showing lines <start>-<end> of <total>. Use offset=<next> to continue.)` o `(End of file - total <total> lines)`. Una línea larga termina exactamente en `... (line truncated to <max> chars)`. Una lectura de un archivo inexistente sigue devolviendo `FS_NOT_FOUND`, pero registra la ausencia confirmada para la sesión que llama; tras releer un archivo borrado desde fuera, un `write` reintentado puede recrearlo de forma segura mediante la guarda de no reemplazo del proveedor.
+Una lectura correcta es exactamente `<path><displayPath></path>`, salto de línea, `<type>file</type>`, salto de línea, `<content>`, las líneas numeradas como `<lineNumber>: <text>`, una línea en blanco, un pie y `</content>`. El pie es exactamente `(Output capped. Showing lines <start>-<end>. Use offset=<next> to continue.)`, `(Showing lines <start>-<end> of <total>. Use offset=<next> to continue.)` o `(End of file - total <total> lines)`. Una línea larga termina exactamente en `... (line truncated to <max> chars)`. Cuando `symbol` nombra una declaración que también existe en otra parte del archivo, una línea tras el pie indica dónde empiezan las demás. Repetir la lectura de una ventana que el modelo ya vio, con la misma versión del archivo y en la misma sesión, devuelve exactamente `<path><displayPath></path>`, salto de línea, `<type>file</type>`, salto de línea, `<unchanged>`, salto de línea, una frase que dice qué líneas no cambiaron y que `fresh: true` las vuelve a mostrar, salto de línea, `</unchanged>`. Una ventana cuenta como vista solo cuando su resultado queda registrado con exactamente el texto que produjo la lectura, y cualquier compactación o poda olvida la sesión; las lecturas hechas dentro de `run_code` ni usan ni alimentan esta memoria. Los subagentes no comparten esta memoria, porque nunca vieron los resultados del padre; solo comparten los textos de archivo de `readSharedCacheBytes`, que cambian cuántas veces se lee el backend, no lo que ve el modelo. Una lectura de un archivo inexistente sigue devolviendo `FS_NOT_FOUND`, pero registra la ausencia confirmada para la sesión que llama; tras releer un archivo borrado desde fuera, un `write` reintentado puede recrearlo de forma segura mediante la guarda de no reemplazo del proveedor.
 
 #### Efecto en tokens
 

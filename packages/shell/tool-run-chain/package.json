@@ -1,0 +1,55 @@
+{
+  "name": "@eddym06/traceagent-tool-run-chain",
+  "description": "Model-facing run_chain tool: several shell commands per call with run rules, parallel steps, recipes, and one trimmed report",
+  "version": "0.1.9",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/shell/tool-run-chain"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^"
+  },
+  "dependencies": {
+    "@eddym06/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
+    "@eddym06/traceagent-fs-local": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-shell": "workspace:^",
+    "@eddym06/traceagent-shell-env": "workspace:^",
+    "@eddym06/traceagent-bash-local": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-tool-bash": "workspace:^",
+    "@eddym06/traceagent-workspace-branch-view": "workspace:^"
+  }
+}

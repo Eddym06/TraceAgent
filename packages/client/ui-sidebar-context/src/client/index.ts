@@ -1,10 +1,10 @@
 /**
- * Context half: the Overview rail's Context row, which opens downward onto the context occupancy and the
- * tokens the MCP servers' tool definitions cost.
+ * Context half: the Overview rail's Context row, which opens downward onto the context occupancy, the
+ * tokens the MCP servers' tool definitions cost, and the tokens the skill catalog costs.
  *
  * The row registers into `sidebar.right.overview.more`, the seat the Overview rail draws its secondary rows from. It reads
  * the session's `contextPressure` and `contextBreakdown` projections and, when opened, the profile's MCP rows through
- * the `mcpManager` Remote.
+ * the `mcpManager` Remote and the installed skills through the `skillManager` Remote.
  */
 import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-api-remotes/client'
@@ -21,8 +21,8 @@ export type { ContextProps, ContextSource } from './ContextBody.tsx'
 export { contextOccupancy } from './context-occupancy.ts'
 export type { ContextOccupancy } from './context-occupancy.ts'
 
-/** Required services: slots, locale, and the MCP manager Remote. */
-export const inject = ['slots', 'locale', 'remote', 'remote.mcpManager']
+/** Required services: slots, locale, and the MCP and skill manager Remotes. */
+export const inject = ['slots', 'locale', 'remote', 'remote.mcpManager', 'remote.skillManager']
 
 /**
  * Client plugin body: register the dictionaries and the Overview row.
@@ -35,6 +35,11 @@ export function apply(ctx: ClientContext): void {
     async list() {
       const result = await ctx.remote.mcpManager.listServers()
       if (!result.ok) throw new Error(`mcpManager.listServers failed: ${result.error.code}: ${result.error.message}`)
+      return result.value
+    },
+    async listSkills() {
+      const result = await ctx.remote.skillManager.listSkills()
+      if (!result.ok) throw new Error(`skillManager.listSkills failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
   }

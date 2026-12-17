@@ -14,7 +14,7 @@ import css from './BrowserRow.module.css'
 export const BROWSER_TOOLS = [
   'browser_navigate', 'browser_observe', 'browser_screenshot', 'browser_click', 'browser_type', 'browser_press',
   'browser_scroll', 'browser_select', 'browser_extract', 'browser_tabs', 'browser_wait', 'browser_close', 'browser_upload',
-  'browser_drag', 'browser_eval', 'browser_dialog',
+  'browser_drag', 'browser_eval', 'browser_dialog', 'browser_fill_form',
 ] as const
 
 type BrowserRowProps = ToolCallViewProps & PropsLocale<'sidebarBrowser'>
@@ -58,6 +58,11 @@ export function describeCall(toolName: string, argsRaw: string): CallDescription
     case 'browser_press': return { action: 'action.press', target: text(args.key) }
     case 'browser_scroll': return { action: 'action.scroll', target: text(args.direction) }
     case 'browser_select': return { action: 'action.select', target: element() }
+    case 'browser_fill_form': {
+      const fields = Array.isArray(args.fields) ? args.fields as unknown[] : []
+      const ids = fields.map(field => typeof field === 'object' && field !== null ? text((field as Record<string, unknown>).id) : '')
+      return { action: 'action.fill', target: ids.filter(id => id !== '').map(id => `[${id}]`).join(' ') }
+    }
     case 'browser_extract': return { action: 'action.extract', target: args.id === undefined ? '' : `[${text(args.id)}]` }
     case 'browser_tabs': return { action: 'action.tabs', target: text(args.action) }
     case 'browser_wait': return {

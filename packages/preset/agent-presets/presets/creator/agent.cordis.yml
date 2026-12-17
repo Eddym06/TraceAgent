@@ -42,6 +42,12 @@
   name: '@eddym06/traceagent-tool-pwsh'
   disabled: !!js process.platform !== 'win32'
 
+# `run_chain` runs several commands in one call, each step a nested call of the
+# shell tool above, so the sandbox, the approvals, and the checkpoints apply to
+# every step exactly as they do to a direct shell call.
+- id: tool-run-chain
+  name: '@eddym06/traceagent-tool-run-chain'
+
 # ── filesystem ──────────────────────────────────────────────────────────────
 
 # Both register into the host `tools` registry and provide nothing, so
@@ -56,8 +62,10 @@
 
 # `ast_search` reads and `ast_replace` rewrites code by syntax structure, so a
 # comment, a string, or a same-named identifier cannot produce a false match;
-# `multi_file_edit` applies a change set whose file list is already known. All
-# three register into this preset's `tools` layer and consume the HOST-plane
+# `multi_file_edit` applies a change set whose file list is already known, and
+# `patch` applies tolerant, by-declaration, and diff edits in one call, and
+# `codemod` previews a sequence of rewrites across many files before it applies
+# them. All five register into this preset's `tools` layer and consume the HOST-plane
 # `execution-safety` transaction and `edit-validation` checks, so a failed write
 # or a failing check restores every file of the set.
 - id: tool-ast-grep
@@ -65,6 +73,9 @@
 
 - id: tool-multi-file-edit
   name: '@eddym06/traceagent-tool-multi-file-edit'
+
+- id: tool-codemod
+  name: '@eddym06/traceagent-tool-codemod'
 
 # `read_document` converts PDF/Office/HTML/etc. to Markdown through markitdown;
 # `ports` inspects local TCP ports and frees a busy one.
@@ -79,6 +90,71 @@
 - id: tool-lsp
   name: '@eddym06/traceagent-tool-lsp'
   disabled: !!js ctx.get('lsp') === undefined
+
+# ── investigation ──────────────────────────────────────────────────────────
+
+# Tools that each settle one development question in a single call.
+
+# `scout` maps the workspace (languages, manifests and scripts, packages, entry
+# points, docs, CI, folder tree) once and keeps the map for the session.
+- id: tool-scout
+  name: '@eddym06/traceagent-tool-scout'
+
+# `api_lookup` returns the installed version and exported signatures of a Node or
+# Python package, read from its declarations or modules in the workspace.
+- id: tool-api-lookup
+  name: '@eddym06/traceagent-tool-api-lookup'
+
+# `migrate_check` lists the breaking notes of a dependency upgrade from the installed
+# changelog and the lines of code that use the names they mention.
+- id: tool-migrate-check
+  name: '@eddym06/traceagent-tool-migrate-check'
+
+# `trace_resolve` maps a stack trace back to the source through source maps
+# and shows the code around each frame.
+- id: tool-trace-resolve
+  name: '@eddym06/traceagent-tool-trace-resolve'
+
+# `data_peek` shows the structure of a JSON, JSON Lines, YAML, CSV, or SQLite
+# file (keys, types, row counts, sample rows) without reading it whole.
+- id: tool-data-peek
+  name: '@eddym06/traceagent-tool-data-peek'
+
+# `bisect` finds the commit that broke something: `git bisect` with a failing
+# command in a worktree of its own, run as one nested call of the shell tool.
+- id: tool-bisect
+  name: '@eddym06/traceagent-tool-bisect'
+
+# Reads a branch's failed GitHub Actions jobs and marks each error new,
+# already on the default branch, or likely flaky.
+- id: tool-ci-doctor
+  name: '@eddym06/traceagent-tool-ci-doctor'
+
+# Runs Node, TypeScript, or Python snippets in a process kept for the
+# session, under the shell's access mode; builds C, C++, Go, Rust, and
+# Java snippets once through the shell tool.
+- id: tool-probe
+  name: '@eddym06/traceagent-tool-probe'
+
+# Runs a command with a profiler through the shell tool and returns the
+# functions that took the most time.
+- id: tool-perf-profile
+  name: '@eddym06/traceagent-tool-perf-profile'
+
+# Runs only the test files that import the changed files, directly or
+# through other modules, through the shell tool.
+- id: tool-test-impact
+  name: '@eddym06/traceagent-tool-test-impact'
+
+# Compares failed visual snapshots pixel by pixel and splits the changes into
+# the expected ones, odd ones, and rendering noise; it only reads images.
+- id: tool-snapshot-review
+  name: '@eddym06/traceagent-tool-snapshot-review'
+
+# Checks the tools, PATH, shells, line endings, and long path settings of the
+# machine through the shell tool, with a focus on Windows; it changes nothing.
+- id: tool-env-doctor
+  name: '@eddym06/traceagent-tool-env-doctor'
 
 # ── background jobs ────────────────────────────────────────────────────────
 

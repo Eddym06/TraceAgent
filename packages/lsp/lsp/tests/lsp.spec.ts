@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import Lsp, {
   finalExtension,
+  isPositionalOperation,
   LspError,
   LspProviderId,
   type LspProvider,
@@ -42,6 +43,17 @@ const hover: LspQueryResult = { kind: 'hover', hover: { contents: 'x' } }
 function query(filePath: string, operation: LspProviderQuery['operation'] = 'goToDefinition'): Parameters<Lsp['query']>[0] {
   return { operation, filePath, position: { line: 0, character: 0 }, workspaceRoot: '/ws' }
 }
+
+describe('isPositionalOperation', () => {
+  it('names exactly the cursor operations, rename included', () => {
+    for (const operation of ['goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'rename'] as const) {
+      expect(isPositionalOperation(operation)).toBe(true)
+    }
+    for (const operation of ['getDiagnostics', 'getFileOutline', 'findWorkspaceSymbols'] as const) {
+      expect(isPositionalOperation(operation)).toBe(false)
+    }
+  })
+})
 
 describe('finalExtension', () => {
   it('lowercases and keeps only the final extension', () => {

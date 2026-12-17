@@ -8,7 +8,7 @@ import type {} from '@eddym06/traceagent-client-ui-slots'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
   interface LocaleNamespaceMap {
-    /** Overview Context row: occupancy copy and the MCP tokens block. */
+    /** Overview Context row: occupancy copy and the MCP and skill token blocks. */
     sidebarContext: SidebarContextKey
   }
 }
@@ -35,6 +35,13 @@ export const en = {
   'mcp.error': 'The MCP servers could not be read.',
   'mcp.none': 'No MCP tools in use.',
   'mcp.notConnected': 'Not connected',
+  'skills.title': 'Skills',
+  'skills.total': '~{tokens} tokens',
+  'skills.itemTokens': '~{tokens}',
+  'skills.loading': 'Reading…',
+  'skills.error': 'The skills could not be read.',
+  'skills.none': 'No skills the model can load.',
+  'skills.userOnly': 'Only you can start it',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -53,4 +60,11 @@ export const es: Record<keyof typeof en, string> = {
   'mcp.error': 'No se pudieron leer los servidores MCP.',
   'mcp.none': 'No hay herramientas MCP en uso.',
   'mcp.notConnected': 'Sin conexión',
+  'skills.title': 'Skills',
+  'skills.total': '~{tokens} tokens',
+  'skills.itemTokens': '~{tokens}',
+  'skills.loading': 'Leyendo…',
+  'skills.error': 'No se pudieron leer las skills.',
+  'skills.none': 'No hay skills que el modelo pueda cargar.',
+  'skills.userOnly': 'Solo tú puedes iniciarla',
 }

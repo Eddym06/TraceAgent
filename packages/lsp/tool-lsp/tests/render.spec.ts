@@ -9,6 +9,8 @@ import {
   LSP_OPERATIONS,
   parseLspArgs,
   presentLspCall,
+  formatWorkspaceSymbols,
+  workspaceSymbolEntries,
   renderUri,
 } from '@eddym06/traceagent-tool-lsp'
 import type { LspLocation } from '@eddym06/traceagent-lsp'
@@ -23,8 +25,8 @@ function loc(uri: string, line: number, character = 0): LspLocation {
 describe('parseLspArgs', () => {
   it('accepts every operation and converts one-based to zero-based for the positional ones', () => {
     for (const operation of LSP_OPERATIONS) {
-      const positional = operation !== 'getDiagnostics' && operation !== 'getFileOutline'
-      const input = parseLspArgs({ operation, file_path: 'a.ts', line: 3, character: 5 })
+      const positional = operation !== 'getDiagnostics' && operation !== 'getFileOutline' && operation !== 'findWorkspaceSymbols'
+      const input = parseLspArgs({ operation, file_path: 'a.ts', line: 3, character: 5, query: 'q' })
       expect(input.operation).toBe(operation)
       if (positional) {
         expect(input.position).toEqual({ line: 2, character: 4 })
@@ -40,6 +42,15 @@ describe('parseLspArgs', () => {
       .toThrow(/line and character are required for hover/)
     expect(parseLspArgs({ operation: 'getDiagnostics', file_path: 'a.ts' }))
       .toEqual({ operation: 'getDiagnostics', filePath: 'a.ts' })
+  })
+
+  it('requires a query for findWorkspaceSymbols and carries it without a cursor', () => {
+    expect(() => parseLspArgs({ operation: 'findWorkspaceSymbols', file_path: 'a.ts' }))
+      .toThrow(/query is required for findWorkspaceSymbols/)
+    expect(() => parseLspArgs({ operation: 'findWorkspaceSymbols', file_path: 'a.ts', query: ' ' }))
+      .toThrow(/query is required/)
+    expect(parseLspArgs({ operation: 'findWorkspaceSymbols', file_path: 'a.ts', query: 'Widget', line: 2, character: 2 }))
+      .toEqual({ operation: 'findWorkspaceSymbols', filePath: 'a.ts', query: 'Widget' })
   })
 
   it('rejects an unknown operation', () => {
@@ -181,5 +192,35 @@ describe('presentLspCall', () => {
       title: 'LSP findReferences a.ts:3:7',
       locations: [{ path: 'a.ts', line: 3 }],
     })
+  })
+
+  it('names the query of a workspace symbol search', () => {
+    expect(presentLspCall({ operation: 'findWorkspaceSymbols', file_path: 'a.ts', query: 'Widget' })).toMatchObject({
+      title: 'LSP findWorkspaceSymbols a.ts "Widget"',
+      locations: [{ path: 'a.ts' }],
+    })
+  })
+})
+
+describe('formatWorkspaceSymbols', () => {
+  const workspaceUri = 'file:///ws'
+
+  it('renders one line per match with its position and container, relative to the workspace', () => {
+    const entries = workspaceSymbolEntries([
+      { name: 'Widget', kind: 'class', uri: 'file:///ws/src/w.ts', range: { start: { line: 2, character: 4 }, end: { line: 2, character: 10 } }, containerName: 'ui' },
+      { name: 'make', kind: 'function', uri: 'file:///ws/b.ts' },
+    ], workspaceUri)
+    expect(entries).toEqual([
+      { name: 'Widget', kind: 'class', path: 'src/w.ts', line: 3, character: 5, container: 'ui' },
+      { name: 'make', kind: 'function', path: 'b.ts' },
+    ])
+    expect(formatWorkspaceSymbols(entries, 10, 1_000)).toBe('src/w.ts:3:5 class Widget (in ui)\nb.ts function make')
+  })
+
+  it('reports no match and caps the list with an omission marker', () => {
+    expect(formatWorkspaceSymbols([], 10, 1_000)).toBe('No matching symbols.')
+    const entries = [1, 2, 3].map(index => ({ name: `s${String(index)}`, kind: 'variable', path: 'a.ts' }))
+    expect(formatWorkspaceSymbols(entries, 2, 1_000)).toBe('a.ts variable s1\na.ts variable s2\n… 1 more symbol omitted (limit 2).')
+    expect(formatWorkspaceSymbols(entries, 1, 1_000)).toContain('… 2 more symbols omitted (limit 1).')
   })
 })

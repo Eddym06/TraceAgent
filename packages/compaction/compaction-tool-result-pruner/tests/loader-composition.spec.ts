@@ -59,6 +59,9 @@ describe('compaction-tool-result-pruner real Loader composition', () => {
       thresholdChars: 100,
       headChars: 20,
       tailChars: 10,
+      supersededPrefixes: ['browser_'],
+      keepRecentSuperseded: 2,
+      supersededHeadChars: 400,
     })
   })
 

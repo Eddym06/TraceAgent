@@ -33,6 +33,8 @@ export {
   negotiatePositionEncoding,
   normalizeHover,
   normalizeLocations,
+  normalizeWorkspaceEdit,
+  normalizeWorkspaceSymbols,
   requestMethod,
   supportsOperation,
   supportsTransientOpen,

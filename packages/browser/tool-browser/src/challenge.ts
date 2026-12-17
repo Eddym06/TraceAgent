@@ -4,6 +4,8 @@
  * @module @eddym06/traceagent-tool-browser/src/challenge
  */
 
+import type { Item } from './observe.ts'
+
 const URL_PATTERN = /^https?:\/\/[^/]*google\.[a-z.]+\/sorry\//i
 const TITLE_PATTERN = new RegExp([
   'just a moment', 'attention required', 'unusual traffic', 'tr[aá]fico inusual', 'captcha',
@@ -25,6 +27,24 @@ const TEXT_PATTERN = new RegExp([
  */
 export function looksLikeChallenge(url: string, title: string, text: string): boolean {
   return URL_PATTERN.test(url) || TITLE_PATTERN.test(title) || TEXT_PATTERN.test(text.slice(0, 1200))
+}
+
+/**
+ * The start of a page's text rebuilt from the last observation, in page order, so the check after each action
+ * does not make the page lay out its whole body again to read `innerText`.
+ * @param items - the observation's items.
+ * @param limit - how many characters to keep.
+ * @returns headings, text runs and element names joined by newlines, cut at `limit`.
+ */
+export function observedText(items: readonly Item[], limit = 1200): string {
+  let text = ''
+  for (const item of items) {
+    const part = item.k === 'e' ? item.e.name : item.k === 'h' || item.k === 't' ? item.text : ''
+    if (part === '') continue
+    text += text === '' ? part : `\n${part}`
+    if (text.length >= limit) break
+  }
+  return text.slice(0, limit)
 }
 
 /** What the model is told when a page is a check: ask the user to pass it in the viewer, and wait. */

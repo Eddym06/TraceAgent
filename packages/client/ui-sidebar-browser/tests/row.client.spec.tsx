@@ -26,6 +26,7 @@ describe('describeCall', () => {
     ['browser_press', { key: 'Enter' }, 'action.press', 'Enter'],
     ['browser_scroll', { direction: 'down' }, 'action.scroll', 'down'],
     ['browser_select', { id: 5, value: 'x' }, 'action.select', '[5]'],
+    ['browser_fill_form', { fields: [{ id: 5, value: 'secret' }, { id: 6, value: 'true' }] }, 'action.fill', '[5] [6]'],
     ['browser_extract', { id: 9 }, 'action.extract', '[9]'],
     ['browser_extract', {}, 'action.extract', ''],
     ['browser_tabs', { action: 'list' }, 'action.tabs', 'list'],

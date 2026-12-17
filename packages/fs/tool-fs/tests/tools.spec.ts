@@ -32,17 +32,20 @@ import { STREAM_MIN_SIZE } from '../src/read.ts'
 import { formatReadOutput } from '../src/read-render.ts'
 import type { FileReadOutcome } from '../src/read-render.ts'
 import { sessionCwd } from '../src/session-cwd.ts'
+import { SharedReadText } from '../src/read-shared.ts'
 import ApprovalService from '@eddym06/traceagent-user-approval'
 import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sandbox'
 import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
 import { SessionId, SessionLogOffset, SessionSeq } from '@eddym06/traceagent-session'
 import SessionProjectionRegistry from '@eddym06/traceagent-session-projection'
+import Lsp, { LspProviderId } from '@eddym06/traceagent-lsp'
 
 const testToolSignal = new AbortController().signal
 
 /** An in-memory fake provider; a test can arm a rejection on any primitive. */
 class FakeFs extends FileSystem {
   files = new Map<string, string>()
+  versions = new Map<string, FsVersion>()
   rejectWith?: FsError
   writeIntents: (FsWriteIntent | undefined)[] = []
   editIntents: ({ version: FsVersion } | undefined)[] = []
@@ -63,7 +66,7 @@ class FakeFs extends FileSystem {
     this.throwIfArmed()
     const content = this.files.get(target.targetKey)
     if (content === undefined) return undefined
-    return { version: FsVersion('v1'), type: 'file', size: content.length }
+    return { version: this.versions.get(target.targetKey) ?? FsVersion('v1'), type: 'file', size: content.length }
   }
   override async lstat(path: string): Promise<FsPathInfo | undefined> {
     const content = this.files.get(`key:${path}`)
@@ -1082,7 +1085,7 @@ async function guidanceScope(ctx: Context) {
 }
 
 const originalGuidance = {
-  read: 'Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.',
+  read: 'Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files, or symbol to read one function, class, or method by name. Reading the same lines again while the file is unchanged returns a short note instead of the text, because the earlier result is still in the conversation.',
   write: 'Use the write tool to create files or completely replace file contents. Existing files are overwritten, so read an existing file first (the default fs-observation-policy requires it) and prefer edit for targeted changes.',
   edit: 'Use the edit tool for targeted changes to existing UTF-8 text files. It replaces literal old_string with new_string; by default old_string must appear exactly once. If old_string appears multiple times, provide a more specific old_string or set replace_all to true. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session.',
   replace_lines: 'Use the replace_lines tool to replace or delete whole lines of an existing UTF-8 text file when you already know their 1-based line numbers, both ends inclusive, as read shows them. An empty new_text deletes the lines. Pass expected_text with the current lines so a wrong range fails instead of overwriting other code. Line numbers move after every change, so read again before the next call. Read the file first (the default fs-observation-policy requires it), unless you just created or edited it in this session. Prefer edit when the change is easier to locate by its text.',
@@ -1180,5 +1183,332 @@ describe('scope-aware PTC guidance', () => {
     } finally {
       await scope.dispose()
     }
+  })
+})
+
+describe('read cache', () => {
+  const session = (id: string) => ({ id, header: {} })
+
+  async function readAs(ctx: Context, callId: string, args: unknown, agent: object, parent?: symbol) {
+    return ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId(callId),
+      name: 'read',
+      arguments: args,
+      agent: agent as never,
+      ...parent === undefined ? {} : { parent: parent as never },
+    })
+  }
+
+  /** Log a tool result as the session would, carrying the given blocks. */
+  function logResult(ctx: Context, owner: { id: string }, callId: string, content: unknown[], extra: object = {}): void {
+    ctx.emit('session/event', owner as never, {
+      type: 'tool/result',
+      surfaceOp: 'append',
+      data: { message: { content: [{ type: 'tool-result', toolCallId: callId, content, ...extra }] } },
+    } as never)
+  }
+
+  async function readAndLog(ctx: Context, owner: { id: string }, callId: string, args: unknown) {
+    const result = await readAs(ctx, callId, args, { session: owner })
+    logResult(ctx, owner, callId, result.content)
+    return result
+  }
+
+  it('answers a repeated read of an unchanged window with a short note, and fresh: true re-reads it', async () => {
+    const { ctx, fs } = await setup()
+    fs.files.set('key:a.txt', 'one\ntwo\nthree')
+    const owner = session('s1')
+    await readAndLog(ctx, owner, 'r1', { file_path: 'a.txt' })
+    const again = await readAs(ctx, 'r2', { file_path: 'a.txt' }, { session: owner })
+    expect(text(again)).toBe('<path>/abs/a.txt</path>\n<type>file</type>\n<unchanged>\nLines 1-3 of 3 have not changed since you read them earlier in this conversation; that result is still current. Pass fresh: true to see them again.\n</unchanged>')
+    expect(ctx.tools.get('read')?.presentResult?.({ file_path: 'a.txt' }, again)).toBeUndefined()
+    const fresh = await readAs(ctx, 'r3', { file_path: 'a.txt', fresh: true }, { session: owner })
+    expect(text(fresh)).toContain('1: one')
+    // A different window, another session, and a changed file all read the text again.
+    await readAndLog(ctx, owner, 'r4', { file_path: 'a.txt', offset: 2 })
+    expect(text(await readAs(ctx, 'r4b', { file_path: 'a.txt', offset: 2 }, { session: owner }))).toContain('Lines 2-3 of 3')
+    expect(text(await readAs(ctx, 'r5', { file_path: 'a.txt' }, { session: session('s2') }))).toContain('1: one')
+    fs.versions.set('key:a.txt', FsVersion('v9'))
+    expect(text(await readAs(ctx, 'r6', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+  })
+
+  it('names the whole file for an empty one', async () => {
+    const { ctx, fs } = await setup()
+    fs.files.set('key:empty.txt', '')
+    const owner = session('s1')
+    await readAndLog(ctx, owner, 'e1', { file_path: 'empty.txt' })
+    expect(text(await readAs(ctx, 'e2', { file_path: 'empty.txt' }, { session: owner }))).toContain('This file (0 lines) have not changed')
+  })
+
+  it('remembers only results logged unchanged and without error', async () => {
+    const { ctx, fs } = await setup()
+    fs.files.set('key:a.txt', 'one')
+    const owner = session('s1')
+    // Not logged at all.
+    await readAs(ctx, 'n1', { file_path: 'a.txt' }, { session: owner })
+    expect(text(await readAs(ctx, 'n2', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+    // Logged with different text (another plugin spilled or rewrote it).
+    logResult(ctx, owner, 'n2', [{ type: 'text', text: 'spilled' }])
+    expect(text(await readAs(ctx, 'n3', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+    // Logged as an error.
+    logResult(ctx, owner, 'n3', [{ type: 'text', text: 'x' }], { isError: true })
+    expect(text(await readAs(ctx, 'n4', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+    // Logged with more than one block.
+    logResult(ctx, owner, 'n4', [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }])
+    expect(text(await readAs(ctx, 'n5', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+    // Results for other calls, other sessions, and other event types are ignored.
+    logResult(ctx, owner, 'unknown', [{ type: 'text', text: 'x' }])
+    logResult(ctx, session('s9'), 'n5', [{ type: 'text', text: 'x' }])
+    ctx.emit('session/event', owner as never, { type: 'turn/start', surfaceOp: 'append', data: {} } as never)
+    ctx.emit('session/event', owner as never, { type: 'turn/start', data: {} } as never)
+    expect(text(await readAs(ctx, 'n6', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+  })
+
+  it('forgets a session when its surface is replaced or it is disposed', async () => {
+    const { ctx, fs } = await setup()
+    fs.files.set('key:a.txt', 'one')
+    const owner = session('s1')
+    await readAndLog(ctx, owner, 'f1', { file_path: 'a.txt' })
+    ctx.emit('session/event', owner as never, { type: 'compaction/summary', surfaceOp: { op: 'replace', startSeq: 1, endSeq: 2 }, data: {} } as never)
+    expect(text(await readAs(ctx, 'f2', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+    logResult(ctx, owner, 'f2', (await readAs(ctx, 'f2b', { file_path: 'a.txt', fresh: true }, { session: owner })).content)
+    ctx.emit('session/disposed', owner as never)
+    expect(text(await readAs(ctx, 'f3', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+  })
+
+  it('neither answers nor feeds the cache from a program sub-call or an agentless call', async () => {
+    const { ctx, fs } = await setup()
+    fs.files.set('key:a.txt', 'one')
+    const owner = session('s1')
+    const sub = await readAs(ctx, 'p1', { file_path: 'a.txt' }, { session: owner }, Symbol('parent'))
+    logResult(ctx, owner, 'p1', sub.content)
+    expect(text(await readAs(ctx, 'p2', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+    await readAndLog(ctx, owner, 'p3', { file_path: 'a.txt' })
+    expect(text(await readAs(ctx, 'p4', { file_path: 'a.txt' }, { session: owner }, Symbol('parent')))).toContain('1: one')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }))).toContain('1: one')
+  })
+
+  it('can be turned off, which drops fresh and the prompt sentence', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(FakeFs)
+    await ctx.plugin(FsPolicy)
+    await ctx.plugin(ToolFs, { readCache: false })
+    const fs = ctx.fs as FakeFs
+    fs.files.set('key:a.txt', 'one')
+    const owner = session('s1')
+    await readAndLog(ctx, owner, 'o1', { file_path: 'a.txt' })
+    expect(text(await readAs(ctx, 'o2', { file_path: 'a.txt' }, { session: owner }))).toContain('1: one')
+    expect(ctx.tools.schemas().find(s => s.name === 'read')?.parameters).not.toHaveProperty('properties.fresh')
+    expect(renderPrompt(await ctx.systemPrompt.assemble())).not.toContain('short note instead of the text')
+  })
+})
+
+describe('read by symbol', () => {
+  const position = (line: number, character = 0) => ({ line, character })
+  const symbol = (name: string, start: number, end: number, children: unknown[] = [], endCharacter = 1) => ({
+    name,
+    kind: 'function',
+    range: { start: position(start), end: position(end, endCharacter) },
+    selectionRange: { start: position(start), end: position(start, 3) },
+    children,
+  })
+  const source = Array.from({ length: 12 }, (_, index) => `line ${String(index + 1)}`).join('\n')
+  const agent = { session: { id: 's1', header: { cwd: process.cwd() } } }
+
+  async function withLsp(outline: unknown[] | Error) {
+    const { ctx, fs } = await setup()
+    fs.files.set('key:a.ts', source)
+    await ctx.plugin(Lsp)
+    ctx.lsp.registerProvider({
+      id: LspProviderId('fake-ts'),
+      extensionToLanguage: { '.ts': 'typescript' },
+      query: async () => {
+        if (outline instanceof Error) throw outline
+        return { kind: 'symbols', symbols: outline as never }
+      },
+    })
+    return ctx
+  }
+
+  it('reads just the declaration, nested names, and notes other matches', async () => {
+    const ctx = await withLsp([
+      symbol('Parser', 1, 8, [symbol('parse', 2, 4), symbol('reset', 5, 6, [], 0)]),
+      symbol('parse', 9, 10),
+    ])
+    const parse = text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'Parser.parse' }, agent))
+    expect(parse).toContain('3: line 3')
+    expect(parse).toContain('5: line 5')
+    expect(parse).not.toContain('6: line 6')
+    // A range ending at the start of a line leaves that line out.
+    const reset = text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'Parser.reset' }, agent))
+    expect(reset).toContain('6: line 6')
+    expect(reset).not.toContain('7: line 7')
+    const any = text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'parse' }, agent))
+    expect(any).toContain('(Other declarations named parse start at line 10.)')
+    expect(any).toMatch(/\n<\/content>$/u)
+  })
+
+  it('lists several other matches', async () => {
+    const ctx = await withLsp([symbol('x', 0, 0), symbol('x', 2, 2), symbol('x', 4, 4)])
+    expect(text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'x' }, agent)))
+      .toContain('(Other declarations named x start at lines 3, 5.)')
+  })
+
+  it('names what it could not do', async () => {
+    const { ctx, fs } = await setup()
+    fs.files.set('key:a.ts', source)
+    expect(text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'x' }, agent))).toContain('none is mounted')
+
+    const noCwd = await withLsp([])
+    expect(text(await call(noCwd, 'read', { file_path: 'a.ts', symbol: 'x' }, { session: { id: 's', header: {} } })))
+      .toContain('needs a session workspace')
+    expect(text(await call(noCwd, 'read', { file_path: 'a.ts', symbol: 'x' }, agent))).toContain('which has no symbols')
+
+    const failing = await withLsp(new Error('server crashed'))
+    expect(text(await call(failing, 'read', { file_path: 'a.ts', symbol: 'x' }, agent))).toContain('could not outline /abs/a.ts to find "x" (server crashed)')
+    const odd = await withLsp([])
+    odd.lsp.registerProvider({
+      id: LspProviderId('odd'),
+      extensionToLanguage: { '.odd': 'odd', '.str': 'str' },
+      query: async (request) => {
+        if (request.filePath.endsWith('.str')) throw 'plain string failure' as unknown as Error
+        return { kind: 'hover', hover: undefined } as never
+      },
+    })
+    ;(odd.fs as FakeFs).files.set('key:a.odd', source)
+    ;(odd.fs as FakeFs).files.set('key:a.str', source)
+    expect(text(await call(odd, 'read', { file_path: 'a.odd', symbol: 'x' }, agent))).toContain('which has no symbols')
+    expect(text(await call(odd, 'read', { file_path: 'a.str', symbol: 'x' }, agent))).toContain('(plain string failure)')
+    const many = await withLsp(Array.from({ length: 32 }, (_, index) => symbol(`s${String(index)}`, 0, 0)))
+    const listed = text(await call(many, 'read', { file_path: 'a.ts', symbol: 'missing' }, agent))
+    expect(listed).toContain('its top-level symbols are s0, s1')
+    expect(listed).toContain('s29, and 2 more')
+    const few = await withLsp([symbol('only', 0, 0)])
+    expect(text(await call(few, 'read', { file_path: 'a.ts', symbol: 'missing' }, agent))).toMatch(/symbols are only$/u)
+  })
+
+  it('rejects a malformed symbol and one passed with a window', async () => {
+    const ctx = await withLsp([])
+    for (const bad of ['  ', 'A..b', '.a']) {
+      expect(text(await call(ctx, 'read', { file_path: 'a.ts', symbol: bad }, agent))).toContain('symbol must be a declaration name')
+    }
+    expect(text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'x', offset: 2 }, agent))).toContain('pass symbol or offset/limit, not both')
+    expect(text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'x', limit: 2 }, agent))).toContain('pass symbol or offset/limit, not both')
+  })
+})
+
+describe('file text shared with subagents', () => {
+  async function setupShared(sharedBytes?: number) {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(FakeFs)
+    await ctx.plugin(FsPolicy)
+    await ctx.plugin(ToolFs, sharedBytes === undefined ? { readCache: false } : { readCache: false, readSharedCacheBytes: sharedBytes })
+    return { ctx, fs: ctx.fs as FakeFs }
+  }
+  const agent = (id: string, parentSession?: string) => ({
+    session: { id, header: parentSession === undefined ? {} : { parentSession } },
+  })
+
+  it('lets a subagent and its own subagent take a file the parent read, at the same version', async () => {
+    const { ctx, fs } = await setupShared()
+    fs.files.set('key:a.txt', 'one\ntwo')
+    const readSpy = vi.spyOn(fs, 'readText')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('root')))).toContain('1: one')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root')))).toContain('1: one')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt', offset: 2 }, agent('grandchild', 'child')))).toContain('2: two')
+    expect(readSpy).toHaveBeenCalledTimes(1)
+    // A changed version reads the backend again and replaces the stored text.
+    fs.files.set('key:a.txt', 'uno\ndos')
+    fs.versions.set('key:a.txt', FsVersion('v2'))
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root')))).toContain('1: uno')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('root')))).toContain('1: uno')
+    expect(readSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps separate session trees, calls without a session, and streamed files apart', async () => {
+    const { ctx, fs } = await setupShared()
+    fs.files.set('key:a.txt', 'one')
+    const readSpy = vi.spyOn(fs, 'readText')
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('other'))
+    await call(ctx, 'read', { file_path: 'a.txt' })
+    await call(ctx, 'read', { file_path: 'a.txt' })
+    expect(readSpy).toHaveBeenCalledTimes(4)
+    const streamSpy = vi.spyOn(fs, 'streamText')
+    fs.stat = async () => ({ version: FsVersion('v1'), type: 'file', size: STREAM_MIN_SIZE })
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root'))
+    expect(streamSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('skips a file over a quarter of the budget and evicts the least recently used', async () => {
+    const { ctx, fs } = await setupShared(40)
+    fs.files.set('key:big.txt', 'x'.repeat(6))
+    fs.files.set('key:a.txt', 'aaaaa')
+    fs.files.set('key:b.txt', 'bbbbb')
+    fs.files.set('key:c.txt', 'ccccc')
+    fs.files.set('key:d.txt', 'ddddd')
+    fs.files.set('key:e.txt', 'eeeee')
+    const readSpy = vi.spyOn(fs, 'readText')
+    const reads = (): string[] => readSpy.mock.calls.map(([target]) => String(target.targetKey))
+    await call(ctx, 'read', { file_path: 'big.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'big.txt' }, agent('root'))
+    expect(reads()).toEqual(['key:big.txt', 'key:big.txt'])
+    for (const name of ['a', 'b', 'c', 'd', 'a', 'e', 'a', 'b']) await call(ctx, 'read', { file_path: `${name}.txt` }, agent('root'))
+    // Four 10-byte texts fit; e evicts b (a was used again), so b is read twice.
+    expect(reads().slice(2)).toEqual(['key:a.txt', 'key:b.txt', 'key:c.txt', 'key:d.txt', 'key:e.txt', 'key:b.txt'])
+  })
+
+  it('forgets a tree when its root session is disposed, and only then', async () => {
+    const { ctx, fs } = await setupShared()
+    fs.files.set('key:a.txt', 'one')
+    const readSpy = vi.spyOn(fs, 'readText')
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root'))
+    ctx.emit('session/disposed', { id: 'child' } as never)
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    expect(readSpy).toHaveBeenCalledTimes(1)
+    ctx.emit('session/disposed', { id: 'root' } as never)
+    ctx.emit('session/disposed', { id: 'unknown' } as never)
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    expect(readSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('turns sharing off with a zero budget and rejects a bad one', async () => {
+    const { ctx, fs } = await setupShared(0)
+    fs.files.set('key:a.txt', 'one')
+    const readSpy = vi.spyOn(fs, 'readText')
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root'))
+    expect(readSpy).toHaveBeenCalledTimes(2)
+    await expect(setupShared(-1)).rejects.toThrow('readSharedCacheBytes must be a non-negative integer')
+    await expect(setupShared(2.5)).rejects.toThrow('readSharedCacheBytes must be a non-negative integer')
+  })
+
+  it('keeps the budget when two reads store the same file, and drops only the disposed tree', () => {
+    const ctx = new Context()
+    const store = new SharedReadText(ctx, 400)
+    const key = FsTargetKey('key:a.txt')
+    // A child whose parent never read anything still joins the parent's tree.
+    expect(store.treeOf('child', 'root')).toBe('root')
+    expect(store.treeOf('child', undefined)).toBe('root')
+    expect(store.treeOf('other', undefined)).toBe('other')
+    store.set('root', key, FsVersion('v1'), 'a'.repeat(50))
+    store.set('root', key, FsVersion('v2'), 'b'.repeat(50))
+    store.set('other', key, FsVersion('v1'), 'c'.repeat(50))
+    store.set('root', FsTargetKey('key:b.txt'), FsVersion('v1'), 'd'.repeat(50))
+    expect(store.get('root', key, FsVersion('v2'))).toBe('b'.repeat(50))
+    ctx.emit('session/disposed', { id: 'root' } as never)
+    expect(store.get('root', key, FsVersion('v2'))).toBeUndefined()
+    expect(store.get('other', key, FsVersion('v1'))).toBe('c'.repeat(50))
+    store.set('other', FsTargetKey('key:huge.txt'), FsVersion('v1'), 'e'.repeat(51))
+    expect(store.get('other', FsTargetKey('key:huge.txt'), FsVersion('v1'))).toBeUndefined()
+    // The disposed tree's child starts a tree of its own next time.
+    expect(store.treeOf('child', undefined)).toBe('child')
   })
 })

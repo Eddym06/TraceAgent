@@ -14,15 +14,19 @@ import type {
   LspOperation,
   LspPosition,
   LspRange,
+  LspWorkspaceSymbol,
 } from '@eddym06/traceagent-lsp'
 import { isPositionalOperation } from '@eddym06/traceagent-lsp'
 import { posix, win32 } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** The operations the tool exposes, as a runtime tuple for schema enum + validation. */
-export const LSP_OPERATIONS: readonly LspOperation[] = [
-  'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'getDiagnostics', 'getFileOutline',
+/** The read-only operations the `lsp` tool exposes, as a runtime tuple for schema enum + validation. */
+export const LSP_OPERATIONS: readonly LspToolOperation[] = [
+  'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'getDiagnostics', 'getFileOutline', 'findWorkspaceSymbols',
 ]
+
+/** The seam operations the read-only `lsp` tool sends; `rename` belongs to `lsp_rename`. */
+export type LspToolOperation = Exclude<LspOperation, 'rename'>
 
 /** Default cap on rendered locations before an omission marker is appended. */
 export const DEFAULT_MAX_LOCATIONS = 100
@@ -38,8 +42,10 @@ export const DEFAULT_MAX_IMPACT_SYMBOLS = 100
 
 /** Validated `lsp` arguments after coordinate checks. */
 export interface LspToolInput {
-  readonly operation: LspOperation
+  readonly operation: LspToolOperation
   readonly filePath: string
+  /** The symbol search text; present exactly for `findWorkspaceSymbols`. */
+  readonly query?: string
   /**
    * The zero-based UTF-16 position converted from the one-based model coordinates. Present exactly
    * for the positional operations; absent for `getDiagnostics` and `getFileOutline`, which answer
@@ -54,12 +60,13 @@ export interface LspToolArgs {
   readonly file_path: string
   readonly line?: number
   readonly character?: number
+  readonly query?: string
 }
 
 /**
- * Validate and convert model arguments: `operation` must be one of the six; `line`/`character` are
+ * Validate and convert model arguments: `operation` must be one of the exposed ones; `line`/`character` are
  * required for the positional operations and are positive one-based integers converted to the seam's
- * zero-based position.
+ * zero-based position; `query` is required for `findWorkspaceSymbols`.
  * @param args - the schema-validated raw arguments.
  * @returns the validated input, with a zero-based position for the positional operations.
  * @throws Error when the operation is unknown, the file is empty, or a coordinate is missing or not a positive integer.
@@ -69,6 +76,12 @@ export function parseLspArgs(args: LspToolArgs): LspToolInput {
     throw new Error(`operation must be one of ${LSP_OPERATIONS.join(', ')}`)
   }
   if (args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
+  if (args.operation === 'findWorkspaceSymbols') {
+    if (args.query === undefined || args.query.trim().length === 0) {
+      throw new Error('query is required for findWorkspaceSymbols')
+    }
+    return { operation: args.operation, filePath: args.file_path, query: args.query }
+  }
   if (!isPositionalOperation(args.operation)) {
     return { operation: args.operation, filePath: args.file_path }
   }
@@ -86,7 +99,7 @@ export function parseLspArgs(args: LspToolArgs): LspToolInput {
 }
 
 /** Whether a string is one of the exposed operations. */
-function isOperation(value: string): value is LspOperation {
+function isOperation(value: string): value is LspToolOperation {
   return (LSP_OPERATIONS as readonly string[]).includes(value)
 }
 
@@ -284,6 +297,68 @@ export function formatSymbols(
   return boundResult(lines.join('\n'), maxResultChars, 'symbols')
 }
 
+/** One workspace symbol as the tool's result schema types it. */
+export interface LspWorkspaceSymbolEntry {
+  /** The symbol's name as the server reports it. */
+  readonly name: string
+  /** The symbol's normalized kind, as the result schema types it. */
+  readonly kind: string
+  /** Workspace-relative display path of the declaring document. */
+  readonly path: string
+  /** One-based line of the declaration, when the server resolved a range. */
+  readonly line?: number
+  /** One-based UTF-16 column of the declaration, when the server resolved a range. */
+  readonly character?: number
+  /** The enclosing symbol's name, when the server supplied one. */
+  readonly container?: string
+}
+
+/**
+ * Convert the seam's workspace symbols to the tool's one-based, path-rendered entries.
+ * @param symbols - the seam's symbols.
+ * @param workspaceUri - the provider's canonical workspace `file:` URI.
+ * @returns the entries, in server order.
+ */
+export function workspaceSymbolEntries(symbols: readonly LspWorkspaceSymbol[], workspaceUri: string): LspWorkspaceSymbolEntry[] {
+  return symbols.map(symbol => ({
+    name: symbol.name,
+    kind: symbol.kind,
+    path: renderUri(symbol.uri, workspaceUri),
+    // The model counts from 1; the seam (and protocol) count from 0.
+    ...symbol.range === undefined
+      ? {}
+      : { line: symbol.range.start.line + 1, character: symbol.range.start.character + 1 },
+    ...symbol.containerName === undefined ? {} : { container: symbol.containerName },
+  }))
+}
+
+/**
+ * Render a workspace symbol search as one `path:line:character kind name (in Container)` line per
+ * match, so the model can jump to any of them with a cursor query without reading the files.
+ * @param entries - the converted entries, in server order.
+ * @param maxSymbols - the cap on rendered entries before an omission marker is appended.
+ * @param maxResultChars - the complete rendered-text cap, including truncation metadata.
+ * @returns the rendered text; a distinct no-result line when nothing matched.
+ */
+export function formatWorkspaceSymbols(
+  entries: readonly LspWorkspaceSymbolEntry[],
+  maxSymbols: number,
+  maxResultChars: number,
+): string {
+  if (entries.length === 0) return 'No matching symbols.'
+  const shown = entries.slice(0, maxSymbols)
+  const omitted = entries.length - shown.length
+  const lines = shown.map((entry) => {
+    const position = entry.line === undefined ? '' : `:${String(entry.line)}:${String(entry.character)}`
+    const container = entry.container === undefined ? '' : ` (in ${entry.container})`
+    return `${entry.path}${position} ${entry.kind} ${entry.name}${container}`
+  })
+  if (omitted > 0) {
+    lines.push(`… ${omitted} more symbol${omitted === 1 ? '' : 's'} omitted (limit ${maxSymbols}).`)
+  }
+  return boundResult(lines.join('\n'), maxResultChars, 'symbols')
+}
+
 /** Bound a complete rendered result, including the truncation notice itself. */
 function boundResult(text: string, maxChars: number, label: string): string {
   if (text.length <= maxChars) return text
@@ -398,7 +473,7 @@ function filePath(url: URL, windows: boolean): string | undefined {
  */
 export function presentLspCall(args: LspToolArgs): GenericCallView {
   const cursor = args.line === undefined
-    ? ''
+    ? args.query === undefined ? '' : ` "${args.query}"`
     : `:${String(args.line)}:${String(args.character ?? 1)}`
   return {
     card: 'generic',

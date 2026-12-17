@@ -53,6 +53,8 @@ export interface FileReadOutcome {
   totalLines: number
   /** Whether selected output hit the byte cap. */
   truncatedByBytes?: true
+  /** One more line for the model after the footer. */
+  note?: string
 }
 
 interface WindowAccumulator {
@@ -159,6 +161,7 @@ export function formatReadOutput(displayPath: string, outcome: FileReadOutcome):
   } else {
     footer = `(End of file - total ${outcome.totalLines} lines)`
   }
+  if (outcome.note !== undefined) footer = `${footer}\n${outcome.note}`
   const body = outcome.lines.length > 0
     ? `${outcome.lines.map(line => `${line.number}: ${line.text}`).join('\n')}\n\n${footer}`
     : footer

@@ -1469,7 +1469,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'lsp',
     summary: 'The LSP capability seam (`ctx.lsp`).',
-    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the six operations and no protocol escape hatch.',
+    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the eight operations and no protocol escape hatch.',
     methods: [
       {
         signature: 'registerProvider(provider: LspProvider): () => void',
@@ -2922,6 +2922,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Replace an over-budget text middle while retaining rich-block order. Text slicing is by Unicode code point, not UTF-16 code unit, so a retained boundary cannot split a surrogate pair. Grapheme clusters may still split.',
         parameters: [{ name: 'blocks', description: 'original tool-result content.' }],
         returns: 'pruned content, or `null` when the text is within budget.',
+      },
+      {
+        signature: 'collapseContent(blocks: readonly ContentBlock[]): ContentBlock[] | null',
+        description: 'Collapse an older result of a superseded kind to its head, dropping its images. The head keeps what the result was about (a page\'s address and title); the later result of the same kind, kept whole, carries the current state.',
+        parameters: [{ name: 'blocks', description: 'original tool-result content.' }],
+        returns: 'the collapsed content, or `null` when it is already small and has no images.',
       },
       {
         signature: 'pruneSession(session: Session): PruneResult',
@@ -4800,6 +4806,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface FinishReasonMap {\n    \'stop\': {\n        kind: \'stop\';\n    };\n    \'tool-calls\': {\n        kind: \'tool-calls\';\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    \'aborted\': {\n        kind: \'aborted\';\n        failure: LlmFailure;\n    };\n    \'error\': {\n        kind: \'error\';\n        failure: LlmFailure;\n    };\n}',
   },
   {
+    name: 'Frame',
+    declaration: 'export interface Frame {\n    readonly raw: string;\n    readonly fn?: string;\n    readonly file: string;\n    readonly line: number;\n    readonly column?: number;\n}',
+  },
+  {
     name: 'FrameBases',
     declaration: 'export type FrameBases = WeakMap<Frame, number>;',
   },
@@ -5188,6 +5198,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface LspDocumentSymbol {\n    readonly name: string;\n    readonly kind: LspSymbolKind;\n    readonly range: LspRange;\n    readonly selectionRange: LspRange;\n    readonly detail?: string;\n    readonly children: readonly LspDocumentSymbol[];\n}',
   },
   {
+    name: 'LspFileEdit',
+    declaration: 'export interface LspFileEdit {\n    readonly uri: string;\n    readonly edits: readonly LspTextEdit[];\n}',
+  },
+  {
     name: 'LspHover',
     declaration: 'export interface LspHover {\n    readonly contents: string;\n    readonly range?: LspRange;\n}',
   },
@@ -5197,7 +5211,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspOperation',
-    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\' | \'getDiagnostics\' | \'getFileOutline\';',
+    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\' | \'getDiagnostics\' | \'getFileOutline\' | \'findWorkspaceSymbols\' | \'rename\';',
   },
   {
     name: 'LspPosition',
@@ -5217,11 +5231,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspQueryRequest',
-    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position?: LspPosition;\n    readonly workspaceRoot: string;\n}',
+    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position?: LspPosition;\n    readonly newName?: string;\n    readonly query?: string;\n    readonly workspaceRoot: string;\n}',
   },
   {
     name: 'LspQueryResult',
-    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n} | {\n    readonly kind: \'diagnostics\';\n    readonly diagnostics: readonly LspDiagnostic[];\n} | {\n    readonly kind: \'symbols\';\n    readonly symbols: readonly LspDocumentSymbol[];\n};',
+    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n} | {\n    readonly kind: \'diagnostics\';\n    readonly diagnostics: readonly LspDiagnostic[];\n} | {\n    readonly kind: \'symbols\';\n    readonly symbols: readonly LspDocumentSymbol[];\n} | {\n    readonly kind: \'workspaceSymbols\';\n    readonly symbols: readonly LspWorkspaceSymbol[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'workspaceEdit\';\n    readonly changes: readonly LspFileEdit[];\n    readonly resolvedWorkspaceUri: string;\n};',
   },
   {
     name: 'LspRange',
@@ -5232,12 +5246,20 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type LspSymbolKind = \'file\' | \'module\' | \'namespace\' | \'package\' | \'class\' | \'method\' | \'property\' | \'field\' | \'constructor\' | \'enum\' | \'interface\' | \'function\' | \'variable\' | \'constant\' | \'struct\' | \'event\' | \'operator\' | \'typeParameter\' | \'other\';',
   },
   {
+    name: 'LspTextEdit',
+    declaration: 'export interface LspTextEdit {\n    readonly range: LspRange;\n    readonly newText: string;\n}',
+  },
+  {
+    name: 'LspWorkspaceSymbol',
+    declaration: 'export interface LspWorkspaceSymbol {\n    readonly name: string;\n    readonly kind: LspSymbolKind;\n    readonly uri: string;\n    readonly range?: LspRange;\n    readonly containerName?: string;\n}',
+  },
+  {
     name: 'ManualCompactAgentContext',
     declaration: 'export interface ManualCompactAgentContext extends CompactionAgentContext {\n    runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
   },
   {
     name: 'Memory',
-    declaration: 'export interface Memory {\n    readonly url: string;\n    readonly fingerprints: ReadonlyMap<string, number>;\n    readonly texts: ReadonlyMap<string, number>;\n}',
+    declaration: 'export interface Memory {\n    readonly url: string;\n    readonly fingerprints: ReadonlyMap<string, number>;\n    readonly texts: ReadonlyMap<string, number>;\n    readonly states: ReadonlyMap<string, string>;\n}',
   },
   {
     name: 'MemoryEntry',
@@ -5374,6 +5396,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ModelReasoningEffort',
     declaration: 'export interface ModelReasoningEffort {\n    readonly id: string;\n    readonly name: string;\n    readonly description?: string;\n}',
+  },
+  {
+    name: 'NavigationExpectation',
+    declaration: 'export type NavigationExpectation = \'likely\' | \'possible\' | \'none\';',
+  },
+  {
+    name: 'NavigationWatch',
+    declaration: 'export interface NavigationWatch {\n    readonly navigated: () => boolean;\n    readonly started?: () => boolean;\n}',
   },
   {
     name: 'NetworkEntry',
@@ -6661,7 +6691,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'Tab',
-    declaration: 'export class Tab {\n    readonly log: TabLog;\n    elems: ReadonlyMap<number, Elem>;\n    memory: Memory | undefined;\n    readonly bases: FrameBases;\n    readonly frameCounter: {\n        next: number;\n    };\n    readonly notes: string[];\n    readonly traffic: TabTraffic;\n    lastObservation: Observation | undefined;\n    title: string;\n    pendingDialog: Dialog | undefined;\n    pendingAction: {\n        readonly seq: number;\n        readonly started: number;\n    } | undefined;\n    grid: Grid | undefined;\n    constructor(readonly id: string, readonly page: Page, log: TabLog);\n    get main(): Frame;\n    captureDialog(dialog: Dialog): void;\n    waitForDialog(signal: AbortSignal): Promise<Dialog | undefined>;\n    async resolveDialog(action: \'accept\' | \'dismiss\', promptText?: string): Promise<void>;\n    async cdp(): Promise<CDPSession>;\n    drainNotes(): string[];\n    async settle(signal: AbortSignal, expectNavigation: boolean, navigated: () => boolean): Promise<void>;\n    async observe(): Promise<Observation | undefined>;\n    async fullView(scope: Scope, maxChars: number, tabs: {\n        count: number;\n        active: number;\n    }): Promise<string>;\n    async afterAction(tabs: {\n        count: number;\n        active: number;\n    }, maxChars: number): Promise<string>;\n    async element(id: number): Promise<{\n        handle: ElementHandle;\n        elem: Elem;\n    }>;\n    async showPointer(x: number, y: number, box: {\n        x: number;\n        y: number;\n        w: number;\n        h: n /* …truncated — full shape in source */',
+    declaration: 'export class Tab {\n    readonly log: TabLog;\n    elems: ReadonlyMap<number, Elem>;\n    memory: Memory | undefined;\n    readonly bases: FrameBases;\n    readonly frameCounter: {\n        next: number;\n    };\n    readonly notes: string[];\n    readonly traffic: TabTraffic;\n    lastObservation: Observation | undefined;\n    title: string;\n    pendingDialog: Dialog | undefined;\n    pendingAction: {\n        readonly seq: number;\n        readonly started: number;\n    } | undefined;\n    grid: Grid | undefined;\n    constructor(readonly id: string, readonly page: Page, log: TabLog);\n    get main(): Frame;\n    captureDialog(dialog: Dialog): void;\n    waitForDialog(signal: AbortSignal): Promise<Dialog | undefined>;\n    async resolveDialog(action: \'accept\' | \'dismiss\', promptText?: string): Promise<void>;\n    async cdp(): Promise<CDPSession>;\n    drainNotes(): string[];\n    async settle(signal: AbortSignal, expectation: NavigationExpectation, watch: NavigationWatch): Promise<void>;\n    async observe(): Promise<Observation | undefined>;\n    async fullView(scope: Scope, maxChars: number, tabs: {\n        count: number;\n        active: number;\n    }): Promise<string>;\n    async afterAction(tabs: {\n        count: number;\n        active: number;\n    }, maxChars: number): Promise<string>;\n    async element(id: number): Promise<{\n        handle: ElementHandle;\n        elem: Elem;\n    }>;\n    async showPointer(x: number, y: number, box: {\n        x: number;\n        y: number;\n        w: number;\n      /* …truncated — full shape in source */',
   },
   {
     name: 'TableKeyOf',
@@ -6673,7 +6703,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TabLog',
-    declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    static restore(tabId: string, file: string): TabLog | undefined;\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
+    declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    static restore(tabId: string, file: string): TabLog | undefined;\n    watched(now: number = Date.now()): boolean;\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
   },
   {
     name: 'TabTraffic',
@@ -7262,10 +7292,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkflowStopReason',
     declaration: 'export type WorkflowStopReason = \'completed\' | \'cancelled\' | \'error\';',
-  },
-  {
-    name: 'Workspace',
-    declaration: 'export interface Workspace {\n    readonly id: WorkspaceId;\n    readonly path: string;\n    readonly title: string;\n    readonly createdAt: string;\n    readonly updatedAt: string;\n    readonly sessionIds: readonly SessionId[];\n    setTitle(title: string): Promise<void>;\n    attachSession(sessionId: SessionId): Promise<void>;\n    insertSessionBefore(sessionId: SessionId, beforeSessionId?: SessionId): Promise<void>;\n    detachSession(sessionId: SessionId): Promise<void>;\n    status(): Promise<\'ok\' | \'missing-dir\'>;\n}',
   },
   {
     name: 'WorkspaceArchiveSessionRequest',

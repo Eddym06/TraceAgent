@@ -32,7 +32,7 @@ import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch
 import type { BranchViewRegistry } from '@eddym06/traceagent-workspace-branch-view'
 import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import { backupWorkspace, describeBackups, restoreBackup } from './backup.ts'
-import { unifiedPatch } from './unified-patch.ts'
+import { unifiedPatch } from '@eddym06/traceagent-util-unified-patch'
 // The Session-scope lookup and its parameter type are owned by workspaceFiles;
 // this service reuses that registration rather than declaring a second one.
 import type { WorkspaceFileScope } from '@eddym06/traceagent-api-workspace-files'

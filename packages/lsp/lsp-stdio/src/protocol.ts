@@ -98,6 +98,35 @@ export interface WireSymbolInformation {
   readonly location: WireLocation
 }
 
+/**
+ * One `WorkspaceSymbol` (LSP 3.17), the newer answer to `workspace/symbol`: its `location` may carry
+ * only a `uri` when the server resolves the range lazily.
+ */
+export interface WireWorkspaceSymbol {
+  readonly name: string
+  readonly kind: number
+  readonly location: { readonly uri: string; readonly range?: WireRange }
+  readonly containerName?: string
+}
+
+/** One `TextEdit`: the range it replaces and the replacement text. */
+export interface WireTextEdit {
+  readonly range: WireRange
+  readonly newText: string
+}
+
+/** One `TextDocumentEdit` inside `WorkspaceEdit.documentChanges`. */
+export interface WireTextDocumentEdit {
+  readonly textDocument: { readonly uri: string; readonly version?: number | null }
+  readonly edits: readonly WireTextEdit[]
+}
+
+/** The `WorkspaceEdit` a `textDocument/rename` answers with. */
+export interface WireWorkspaceEdit {
+  readonly changes?: Readonly<Record<string, readonly WireTextEdit[]>>
+  readonly documentChanges?: readonly unknown[]
+}
+
 /** The legacy enum form of `textDocumentSync` (`0` None, `1` Full, `2` Incremental). */
 export type WireTextDocumentSyncKind = 0 | 1 | 2
 
@@ -121,6 +150,8 @@ export interface WireServerCapabilities {
   /** Advertised as a boolean or a `DiagnosticOptions`/registration object; both mean supported. */
   readonly diagnosticProvider?: WireProviderCapability
   readonly documentSymbolProvider?: WireProviderCapability
+  readonly workspaceSymbolProvider?: WireProviderCapability
+  readonly renameProvider?: WireProviderCapability
 }
 
 /** The `initialize` result envelope. */

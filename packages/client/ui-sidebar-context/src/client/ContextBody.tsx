@@ -1,20 +1,21 @@
 /**
  * What the Overview's Context row shows when it is open: how full the model's context is, how that splits
- * into system prompt, tool definitions and messages, and the tokens the MCP servers' tool definitions cost.
+ * into system prompt, tool definitions and messages, the tokens the MCP servers' tool definitions cost, and the
+ * tokens the skill catalog costs.
  *
  * Occupancy comes from the `contextPressure` projection and the composition from `contextBreakdown`; the
  * ring and bar show nothing until a provider reports both a figure and a route capacity.
  */
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { McpManagerSnapshot } from '@eddym06/traceagent-api-remotes/client'
+import type { McpManagerSnapshot, SkillManagerSnapshot } from '@eddym06/traceagent-api-remotes/client'
 // Type-only: the `contextPressure` / `contextBreakdown` projection key merges.
 import type {} from '@eddym06/traceagent-token-meter/client'
 import { StateDot } from '@eddym06/traceagent-client-ui-primitives'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
 import type { PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import { contextOccupancy } from './context-occupancy.ts'
-import type { NS } from './locales.ts'
+import type { NS, SidebarContextKey } from './locales.ts'
 import css from './ContextBody.module.css'
 
 /** Ring geometry: 56px viewBox, 5px stroke. */
@@ -59,6 +60,8 @@ const ROWS = [
 export interface ContextSource {
   /** Read the profile's MCP rows. */
   readonly list: () => Promise<McpManagerSnapshot>
+  /** Read the installed skills. */
+  readonly listSkills: () => Promise<SkillManagerSnapshot>
 }
 
 /** The row's composed props: the Overview seat, the session's projections, and its copy. */
@@ -154,32 +157,84 @@ export function Occupancy({ useProjection, t }: Pick<ContextProps, 'useProjectio
   )
 }
 
-/* jscpd:ignore-start -- the MCP token rows follow the MCP overview section; the sidebar plugin does not depend on settings plugins. */
-/** The tokens each MCP server's tool definitions cost every request, and their total. */
-export function McpTokens({ list, t }: ContextSource & Pick<ContextProps, 't'>): ReactNode {
-  const [snapshot, setSnapshot] = useState<McpManagerSnapshot | 'failed' | undefined>(undefined)
+/** One line of a token list: what costs the tokens and how many. */
+interface TokenEntry {
+  readonly key: string
+  readonly name: string
+  readonly title: string
+  readonly tokens: number
+}
+
+/** The copy a token list reads, one key per state. */
+interface TokenCopy {
+  readonly loading: SidebarContextKey
+  readonly error: SidebarContextKey
+  readonly none: SidebarContextKey
+  readonly total: SidebarContextKey
+  readonly item: SidebarContextKey
+  readonly idle: SidebarContextKey
+}
+
+const MCP_COPY: TokenCopy = {
+  loading: 'mcp.loading', error: 'mcp.error', none: 'mcp.none', total: 'mcp.total', item: 'mcp.serverTokens', idle: 'mcp.notConnected',
+}
+
+const SKILL_COPY: TokenCopy = {
+  loading: 'skills.loading', error: 'skills.error', none: 'skills.none', total: 'skills.total', item: 'skills.itemTokens', idle: 'skills.userOnly',
+}
+
+function mcpEntries(snapshot: McpManagerSnapshot): readonly TokenEntry[] {
+  return snapshot.rows.map(row => ({
+    key: row.id,
+    name: row.serverName,
+    title: row.description === '' ? row.serverName : row.description,
+    tokens: row.toolTokens,
+  }))
+}
+
+function skillEntries(snapshot: SkillManagerSnapshot): readonly TokenEntry[] {
+  return snapshot.skills.map(skill => ({
+    key: skill.name,
+    name: skill.name,
+    title: skill.description === '' ? skill.name : skill.description,
+    tokens: skill.catalogTokens,
+  }))
+}
+
+/**
+ * Read a list once on mount and show its token total and one line per entry.
+ * @param props - the reader, how to turn its value into entries, the copy keys, and the translator.
+ * @returns the total and the lines, or a line that says why there are none.
+ */
+function TokenList<T>({ load, entries, copy, t }: {
+  readonly load: () => Promise<T>
+  readonly entries: (value: T) => readonly TokenEntry[]
+  readonly copy: TokenCopy
+  readonly t: ContextProps['t']
+}): ReactNode {
+  const [value, setValue] = useState<{ readonly entries: readonly TokenEntry[] } | 'failed' | undefined>(undefined)
   useEffect(() => {
     let live = true
-    list().then(
-      (value) => { if (live) setSnapshot(value) },
-      () => { if (live) setSnapshot('failed') },
+    load().then(
+      (loaded) => { if (live) setValue({ entries: entries(loaded) }) },
+      () => { if (live) setValue('failed') },
     )
     return () => { live = false }
-  }, [list])
-  if (snapshot === undefined) return <p className={css.hint}>{t('mcp.loading')}</p>
-  if (snapshot === 'failed') return <p className={css.hint}>{t('mcp.error')}</p>
-  const total = snapshot.rows.reduce((sum, row) => sum + row.toolTokens, 0)
-  if (total === 0) return <p className={css.hint}>{t('mcp.none')}</p>
+  }, [load, entries])
+  if (value === undefined) return <p className={css.hint}>{t(copy.loading)}</p>
+  if (value === 'failed') return <p className={css.hint}>{t(copy.error)}</p>
+  const total = value.entries.reduce((sum, entry) => sum + entry.tokens, 0)
+  if (total === 0) return <p className={css.hint}>{t(copy.none)}</p>
   return (
     <>
-      <div className={css.mcpTotal}>{t('mcp.total', { tokens: formatTokens(total) })}</div>
+      <div className={css.mcpTotal}>{t(copy.total, { tokens: formatTokens(total) })}</div>
       <div className={css.servers}>
-        {snapshot.rows.map(row => (
-          <div key={row.id} className={css.server} title={row.description === '' ? row.serverName : row.description}>
-            <StateDot state={row.toolTokens > 0 ? 'done' : 'idle'} />
-            <span className={css.name}>{row.serverName}</span>
+        {value.entries.map(entry => (
+          <div key={entry.key} className={css.server} title={entry.title}>
+            <StateDot state={entry.tokens > 0 ? 'done' : 'idle'} />
+            <span className={css.name}>{entry.name}</span>
             <span className={css.meta}>
-              {row.toolTokens > 0 ? t('mcp.serverTokens', { tokens: formatTokens(row.toolTokens) }) : t('mcp.notConnected')}
+              {entry.tokens > 0 ? t(copy.item, { tokens: formatTokens(entry.tokens) }) : t(copy.idle)}
             </span>
           </div>
         ))}
@@ -187,4 +242,22 @@ export function McpTokens({ list, t }: ContextSource & Pick<ContextProps, 't'>):
     </>
   )
 }
-/* jscpd:ignore-end */
+
+/**
+ * The tokens each MCP server's tool definitions cost every request, and their total.
+ * @param props - the MCP reader and the translator.
+ * @returns the MCP token block.
+ */
+export function McpTokens({ list, t }: Pick<ContextSource, 'list'> & Pick<ContextProps, 't'>): ReactNode {
+  return <TokenList load={list} entries={mcpEntries} copy={MCP_COPY} t={t} />
+}
+
+/**
+ * The tokens each skill's line in the model's skill catalog costs every request, and their total. A skill only
+ * the user can start is not in the catalog and costs nothing.
+ * @param props - the skill reader and the translator.
+ * @returns the skill token block.
+ */
+export function SkillTokens({ listSkills, t }: Pick<ContextSource, 'listSkills'> & Pick<ContextProps, 't'>): ReactNode {
+  return <TokenList load={listSkills} entries={skillEntries} copy={SKILL_COPY} t={t} />
+}

@@ -136,6 +136,11 @@ describe('the shipped personas', () => {
     expect(navigationOnly).not.toContain('browser_console')
   })
 
+  it('names browser_fill_form only when the browser offers it', () => {
+    expect(Persona.personaText('agent', only('browser_navigate', 'browser_fill_form'))).toContain('browser_fill_form to set every field of a form')
+    expect(Persona.personaText('agent', only('browser_navigate'))).not.toContain('browser_fill_form')
+  })
+
   it('offers delegation without fan-out guidance when only a subagent runs', () => {
     const text = Persona.personaText('agent', only('subagent_explore'))
     expect(text).toContain('- Delegate: subagent_explore')

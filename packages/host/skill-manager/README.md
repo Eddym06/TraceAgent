@@ -29,7 +29,7 @@ Mount `@eddym06/traceagent-host-skill-manager` in a profile that serves the web 
 
 | Method | Effect |
 |---|---|
-| `listSkills` | Returns the managed folder and every skill: the ones in that folder (editable) first, then the ones other sources contribute (read-only). |
+| `listSkills` | Returns the managed folder and every skill: the ones in that folder (editable) first, then the ones other sources contribute (read-only). Each row's `catalogTokens` estimates what the skill's line in the model's skill catalog costs (characters divided by four), and is 0 for a skill only the user can start. |
 | `createSkill` | Validates the name and writes `<name>/SKILL.md` with frontmatter and the instructions. With no description the default model writes one from the instructions. |
 | `removeSkill` | Deletes one managed skill's folder. |
 | `describeSkill` | Stores the given description on a managed skill, or has the default model write one from its instructions. |

@@ -43,6 +43,8 @@ With these rows, oversized tool results are trimmed automatically as part of con
 
 Every tool result whose text exceeds the threshold is replaced by a trimmed version: the configured head, a short "middle pruned" marker, and the configured tail. Rich content such as images and structured blocks keeps its order. The replacement keeps the tool call, step, errors, and metadata — only the text content changes. If a replacement cannot be recorded, the run fails and the trims already applied stay in place.
 
+Some results describe a state that a later result replaces: each browser page view shows the page as it was then, and the next one shows it as it is now. For tools whose name starts with one of `supersededPrefixes` (by default `browser_`), every result except the most recent `keepRecentSuperseded` is collapsed to its first `supersededHeadChars` characters (the page address and title), followed by a marker saying a later result shows the current state; its screenshots are dropped and counted in a note. The newest views stay whole, so the model still sees the page it is working on. A collapsed result keeps its marker and is never rewritten again.
+
 ### Setting the size limits
 
 All settings are optional; the defaults trim any result with more than 8,192 text characters to its first 4,096 plus its last 1,024, joined by the marker. The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-compaction-tool-result-pruner) is the exhaustive source.
@@ -52,6 +54,9 @@ All settings are optional; the defaults trim any result with more than 8,192 tex
 | `thresholdChars` | `8192` | Trim when combined text exceeds this many Unicode code points. |
 | `headChars` | `4096` | Leading Unicode code points retained. |
 | `tailChars` | `1024` | Trailing Unicode code points retained. |
+| `supersededPrefixes` | `['browser_']` | Tool-name prefixes whose older results are collapsed; an empty list turns this off. |
+| `keepRecentSuperseded` | `2` | How many of the newest such results stay whole. |
+| `supersededHeadChars` | `400` | Leading Unicode code points kept from an older such result. |
 
 Character counts are Unicode code points, so slicing never splits an emoji pair, though a multi-character grapheme can still be cut. The head plus the marker plus the tail must fit within the threshold, so a valid configuration trims every over-budget result without growth or repeated rewriting. An unknown setting rejects the plugin at construction.
 

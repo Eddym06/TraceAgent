@@ -23,6 +23,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-bash` | `bash` | `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The bash tool is the model-facing consumer of the bash executor seam. A `run_in_background` run registers with the generic `ctx.jobs` runtime and is collected/stopped through the `job_*` tools from `@eddym06/traceagent-tool-jobs`; the `enableRunInBackground` config (default true) removes the parameter entirely when disabled. |
 | `@eddym06/traceagent-tool-present` | `present` | `ctx.tools`, `ctx.fs`, `ctx.sessionProjections` | `tool/call`, `deliverables/presented after a successful final result`, `tool/result` | - | Deliveries belong to the calling Session; Web ui-deliverables supplies source-file opening and cards. |
 | `@eddym06/traceagent-tool-pwsh` | `pwsh` | `ctx.tools`, `ctx.shell`, `ctx.systemPrompt`, `ctx.shellEnv`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@eddym06/traceagent-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `TA_*` environment comes from `@eddym06/traceagent-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\...` paths and `$env:NAME` variables. |
+| `@eddym06/traceagent-tool-run-chain` | `run_chain` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool at call time`, `ctx.fs at call time for the verify recipe` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | Each step is a nested call of the bash tool (pwsh where bash is not registered), dispatched through `ctx.tools.execute` with the chain call as its parent, so the sandbox, approvals, hooks, and checkpoints apply to every step as they do to a direct shell call. Permission presets ask once for the whole chain and read every step for the confirm-before rules. |
 | `@eddym06/traceagent-tool-cordis` | `cordis_define`, `cordis_inspect_list`, `cordis_inspect_query`, `cordis_inspect_self`, `cordis_run`, `cordis_stop`, `cordis_undefine` | `ctx.tools`, `ctx.dynamicCordisRunner` | `tool/call`, `tool/result`, `process-local dynamic package lifecycle` | - | Not in any shipped tree (a deliberate opt-in — dynamic package code reaches the real runtime, see .agents/notes/implemented/feature/2026-07-08-self-referential-cordis-toolset.md). The toolset injects `ctx.dynamicCordisRunner` from `@eddym06/traceagent-cordis-host-runner`, which owns the definition registry and the vm sandbox; a composition missing it never activates the tools. A running package may register ADDITIONAL model-visible tools until it is stopped, undefined, or TA restarts; a full changed request header logs those tool-set changes. |
 | `@eddym06/traceagent-tool-bash-persistent` | `bash` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent bash tool; deployment composition supplies the PTY backend and may override the model-facing environment description. |
 | `@eddym06/traceagent-tool-pwsh-persistent` | `pwsh` | `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent pwsh tool, the Windows counterpart of the persistent bash tool; deployment composition supplies a pwsh-dialect PTY backend and may override the model-facing environment description. |
@@ -33,7 +34,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
 | `@eddym06/traceagent-schedule` | `schedule_create`, `schedule_delete`, `schedule_list` | `ctx.tools`, `ctx.sessions`, `Session persistence`, `a future live root Agent` | `tool/call`, `schedule/change create or delete`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in Schedule plugin loads. Version 1 accepts after_seconds, explicit absolute at, and bounded fixed-rate every_seconds, and discloses session-local delivery; management reads and mutations require the shared Session persistence barrier. |
 | `@eddym06/traceagent-agent-memory` | `memory_forget`, `memory_list`, `memory_remember` | `ctx.tools`, `ctx.agentMemory`, `a future live root Agent` | `tool/call`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in agent-memory plugin loads. Entries are durable KV records over the storage domain data form (not the session event log), scoped by the raw cwd of the owning session; each scope holds at most 40 entries of at most 2000 characters. |
-| `@eddym06/traceagent-tool-lsp` | `impact`, `lsp` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. |
+| `@eddym06/traceagent-tool-lsp` | `impact`, `lsp`, `lsp_rename` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt`, `ctx.fs (lsp_rename)`, `ctx.executionSafety (lsp_rename)`, `ctx.editValidation (lsp_rename)` | `tool/call`, `fs/observed after a successful lsp_rename`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing. |
 | `@eddym06/traceagent-tool-ralph` | `ralph` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh round)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap. |
 | `@eddym06/traceagent-tool-skill` | `skill` | `ctx.tools`, `ctx.agents`, `ctx.skills` | `tool/call`, `tool/result`, `user/message replacement catalogs via agent.inject()` | - | - |
 | `@eddym06/traceagent-tool-session-query` | `session_event_read`, `session_event_search`, `session_event_trace`, `session_search`, `session_trace` | `ctx.tools`, `ctx.systemPrompt`, `ctx.sessionQuery`, `a calling Agent for workspace authority` | `tool/call`, `tool/result` | - | The five read-only tools hide provider cursors and authorize every result from the immutable calling agent session. The package is opt-in; compositions that need enforced deadlines or bounded inline output also mount the generic timeout or spill policies. |
@@ -44,10 +45,23 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@eddym06/traceagent-tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@eddym06/traceagent-tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
-| `@eddym06/traceagent-tool-browser` | `browser_cdp`, `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace. |
+| `@eddym06/traceagent-tool-browser` | `browser_cdp`, `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_fill_form`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
-| `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
+| `@eddym06/traceagent-tool-scout` | `scout` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written. |
+| `@eddym06/traceagent-tool-api-lookup` | `api_lookup` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network. |
+| `@eddym06/traceagent-tool-trace-resolve` | `trace_resolve` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | trace_resolve parses the frames of a Node, browser, Python, or test-runner stack trace, finds each file through ctx.fs (trying shorter tails of a path from another machine), follows its sourceMappingURL or sibling .map to the original source, and returns the code around each frame. Frames in node_modules and runtime internals are hidden unless asked for. Nothing is written and nothing is fetched from the network. |
+| `@eddym06/traceagent-tool-data-peek` | `data_peek` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written. |
+| `@eddym06/traceagent-tool-bisect` | `bisect` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool at call time` | `tool/call`, `a nested bash or pwsh tool call`, `tool/result` | - | bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository's git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user's working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end. |
+| `@eddym06/traceagent-tool-ci-doctor` | `ci_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool and a signed-in gh at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | Reads the newest commit's failed GitHub Actions jobs with gh, through nested shell calls, and marks each error new, already failing on the default branch, also failing on other branches, or likely flaky. |
+| `@eddym06/traceagent-tool-probe` | `probe` | `ctx.tools`, `ctx.systemPrompt`, `ctx.subprocess`, `ctx.sandboxPolicy`, `ctx.sandbox when the access mode confines`, `node, python, or the compiler on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls for compiled languages`, `tool/result` | - | probe keeps one Node (also TypeScript) and one Python process per session, started under the session's access mode through the sandbox and closed at session end, after a quiet spell, on reset, or when the access mode changes. C, C++, Go, Rust, and Java snippets are built into a temporary folder and run once through one nested call of the bash tool (pwsh where bash is not registered), so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
+| `@eddym06/traceagent-tool-perf-profile` | `perf_profile` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool and node or python on PATH at call time` | `tool/call`, `a nested bash or pwsh tool call`, `tool/result` | - | perf_profile runs the command as written in one nested call of the bash tool (pwsh where bash is not registered), with NODE_OPTIONS=--cpu-prof or a cProfile start-up file on PYTHONPATH so every Node or Python process it starts writes a profile into a temporary folder. The same call sums the profiles into the top functions by self or total time and removes the folder, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
+| `@eddym06/traceagent-tool-codemod` | `codemod` | `ctx.tools`, `ctx.systemPrompt`, `ctx.subprocess`, `ctx.fs`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after an applied codemod`, `tool/result` | - | codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead. |
+| `@eddym06/traceagent-tool-migrate-check` | `migrate_check` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | migrate_check finds an installed package the way api_lookup does, reads the changelog shipped with it through ctx.fs, keeps the notes after `from` up to the installed version, and searches the workspace code files that import the package for the names its breaking notes mention. Nothing is written and nothing is fetched from the network. |
+| `@eddym06/traceagent-tool-test-impact` | `test_impact` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs`, `the bash or pwsh tool and git on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
+| `@eddym06/traceagent-tool-snapshot-review` | `snapshot_review` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written. |
+| `@eddym06/traceagent-tool-env-doctor` | `env_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the pwsh or bash tool at call time` | `tool/call`, `nested pwsh or bash tool calls`, `tool/result` | - | env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed. |
+| `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
 <a id="eddym06traceagent-tool-ask-user"></a>
@@ -410,6 +424,92 @@ Execute a PowerShell command (`pwsh -Command`) and return its stdout/stderr. Eac
 Source: [`packages/shell/tool-pwsh/src/index.ts`](../packages/shell/tool-pwsh/src/index.ts)
 
 The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@eddym06/traceagent-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `TA_*` environment comes from `@eddym06/traceagent-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\...` paths and `$env:NAME` variables.
+
+<a id="eddym06traceagent-tool-run-chain"></a>
+
+## `@eddym06/traceagent-tool-run-chain`
+
+### `run_chain`
+
+Run several shell commands in one call, each with a rule for when it runs (success, failure, always), independent ones in parallel, and get one summary with the trimmed output of failures. Recipes: git_status, verify, commit.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "steps": {
+      "type": "array",
+      "description": "The commands, in order. Leave out when using a recipe.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command, in the shell the session uses (bash, or PowerShell on Windows)."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the step does, in a few words."
+          },
+          "run": {
+            "type": "string",
+            "description": "success (default): only if no earlier step failed; failure: only if one did; always: either way.",
+            "enum": [
+              "success",
+              "failure",
+              "always"
+            ]
+          },
+          "parallel": {
+            "type": "boolean",
+            "description": "Start together with the step before it."
+          },
+          "workdir": {
+            "type": "string",
+            "description": "Working directory for this step; relative to the workspace."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit for this step in milliseconds."
+          }
+        },
+        "required": [
+          "command"
+        ]
+      }
+    },
+    "recipe": {
+      "type": "string",
+      "description": "A ready-made chain instead of steps: git_status, verify (the project's own checks), or commit.",
+      "enum": [
+        "git_status",
+        "verify",
+        "commit"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "description": "commit: the commit message."
+    },
+    "paths": {
+      "type": "array",
+      "description": "commit: paths to stage first; without them, what is already staged is committed.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "workdir": {
+      "type": "string",
+      "description": "Working directory for every step that sets none."
+    }
+  }
+}
+```
+
+Source: [`packages/shell/tool-run-chain/src/index.ts`](../packages/shell/tool-run-chain/src/index.ts)
+
+Each step is a nested call of the bash tool (pwsh where bash is not registered), dispatched through `ctx.tools.execute` with the chain call as its parent, so the sandbox, approvals, hooks, and checkpoints apply to every step as they do to a direct shell call. Permission presets ask once for the whole chain and read every step for the confirm-before rules.
 
 <a id="eddym06traceagent-tool-cordis"></a>
 
@@ -990,6 +1090,14 @@ Read a UTF-8 text file. Returns its lines numbered from 1, and the total line co
     "limit": {
       "type": "number",
       "description": "Maximum number of lines to return. Defaults to 2000."
+    },
+    "symbol": {
+      "type": "string",
+      "description": "Read just this declaration (function, class, method; Outer.inner for a nested one) instead of offset/limit. Needs a language server for the file type."
+    },
+    "fresh": {
+      "type": "boolean",
+      "description": "Return the text even if these lines are unchanged since an earlier read. Defaults to false."
     }
   },
   "required": [
@@ -1622,7 +1730,7 @@ Source: [`packages/lsp/tool-lsp/src/index.ts`](../packages/lsp/tool-lsp/src/inde
 
 ### `lsp`
 
-Query a language server for precise code intelligence. operation is one of goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, getFileOutline. The first four need line and character, one-based UTF-16 cursor coordinates; getDiagnostics and getFileOutline take only the file. findReferences includes the declaration.
+Query a language server for precise code intelligence. operation is one of goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, getFileOutline, findWorkspaceSymbols. The first four need line and character, one-based UTF-16 cursor coordinates; getDiagnostics and getFileOutline take only the file; findWorkspaceSymbols needs query and searches the whole project, using file_path only to pick the language. findReferences includes the declaration.
 
 ```json
 {
@@ -1630,19 +1738,24 @@ Query a language server for precise code intelligence. operation is one of goToD
   "properties": {
     "operation": {
       "type": "string",
-      "description": "goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, or getFileOutline.",
+      "description": "goToDefinition, findReferences, goToImplementation, hover, getDiagnostics, getFileOutline, or findWorkspaceSymbols.",
       "enum": [
         "goToDefinition",
         "findReferences",
         "goToImplementation",
         "hover",
         "getDiagnostics",
-        "getFileOutline"
+        "getFileOutline",
+        "findWorkspaceSymbols"
       ]
     },
     "file_path": {
       "type": "string",
-      "description": "The source file to query, relative to the workspace or absolute."
+      "description": "The source file to query, relative to the workspace or absolute. For findWorkspaceSymbols, any source file of the language to search."
+    },
+    "query": {
+      "type": "string",
+      "description": "Symbol name or part of one; required for findWorkspaceSymbols, ignored otherwise."
     },
     "line": {
       "type": "number",
@@ -1662,7 +1775,47 @@ Query a language server for precise code intelligence. operation is one of goToD
 
 Source: [`packages/lsp/tool-lsp/src/index.ts`](../packages/lsp/tool-lsp/src/index.ts)
 
-The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema.
+### `lsp_rename`
+
+Rename a symbol everywhere it is used, through the language server. Put the cursor (one-based line and UTF-16 character) on the symbol's name; the server finds every reference and every file changes together or none does. preview reports what would change without writing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "The file holding the cursor, relative to the workspace or absolute."
+    },
+    "line": {
+      "type": "number",
+      "description": "One-based line of the symbol's name."
+    },
+    "character": {
+      "type": "number",
+      "description": "One-based UTF-16 column inside the symbol's name."
+    },
+    "new_name": {
+      "type": "string",
+      "description": "The new identifier."
+    },
+    "preview": {
+      "type": "boolean",
+      "description": "Report the files and edit counts without changing anything. Defaults to false."
+    }
+  },
+  "required": [
+    "file_path",
+    "line",
+    "character",
+    "new_name"
+  ]
+}
+```
+
+Source: [`packages/lsp/tool-lsp/src/index.ts`](../packages/lsp/tool-lsp/src/index.ts)
+
+The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing.
 
 <a id="eddym06traceagent-tool-ralph"></a>
 
@@ -2738,7 +2891,7 @@ Source: [`packages/workflow/tool-workflow/src/index.ts`](../packages/workflow/to
 
 ### `web_fetch`
 
-Fetch the content of a specific HTTP(S) URL and return it decoded to text.
+Fetch the content of a specific HTTP(S) URL and return it decoded to text; HTML comes back as the page's main content in markdown.
 
 ```json
 {
@@ -2747,6 +2900,14 @@ Fetch the content of a specific HTTP(S) URL and return it decoded to text.
     "url": {
       "type": "string",
       "description": "The HTTP(S) URL to fetch."
+    },
+    "full": {
+      "type": "boolean",
+      "description": "Return the whole page, navigation and footers included, instead of only its main content."
+    },
+    "refresh": {
+      "type": "boolean",
+      "description": "Fetch again even if this URL was fetched earlier in the session."
     }
   },
   "required": [
@@ -3017,6 +3178,45 @@ Read the main content of the page (or one element by id) as compact Markdown: he
       "description": "Size limit. Defaults to 30000."
     }
   }
+}
+```
+
+Source: [`packages/browser/tool-browser/src/tools.ts`](../packages/browser/tool-browser/src/tools.ts)
+
+### `browser_fill_form`
+
+Fill several fields of a form in one call, in the order given, instead of one browser_type or browser_select per field. Each field is its number from the latest listing and a value: text for text boxes, the option text or value for select lists, "true" or "false" for checkboxes and switches, "true" for the radio button to pick. It never submits: click the submit button afterwards. A field that cannot be set is reported and the rest are still filled. At most 40 fields. Returns what changed on the page.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "fields": {
+      "type": "array",
+      "description": "The fields to set, in order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Field number from the latest listing."
+          },
+          "value": {
+            "type": "string",
+            "description": "Text, option, or \"true\"/\"false\" for a checkbox."
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ]
+      }
+    }
+  },
+  "required": [
+    "fields"
+  ]
 }
 ```
 
@@ -3633,6 +3833,604 @@ Source: [`packages/fs/tool-ast-grep/src/index.ts`](../packages/fs/tool-ast-grep/
 
 ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it.
 
+<a id="eddym06traceagent-tool-scout"></a>
+
+## `@eddym06/traceagent-tool-scout`
+
+### `scout`
+
+Map the workspace in one call: languages, manifests and scripts, packages, entry points, docs, CI, and the folder tree with file counts. Kept for the session.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "A folder inside the workspace to map instead of the whole workspace."
+    },
+    "depth": {
+      "type": "integer",
+      "description": "Folder levels the tree shows, 1 to 6 (default 2)."
+    },
+    "refresh": {
+      "type": "boolean",
+      "description": "Walk again instead of returning the map kept from earlier in this session."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-scout/src/index.ts`](../packages/fs/tool-scout/src/index.ts)
+
+scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written.
+
+<a id="eddym06traceagent-tool-api-lookup"></a>
+
+## `@eddym06/traceagent-tool-api-lookup`
+
+### `api_lookup`
+
+The installed version of a dependency and the signatures it exports, read from its type declarations (node_modules or a Python virtual environment). Pass symbol for one export in full.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "package": {
+      "type": "string",
+      "description": "The dependency: a Node package (zod, @scope/name, zod/v4) or a Python distribution or module (requests, PIL.Image)."
+    },
+    "symbol": {
+      "type": "string",
+      "description": "One exported name to show in full, with its doc comment."
+    },
+    "filter": {
+      "type": "string",
+      "description": "List only the exports whose names contain this text (any case), for packages with many exports."
+    },
+    "path": {
+      "type": "string",
+      "description": "A folder inside the workspace to look from (for a package of a monorepo); default the workspace root."
+    },
+    "language": {
+      "type": "string",
+      "description": "Look only for a Node or only for a Python package; by default Node is tried first.",
+      "enum": [
+        "node",
+        "python"
+      ]
+    }
+  },
+  "required": [
+    "package"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-api-lookup/src/index.ts`](../packages/fs/tool-api-lookup/src/index.ts)
+
+api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network.
+
+<a id="eddym06traceagent-tool-trace-resolve"></a>
+
+## `@eddym06/traceagent-tool-trace-resolve`
+
+### `trace_resolve`
+
+A stack trace mapped back to this workspace's source (through source maps for built files, and for paths from another machine), with the code around each frame.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "trace": {
+      "type": "string",
+      "description": "The stack trace, as printed (Node, browser, Python, or a test runner)."
+    },
+    "context": {
+      "type": "integer",
+      "description": "Lines of code shown above and below each frame's line."
+    },
+    "all": {
+      "type": "boolean",
+      "description": "Also show frames in node_modules and runtime internals."
+    }
+  },
+  "required": [
+    "trace"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-trace-resolve/src/index.ts`](../packages/fs/tool-trace-resolve/src/index.ts)
+
+trace_resolve parses the frames of a Node, browser, Python, or test-runner stack trace, finds each file through ctx.fs (trying shorter tails of a path from another machine), follows its sourceMappingURL or sibling .map to the original source, and returns the code around each frame. Frames in node_modules and runtime internals are hidden unless asked for. Nothing is written and nothing is fetched from the network.
+
+<a id="eddym06traceagent-tool-data-peek"></a>
+
+## `@eddym06/traceagent-tool-data-peek`
+
+### `data_peek`
+
+The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "The data file."
+    },
+    "at": {
+      "type": "string",
+      "description": "A key path inside JSON or YAML (items[0].meta), or a table name in SQLite."
+    },
+    "rows": {
+      "type": "integer",
+      "description": "Sample rows to show (0 for none)."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-data-peek/src/index.ts`](../packages/fs/tool-data-peek/src/index.ts)
+
+data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written.
+
+<a id="eddym06traceagent-tool-bisect"></a>
+
+## `@eddym06/traceagent-tool-bisect`
+
+### `bisect`
+
+Find the commit that introduced a bug: runs git bisect in a separate worktree with a command that fails on the bug, and returns the first bad commit with its message, author, files, and diff.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "command": {
+      "type": "string",
+      "description": "Exits 0 when the code is good, non-zero when the bug is there, 125 to skip a commit. Runs in the same folder of each checked-out commit."
+    },
+    "good": {
+      "type": "string",
+      "description": "A commit, branch, or tag where the command passes."
+    },
+    "bad": {
+      "type": "string",
+      "description": "A commit, branch, or tag where it fails. Default HEAD."
+    },
+    "setup": {
+      "type": "string",
+      "description": "Runs at each commit before the command, such as an install or build; when it fails the commit is skipped."
+    },
+    "workdir": {
+      "type": "string",
+      "description": "The folder inside the repository to run in; relative to the workspace."
+    },
+    "timeoutMs": {
+      "type": "number",
+      "description": "Time limit for the whole bisect in milliseconds."
+    }
+  },
+  "required": [
+    "command",
+    "good"
+  ]
+}
+```
+
+Source: [`packages/shell/tool-bisect/src/index.ts`](../packages/shell/tool-bisect/src/index.ts)
+
+bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository's git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user's working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end.
+
+<a id="eddym06traceagent-tool-ci-doctor"></a>
+
+## `@eddym06/traceagent-tool-ci-doctor`
+
+### `ci_doctor`
+
+Why GitHub Actions failed on a branch, PR, or run: only the failed jobs' errors, each with its test, file, and line, marked new, already failing on the default branch, or likely flaky. Uses the gh CLI.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "run": {
+      "type": "string",
+      "description": "A run id or run URL to read instead of the newest commit's failed runs."
+    },
+    "branch": {
+      "type": "string",
+      "description": "The branch whose newest commit to read. Default the current branch."
+    },
+    "pr": {
+      "type": "integer",
+      "description": "A pull request number; its head branch is read."
+    },
+    "workdir": {
+      "type": "string",
+      "description": "The folder inside the repository to run gh in; relative to the workspace."
+    }
+  }
+}
+```
+
+Source: [`packages/shell/tool-ci-doctor/src/index.ts`](../packages/shell/tool-ci-doctor/src/index.ts)
+
+Reads the newest commit's failed GitHub Actions jobs with gh, through nested shell calls, and marks each error new, already failing on the default branch, also failing on other branches, or likely flaky.
+
+<a id="eddym06traceagent-tool-probe"></a>
+
+## `@eddym06/traceagent-tool-probe`
+
+### `probe`
+
+Run a snippet of Node, TypeScript, or Python in a process that keeps its variables and imports between calls, and see its output and last value; C, C++, Go, Rust, and Java are built and run once.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "language": {
+      "type": "string",
+      "description": "node, typescript, and python keep a live process; c, cpp, go, rust, and java are built and run once.",
+      "enum": [
+        "node",
+        "typescript",
+        "python",
+        "c",
+        "cpp",
+        "go",
+        "rust",
+        "java"
+      ]
+    },
+    "code": {
+      "type": "string",
+      "description": "The code to run. In a live process the value of the last expression is shown."
+    },
+    "reset": {
+      "type": "boolean",
+      "description": "Close the language's live process first (every one when no language is given), so the code starts clean."
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "description": "Time limit for this call in milliseconds. A live process that runs out of time is stopped and loses its state."
+    }
+  }
+}
+```
+
+Source: [`packages/shell/tool-probe/src/index.ts`](../packages/shell/tool-probe/src/index.ts)
+
+probe keeps one Node (also TypeScript) and one Python process per session, started under the session's access mode through the sandbox and closed at session end, after a quiet spell, on reset, or when the access mode changes. C, C++, Go, Rust, and Java snippets are built into a temporary folder and run once through one nested call of the bash tool (pwsh where bash is not registered), so the sandbox, approvals, and hooks apply as they do to a direct shell call.
+
+<a id="eddym06traceagent-tool-perf-profile"></a>
+
+## `@eddym06/traceagent-tool-perf-profile`
+
+### `perf_profile`
+
+Run a command with the Node.js CPU profiler or Python cProfile turned on, and return a short table of the functions that took the most time, with file and line.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "command": {
+      "type": "string",
+      "description": "The command to profile, such as `node bench.js` or `pytest tests/test_parse.py -k slow`. Every Node or Python process it starts is profiled."
+    },
+    "runtime": {
+      "type": "string",
+      "description": "Which profiler to turn on. Default: python when the command starts Python or a Python tool, node otherwise.",
+      "enum": [
+        "node",
+        "python"
+      ]
+    },
+    "sort": {
+      "type": "string",
+      "description": "self (default) ranks by time in the function's own code; total adds what it calls.",
+      "enum": [
+        "self",
+        "total"
+      ]
+    },
+    "top": {
+      "type": "number",
+      "description": "How many functions to list, 1 to 100."
+    },
+    "filter": {
+      "type": "string",
+      "description": "Lists only functions whose name or file contains this text, such as `src/` to leave out libraries."
+    },
+    "workdir": {
+      "type": "string",
+      "description": "The folder to run in; relative to the workspace."
+    },
+    "timeoutMs": {
+      "type": "number",
+      "description": "Time limit for the run in milliseconds."
+    }
+  },
+  "required": [
+    "command"
+  ]
+}
+```
+
+Source: [`packages/shell/tool-perf-profile/src/index.ts`](../packages/shell/tool-perf-profile/src/index.ts)
+
+perf_profile runs the command as written in one nested call of the bash tool (pwsh where bash is not registered), with NODE_OPTIONS=--cpu-prof or a cProfile start-up file on PYTHONPATH so every Node or Python process it starts writes a profile into a temporary folder. The same call sums the profiles into the top functions by self or total time and removes the folder, so the sandbox, approvals, and hooks apply as they do to a direct shell call.
+
+<a id="eddym06traceagent-tool-codemod"></a>
+
+## `@eddym06/traceagent-tool-codemod`
+
+### `codemod`
+
+Preview, then apply, a sequence of ast-grep and regex rewrites across the files under some paths. Without apply it only returns the diff and a preview id; with apply set to that id it writes every file or none.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "steps": {
+      "type": "array",
+      "description": "The rewrites, run in order, each on the result of the one before. Give each step either pattern, rewrite, and lang, or find and replace.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pattern": {
+            "type": "string",
+            "description": "ast-grep pattern with optional metavariables, for example fetch($URL)."
+          },
+          "rewrite": {
+            "type": "string",
+            "description": "Replacement template reusing the metavariables, for example request($URL)."
+          },
+          "lang": {
+            "type": "string",
+            "description": "Language grammar for an ast-grep step, for example ts, tsx, javascript, python, rust, go. Files of other languages are left alone."
+          },
+          "find": {
+            "type": "string",
+            "description": "JavaScript regular expression for a text step."
+          },
+          "replace": {
+            "type": "string",
+            "description": "Replacement for find; $1, $<name>, and $& work as in String.replace."
+          },
+          "flags": {
+            "type": "string",
+            "description": "Extra regex flags out of i, m, s, and u; g is always on."
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "array",
+      "description": "Workspace-relative files or folders to rewrite.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "globs": {
+      "type": "array",
+      "description": "Optional ripgrep globs that filter the files, for example *.ts or !**/*.test.ts.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "apply": {
+      "type": "string",
+      "description": "The preview id from an earlier codemod call with the same arguments. Leave out to preview."
+    }
+  },
+  "required": [
+    "steps",
+    "paths"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-codemod/src/index.ts`](../packages/fs/tool-codemod/src/index.ts)
+
+codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead.
+
+<a id="eddym06traceagent-tool-migrate-check"></a>
+
+## `@eddym06/traceagent-tool-migrate-check`
+
+### `migrate_check`
+
+After a dependency upgrade: the changelog notes between the old version and the installed one, read from the installed copy, the ones that say something breaks or goes away, and the lines of this project that use the names those notes mention.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "package": {
+      "type": "string",
+      "description": "The dependency: a Node package (zod, @scope/name) or a Python distribution (requests)."
+    },
+    "from": {
+      "type": "string",
+      "description": "The version the project used before the upgrade, such as 3.22.4."
+    },
+    "to": {
+      "type": "string",
+      "description": "The version it moved to; default the installed version."
+    },
+    "path": {
+      "type": "string",
+      "description": "A folder inside the workspace to look from and search (for a package of a monorepo); default the workspace root."
+    },
+    "language": {
+      "type": "string",
+      "description": "Look only for a Node or only for a Python package; by default Node is tried first.",
+      "enum": [
+        "node",
+        "python"
+      ]
+    },
+    "all": {
+      "type": "boolean",
+      "description": "Also list the notes that do not say something breaks or goes away."
+    }
+  },
+  "required": [
+    "package",
+    "from"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-migrate-check/src/index.ts`](../packages/fs/tool-migrate-check/src/index.ts)
+
+migrate_check finds an installed package the way api_lookup does, reads the changelog shipped with it through ctx.fs, keeps the notes after `from` up to the installed version, and searches the workspace code files that import the package for the names its breaking notes mention. Nothing is written and nothing is fetched from the network.
+
+<a id="eddym06traceagent-tool-test-impact"></a>
+
+## `@eddym06/traceagent-tool-test-impact`
+
+### `test_impact`
+
+Find the files changed in the working tree (or since base), the test files that import them directly or through other modules, and run only those tests.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "base": {
+      "type": "string",
+      "description": "Compare with this branch or commit (its merge base with HEAD), such as main; default the uncommitted changes against HEAD."
+    },
+    "files": {
+      "type": "array",
+      "description": "The changed files, relative to the workspace, instead of asking git.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "run": {
+      "type": "boolean",
+      "description": "false lists the test files without running them."
+    },
+    "command": {
+      "type": "string",
+      "description": "The test runner to use, given the test files after it, such as `npx vitest run` or `python -m pytest -x`; default from the project."
+    },
+    "timeoutMs": {
+      "type": "number",
+      "description": "Time limit for each test run in milliseconds."
+    }
+  }
+}
+```
+
+Source: [`packages/shell/tool-test-impact/src/index.ts`](../packages/shell/tool-test-impact/src/index.ts)
+
+test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call.
+
+<a id="eddym06traceagent-tool-snapshot-review"></a>
+
+## `@eddym06/traceagent-tool-snapshot-review`
+
+### `snapshot_review`
+
+Compare the failed visual snapshots a test run left behind (-actual beside -expected images) pixel by pixel, and split them into the changes you meant to make, odd ones, and rendering noise, with each changed region.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "paths": {
+      "type": "array",
+      "description": "Folders to search, such as test-results, or -actual images; default the whole workspace.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "description": "Image pairs to compare directly, when the names do not follow the -actual and -expected pattern.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expected": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected",
+          "actual"
+        ]
+      }
+    },
+    "expected": {
+      "type": "array",
+      "description": "Names, or parts of names, of the snapshots you meant to change.",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-snapshot-review`](../packages/fs/tool-snapshot-review)
+
+snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written.
+
+<a id="eddym06traceagent-tool-env-doctor"></a>
+
+## `@eddym06/traceagent-tool-env-doctor`
+
+### `env_doctor`
+
+Check this machine's development setup, with a focus on Windows: tool versions and copies on PATH, PATH entries, shells, PowerShell's execution policy, line endings, and long paths. Changes nothing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tools": {
+      "type": "array",
+      "description": "More programs to look for, such as cargo or terraform; a missing one is a problem.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "shell": {
+      "type": "string",
+      "description": "The shell to check from; default pwsh when it is available.",
+      "enum": [
+        "bash",
+        "pwsh"
+      ]
+    }
+  }
+}
+```
+
+Source: [`packages/shell/tool-env-doctor`](../packages/shell/tool-env-doctor)
+
+env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.
+
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 
 ## `@eddym06/traceagent-tool-multi-file-edit`
@@ -3735,6 +4533,92 @@ Apply one exact literal replacement to several existing UTF-8 files atomically. 
   },
   "required": [
     "edits"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts)
+
+### `patch`
+
+Apply several edits across files atomically: tolerant literal replace, replace or insert by declaration name, create, delete, or a unified diff / *** Begin Patch envelope. Refuses changes that add syntax errors.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "operations": {
+      "type": "array",
+      "description": "Edits, applied in order; each sees the result of the ones before it. Nothing is written unless all of them succeed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "description": "What this operation does.",
+            "enum": [
+              "replace",
+              "replace_symbol",
+              "insert",
+              "create",
+              "delete",
+              "diff"
+            ]
+          },
+          "file_path": {
+            "type": "string",
+            "description": "The file, relative to the workspace or absolute. Not used by diff."
+          },
+          "old_string": {
+            "type": "string",
+            "description": "replace: the text to find."
+          },
+          "new_string": {
+            "type": "string",
+            "description": "replace, replace_symbol, insert: the new text."
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "replace: change every match instead of requiring exactly one."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "replace_symbol, insert: a declaration name, dotted for a member (Parser.parse)."
+          },
+          "position": {
+            "type": "string",
+            "description": "insert: before or after the symbol, or the start or end of the file without one.",
+            "enum": [
+              "before",
+              "after"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "create: the whole new file."
+          },
+          "patch": {
+            "type": "string",
+            "description": "diff: a unified diff or a *** Begin Patch envelope; it may cover several files."
+          }
+        },
+        "required": [
+          "op"
+        ]
+      }
+    },
+    "preview": {
+      "type": "boolean",
+      "description": "Work out and show the whole change without writing anything."
+    },
+    "allow_syntax_errors": {
+      "type": "boolean",
+      "description": "Write even when a file would gain syntax errors."
+    }
+  },
+  "required": [
+    "operations"
   ]
 }
 ```

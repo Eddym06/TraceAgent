@@ -156,9 +156,32 @@ const EMPTY_KNOBS: PermissionProjectionState = {
 
 /** Tools that always require human confirmation before execution under `stepwise` autonomy. */
 const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
-  'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit',
-  'ast_replace', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code',
+  'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch',
+  'ast_replace', 'codemod', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain', 'bisect', 'ci_doctor',
+  'probe', 'perf_profile', 'test_impact', 'env_doctor',
 ])
+
+/** Shell tools whose command text the confirm rules read. */
+const SHELL_TOOLS: ReadonlySet<string> = new Set(['bash', 'pwsh', 'run_chain', 'bisect', 'perf_profile', 'test_impact'])
+
+/** Tools asked about once for the whole call; the shell calls they dispatch underneath ask nothing more. */
+const ONE_APPROVAL_TOOLS: ReadonlySet<string> = new Set(['run_chain', 'bisect', 'ci_doctor', 'probe', 'perf_profile', 'test_impact', 'env_doctor'])
+
+/**
+ * The command text a confirm rule reads: `command` for bash and pwsh, every
+ * step's command for run_chain (one line each), so a push or a delete hidden in
+ * the middle of a chain still asks before the chain starts, bisect's command
+ * with its setup command, the command perf_profile runs, and the runner test_impact is given.
+ */
+function shellCommandText(args: unknown): string {
+  const { command, steps, setup } = (args ?? {}) as { command?: unknown; steps?: unknown; setup?: unknown }
+  if (typeof command === 'string') return typeof setup === 'string' ? `${setup}\n${command}` : command
+  if (!Array.isArray(steps)) return ''
+  return steps
+    .map(step => (step as { command?: unknown } | null)?.command)
+    .filter((text): text is string => typeof text === 'string')
+    .join('\n')
+}
 
 const LIMITS_USAGE = 'usage: /limits [minutes=<n>] [steps=<n>] [usd=<n>] [warn=<50..95>] | clear'
 
@@ -274,10 +297,8 @@ function confirmRuleReason(
   rules: Partial<ConfirmBeforeRules> | undefined,
 ): { readonly reason: string; readonly reasonCode: string } | undefined {
   const effective = { ...DEFAULT_CONFIRM_BEFORE, ...rules }
-  const commandText = typeof (args as { command?: unknown } | undefined)?.command === 'string'
-    ? (args as { command: string }).command
-    : ''
-  const isShell = toolName === 'bash' || toolName === 'pwsh'
+  const isShell = SHELL_TOOLS.has(toolName)
+  const commandText = isShell ? shellCommandText(args) : ''
   if (effective.gitPush && isShell && /\bgit\s+push\b/i.test(commandText)) {
     return { reason: 'Confirmation required before running git push (Settings -> Permission)', reasonCode: 'confirm.gitPush' }
   }
@@ -437,8 +458,17 @@ export class PermissionPresetService extends Service {
       apply: applyPermissionEvent,
       wire: { viewSchema: selectSchema, view: state => this.selectFor(state) },
     })
+    // A run_chain, bisect, ci_doctor, probe, perf_profile, test_impact, or env_doctor call is asked about once, for the whole
+    // call, before it starts; the shell calls it dispatches underneath skip the step-by-step and confirm-before asks so one
+    // call is one approval. The sandbox and the approval service's own policy still apply to each.
+    const runningChains = new Set<string>()
+    ctx.on('tools/result', (exec) => {
+      if (ONE_APPROVAL_TOOLS.has(exec.name)) runningChains.delete(exec.callId)
+    })
     ctx.on('tools/pre-execute', async (exec, next) => {
       if (exec.agent === undefined) return next()
+      if (ONE_APPROVAL_TOOLS.has(exec.name) && exec.parent === undefined) runningChains.add(exec.callId)
+      else if (exec.parent !== undefined && runningChains.has(exec.rootCallId) && (exec.name === 'bash' || exec.name === 'pwsh')) return next()
       const state = this.permissionState(exec.agent.session)
       if (this.effectiveApproval(state) !== 'ask') return next()
       const rule = confirmRuleReason(exec.name, exec.arguments, this.defaultSettings().confirmBefore)

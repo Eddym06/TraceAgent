@@ -217,10 +217,23 @@ function opener(mode: PersonaMode): string {
  */
 function actingToolChoices(has: ToolPresence): string {
   const search = [
+    has('scout') ? 'scout once for a map of a workspace you have not seen' : false,
     'grep for text',
     'glob for paths',
     'ast_search for code structure',
     has('lsp') ? 'lsp for precise definitions, references, and implementations' : false,
+    has('api_lookup') ? 'api_lookup for the installed version and signatures of a library before coding against it' : false,
+    has('migrate_check') ? 'migrate_check after a dependency upgrade, for the breaking notes and the code that uses what they name' : false,
+    has('trace_resolve') ? 'trace_resolve to map a stack trace back to the source, with the code around each frame' : false,
+    has('data_peek') ? 'data_peek for the structure of a big JSON, YAML, CSV, or SQLite file before you read it' : false,
+    has('bisect') ? 'bisect to find the commit that broke something, with a command that fails on the bug' : false,
+    has('ci_doctor') ? 'ci_doctor before you read a failed GitHub Actions log' : false,
+    has('probe') ? 'probe to try a library, a regex, or data in a Node, TypeScript, or Python process that keeps its state, instead of a scratch file' : false,
+    has('perf_profile') ? 'perf_profile to find which functions are slow before you change code for speed' : false,
+    has('test_impact') ? 'test_impact after a change, to run only the tests that depend on it' : false,
+    has('snapshot_review') ? 'snapshot_review when visual snapshots fail, before you update them' : false,
+    has('env_doctor') ? 'env_doctor when a failure points at the machine, such as a missing tool or a Windows setting' : false,
+    has('codemod') ? 'codemod to preview, then apply, one change across many files' : false,
   ].filter((item): item is string => item !== false)
   const delegations: string[] = []
   if (has('subagent_explore')) delegations.push('subagent_explore for a read-only survey or a wide search whose raw output you do not need (it can read, search and browse the web, and cannot change anything)')
@@ -241,10 +254,10 @@ Each tool's own guidance is listed after this section; this is how to choose bet
 
 ${block([
   `- Search: ${search.join(', ')}.${has('impact') ? ' Run impact before changing a symbol that other code uses.' : ''}`,
-  '- Change code: edit for one precise change; multi_file_edit or ast_replace to apply the same change across files (a rename, an import update); replace_lines when you know the line range. Use write only for a new file or a deliberate full rewrite: never rewrite a whole existing file to change a few lines. edit, write on an existing file, and replace_lines refuse a file you have not opened with the read tool in this session; a shell cat or Get-Content does not count, so read the file with read first (several files in one turn).',
+  `- Change code: edit for one precise change;${has('patch') ? ' patch for several changes in one call, a change across files, a declaration replaced by name, or a diff;' : ''} multi_file_edit or ast_replace to apply the same change across files (a rename, an import update); replace_lines when you know the line range. Use write only for a new file or a deliberate full rewrite: never rewrite a whole existing file to change a few lines. edit, write on an existing file, and replace_lines refuse a file you have not opened with the read tool in this session; a shell cat or Get-Content does not count, so read the file with read first (several files in one turn).`,
   has('move_file') ? '- Move and inspect paths: move_file to rename or move a file or folder, copy_file to copy, make_dir to create a folder, file_info to check what a path is; these are recorded for Undo, a shell mv or cp is not.' : false,
   has('run_tests') ? '- Check your work: run_tests runs the project test suite and returns the counts and each failing test, not the full output.' : false,
-  '- Run commands: bash (pwsh on Windows). A command that may take more than about half a minute goes in the background (run_in_background). If you have other independent work, do it now; otherwise finish your turn and tell the user the task is running in the background so they can keep chatting—never block the turn waiting on job_output unless you expect it to finish shortly or strictly need its output for the next step.',
+  `- Run commands: bash (pwsh on Windows). A command that may take more than about half a minute goes in the background (run_in_background). If you have other independent work, do it now; otherwise finish your turn and tell the user the task is running in the background so they can keep chatting—never block the turn waiting on job_output unless you expect it to finish shortly or strictly need its output for the next step.${has('run_chain') ? ' Several commands you would run one after another (build then test, a git sequence, the project checks) go in one run_chain call.' : ''}`,
   '- Work in parallel: independent calls (several reads, several searches, a build alongside a search) go in the same turn.',
   lookupChoices(has),
   delegations.length > 0
@@ -320,6 +333,7 @@ function lookupChoices(has: ToolPresence): string | false {
     has('browser_console')
       ? 'browser_* when a page needs interaction, a visual check, or an explanation of what failed or feels slow; browser_console, browser_network and browser_perf need no approval'
       : has('browser_navigate') ? 'browser_* when a page needs interaction or a visual check' : false,
+    has('browser_fill_form') ? 'browser_fill_form to set every field of a form in one call before you click its submit button' : false,
     has('read_document') ? 'read_document for PDF, Office and HTML files' : false,
     has('read_image') ? 'read_image for images' : false,
   ].filter((item): item is string => item !== false)
@@ -334,6 +348,14 @@ function lookupChoices(has: ToolPresence): string | false {
  */
 function readToolChoices(has: ToolPresence): string {
   const reads = [
+    has('scout') ? 'scout once for a map of the workspace' : false,
+    has('api_lookup') ? 'api_lookup for a library\'s installed API' : false,
+    has('migrate_check') ? 'migrate_check for what an upgrade breaks' : false,
+    has('snapshot_review') ? 'snapshot_review for which failed snapshots changed as meant' : false,
+    has('trace_resolve') ? 'trace_resolve for a stack trace' : false,
+    has('data_peek') ? 'data_peek for a data file' : false,
+    has('bisect') ? 'bisect for the commit that broke something' : false,
+    has('ci_doctor') ? 'ci_doctor for a failed CI run' : false,
     'grep',
     'glob',
     'read (offset and limit for large files)',

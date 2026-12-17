@@ -2,27 +2,47 @@
  * Model-facing atomic literal editing across several existing UTF-8 files. Paths are
  * resolved, contained, and validated through `ctx.fs`, every write is guarded by the
  * observed version, and one `ctx.executionSafety` transaction restores all of them when
- * any file fails. Structural transformation belongs to a separate tool; this one
- * deliberately requires explicit files and exact literal matches.
+ * any file fails. `multi_file_edit` requires explicit files and exact literal matches; the `patch`
+ * tool adds tolerant matching, edits by declaration name, new and removed files, and diffs.
  * @module @eddym06/traceagent-tool-multi-file-edit
  */
 
 import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
 import { createUserMessage } from '@eddym06/traceagent-llm'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import { rollbackAndRethrow } from '@eddym06/traceagent-execution-safety'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
-import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { boundedPatch } from '@eddym06/traceagent-util-unified-patch'
 import { autoCheckpoint, lineDelta, registerCheckpointTools } from './checkpoint.ts'
+import { registerPatchTool } from './patch.ts'
+import { patchPath, workspaceTarget } from './workspace.ts'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
+
+export { workspaceTarget } from './workspace.ts'
+export { patchPaths } from './patch-text.ts'
+export { patchPath } from './workspace.ts'
 
 export const name = 'tool-multi-file-edit'
 export const inject = ['tools', 'fs', 'executionSafety', 'systemPrompt', 'editValidation']
 
 /** Largest number of files one call may touch. */
 export const MAX_FILES = 100
+
+/** Most diff lines a `patch` result shows by default. */
+export const PATCH_DIFF_LINES = 120
+
+/** The package's Config: tunables for `patch` results. */
+export interface Config {
+  /** Most diff lines a `patch` result shows; the rest is summarized in one line. */
+  patchDiffLines?: number
+}
+
+export const Config: z<Config> = z.object({
+  patchDiffLines: z.number().min(1).default(PATCH_DIFF_LINES),
+})
 
 interface FileEdit {
   readonly file_path: string
@@ -59,6 +79,8 @@ interface MultiFileEditValue {
   readonly atomic: boolean
   readonly changedFiles: number
   readonly files: FileOutcome[]
+  /** Bounded unified diff of every file; present only on a preview. */
+  readonly diff?: string
 }
 
 /**
@@ -119,29 +141,6 @@ export function countMatches(before: string, oldString: string, replaceAll: bool
   }
 }
 
-/* jscpd:ignore-start -- ta-tool-ast-grep keeps the same workspace bound; the two tools ship independently and share no package. */
-/**
- * The workspace root that bounds one call: the session's own cwd when it has one,
- * otherwise the filesystem provider's default workspace. A session running in an
- * isolated branch view is bounded by that view's directory, so a relative path
- * resolves where the session actually writes and the sandbox policy sees one root.
- * No `process.cwd()` guess is involved, so containment always follows the mounted provider.
- * @param ctx - the plugin context carrying `ctx.fs`.
- * @param exec - the tool-execution context supplying the session and cancellation.
- * @returns the canonical workspace root target.
- */
-export async function workspaceTarget(ctx: Context, exec: ToolExecution): Promise<FsTarget> {
-  const sessionCwd = exec.agent?.session.header.cwd
-  const sessionId = exec.agent?.session.id
-  const isolated = sessionId === undefined
-    ? undefined
-    : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
-  return await ctx.fs.resolve(
-    isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd),
-    { signal: exec.signal },
-  )
-}
-/* jscpd:ignore-end */
 
 /**
  * Resolve every edited path against the workspace, rejecting anything outside it or
@@ -188,11 +187,34 @@ export function formatResult(value: MultiFileEditValue): string {
   const tail = value.mode === 'preview' ? ' (no files changed)' : ' atomically'
   const header = `${mode} literal edits for ${String(value.changedFiles)} file${value.changedFiles === 1 ? '' : 's'}${tail}:`
   const lines = value.files.map(file => `${file.path}  (+${String(file.linesAdded)} -${String(file.linesRemoved)})`)
-  return `${header}\n${lines.join('\n')}`
+  const diff = value.diff === undefined || value.diff === '' ? '' : `\n\n${value.diff}`
+  return `${header}\n${lines.join('\n')}${diff}`
 }
 
-/** Register the atomic multi-file literal edit tool. */
-export function apply(ctx: Context): void {
+
+/**
+ * Collect each file's content before its first entry and after its last one, keeping
+ * first-seen order, so a file edited by several entries shows one combined change.
+ * @param steps - one before/after pair per applied entry, in application order.
+ * @returns one before/after pair per distinct file path.
+ */
+export function netChanges(
+  steps: readonly { readonly path: string; readonly before: string; readonly after: string }[],
+): { path: string; before: string; after: string }[] {
+  const net = new Map<string, { path: string; before: string; after: string }>()
+  for (const step of steps) {
+    const prior = net.get(step.path)
+    net.set(step.path, { path: step.path, before: prior?.before ?? step.before, after: step.after })
+  }
+  return [...net.values()]
+}
+
+/**
+ * Register the atomic multi-file literal edit tool, the `patch` tool, and the checkpoint tools.
+ * @param ctx - the plugin context.
+ * @param config - the plugin's config.
+ */
+export function apply(ctx: Context, config: Config = {}): void {
   // Checkpoint tree: per-session snapshots under the harness home.
   const storeFor = (exec: ToolExecution): { dir: string } | undefined => {
     const id = exec.agent?.session.id
@@ -279,6 +301,7 @@ export function apply(ctx: Context): void {
               },
             },
           },
+          diff: { type: 'string' },
         },
       },
       render: (_args, value) => [{ type: 'text', text: formatResult(value) }],
@@ -298,6 +321,7 @@ export function apply(ctx: Context): void {
         { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
       )
       const outcomes: FileOutcome[] = []
+      const steps: { path: string; before: string; after: string }[] = []
       const observed = new Map<string, { target: FsTarget; version: FsVersion }>()
       try {
         for (const [index, edit] of planned.entries()) {
@@ -322,6 +346,7 @@ export function apply(ctx: Context): void {
             )
           }
           const delta = lineDelta(outcome.before, outcome.after)
+          steps.push({ path: patchPath(edit.target.displayPath, root.displayPath), before: outcome.before, after: outcome.after })
           outcomes.push({
             path: edit.target.displayPath,
             matches: countMatches(outcome.before, edit.oldString, edit.replaceAll),
@@ -360,7 +385,12 @@ export function apply(ctx: Context): void {
         atomic: true as const,
         changedFiles: files.length,
         files,
+        // A preview shows what would change, so the model can check the edit before applying it.
+        ...mode === 'preview' ? { diff: boundedPatch(netChanges(steps)) } : {},
       }
     },
   }))
+
+  // schemastery (Config) has already filled the default.
+  registerPatchTool(ctx, { diffLines: (config as Required<Config>).patchDiffLines })
 }

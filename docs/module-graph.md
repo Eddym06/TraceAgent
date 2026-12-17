@@ -21,6 +21,7 @@ flowchart TD
     pkg_timeout["timeout"]
     pkg_util_crypto["util-crypto"]
     pkg_util_time["util-time"]
+    pkg_util_unified_patch["util-unified-patch"]
     pkg_util_values["util-values"]
     pkg_util_workspace_path["util-workspace-path"]
   end
@@ -54,13 +55,20 @@ flowchart TD
     pkg_fs_local["fs-local"]
     pkg_fs_observation_policy["fs-observation-policy"]
     pkg_fs_sandbox["fs-sandbox"]
+    pkg_tool_api_lookup["tool-api-lookup"]
     pkg_tool_ast_grep["tool-ast-grep"]
+    pkg_tool_codemod["tool-codemod"]
+    pkg_tool_data_peek["tool-data-peek"]
     pkg_tool_extras["tool-extras"]
     pkg_tool_fs["tool-fs"]
     pkg_tool_fs_search["tool-fs-search"]
+    pkg_tool_migrate_check["tool-migrate-check"]
     pkg_tool_multi_file_edit["tool-multi-file-edit"]
     pkg_tool_present["tool-present"]
+    pkg_tool_scout["tool-scout"]
+    pkg_tool_snapshot_review["tool-snapshot-review"]
     pkg_tool_str_replace_editor["tool-str-replace-editor"]
+    pkg_tool_trace_resolve["tool-trace-resolve"]
   end
   subgraph group_skill["packages/skill"]
     pkg_skill["skill"]
@@ -366,8 +374,15 @@ flowchart TD
     pkg_shell_env["shell-env"]
     pkg_tool_bash["tool-bash"]
     pkg_tool_bash_persistent["tool-bash-persistent"]
+    pkg_tool_bisect["tool-bisect"]
+    pkg_tool_ci_doctor["tool-ci-doctor"]
+    pkg_tool_env_doctor["tool-env-doctor"]
+    pkg_tool_perf_profile["tool-perf-profile"]
+    pkg_tool_probe["tool-probe"]
     pkg_tool_pwsh["tool-pwsh"]
     pkg_tool_pwsh_persistent["tool-pwsh-persistent"]
+    pkg_tool_run_chain["tool-run-chain"]
+    pkg_tool_test_impact["tool-test-impact"]
   end
   subgraph group_storage["packages/storage"]
     pkg_storage["storage"]
@@ -623,6 +638,7 @@ flowchart TD
   pkg_api_workspace_git --> pkg_session
   pkg_api_workspace_git --> pkg_subprocess
   pkg_api_workspace_git --> pkg_typert_protocol
+  pkg_api_workspace_git --> pkg_util_unified_patch
   pkg_api_workspace_git --> pkg_workspace_branch_view
   pkg_api_workspace_git --> pkg_workspace_change_journal
   pkg_api_workspace_git --> pkg_workspace_checkpoint_store
@@ -791,6 +807,11 @@ flowchart TD
   pkg_tool_goal --> pkg_session_projection
   pkg_tool_goal --> pkg_system_prompt
   pkg_tool_goal --> pkg_tools
+  pkg_tool_api_lookup --> pkg_fs
+  pkg_tool_api_lookup --> pkg_session
+  pkg_tool_api_lookup --> pkg_system_prompt
+  pkg_tool_api_lookup --> pkg_tools
+  pkg_tool_api_lookup --> pkg_workspace_branch_view
   pkg_tool_ast_grep --> pkg_edit_validation
   pkg_tool_ast_grep --> pkg_execution_safety
   pkg_tool_ast_grep --> pkg_fs
@@ -798,7 +819,20 @@ flowchart TD
   pkg_tool_ast_grep --> pkg_system_prompt
   pkg_tool_ast_grep --> pkg_timeout
   pkg_tool_ast_grep --> pkg_tools
+  pkg_tool_ast_grep --> pkg_util_unified_patch
   pkg_tool_ast_grep --> pkg_workspace_branch_view
+  pkg_tool_codemod --> pkg_edit_validation
+  pkg_tool_codemod --> pkg_execution_safety
+  pkg_tool_codemod --> pkg_fs
+  pkg_tool_codemod --> pkg_subprocess
+  pkg_tool_codemod --> pkg_system_prompt
+  pkg_tool_codemod --> pkg_tools
+  pkg_tool_codemod --> pkg_util_unified_patch
+  pkg_tool_data_peek --> pkg_fs
+  pkg_tool_data_peek --> pkg_session
+  pkg_tool_data_peek --> pkg_system_prompt
+  pkg_tool_data_peek --> pkg_tools
+  pkg_tool_data_peek --> pkg_workspace_branch_view
   pkg_tool_extras --> pkg_fs
   pkg_tool_extras --> pkg_home_paths
   pkg_tool_extras --> pkg_subprocess
@@ -808,6 +842,7 @@ flowchart TD
   pkg_tool_fs --> pkg_execution_safety
   pkg_tool_fs --> pkg_fs
   pkg_tool_fs --> pkg_llm
+  pkg_tool_fs --> pkg_lsp
   pkg_tool_fs --> pkg_sandbox
   pkg_tool_fs --> pkg_sandbox_policy
   pkg_tool_fs --> pkg_session
@@ -825,23 +860,36 @@ flowchart TD
   pkg_tool_fs_search --> pkg_timeout
   pkg_tool_fs_search --> pkg_tools
   pkg_tool_fs_search --> pkg_user_approval
-  pkg_tool_multi_file_edit --> pkg_edit_validation
-  pkg_tool_multi_file_edit --> pkg_execution_safety
-  pkg_tool_multi_file_edit --> pkg_fs
-  pkg_tool_multi_file_edit --> pkg_home_paths
-  pkg_tool_multi_file_edit --> pkg_llm
-  pkg_tool_multi_file_edit --> pkg_tools
-  pkg_tool_multi_file_edit --> pkg_workspace_branch_view
+  pkg_tool_migrate_check --> pkg_fs
+  pkg_tool_migrate_check --> pkg_session
+  pkg_tool_migrate_check --> pkg_system_prompt
+  pkg_tool_migrate_check --> pkg_tools
+  pkg_tool_migrate_check --> pkg_workspace_branch_view
   pkg_tool_present --> pkg_agent
   pkg_tool_present --> pkg_fs
   pkg_tool_present --> pkg_llm
   pkg_tool_present --> pkg_session
   pkg_tool_present --> pkg_session_projection
   pkg_tool_present --> pkg_tools
+  pkg_tool_scout --> pkg_fs
+  pkg_tool_scout --> pkg_session
+  pkg_tool_scout --> pkg_system_prompt
+  pkg_tool_scout --> pkg_tools
+  pkg_tool_scout --> pkg_workspace_branch_view
+  pkg_tool_snapshot_review --> pkg_fs
+  pkg_tool_snapshot_review --> pkg_session
+  pkg_tool_snapshot_review --> pkg_system_prompt
+  pkg_tool_snapshot_review --> pkg_tools
+  pkg_tool_snapshot_review --> pkg_workspace_branch_view
   pkg_tool_str_replace_editor --> pkg_fs
   pkg_tool_str_replace_editor --> pkg_sandbox
   pkg_tool_str_replace_editor --> pkg_sandbox_policy
   pkg_tool_str_replace_editor --> pkg_tools
+  pkg_tool_trace_resolve --> pkg_fs
+  pkg_tool_trace_resolve --> pkg_session
+  pkg_tool_trace_resolve --> pkg_system_prompt
+  pkg_tool_trace_resolve --> pkg_tools
+  pkg_tool_trace_resolve --> pkg_workspace_branch_view
   pkg_tool_skill --> pkg_agent
   pkg_tool_skill --> pkg_llm
   pkg_tool_skill --> pkg_skill
@@ -958,6 +1006,9 @@ flowchart TD
   pkg_tool_jobs --> pkg_output_retention
   pkg_tool_jobs --> pkg_system_prompt
   pkg_tool_jobs --> pkg_tools
+  pkg_tool_lsp --> pkg_edit_validation
+  pkg_tool_lsp --> pkg_execution_safety
+  pkg_tool_lsp --> pkg_fs
   pkg_tool_lsp --> pkg_llm
   pkg_tool_lsp --> pkg_lsp
   pkg_tool_lsp --> pkg_system_prompt
@@ -1018,10 +1069,41 @@ flowchart TD
   pkg_tool_bash_persistent --> pkg_terminal
   pkg_tool_bash_persistent --> pkg_timeout
   pkg_tool_bash_persistent --> pkg_tools
+  pkg_tool_bisect --> pkg_llm
+  pkg_tool_bisect --> pkg_system_prompt
+  pkg_tool_bisect --> pkg_tools
+  pkg_tool_ci_doctor --> pkg_fs
+  pkg_tool_ci_doctor --> pkg_llm
+  pkg_tool_ci_doctor --> pkg_system_prompt
+  pkg_tool_ci_doctor --> pkg_tools
+  pkg_tool_env_doctor --> pkg_llm
+  pkg_tool_env_doctor --> pkg_session
+  pkg_tool_env_doctor --> pkg_system_prompt
+  pkg_tool_env_doctor --> pkg_tools
+  pkg_tool_perf_profile --> pkg_llm
+  pkg_tool_perf_profile --> pkg_system_prompt
+  pkg_tool_perf_profile --> pkg_tools
+  pkg_tool_probe --> pkg_agent
+  pkg_tool_probe --> pkg_sandbox
+  pkg_tool_probe --> pkg_sandbox_policy
+  pkg_tool_probe --> pkg_subprocess
+  pkg_tool_probe --> pkg_system_prompt
+  pkg_tool_probe --> pkg_tools
   pkg_tool_pwsh_persistent --> pkg_agent
   pkg_tool_pwsh_persistent --> pkg_terminal
   pkg_tool_pwsh_persistent --> pkg_timeout
   pkg_tool_pwsh_persistent --> pkg_tools
+  pkg_tool_run_chain --> pkg_fs
+  pkg_tool_run_chain --> pkg_llm
+  pkg_tool_run_chain --> pkg_system_prompt
+  pkg_tool_run_chain --> pkg_tools
+  pkg_tool_run_chain --> pkg_workspace_branch_view
+  pkg_tool_test_impact --> pkg_fs
+  pkg_tool_test_impact --> pkg_llm
+  pkg_tool_test_impact --> pkg_session
+  pkg_tool_test_impact --> pkg_system_prompt
+  pkg_tool_test_impact --> pkg_tools
+  pkg_tool_test_impact --> pkg_workspace_branch_view
   pkg_tool_terminal --> pkg_agent
   pkg_tool_terminal --> pkg_jobs
   pkg_tool_terminal --> pkg_llm
@@ -1044,6 +1126,16 @@ flowchart TD
   pkg_plugin_package_inventory_deepseek --> pkg_agent_presets
   pkg_plugin_package_inventory_deepseek --> pkg_deepseek_llm_api_extensions
   pkg_plugin_package_inventory_deepseek --> pkg_session
+  pkg_tool_multi_file_edit --> pkg_edit_diagnostics
+  pkg_tool_multi_file_edit --> pkg_edit_validation
+  pkg_tool_multi_file_edit --> pkg_execution_safety
+  pkg_tool_multi_file_edit --> pkg_fs
+  pkg_tool_multi_file_edit --> pkg_home_paths
+  pkg_tool_multi_file_edit --> pkg_llm
+  pkg_tool_multi_file_edit --> pkg_lsp
+  pkg_tool_multi_file_edit --> pkg_tools
+  pkg_tool_multi_file_edit --> pkg_util_unified_patch
+  pkg_tool_multi_file_edit --> pkg_workspace_branch_view
   pkg_session_query --> pkg_brand
   pkg_session_query --> pkg_llm
   pkg_session_query --> pkg_session
@@ -1366,6 +1458,7 @@ flowchart TD
 | [`timeout`](../packages/util/timeout) | `util` | — |
 | [`util-crypto`](../packages/util/crypto) | `util` | — |
 | [`util-time`](../packages/util/time) | `util` | — |
+| [`util-unified-patch`](../packages/util/unified-patch) | `util` | — |
 | [`util-values`](../packages/util/values) | `util` | — |
 | [`util-workspace-path`](../packages/util/workspace-path) | `util` | — |
 | [`deepseek-llm-api-extensions`](../packages/llm/deepseek-llm-api-extensions) | `llm` | — |
@@ -1535,7 +1628,7 @@ flowchart TD
 | [`web-search-providers`](../packages/web/web-search-providers) | `web` | [`agent`](../packages/core/agent), [`credentials`](../packages/credentials/credentials), [`launch-environment`](../packages/util/launch-environment), [`session`](../packages/core/session), [`settings`](../packages/settings/settings), [`web`](../packages/web/web) |
 | [`hook-protocol`](../packages/hooks/hook-protocol) | `hooks` | [`invariants`](../packages/runtime-diagnostics/invariants), [`session`](../packages/core/session), [`shell`](../packages/shell/shell) |
 | [`api-workspace-controller`](../packages/api/workspace-controller) | `api` | [`api-gateway`](../packages/api/gateway), [`client-connection`](../packages/client/connection), [`host-directory-picker`](../packages/host/directory-picker), [`session`](../packages/core/session), [`storage-domain`](../packages/storage/storage-domain), [`typert-protocol`](../packages/typert/protocol), [`workspace`](../packages/workspace/workspace) |
-| [`api-workspace-git`](../packages/api/workspace-git) | `api` | [`api-workspace-files`](../packages/api/workspace-files), [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`subprocess`](../packages/subprocess/subprocess), [`typert-protocol`](../packages/typert/protocol), [`workspace-branch-view`](../packages/session/workspace-branch-view), [`workspace-change-journal`](../packages/session/workspace-change-journal), [`workspace-checkpoint-store`](../packages/session/workspace-checkpoint-store) |
+| [`api-workspace-git`](../packages/api/workspace-git) | `api` | [`api-workspace-files`](../packages/api/workspace-files), [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`subprocess`](../packages/subprocess/subprocess), [`typert-protocol`](../packages/typert/protocol), [`util-unified-patch`](../packages/util/unified-patch), [`workspace-branch-view`](../packages/session/workspace-branch-view), [`workspace-change-journal`](../packages/session/workspace-change-journal), [`workspace-checkpoint-store`](../packages/session/workspace-checkpoint-store) |
 | [`file-reference`](../packages/context/file-reference) | `context` | [`agent`](../packages/core/agent) |
 | [`time-context`](../packages/context/time-context) | `context` | [`agent`](../packages/core/agent), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection) |
 | [`tmux-context`](../packages/context/tmux-context) | `context` | [`agent`](../packages/core/agent), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`shell`](../packages/shell/shell) |
@@ -1571,13 +1664,19 @@ flowchart TD
 | [`agent-loop`](../packages/core/agent-loop) | `core` | [`agent`](../packages/core/agent), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`session-projection`](../packages/session/session-projection), [`settings`](../packages/settings/settings), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`agent-tool-presentation`](../packages/core/agent-tool-presentation) | `core` | [`tools`](../packages/core/tools) |
 | [`tool-goal`](../packages/goal/tool-goal) | `goal` | [`agent`](../packages/core/agent), [`goal`](../packages/goal/goal), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
-| [`tool-ast-grep`](../packages/fs/tool-ast-grep) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-api-lookup`](../packages/fs/tool-api-lookup) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-ast-grep`](../packages/fs/tool-ast-grep) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`util-unified-patch`](../packages/util/unified-patch), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-codemod`](../packages/fs/tool-codemod) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`util-unified-patch`](../packages/util/unified-patch) |
+| [`tool-data-peek`](../packages/fs/tool-data-peek) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-extras`](../packages/fs/tool-extras) | `fs` | [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`subprocess`](../packages/subprocess/subprocess), [`tools`](../packages/core/tools) |
-| [`tool-fs`](../packages/fs/tool-fs) | `fs` | [`attachment`](../packages/attachment/attachment), [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-fs`](../packages/fs/tool-fs) | `fs` | [`attachment`](../packages/attachment/attachment), [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-fs-search`](../packages/fs/tool-fs-search) | `fs` | [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`session`](../packages/core/session), [`spill`](../packages/spill/spill), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval) |
-| [`tool-multi-file-edit`](../packages/fs/tool-multi-file-edit) | `fs` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-migrate-check`](../packages/fs/tool-migrate-check) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-present`](../packages/fs/tool-present) | `fs` | [`agent`](../packages/core/agent), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools) |
+| [`tool-scout`](../packages/fs/tool-scout) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-snapshot-review`](../packages/fs/tool-snapshot-review) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-str-replace-editor`](../packages/fs/tool-str-replace-editor) | `fs` | [`fs`](../packages/fs/fs), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`tools`](../packages/core/tools) |
+| [`tool-trace-resolve`](../packages/fs/tool-trace-resolve) | `fs` | [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-skill`](../packages/skill/tool-skill) | `skill` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`skill`](../packages/skill/skill), [`tools`](../packages/core/tools) |
 | [`tool-web`](../packages/web/tool-web) | `web` | [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`web`](../packages/web/web) |
 | [`spill-policy`](../packages/spill/spill-policy) | `spill` | [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`session`](../packages/core/session), [`spill`](../packages/spill/spill), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
@@ -1600,7 +1699,7 @@ flowchart TD
 | [`tool-next-actions`](../packages/interaction/tool-next-actions) | `interaction` | [`tools`](../packages/core/tools) |
 | [`tool-show-widget`](../packages/interaction/tool-show-widget) | `interaction` | [`tools`](../packages/core/tools) |
 | [`tool-jobs`](../packages/jobs/tool-jobs) | `jobs` | [`agent`](../packages/core/agent), [`jobs`](../packages/jobs/jobs), [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
-| [`tool-lsp`](../packages/lsp/tool-lsp) | `lsp` | [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
+| [`tool-lsp`](../packages/lsp/tool-lsp) | `lsp` | [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
 | [`mcp-client`](../packages/mcp/mcp-client) | `mcp` | [`attachment`](../packages/attachment/attachment), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`subprocess`](../packages/subprocess/subprocess), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
 | [`agent-memory`](../packages/memory/agent-memory) | `memory` | [`agent`](../packages/core/agent), [`brand`](../packages/util/brand), [`llm`](../packages/llm/llm), [`storage-domain`](../packages/storage/storage-domain), [`tools`](../packages/core/tools) |
 | [`agent-presets`](../packages/preset/agent-presets) | `preset` | [`agent`](../packages/core/agent), [`atomic-write`](../packages/util/atomic-write), [`home-paths`](../packages/util/home-paths), [`invariants`](../packages/runtime-diagnostics/invariants), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`settings`](../packages/settings/settings), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`typert-protocol`](../packages/typert/protocol) |
@@ -1610,11 +1709,19 @@ flowchart TD
 | [`session-title-first-prompt-llm`](../packages/session/session-title-first-prompt-llm) | `session` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-title`](../packages/session/session-title), [`session-title-llm`](../packages/session/session-title-llm) |
 | [`shell-env`](../packages/shell/shell-env) | `shell` | [`home-paths`](../packages/util/home-paths), [`shell`](../packages/shell/shell), [`tools`](../packages/core/tools) |
 | [`tool-bash-persistent`](../packages/shell/tool-bash-persistent) | `shell` | [`agent`](../packages/core/agent), [`terminal`](../packages/terminal/terminal), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
+| [`tool-bisect`](../packages/shell/tool-bisect) | `shell` | [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
+| [`tool-ci-doctor`](../packages/shell/tool-ci-doctor) | `shell` | [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
+| [`tool-env-doctor`](../packages/shell/tool-env-doctor) | `shell` | [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
+| [`tool-perf-profile`](../packages/shell/tool-perf-profile) | `shell` | [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
+| [`tool-probe`](../packages/shell/tool-probe) | `shell` | [`agent`](../packages/core/agent), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`subprocess`](../packages/subprocess/subprocess), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`tool-pwsh-persistent`](../packages/shell/tool-pwsh-persistent) | `shell` | [`agent`](../packages/core/agent), [`terminal`](../packages/terminal/terminal), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
+| [`tool-run-chain`](../packages/shell/tool-run-chain) | `shell` | [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
+| [`tool-test-impact`](../packages/shell/tool-test-impact) | `shell` | [`fs`](../packages/fs/fs), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`tool-terminal`](../packages/terminal/tool-terminal) | `terminal` | [`agent`](../packages/core/agent), [`jobs`](../packages/jobs/jobs), [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`system-prompt`](../packages/core/system-prompt), [`terminal`](../packages/terminal/terminal), [`tools`](../packages/core/tools) |
 | [`llm-replay`](../packages/test-support/llm-replay) | `test-support` | [`compaction`](../packages/compaction/compaction), [`deepseek-llm-api-extensions`](../packages/llm/deepseek-llm-api-extensions), [`llm`](../packages/llm/llm), [`session`](../packages/core/session) |
 | [`tool-workflow`](../packages/workflow/tool-workflow) | `workflow` | [`agent`](../packages/core/agent), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`workflow`](../packages/workflow/workflow) |
 | [`plugin-package-inventory-deepseek`](../packages/llm/plugin-package-inventory-deepseek) | `llm` | [`agent`](../packages/core/agent), [`agent-presets`](../packages/preset/agent-presets), [`deepseek-llm-api-extensions`](../packages/llm/deepseek-llm-api-extensions), [`session`](../packages/core/session) |
+| [`tool-multi-file-edit`](../packages/fs/tool-multi-file-edit) | `fs` | [`edit-diagnostics`](../packages/guard/edit-diagnostics), [`edit-validation`](../packages/guard/edit-validation), [`execution-safety`](../packages/guard/execution-safety), [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`lsp`](../packages/lsp/lsp), [`tools`](../packages/core/tools), [`util-unified-patch`](../packages/util/unified-patch), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`session-query`](../packages/session-query/session-query) | `session-query` | [`brand`](../packages/util/brand), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`session-projection`](../packages/session/session-projection), [`session-projection-cache`](../packages/session/session-projection-cache), [`session-title`](../packages/session/session-title), [`tool-todo`](../packages/todo/tool-todo) |
 | [`acp`](../packages/acp/acp) | `acp` | [`agent`](../packages/core/agent), [`attachment`](../packages/attachment/attachment), [`llm`](../packages/llm/llm), [`mcp-client`](../packages/mcp/mcp-client), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`token-meter`](../packages/llm/token-meter), [`user-approval`](../packages/interaction/user-approval) |
 | [`api-settings-controller`](../packages/api/settings-controller) | `api` | [`agent-presets`](../packages/preset/agent-presets), [`credentials`](../packages/credentials/credentials), [`native-command`](../packages/util/native-command), [`session`](../packages/core/session), [`settings`](../packages/settings/settings), [`typert-protocol`](../packages/typert/protocol) |

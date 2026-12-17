@@ -189,7 +189,7 @@ describe('remember and diff', () => {
 
   it('treats a first view and a navigation as a major change', () => {
     const first = diff(before, undefined)
-    expect(first).toMatchObject({ major: true, added: [], newText: [], goneCount: 0 })
+    expect(first).toMatchObject({ major: true, added: [], changed: [], newText: [], goneCount: 0 })
     expect(diff(before, { ...remember(before), url: 'http://other.test/' }).major).toBe(true)
   })
 
@@ -230,6 +230,45 @@ describe('remember and diff', () => {
     expect(delta.goneNames).toEqual(['N1', 'N2', 'N3', 'N4'])
   })
 
+  it('reports elements whose state changed while they stayed on the page', () => {
+    const prev = remember(obs([
+      e(elem(1, { role: 'checkbox', name: 'Agree' })),
+      e(elem(2, { name: 'Menu', expanded: false })),
+      e(elem(3, { role: 'textbox', name: 'Q', value: '' })),
+      e(elem(4, { name: 'Same' })),
+    ]))
+    const after = obs([
+      e(elem(1, { role: 'checkbox', name: 'Agree', checked: true })),
+      e(elem(2, { name: 'Menu', expanded: true })),
+      e(elem(3, { role: 'textbox', name: 'Q', value: 'shoes' })),
+      e(elem(4, { name: 'Same' })),
+    ])
+    const delta = diff(after, prev)
+    expect(delta.changed.map(x => x.id)).toEqual([1, 2, 3])
+    expect(delta.added).toEqual([])
+    const text = renderDelta(delta)
+    expect(text).toContain('Changed (3):')
+    expect(text).toContain('[1] checkbox "Agree" [checked]')
+    expect(text).toContain('[2] button "Menu" (expanded)')
+    expect(text).not.toContain('No visible change')
+  })
+
+  it('reports selection and disabled changes and caps a long list of changes', () => {
+    const prev = remember(obs(Array.from({ length: 18 }, (_, i) => e(elem(i + 1, { name: `Opt ${String(i)}` })))))
+    const after = obs(Array.from({ length: 18 }, (_, i) => e(elem(i + 1, { name: `Opt ${String(i)}`, ...(i % 2 === 0 ? { selected: true } : { disabled: true }) }))))
+    const delta = diff(after, prev)
+    expect(delta.changed).toHaveLength(18)
+    const text = renderDelta(delta)
+    expect(text).toContain('Changed (18):')
+    expect(text).toContain('  … and 3 more')
+  })
+
+  it('does not report state changes for elements whose fingerprint repeats', () => {
+    const prev = remember(obs([e(elem(1, { name: 'Row', selected: false })), e(elem(2, { name: 'Row' }))]))
+    const after = obs([e(elem(1, { name: 'Row', selected: true })), e(elem(2, { name: 'Row' }))])
+    expect(diff(after, prev).changed).toEqual([])
+  })
+
   it('is major only when most of a non-trivial page is new', () => {
     const prev = remember(obs([e(elem(1, { name: 'old' }))]))
     const fewNew = obs([1, 2, 3].map(i => e(elem(i, { name: `n${String(i)}` }))))
@@ -242,7 +281,7 @@ describe('remember and diff', () => {
 describe('renderDelta', () => {
   it('lists new on-screen elements, off-screen counts, text and gone names', () => {
     const text = renderDelta({
-      freshIds: new Set(), added: [elem(1, { name: 'Retry' }), elem(2, { inView: false })],
+      freshIds: new Set(), added: [elem(1, { name: 'Retry' }), elem(2, { inView: false })], changed: [],
       newText: ['Wrong password', 'x'.repeat(300)], goneNames: ['Email', 'Go'], goneCount: 2, major: false,
     })
     const lines = text.split('\n')
@@ -257,7 +296,7 @@ describe('renderDelta', () => {
   it('caps long lists and reports gone elements without names', () => {
     const added = Array.from({ length: 30 }, (_, i) => elem(i + 1))
     const newText = Array.from({ length: 14 }, (_, i) => `line ${String(i)}`)
-    const text = renderDelta({ freshIds: new Set(), added, newText, goneNames: [], goneCount: 3, major: false })
+    const text = renderDelta({ freshIds: new Set(), added, changed: [], newText, goneNames: [], goneCount: 3, major: false })
     expect(text).toContain('  … and 5 more')
     expect(text).toContain('  line 9')
     expect(text).not.toContain('line 10')

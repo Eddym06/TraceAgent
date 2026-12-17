@@ -94,6 +94,8 @@ flowchart LR
   cfg --> plugin_ta_base_tool_bash
   plugin_ta_base_tool_pwsh["tool-pwsh<br/>@eddym06/traceagent-tool-pwsh"]
   cfg --> plugin_ta_base_tool_pwsh
+  plugin_ta_base_tool_run_chain["tool-run-chain<br/>@eddym06/traceagent-tool-run-chain"]
+  cfg --> plugin_ta_base_tool_run_chain
   plugin_ta_base_tool_jobs["tool-jobs<br/>@eddym06/traceagent-tool-jobs"]
   cfg --> plugin_ta_base_tool_jobs
   plugin_ta_base_fs_observation_policy["fs-observation-policy<br/>@eddym06/traceagent-fs-observation-policy"]
@@ -106,6 +108,32 @@ flowchart LR
   cfg --> plugin_ta_base_tool_fs_search
   plugin_ta_base_tool_ast_grep["tool-ast-grep<br/>@eddym06/traceagent-tool-ast-grep"]
   cfg --> plugin_ta_base_tool_ast_grep
+  plugin_ta_base_tool_scout["tool-scout<br/>@eddym06/traceagent-tool-scout"]
+  cfg --> plugin_ta_base_tool_scout
+  plugin_ta_base_tool_api_lookup["tool-api-lookup<br/>@eddym06/traceagent-tool-api-lookup"]
+  cfg --> plugin_ta_base_tool_api_lookup
+  plugin_ta_base_tool_trace_resolve["tool-trace-resolve<br/>@eddym06/traceagent-tool-trace-resolve"]
+  cfg --> plugin_ta_base_tool_trace_resolve
+  plugin_ta_base_tool_data_peek["tool-data-peek<br/>@eddym06/traceagent-tool-data-peek"]
+  cfg --> plugin_ta_base_tool_data_peek
+  plugin_ta_base_tool_bisect["tool-bisect<br/>@eddym06/traceagent-tool-bisect"]
+  cfg --> plugin_ta_base_tool_bisect
+  plugin_ta_base_tool_ci_doctor["tool-ci-doctor<br/>@eddym06/traceagent-tool-ci-doctor"]
+  cfg --> plugin_ta_base_tool_ci_doctor
+  plugin_ta_base_tool_probe["tool-probe<br/>@eddym06/traceagent-tool-probe"]
+  cfg --> plugin_ta_base_tool_probe
+  plugin_ta_base_tool_perf_profile["tool-perf-profile<br/>@eddym06/traceagent-tool-perf-profile"]
+  cfg --> plugin_ta_base_tool_perf_profile
+  plugin_ta_base_tool_codemod["tool-codemod<br/>@eddym06/traceagent-tool-codemod"]
+  cfg --> plugin_ta_base_tool_codemod
+  plugin_ta_base_tool_migrate_check["tool-migrate-check<br/>@eddym06/traceagent-tool-migrate-check"]
+  cfg --> plugin_ta_base_tool_migrate_check
+  plugin_ta_base_tool_test_impact["tool-test-impact<br/>@eddym06/traceagent-tool-test-impact"]
+  cfg --> plugin_ta_base_tool_test_impact
+  plugin_ta_base_tool_snapshot_review["tool-snapshot-review<br/>@eddym06/traceagent-tool-snapshot-review"]
+  cfg --> plugin_ta_base_tool_snapshot_review
+  plugin_ta_base_tool_env_doctor["tool-env-doctor<br/>@eddym06/traceagent-tool-env-doctor"]
+  cfg --> plugin_ta_base_tool_env_doctor
   plugin_ta_base_agent_instructions["agent-instructions<br/>@eddym06/traceagent-agent-instructions"]
   cfg --> plugin_ta_base_agent_instructions
   plugin_ta_base_skill["skill<br/>@eddym06/traceagent-skill"]
@@ -241,12 +269,26 @@ flowchart LR
 | `shell-env` | `@eddym06/traceagent-shell-env` |
 | `tool-bash` | `@eddym06/traceagent-tool-bash` |
 | `tool-pwsh` | `@eddym06/traceagent-tool-pwsh` |
+| `tool-run-chain` | `@eddym06/traceagent-tool-run-chain` |
 | `tool-jobs` | `@eddym06/traceagent-tool-jobs` |
 | `fs-observation-policy` | `@eddym06/traceagent-fs-observation-policy` |
 | `tool-fs` | `@eddym06/traceagent-tool-fs` |
 | `tool-multi-file-edit` | `@eddym06/traceagent-tool-multi-file-edit` |
 | `tool-fs-search` | `@eddym06/traceagent-tool-fs-search` |
 | `tool-ast-grep` | `@eddym06/traceagent-tool-ast-grep` |
+| `tool-scout` | `@eddym06/traceagent-tool-scout` |
+| `tool-api-lookup` | `@eddym06/traceagent-tool-api-lookup` |
+| `tool-trace-resolve` | `@eddym06/traceagent-tool-trace-resolve` |
+| `tool-data-peek` | `@eddym06/traceagent-tool-data-peek` |
+| `tool-bisect` | `@eddym06/traceagent-tool-bisect` |
+| `tool-ci-doctor` | `@eddym06/traceagent-tool-ci-doctor` |
+| `tool-probe` | `@eddym06/traceagent-tool-probe` |
+| `tool-perf-profile` | `@eddym06/traceagent-tool-perf-profile` |
+| `tool-codemod` | `@eddym06/traceagent-tool-codemod` |
+| `tool-migrate-check` | `@eddym06/traceagent-tool-migrate-check` |
+| `tool-test-impact` | `@eddym06/traceagent-tool-test-impact` |
+| `tool-snapshot-review` | `@eddym06/traceagent-tool-snapshot-review` |
+| `tool-env-doctor` | `@eddym06/traceagent-tool-env-doctor` |
 | `agent-instructions` | `@eddym06/traceagent-agent-instructions` |
 | `skill` | `@eddym06/traceagent-skill` |
 | `skill-filesystem` | `@eddym06/traceagent-skill-filesystem` |

@@ -364,6 +364,14 @@
           "limit": {
             "type": "number",
             "description": "Maximum number of lines to return. Defaults to 2000."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "Read just this declaration (function, class, method; Outer.inner for a nested one) instead of offset/limit. Needs a language server for the file type."
+          },
+          "fresh": {
+            "type": "boolean",
+            "description": "Return the text even if these lines are unchanged since an earlier read. Defaults to false."
           }
         },
         "required": [
@@ -636,13 +644,21 @@
     },
     {
       "name": "web_fetch",
-      "description": "Fetch the content of a specific HTTP(S) URL and return it decoded to text.",
+      "description": "Fetch the content of a specific HTTP(S) URL and return it decoded to text; HTML comes back as the page's main content in markdown.",
       "parameters": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
             "description": "The HTTP(S) URL to fetch."
+          },
+          "full": {
+            "type": "boolean",
+            "description": "Return the whole page, navigation and footers included, instead of only its main content."
+          },
+          "refresh": {
+            "type": "boolean",
+            "description": "Fetch again even if this URL was fetched earlier in the session."
           }
         },
         "required": [

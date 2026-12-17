@@ -50,6 +50,12 @@
     },
     {
       "path": "../../attachment/attachment"
+    },
+    {
+      "path": "../../lsp/lsp"
+    },
+    {
+      "path": "../../core/session"
     }
   ]
 }

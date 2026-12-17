@@ -112,7 +112,28 @@ describe('multi_file_edit', () => {
 
     expect(result.isError).toBe(false)
     expect(result.value).toMatchObject({ mode: 'preview', atomic: true, changedFiles: 1 })
+    expect((result.value as { diff?: string }).diff).toBe([
+      'diff --git a/preview.ts b/preview.ts',
+      '--- a/preview.ts',
+      '+++ b/preview.ts',
+      '@@ -1,1 +1,1 @@',
+      '-const value = 1',
+      '+const value = 2',
+    ].join('\n'))
     await expect(readFile(file, 'utf8')).resolves.toBe('const value = 1\n')
+  })
+
+  it('reports no diff when the edit is applied', async () => {
+    const root = await tempRoot('ta-multi-file-edit-')
+    await writeFile(join(root, 'applied.ts'), 'const value = 1\n')
+    const ctx = await setup(root)
+
+    const result = await run(ctx, {
+      edits: [{ file_path: 'applied.ts', old_string: 'value = 1', new_string: 'value = 2' }],
+    })
+
+    expect(result.isError).toBe(false)
+    expect(result.value).not.toHaveProperty('diff')
   })
 
   it('counts every replaced occurrence under replace_all', async () => {
@@ -217,6 +238,8 @@ describe('multi_file_edit', () => {
     })
 
     expect(result.value).toMatchObject({ mode: 'preview', changedFiles: 1 })
+    // Two entries on one file show one combined change, from the first before to the last after.
+    expect((result.value as { diff?: string }).diff).toContain('-value = 1\n+value = 3')
     await expect(readFile(join(root, 'here.ts'), 'utf8')).resolves.toBe('value = 1\n')
   })
 
@@ -254,5 +277,25 @@ describe('multi_file_edit argument contract', () => {
       .toThrow(/must differ/)
     expect(MultiFileEdit.formatResult({ mode: 'preview', atomic: true, changedFiles: 0, files: [] }))
       .toContain('no files changed')
+    expect(MultiFileEdit.formatResult({ mode: 'preview', atomic: true, changedFiles: 0, files: [], diff: '' }))
+      .not.toContain('\n\n')
+    expect(MultiFileEdit.formatResult({
+      mode: 'preview',
+      atomic: true,
+      changedFiles: 1,
+      files: [{ path: 'a.ts', matches: 1, lineDelta: 0, linesAdded: 1, linesRemoved: 1 }],
+      diff: '@@ -1,1 +1,1 @@\n-x\n+y',
+    })).toBe('Previewed literal edits for 1 file (no files changed):\na.ts  (+1 -1)\n\n@@ -1,1 +1,1 @@\n-x\n+y')
+    expect(MultiFileEdit.patchPath('/w/src/a.ts', '/w')).toBe('src/a.ts')
+    expect(MultiFileEdit.patchPath('C:\\w\\src\\a.ts', 'C:\\w\\')).toBe('src/a.ts')
+    expect(MultiFileEdit.patchPath('/elsewhere/a.ts', '/w')).toBe('/elsewhere/a.ts')
+    expect(MultiFileEdit.netChanges([
+      { path: 'a.ts', before: '1', after: '2' },
+      { path: 'b.ts', before: 'x', after: 'y' },
+      { path: 'a.ts', before: '2', after: '3' },
+    ])).toEqual([
+      { path: 'a.ts', before: '1', after: '3' },
+      { path: 'b.ts', before: 'x', after: 'y' },
+    ])
   })
 })

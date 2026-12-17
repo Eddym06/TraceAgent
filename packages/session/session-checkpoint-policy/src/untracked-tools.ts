@@ -61,6 +61,9 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   delete: 'fs-tracked',
   str_replace_editor: 'fs-tracked',
   multi_file_edit: 'fs-tracked',
+  patch: 'fs-tracked',
+  // lsp_rename writes every renamed file through the filesystem seam.
+  lsp_rename: 'fs-tracked',
   ast_replace: 'fs-tracked',
   // Path tools move content with readBytes, writeBytes, and remove, so a move is one removal plus one creation.
   move_file: 'fs-tracked',
@@ -74,9 +77,24 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   ast_search: 'read-only',
   read_document: 'read-only',
   present: 'read-only',
+  scout: 'read-only',
+  api_lookup: 'read-only',
+  trace_resolve: 'read-only',
+  data_peek: 'read-only',
+  ci_doctor: 'read-only',
+  probe: CODE_EXEC_NOT_TRACKED,
+  perf_profile: SHELL_NOT_TRACKED,
+  codemod: 'fs-tracked',
+  migrate_check: 'read-only',
+  test_impact: SHELL_NOT_TRACKED,
+  snapshot_review: 'read-only',
+  env_doctor: SHELL_NOT_TRACKED,
   // Command interpreters and terminals run in their own process tree.
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,
+  // Each step of a chain is its own nested bash or pwsh call.
+  run_chain: SHELL_NOT_TRACKED,
+  bisect: SHELL_NOT_TRACKED,
   run_code: CODE_EXEC_NOT_TRACKED,
   // The test suite is project code that may write anywhere.
   run_tests: CODE_EXEC_NOT_TRACKED,
@@ -105,6 +123,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   browser_drag: CODE_EXEC_NOT_TRACKED,
   browser_eval: CODE_EXEC_NOT_TRACKED,
   browser_extract: CODE_EXEC_NOT_TRACKED,
+  browser_fill_form: CODE_EXEC_NOT_TRACKED,
   browser_navigate: CODE_EXEC_NOT_TRACKED,
   browser_network: 'read-only',
   browser_observe: CODE_EXEC_NOT_TRACKED,

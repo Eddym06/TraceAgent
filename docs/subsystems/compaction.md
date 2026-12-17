@@ -218,6 +218,15 @@ measureContent(blocks: readonly ContentBlock[]): number
 pruneContent(blocks: readonly ContentBlock[]): ContentBlock[] | null
 
 /**
+ * Collapse an older result of a superseded kind to its head, dropping its images.
+ * The head keeps what the result was about (a page's address and title); the later result
+ * of the same kind, kept whole, carries the current state.
+ * @param blocks - original tool-result content.
+ * @returns the collapsed content, or `null` when it is already small and has no images.
+ */
+collapseContent(blocks: readonly ContentBlock[]): ContentBlock[] | null
+
+/**
  * Prune every over-budget tool result from one stable current-surface snapshot.
  * Each replacement preserves the complete event data except for `content`,
  * cites the shadowed node so replay can recover the replacement input, and is

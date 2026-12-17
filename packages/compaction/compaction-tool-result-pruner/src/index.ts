@@ -13,7 +13,7 @@ import type { Session, SessionEvent, SessionSeq, ToolResultMessage } from '@eddy
 import type {} from '@eddym06/traceagent-compaction'
 // Type-only: the `ctx.tokenMeter` Context merge for the declared injection.
 import type {} from '@eddym06/traceagent-token-meter'
-import { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig } from './config.ts'
+import { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig, SUPERSEDED_MARKER } from './config.ts'
 import type {
   PrunedEntry,
   PruneResult,
@@ -21,7 +21,7 @@ import type {
   ToolResultPruneConfig,
 } from './types.ts'
 
-export { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig } from './config.ts'
+export { codePointLength, DEFAULTS, PRUNE_MARKER, resolveConfig, SUPERSEDED_MARKER } from './config.ts'
 export type {
   PrunedEntry,
   PruneResult,
@@ -50,6 +50,9 @@ export class ToolResultPruner extends Service {
     thresholdChars: z.number().step(1).min(1).default(DEFAULTS.thresholdChars),
     headChars: z.number().step(1).min(0).default(DEFAULTS.headChars),
     tailChars: z.number().step(1).min(0).default(DEFAULTS.tailChars),
+    supersededPrefixes: z.array(z.string()).default([...DEFAULTS.supersededPrefixes]),
+    keepRecentSuperseded: z.number().step(1).min(0).default(DEFAULTS.keepRecentSuperseded),
+    supersededHeadChars: z.number().step(1).min(0).default(DEFAULTS.supersededHeadChars),
   })
 
   /** Resolved and immutable character budgets. */
@@ -122,6 +125,25 @@ export class ToolResultPruner extends Service {
   }
 
   /**
+   * Collapse an older result of a superseded kind to its head, dropping its images.
+   * The head keeps what the result was about (a page's address and title); the later result
+   * of the same kind, kept whole, carries the current state.
+   * @param blocks - original tool-result content.
+   * @returns the collapsed content, or `null` when it is already small and has no images.
+   */
+  collapseContent(blocks: readonly ContentBlock[]): ContentBlock[] | null {
+    const headChars = this.config.supersededHeadChars
+    const images = blocks.filter(block => block.type === 'image').length
+    const text = blocks.filter(block => block.type === 'text').map(block => block.text).join('\n')
+    const points = Array.from(text)
+    // A result collapsed by an earlier pass keeps its marker, so it is never rewritten twice.
+    if (images === 0 && (text.includes(SUPERSEDED_MARKER) || points.length <= headChars + codePointLength(SUPERSEDED_MARKER))) return null
+    const note = images === 0 ? '' : `[${String(images)} older image(s) removed]\n`
+    const collapsed: ContentBlock = { type: 'text', text: points.slice(0, headChars).join('') + SUPERSEDED_MARKER + note }
+    return [collapsed, ...blocks.filter(block => block.type !== 'text' && block.type !== 'image')]
+  }
+
+  /**
    * Prune every over-budget tool result from one stable current-surface snapshot.
    * Each replacement preserves the complete event data except for `content`,
    * cites the shadowed node so replay can recover the replacement input, and is
@@ -135,18 +157,30 @@ export class ToolResultPruner extends Service {
    */
   pruneSession(session: Session): PruneResult {
     const candidates: SnapshotCandidate[] = []
+    const toolNames = new Map<string, string>()
     for (const seq of [...session.surface.nodes]) {
       // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
       const event = session.eventAt(seq)
       /* v8 ignore next -- surface seqs are validated contiguous log references. */
       if (event?.type === 'tool/result') candidates.push({ seq, event })
+      else if (event?.type === 'assistant/message') {
+        for (const block of event.data.message.content) if (block.type === 'tool-call') toolNames.set(block.id, block.name)
+      }
     }
+
+    // Results of a superseded kind, oldest first; all but the most recent few collapse to their head.
+    const prefixes = this.config.supersededPrefixes
+    const superseded = candidates.filter(({ event }) => {
+      const name = toolNames.get(event.data.message.source.callId)
+      return name !== undefined && prefixes.some(prefix => name.startsWith(prefix))
+    })
+    const stale = new Set(superseded.slice(0, Math.max(0, superseded.length - this.config.keepRecentSuperseded)).map(c => c.seq))
 
     const pruned: PrunedEntry[] = []
     let charsRemoved = 0
     for (const { seq, event } of candidates) {
       const result = event.data.message.content[0]
-      const content = this.pruneContent(result.content)
+      const content = (stale.has(seq) ? this.collapseContent(result.content) : null) ?? this.pruneContent(result.content)
       if (content === null) continue
       const charsBefore = this.measureContent(result.content)
       const charsAfter = this.measureContent(content)
@@ -179,7 +213,8 @@ export class ToolResultPruner extends Service {
         charsBefore,
         charsAfter,
       })
-      charsRemoved += charsBefore - charsAfter
+      // Dropping an image can add a short note, so a collapse never counts as negative savings.
+      charsRemoved += Math.max(0, charsBefore - charsAfter)
     }
     return { pruned, charsRemoved }
   }

@@ -1,17 +1,19 @@
 /**
- * A minimal unified-diff writer for the Session's own file changes.
+ * A minimal, bounded unified-diff writer shared by every consumer that has to show
+ * a change it computed in-process.
  *
  * The Session change source compares the bytes the change journal kept before a
- * turn with the file as it is now, and both may belong to a workspace that is
- * not a repository at all. Producing the patch here keeps that read free of a
- * second process and of temporary files whose names would otherwise leak into
- * the rendered header, and the output is the same unified form the Files pane
+ * turn with the file as it is now, and the editing tools compare a file before
+ * and after a previewed edit; either may belong to a workspace that is not a
+ * repository at all. Producing the patch here keeps those reads free of a second
+ * process and of temporary files whose names would otherwise leak into the
+ * rendered header, and the output is the same unified form the Files pane
  * already classifies and colours.
  *
  * The writer is deliberately bounded: it refuses inputs larger than the caller's
  * caps instead of guessing, and it never claims a change it did not compute.
  *
- * @module @eddym06/traceagent-api-workspace-git/unified-patch
+ * @module @eddym06/traceagent-util-unified-patch
  */
 
 /** Most lines one side may hold before the writer refuses to diff it. */
@@ -173,4 +175,57 @@ export function unifiedPatch(
     ]
   })
   return `${[...header, ...rendered].join('\n')}\n`
+}
+
+/** Most patch lines a multi-file preview prints unless the caller asks for another number. */
+export const DEFAULT_PREVIEW_LINES = 200
+
+/** One file whose change a multi-file preview shows. */
+export interface PatchFile {
+  /** Workspace-relative path named in the header lines. */
+  readonly path: string
+  /** The earlier text, or `undefined` when the file did not exist. */
+  readonly before: string | undefined
+  /** The later text, or `undefined` when the file no longer exists. */
+  readonly after: string | undefined
+}
+
+/**
+ * Render the unified patches of several files under one line budget.
+ *
+ * Files keep the caller's order. Lines past the budget are dropped whole and
+ * counted, never cut mid-line, so every printed line is one the patch really
+ * holds; a trailing line names how many were left out. A file too large for the
+ * writer's caps is named instead of guessed at.
+ *
+ * @param files - the changed files, in the order to print them.
+ * @param maxLines - most patch lines printed across every file; a non-positive value prints none.
+ * @param context - unchanged lines kept around each change.
+ * @returns the bounded patch text; empty when no file changed.
+ */
+export function boundedPatch(
+  files: readonly PatchFile[],
+  maxLines: number = DEFAULT_PREVIEW_LINES,
+  context: number = DEFAULT_CONTEXT,
+): string {
+  const budget = Math.max(0, Math.floor(maxLines))
+  const printed: string[] = []
+  const unavailable: string[] = []
+  let omitted = 0
+  for (const file of files) {
+    const patch = unifiedPatch(file.path, file.before, file.after, context)
+    if (patch === undefined) {
+      unavailable.push(file.path)
+      continue
+    }
+    const body = patch === '' ? [] : patch.slice(0, -1).split('\n')
+    const room = Math.max(0, budget - printed.length)
+    printed.push(...body.slice(0, room))
+    omitted += Math.max(0, body.length - room)
+  }
+  const notes = [
+    ...omitted === 0 ? [] : [`… ${String(omitted)} more diff line${omitted === 1 ? '' : 's'} omitted.`],
+    ...unavailable.map(path => `(no diff for ${path}: the file is too large to compare)`),
+  ]
+  return [...printed, ...notes].join('\n')
 }
