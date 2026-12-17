@@ -7228,6 +7228,34 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/fs/tool-scout:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
   packages/fs/tool-str-replace-editor:
     dependencies:
       '@eddym06/schemastery':

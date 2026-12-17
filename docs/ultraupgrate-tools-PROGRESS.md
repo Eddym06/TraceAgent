@@ -27,20 +27,26 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 4 | `patch` edit tool: many edits in one atomic call; the five old edit tools stay as they are (decision explained in the Agent Note and the PR) | `bbf2cc4`, `3e19d64`, `e29f0a8` |
 | 5 | river-terminal as `run_chain` (`packages/shell/tool-run-chain`), with one ask per chain in the permission presets | `35f5637`, `a733aaa` |
 | 6 | `web_fetch` returns the main content (`full: true` for the whole page) and caches per session (`fetchCacheTtlMs`, `refresh: true`) | `c6f599d` |
+| 7 | Subagents share the read file texts per session tree (`readSharedCacheBytes`); the "unchanged" memory stays per session | `e4037ef` |
 
-`pnpm run build:lib:host` passes with 4 and 5. Open item for 4, 5 and 6: refresh the snapshots after the build. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
+`pnpm run build:lib:host` passes with 4 and 5. Open item for 4, 5, 6 and 8: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 
 ## In progress
 
 | # | Tool | State |
 |---|---|---|
-| 7 | Subagents share the read cache | Started |
+| 8 | scout | Work in progress, stopped on 2026-12-17 when Eddy asked to stop. See below. |
+
+Where scout stands (commit "wip(fs): scout"):
+
+- Written: `packages/fs/tool-scout` (`src/walk.ts`, `src/map.ts`, `src/index.ts`, `tests/scout.spec.ts`, `package.json`, `tsconfig.json`), the `TOOL_SCOUT: 1090` section order in `packages/core/system-prompt/src/index.ts`, the `tsconfig.host.json` reference, and `pnpm-lock.yaml` after `pnpm install --offline`.
+- Tests: 8 of 9 pass. The failing one expects `Map of packages:` but the header shows the absolute path, because `label` in `src/index.ts` uses `target.displayPath`. Fix: build the label from the `path` argument (for example `Map of ${args.path}`).
+- Not done yet: 100% coverage check, oxlint, README.md with Model Experience, the generators (`scripts/gen-*.ts`), `TOOL_PACKAGES` and `gen-tool-catalog.spec`, the four preset yml files, bundle `cordis.patch.yml` and `package.json` files, the untracked-tools classification, persona `has('scout')`, the Agent Note section, and the snapshots.
 
 ## Pending, in this order
 
 Each line is the design Eddy approved.
 
-7. **Subagents share the read cache.** A subagent reuses the parent's file reads. The "unchanged since your last read" memory stays per session, because a subagent never saw the parent's answer; explain this in the PR.
 8. **scout.** A compact map of the repo (folders, packages, entry points, scripts, languages) on the first call, cached for the session.
 9. **api-lookup.** The installed version of a dependency and its exported types or signatures, read from `node_modules` (or the language's equivalent), so the agent does not guess an API from memory.
 10. **trace-resolve.** A stack trace mapped through source maps back to the source, with the code around each frame.
