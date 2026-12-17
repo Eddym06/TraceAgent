@@ -6,6 +6,11 @@
  * @module @eddym06/traceagent-tool-bisect/script
  */
 
+/** The most characters kept of one line of a diff or of the command's output, so a minified file cannot flood the report. */
+const LINE = 400
+
+const CUT = `ForEach-Object { if ($_.Length -gt ${String(LINE)}) { $_.Substring(0, ${String(LINE)}) } else { $_ } }`
+
 /** The shell a script is written for. */
 export type ShellKind = 'bash' | 'pwsh'
 
@@ -79,7 +84,7 @@ export function bashScript(plan: BisectPlan): string {
     'cd "$ta_tree" || exit 0',
     'ta_run() { git checkout --quiet --detach "$1" >/dev/null 2>&1 && bash "$TA_BISECT_DIR/step.sh"; }',
     'ta_tail() { if [ -f "$TA_BISECT_DIR/setup-$1" ] && [ ! -f "$TA_BISECT_DIR/out-$1" ]; then f=setup; else f=out; fi; '
-      + `echo "## output $f"; tail -n ${output} "$TA_BISECT_DIR/$f-$1" 2>/dev/null; }`,
+      + `echo "## output $f"; tail -n ${output} "$TA_BISECT_DIR/$f-$1" 2>/dev/null | cut -c1-${LINE}; }`,
     'ta_run "$ta_bad"; ta_code=$?',
     'if [ "$ta_code" -eq 0 ]; then echo \'## bad passes\'; ta_tail "$ta_bad"; exit 0; fi',
     'if [ "$ta_code" -eq 125 ]; then echo \'## bad skipped\'; ta_tail "$ta_bad"; exit 0; fi',
@@ -103,9 +108,9 @@ export function bashScript(plan: BisectPlan): string {
     'echo \'## commit\'',
     'git show -s --date=short --format=\'%H%n%an <%ae>%n%ad%n%B\' "$ta_first"',
     'echo \'## files\'',
-    'git show --stat=120 --format= "$ta_first"',
+    'git show --stat=120 --stat-count=50 --format= "$ta_first"',
     'echo \'## diff\'',
-    `git show --format= --patch "$ta_first" | head -n ${String(plan.diffLines + 1)}`,
+    `git show --format= --patch "$ta_first" | head -n ${String(plan.diffLines + 1)} | cut -c1-${LINE}`,
     'ta_tail "$ta_first"',
   ].join('\n').replaceAll('## ', `${plan.marker} `)
   return ['set -u', `export TA_COMMAND=${q(plan.command)}`, `export TA_SETUP=${q(plan.setup ?? '')}`, body].join('\n')
@@ -154,7 +159,7 @@ export function pwshScript(plan: BisectPlan): string {
     'function Write-TaTail($sha) {',
     '  $f = if ((Test-Path (Join-Path $env:TA_BISECT_DIR "setup-$sha")) -and -not (Test-Path (Join-Path $env:TA_BISECT_DIR "out-$sha"))) { \'setup\' } else { \'out\' }',
     '  "## output $f"',
-    `  Get-Content -Tail ${output} -LiteralPath (Join-Path $env:TA_BISECT_DIR "$f-$sha") -ErrorAction SilentlyContinue`,
+    `  Get-Content -Tail ${output} -LiteralPath (Join-Path $env:TA_BISECT_DIR "$f-$sha") -ErrorAction SilentlyContinue | ${CUT}`,
     '}',
     'try {',
     '  git worktree add --detach --quiet $taTree $taBad *> $null',
@@ -192,9 +197,9 @@ export function pwshScript(plan: BisectPlan): string {
     '  \'## commit\'',
     '  git show -s --date=short --format=\'%H%n%an <%ae>%n%ad%n%B\' $first',
     '  \'## files\'',
-    '  git show --stat=120 --format= $first',
+    '  git show --stat=120 --stat-count=50 --format= $first',
     '  \'## diff\'',
-    `  git show --format= --patch $first | Select-Object -First ${String(plan.diffLines + 1)}`,
+    `  git show --format= --patch $first | Select-Object -First ${String(plan.diffLines + 1)} | ${CUT}`,
     '  Write-TaTail $first',
     '} finally {',
     '  Set-Location -LiteralPath $taRoot',
