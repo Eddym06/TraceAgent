@@ -320,6 +320,7 @@ function lookupChoices(has: ToolPresence): string | false {
     has('browser_console')
       ? 'browser_* when a page needs interaction, a visual check, or an explanation of what failed or feels slow; browser_console, browser_network and browser_perf need no approval'
       : has('browser_navigate') ? 'browser_* when a page needs interaction or a visual check' : false,
+    has('browser_fill_form') ? 'browser_fill_form to set every field of a form in one call before you click its submit button' : false,
     has('read_document') ? 'read_document for PDF, Office and HTML files' : false,
     has('read_image') ? 'read_image for images' : false,
   ].filter((item): item is string => item !== false)

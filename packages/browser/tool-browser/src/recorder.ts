@@ -127,7 +127,7 @@ export class TabLog {
    * @param now - the current time in milliseconds, for tests.
    * @returns `true` while a live view is open on the tab.
    */
-  watched(now = Date.now()): boolean {
+  watched(now: number = Date.now()): boolean {
     return this.waiters.size > 0 || now - this.lastRead < WATCH_WINDOW_MS
   }
 

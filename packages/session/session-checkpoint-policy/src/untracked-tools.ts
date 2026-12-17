@@ -105,6 +105,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   browser_drag: CODE_EXEC_NOT_TRACKED,
   browser_eval: CODE_EXEC_NOT_TRACKED,
   browser_extract: CODE_EXEC_NOT_TRACKED,
+  browser_fill_form: CODE_EXEC_NOT_TRACKED,
   browser_navigate: CODE_EXEC_NOT_TRACKED,
   browser_network: 'read-only',
   browser_observe: CODE_EXEC_NOT_TRACKED,

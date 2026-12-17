@@ -2899,6 +2899,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'pruned content, or `null` when the text is within budget.',
       },
       {
+        signature: 'collapseContent(blocks: readonly ContentBlock[]): ContentBlock[] | null',
+        description: 'Collapse an older result of a superseded kind to its head, dropping its images. The head keeps what the result was about (a page\'s address and title); the later result of the same kind, kept whole, carries the current state.',
+        parameters: [{ name: 'blocks', description: 'original tool-result content.' }],
+        returns: 'the collapsed content, or `null` when it is already small and has no images.',
+      },
+      {
         signature: 'pruneSession(session: Session): PruneResult',
         description: 'Prune every over-budget tool result from one stable current-surface snapshot. Each replacement preserves the complete event data except for `content`, cites the shadowed node so replay can recover the replacement input, and is immediately preceded by a `compaction/prune` shadow-price event pricing the shadowed node through the injected token meter, so pure consumers can subtract it without per-node state.',
         parameters: [{ name: 'session', description: 'session whose current surface is rewritten.' }],
@@ -5220,7 +5226,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'Memory',
-    declaration: 'export interface Memory {\n    readonly url: string;\n    readonly fingerprints: ReadonlyMap<string, number>;\n    readonly texts: ReadonlyMap<string, number>;\n}',
+    declaration: 'export interface Memory {\n    readonly url: string;\n    readonly fingerprints: ReadonlyMap<string, number>;\n    readonly texts: ReadonlyMap<string, number>;\n    readonly states: ReadonlyMap<string, string>;\n}',
   },
   {
     name: 'MemoryEntry',
@@ -5357,6 +5363,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ModelReasoningEffort',
     declaration: 'export interface ModelReasoningEffort {\n    readonly id: string;\n    readonly name: string;\n    readonly description?: string;\n}',
+  },
+  {
+    name: 'NavigationExpectation',
+    declaration: 'export type NavigationExpectation = \'likely\' | \'possible\' | \'none\';',
+  },
+  {
+    name: 'NavigationWatch',
+    declaration: 'export interface NavigationWatch {\n    readonly navigated: () => boolean;\n    readonly started?: () => boolean;\n}',
   },
   {
     name: 'NetworkEntry',
@@ -6640,7 +6654,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'Tab',
-    declaration: 'export class Tab {\n    readonly log: TabLog;\n    elems: ReadonlyMap<number, Elem>;\n    memory: Memory | undefined;\n    readonly bases: FrameBases;\n    readonly frameCounter: {\n        next: number;\n    };\n    readonly notes: string[];\n    readonly traffic: TabTraffic;\n    lastObservation: Observation | undefined;\n    title: string;\n    pendingDialog: Dialog | undefined;\n    pendingAction: {\n        readonly seq: number;\n        readonly started: number;\n    } | undefined;\n    grid: Grid | undefined;\n    constructor(readonly id: string, readonly page: Page, log: TabLog);\n    get main(): Frame;\n    captureDialog(dialog: Dialog): void;\n    waitForDialog(signal: AbortSignal): Promise<Dialog | undefined>;\n    async resolveDialog(action: \'accept\' | \'dismiss\', promptText?: string): Promise<void>;\n    async cdp(): Promise<CDPSession>;\n    drainNotes(): string[];\n    async settle(signal: AbortSignal, expectNavigation: boolean, navigated: () => boolean): Promise<void>;\n    async observe(): Promise<Observation | undefined>;\n    async fullView(scope: Scope, maxChars: number, tabs: {\n        count: number;\n        active: number;\n    }): Promise<string>;\n    async afterAction(tabs: {\n        count: number;\n        active: number;\n    }, maxChars: number): Promise<string>;\n    async element(id: number): Promise<{\n        handle: ElementHandle;\n        elem: Elem;\n    }>;\n    async showPointer(x: number, y: number, box: {\n        x: number;\n        y: number;\n        w: number;\n        h: n /* …truncated — full shape in source */',
+    declaration: 'export class Tab {\n    readonly log: TabLog;\n    elems: ReadonlyMap<number, Elem>;\n    memory: Memory | undefined;\n    readonly bases: FrameBases;\n    readonly frameCounter: {\n        next: number;\n    };\n    readonly notes: string[];\n    readonly traffic: TabTraffic;\n    lastObservation: Observation | undefined;\n    title: string;\n    pendingDialog: Dialog | undefined;\n    pendingAction: {\n        readonly seq: number;\n        readonly started: number;\n    } | undefined;\n    grid: Grid | undefined;\n    constructor(readonly id: string, readonly page: Page, log: TabLog);\n    get main(): Frame;\n    captureDialog(dialog: Dialog): void;\n    waitForDialog(signal: AbortSignal): Promise<Dialog | undefined>;\n    async resolveDialog(action: \'accept\' | \'dismiss\', promptText?: string): Promise<void>;\n    async cdp(): Promise<CDPSession>;\n    drainNotes(): string[];\n    async settle(signal: AbortSignal, expectation: NavigationExpectation, watch: NavigationWatch): Promise<void>;\n    async observe(): Promise<Observation | undefined>;\n    async fullView(scope: Scope, maxChars: number, tabs: {\n        count: number;\n        active: number;\n    }): Promise<string>;\n    async afterAction(tabs: {\n        count: number;\n        active: number;\n    }, maxChars: number): Promise<string>;\n    async element(id: number): Promise<{\n        handle: ElementHandle;\n        elem: Elem;\n    }>;\n    async showPointer(x: number, y: number, box: {\n        x: number;\n        y: number;\n        w: number;\n      /* …truncated — full shape in source */',
   },
   {
     name: 'TableKeyOf',
@@ -6652,7 +6666,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TabLog',
-    declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    static restore(tabId: string, file: string): TabLog | undefined;\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
+    declaration: 'export class TabLog {\n    constructor(readonly tabId: string, private readonly dir: string | undefined, private readonly memoryBudgetBytes: number, private readonly diskBudgetBytes: number);\n    static restore(tabId: string, file: string): TabLog | undefined;\n    watched(now: number = Date.now()): boolean;\n    get next(): number;\n    push(batch: readonly RecordedEvent[]): void;\n    annotate(tag: string, payload: unknown): void;\n    async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull>;\n    history(): ReplayPull;\n    close(): void;\n}',
   },
   {
     name: 'TabTraffic',
