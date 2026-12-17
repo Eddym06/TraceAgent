@@ -140,6 +140,38 @@ function fingerprint(diagnostic: LspDiagnostic): string {
   return `${diagnostic.code ?? ''}|${diagnostic.message}`
 }
 
+/**
+ * The errors to show for a file: at its first check only those near the lines that changed, later
+ * only those that were not there at its last check. Records this check's errors for the next one.
+ * @param path - the file the errors are in.
+ * @param diagnostics - the language server's errors for the file now.
+ * @param seen - error fingerprints per file at its last check; updated for this one.
+ * @param before - the file's text before the change.
+ * @param after - the file's text now.
+ * @returns the errors as issues with 1-based positions.
+ */
+function freshIssues(
+  path: string,
+  diagnostics: readonly LspDiagnostic[],
+  seen: Map<string, Set<string>>,
+  before: string,
+  after: string,
+): Issue[] {
+  const previous = seen.get(path)
+  seen.set(path, new Set(diagnostics.map(fingerprint)))
+  const region = changedLines(before, after)
+  return diagnostics
+    .filter(diagnostic => previous === undefined
+      ? inRegion(region, diagnostic.range.start.line + 1, REGION_MARGIN)
+      : !previous.has(fingerprint(diagnostic)))
+    .map(diagnostic => ({
+      path,
+      line: diagnostic.range.start.line + 1,
+      column: diagnostic.range.start.character + 1,
+      message: `${diagnostic.message}${diagnostic.code === undefined ? '' : ` (${diagnostic.code})`}`,
+    }))
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }
@@ -319,19 +351,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   async function semanticIssues(state: SessionState, path: string, touched: Touched, after: string, signal: AbortSignal): Promise<Issue[]> {
     const diagnostics = await queryErrors(path, touched.root, signal)
     if (diagnostics === undefined) return []
-    const previous = state.reported.get(path)
-    state.reported.set(path, new Set(diagnostics.map(fingerprint)))
-    const region = changedLines(touched.before, after)
-    return diagnostics
-      .filter(diagnostic => previous === undefined
-        ? inRegion(region, diagnostic.range.start.line + 1, REGION_MARGIN)
-        : !previous.has(fingerprint(diagnostic)))
-      .map(diagnostic => ({
-        path,
-        line: diagnostic.range.start.line + 1,
-        column: diagnostic.range.start.character + 1,
-        message: `${diagnostic.message}${diagnostic.code === undefined ? '' : ` (${diagnostic.code})`}`,
-      }))
+    return freshIssues(path, diagnostics, state.reported, touched.before, after)
   }
 
   function limits(cache: CheckCache): ScanLimits {
@@ -448,19 +468,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (syntax.length > 0) return syntax
       const diagnostics = await queryErrors(path, call.root, signal)
       if (diagnostics === undefined) return []
-      const previous = call.state.shown.get(path)
-      call.state.shown.set(path, new Set(diagnostics.map(fingerprint)))
-      const region = changedLines(before, after)
-      return diagnostics
-        .filter(diagnostic => previous === undefined
-          ? inRegion(region, diagnostic.range.start.line + 1, REGION_MARGIN)
-          : !previous.has(fingerprint(diagnostic)))
-        .map(diagnostic => ({
-          path,
-          line: diagnostic.range.start.line + 1,
-          column: diagnostic.range.start.character + 1,
-          message: `${diagnostic.message}${diagnostic.code === undefined ? '' : ` (${diagnostic.code})`}`,
-        }))
+      return freshIssues(path, diagnostics, call.state.shown, before, after)
     }))
     return perFile.flat()
   }

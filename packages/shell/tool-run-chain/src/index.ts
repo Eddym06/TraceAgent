@@ -8,8 +8,7 @@
 
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
-import { HarnessError, ToolCallId } from '@eddym06/traceagent-llm'
-import { defineTool, TOOL_ABORTED } from '@eddym06/traceagent-tools'
+import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution, ToolExecutionResult } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-system-prompt'
@@ -19,6 +18,7 @@ import type { ChainStep, StepOutcome } from './chain.ts'
 import { formatGitStatus, parsePorcelainV2 } from './git.ts'
 import type { ShellKind } from './git.ts'
 import { RECIPES, commitSteps, gitStatusSteps, verifySteps } from './recipes.ts'
+import { pickShell, runNestedShell } from './nested.ts'
 import type { RecipeName, RootReader } from './recipes.ts'
 
 export { groupSteps, shouldRun, trimOutput } from './chain.ts'
@@ -26,6 +26,8 @@ export type { ChainStep, StepOutcome, StepRule } from './chain.ts'
 export { formatGitStatus, parsePorcelainV2, quoteArg } from './git.ts'
 export type { GitStatus, ShellKind } from './git.ts'
 export { RECIPES, commitSteps, gitStatusSteps, verifySteps } from './recipes.ts'
+export { pickShell, runNestedShell } from './nested.ts'
+export type { NestedShellCommand } from './nested.ts'
 
 export const name = 'tool-run-chain'
 export const inject = ['tools', 'systemPrompt']
@@ -224,11 +226,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     text: SECTION,
   })
 
-  const shellFor = (exec: ToolExecution): ShellKind => {
-    if (settings.shell !== 'auto') return settings.shell
-    return ctx.tools.get('bash', exec.agent) === undefined ? 'pwsh' : 'bash'
-  }
-
   const rootReader = async (exec: ToolExecution): Promise<RootReader> => {
     const fs = ctx.get('fs')
     if (fs === undefined) throw new Error('the verify recipe needs the file system service to read the project manifests')
@@ -309,7 +306,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     },
     async execute(args: RunChainArgs, exec) {
       validateRunChainArgs(args, settings.maxSteps)
-      const shell = shellFor(exec)
+      const shell = pickShell(ctx, exec, settings.shell)
       const steps: readonly ChainStep[] = args.recipe === 'git_status'
         ? gitStatusSteps()
         : args.recipe === 'commit'
@@ -327,25 +324,12 @@ export function apply(ctx: Context, config: Config = {}): void {
         const step = steps[index] as ChainStep
         const workdir = step.workdir ?? args.workdir
         const begin = Date.now()
-        const result = await ctx.tools.execute({
-          callId: ToolCallId(`${String(exec.callId)}:chain:${String(index + 1)}`),
-          rootCallId: exec.rootCallId,
-          name: shell,
-          arguments: {
-            command: step.command,
-            description: step.description ?? `Step ${String(index + 1)} of a command chain`,
-            timeoutMs: step.timeoutMs ?? settings.stepTimeoutMs,
-            ...workdir === undefined ? {} : { workdir },
-          },
-          ...exec.agent === undefined ? {} : { agent: exec.agent },
-          parent: exec.token,
-          signal: exec.signal,
+        const result = await runNestedShell(ctx, exec, shell, `chain:${String(index + 1)}`, {
+          command: step.command,
+          description: step.description ?? `Step ${String(index + 1)} of a command chain`,
+          timeoutMs: step.timeoutMs ?? settings.stepTimeoutMs,
+          workdir,
         })
-        if (exec.signal.aborted) {
-          const error = new HarnessError('tool call aborted', TOOL_ABORTED)
-          error.name = 'AbortError'
-          throw error
-        }
         const answer = readShellResult(result)
         return {
           index,

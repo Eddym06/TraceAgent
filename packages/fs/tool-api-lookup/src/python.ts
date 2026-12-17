@@ -58,7 +58,10 @@ export function normalizeDistribution(name: string): string {
 export async function sitePackagesFolders(files: PythonFiles, envFolders: readonly string[]): Promise<string[]> {
   const found: string[] = []
   for (const env of envFolders) {
-    for (const lib of ['lib', 'Lib']) {
+    // The folder's own spelling (`lib` on POSIX, `Lib` on Windows), so a case-insensitive file
+    // system neither finds it twice nor reports it under the other name.
+    const libs = (await files.list(env))?.filter(name => name.toLowerCase() === 'lib') ?? []
+    for (const lib of libs) {
       const names = await files.list(`${env}/${lib}`)
       if (names === undefined) continue
       if (names.includes('site-packages')) found.push(`${env}/${lib}/site-packages`)

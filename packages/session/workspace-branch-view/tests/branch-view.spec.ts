@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { createCheckpointStore } from '../../workspace-checkpoint-store/src/index.ts'
-import { assertWorkspaceSymlinksContained, canonicalPotentialBranchPath, copyWorkspaceTree, createBranchViewRegistry, hasExcludedNodeModules, hasExternalWorkspaceSymlink, isAbsoluteWorkspacePath, materializeBranchView, resolveBranchWorkspaceRoot, type BranchViewRegistryOperations, type WorkspaceCopyOperations, type WorkspaceSymlinkAuditOperations } from '../src/index.ts'
+import { assertWorkspaceSymlinksContained, canonicalPotentialBranchPath, copyWorkspaceTree, createBranchViewRegistry, hasExcludedNodeModules, hasExternalWorkspaceSymlink, isAbsoluteWorkspacePath, materializeBranchView, resolveBranchWorkspaceRoot, sessionWorkspacePath, type BranchViewRegistryOperations, type WorkspaceCopyOperations, type WorkspaceSymlinkAuditOperations } from '../src/index.ts'
 
 const temporaryPaths: string[] = []
 
@@ -115,6 +115,19 @@ it('resolves a session branch root only when its durable view matches the sessio
     .rejects.toThrow('does not match session')
   await expect(resolveBranchWorkspaceRoot({ ...registry, get: async () => ({ ...view, logicalRoot: join(root, 'other') }) }, 'session-a', root))
     .rejects.toThrow('does not match session')
+})
+
+it('gives a session its branch view, else its cwd, else the current directory', async () => {
+  const { root, viewsRoot, storePath } = await fixture()
+  const registry = createBranchViewRegistry({ viewsRoot, store: await createCheckpointStore({ storePath }) })
+  const view = await registry.create({ branchId: 'session-a', sessionId: 'session-a', logicalRoot: root })
+  const session = (id: string, cwd?: string) => ({ id, header: cwd === undefined ? {} : { cwd } })
+  await expect(sessionWorkspacePath(registry, session('session-a', root))).resolves.toBe(view.physicalRoot)
+  await expect(sessionWorkspacePath(registry, session('missing', root))).resolves.toBe(root)
+  await expect(sessionWorkspacePath(undefined, session('session-a', root))).resolves.toBe(root)
+  await expect(sessionWorkspacePath(registry, session('missing', ''))).resolves.toBe('.')
+  await expect(sessionWorkspacePath(registry, session('missing'))).resolves.toBe('.')
+  await expect(sessionWorkspacePath(undefined, undefined)).resolves.toBe('.')
 })
 
 it('rejects unsafe identities, overlapping roots, non-directory workspaces, and duplicate branches', async () => {

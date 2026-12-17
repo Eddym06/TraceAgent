@@ -292,10 +292,12 @@ describe('python', () => {
   })
 
   it('names an aliased import it cannot resolve and passes over a site folder it cannot list', async () => {
-    const files = { read: async () => undefined, list: async (path: string) => (path === 'venv/lib' ? ['site-packages'] : undefined) }
+    const listings: Record<string, string[]> = { venv: ['lib'], 'venv/lib': ['site-packages'], env: ['lib', 'bin'] }
+    const files = { read: async () => undefined, list: async (path: string) => listings[path] }
     const result = await collectPythonExports(files, { path: 'p/__init__.py', text: 'from .gone import lost as found\n' }, limits)
     expect(result.exports.map(item => item.signature)).toEqual(['from .gone import lost as found'])
-    expect(await lookupPythonPackage(files, 'x', ['venv'], limits)).toBeUndefined()
+    // venv/lib/site-packages cannot be listed, and env/lib is a file rather than a folder.
+    expect(await lookupPythonPackage(files, 'x', ['venv', 'env'], limits)).toBeUndefined()
   })
 
   it('collects public names, in __all__ order when there is one, and stops at the file limit', async () => {

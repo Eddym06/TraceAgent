@@ -8,11 +8,10 @@
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { defineTool } from '@eddym06/traceagent-tools'
-import type { ToolExecution } from '@eddym06/traceagent-tools'
-import type { FsTarget } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-system-prompt'
-import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { readSmallText } from '@eddym06/traceagent-fs'
+import { sessionWorkspacePath } from '@eddym06/traceagent-workspace-branch-view'
 import { declarationBlock, normalizePath, oneLine } from './declarations.ts'
 import { exportLine, lookupNodePackage } from './node.ts'
 import type { FoundExport, LookupLimits, NodePackage } from './node.ts'
@@ -175,15 +174,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     text: SECTION,
   })
 
-  const workspaceRoot = async (exec: ToolExecution): Promise<FsTarget> => {
-    const sessionCwd = exec.agent?.session.header.cwd
-    const sessionId = exec.agent?.session.id
-    const isolated = sessionId === undefined
-      ? undefined
-      : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
-    return await ctx.fs.resolve(isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd), { signal: exec.signal })
-  }
-
   ctx.tools.register(defineTool({
     name: 'api_lookup',
     description: 'The installed version of a dependency and the signatures it exports, read from its type declarations (node_modules or a Python virtual environment). Pass symbol for one export in full.',
@@ -199,13 +189,13 @@ export function apply(ctx: Context, config: Config = {}): void {
         type: 'object',
         additionalProperties: false,
         properties: {
+          text: { type: 'string', required: true },
           package: { type: 'string', required: true },
           language: { type: 'string', required: true },
           version: { type: 'string' },
           folder: { type: 'string', required: true },
           entry: { type: 'string' },
           exports: { type: 'integer', required: true },
-          text: { type: 'string', required: true },
         },
       },
       render: (_args, value) => [{ type: 'text', text: value.text }],
@@ -217,21 +207,12 @@ export function apply(ctx: Context, config: Config = {}): void {
     async execute(args: ApiLookupArgs, exec) {
       validateApiLookupArgs(args)
       const fs = ctx.fs
-      const root = await workspaceRoot(exec)
+      const where = await sessionWorkspacePath(ctx.get('workspaceBranchViews'), exec.agent?.session)
+      const root = await ctx.fs.resolve(where, { signal: exec.signal })
       const base = fs.processPath(root)
       const start = args.path === undefined ? '' : normalizePath(args.path.replaceAll('\\', '/'))
       const files: PythonFiles = {
-        read: async (path) => {
-          try {
-            const target = await fs.resolve(path, { cwd: base, signal: exec.signal })
-            const info = await fs.stat(target, exec.signal)
-            if (info?.type !== 'file' || (info.size !== undefined && info.size > settings.maxFileBytes)) return undefined
-            return await fs.readText(target, exec.signal)
-          } catch {
-            // A file that cannot be read counts as missing; the lookup tries the next place.
-            return undefined
-          }
-        },
+        read: async path => await readSmallText(fs, path, { cwd: base, maxBytes: settings.maxFileBytes, signal: exec.signal }),
         list: async (path) => {
           try {
             return (await fs.listDir(await fs.resolve(path, { cwd: base, signal: exec.signal }), exec.signal)).map(entry => entry.name)

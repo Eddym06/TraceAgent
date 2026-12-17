@@ -10582,6 +10582,9 @@ importers:
       '@eddym06/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^

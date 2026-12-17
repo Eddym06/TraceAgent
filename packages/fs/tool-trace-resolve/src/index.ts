@@ -7,11 +7,10 @@
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { defineTool } from '@eddym06/traceagent-tools'
-import type { ToolExecution } from '@eddym06/traceagent-tools'
-import type { FsTarget } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-system-prompt'
-import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { readSmallText } from '@eddym06/traceagent-fs'
+import { sessionWorkspacePath } from '@eddym06/traceagent-workspace-branch-view'
 import { cleanPath, isLibraryFrame, parseFrames } from './frames.ts'
 import type { Frame } from './frames.ts'
 import { inlineMap, originalPosition, parseSourceMap, sourceMapReference } from './source-map.ts'
@@ -132,6 +131,26 @@ export function pathCandidates(path: string, maxTrim: number): string[] {
     candidates.push(parts.slice(drop).join('/'))
   }
   return candidates
+}
+
+/**
+ * Show paths inside the workspace relative to it. The root can be spelled more than one way (the
+ * session's folder as given, and the file system's real path for it, such as a Windows short name
+ * like `RUNNER~1` against the long one), so every spelling counts; Windows drive paths compare
+ * without case.
+ * @param roots - absolute spellings of the workspace root, with `/` or `\\` separators; others are ignored.
+ * @returns the path relative to the first root it is inside, or the path as it is.
+ */
+export function relativeDisplay(roots: readonly string[]): (path: string) => string {
+  const prefixes = roots
+    .map(root => root.replaceAll('\\', '/').replace(/\/+$/, ''))
+    .filter(root => /^(?:\/|[A-Za-z]:\/)/.test(root))
+  const fold = (path: string): string => /^[A-Za-z]:\//.test(path) ? path.toLowerCase() : path
+  return (path) => {
+    const folded = fold(path)
+    const prefix = prefixes.find(root => folded.startsWith(`${fold(root)}/`))
+    return prefix === undefined ? path : path.slice(prefix.length + 1)
+  }
 }
 
 /**
@@ -313,15 +332,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     text: SECTION,
   })
 
-  const workspaceRoot = async (exec: ToolExecution): Promise<FsTarget> => {
-    const sessionCwd = exec.agent?.session.header.cwd
-    const sessionId = exec.agent?.session.id
-    const isolated = sessionId === undefined
-      ? undefined
-      : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
-    return await ctx.fs.resolve(isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd), { signal: exec.signal })
-  }
-
   ctx.tools.register(defineTool({
     name: 'trace_resolve',
     description: 'A stack trace mapped back to this workspace\'s source (through source maps for built files, and for paths from another machine), with the code around each frame.',
@@ -354,21 +364,12 @@ export function apply(ctx: Context, config: Config = {}): void {
         throw new Error('No stack frames found. Pass the lines that name a file and a line, such as "at run (src/app.ts:12:5)" or \'File "app.py", line 12, in run\'.')
       }
       const fs = ctx.fs
-      const root = await workspaceRoot(exec)
+      const where = await sessionWorkspacePath(ctx.get('workspaceBranchViews'), exec.agent?.session)
+      const root = await ctx.fs.resolve(where, { signal: exec.signal })
       const base = fs.processPath(root).replaceAll('\\', '/').replace(/\/$/, '')
       const files: TraceFiles = {
-        read: async (path) => {
-          try {
-            const target = await fs.resolve(path, { cwd: base, signal: exec.signal })
-            const info = await fs.stat(target, exec.signal)
-            if (info?.type !== 'file' || (info.size !== undefined && info.size > settings.maxFileBytes)) return undefined
-            return await fs.readText(target, exec.signal)
-          } catch {
-            // A file that cannot be read counts as missing; the resolver tries the next place.
-            return undefined
-          }
-        },
-        display: path => path.startsWith(`${base}/`) ? path.slice(base.length + 1) : path,
+        read: async path => await readSmallText(fs, path, { cwd: base, maxBytes: settings.maxFileBytes, signal: exec.signal }),
+        display: relativeDisplay([base, where]),
       }
       const resolved = await resolveFrames(frames, files, settings.maxPathTrim)
       const rendered = renderFrames(resolved, files, {

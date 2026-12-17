@@ -9,9 +9,9 @@
 import { randomBytes } from 'node:crypto'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
-import { HarnessError, ToolCallId } from '@eddym06/traceagent-llm'
-import { defineTool, TOOL_ABORTED } from '@eddym06/traceagent-tools'
-import type { ToolExecution, ToolExecutionResult } from '@eddym06/traceagent-tools'
+import { pickShell, runNestedShell } from '@eddym06/traceagent-tool-run-chain'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { ToolExecutionResult } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-system-prompt'
 import { formatReport, parseReport } from './report.ts'
 import type { BisectStatus } from './report.ts'
@@ -155,11 +155,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     text: SECTION,
   })
 
-  const shellFor = (exec: ToolExecution): ShellKind => {
-    if (settings.shell !== 'auto') return settings.shell
-    return ctx.tools.get('bash', exec.agent) === undefined ? 'pwsh' : 'bash'
-  }
-
   ctx.tools.register(defineTool({
     name: 'bisect',
     description: 'Find the commit that introduced a bug: runs git bisect in a separate worktree with a command that fails on the bug, and returns the first bad commit with its message, author, files, and diff.',
@@ -194,7 +189,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     },
     async execute(args: BisectArgs, exec) {
       validateBisectArgs(args, settings.maxTimeoutMs)
-      const shell = shellFor(exec)
+      const shell = pickShell(ctx, exec, settings.shell)
       const nonce = randomBytes(6).toString('hex')
       const marker = `@@TA-BISECT-${nonce}@@`
       const bad = args.bad ?? 'HEAD'
@@ -208,25 +203,12 @@ export function apply(ctx: Context, config: Config = {}): void {
         marker,
         ...args.setup === undefined ? {} : { setup: args.setup },
       }
-      const result = await ctx.tools.execute({
-        callId: ToolCallId(`${String(exec.callId)}:bisect`),
-        rootCallId: exec.rootCallId,
-        name: shell,
-        arguments: {
-          command: shell === 'bash' ? bashScript(plan) : pwshScript(plan),
-          description: `git bisect between ${args.good} and ${bad}`,
-          timeoutMs: args.timeoutMs ?? settings.timeoutMs,
-          ...args.workdir === undefined ? {} : { workdir: args.workdir },
-        },
-        ...exec.agent === undefined ? {} : { agent: exec.agent },
-        parent: exec.token,
-        signal: exec.signal,
+      const result = await runNestedShell(ctx, exec, shell, 'bisect', {
+        command: shell === 'bash' ? bashScript(plan) : pwshScript(plan),
+        description: `git bisect between ${args.good} and ${bad}`,
+        timeoutMs: args.timeoutMs ?? settings.timeoutMs,
+        workdir: args.workdir,
       })
-      if (exec.signal.aborted) {
-        const error = new HarnessError('tool call aborted', TOOL_ABORTED)
-        error.name = 'AbortError'
-        throw error
-      }
       return readBisectResult(result, marker, { good: args.good, bad, diffLines: settings.diffLines })
     },
   }))

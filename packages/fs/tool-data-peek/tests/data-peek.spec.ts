@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -398,10 +398,14 @@ describe('data_peek on SQLite', () => {
       // The first row spills onto overflow pages, which counting never reads.
       for (let index = 0; index < 3000; index += 1) insert.run(index, 'p'.repeat(index === 0 ? 3000 : 40))
     })
-    await database(join(root, 'odd.db'), (db) => {
-      db.exec('CREATE TABLE t (a, b); INSERT INTO t VALUES (1, 2)')
-      db.exec('PRAGMA writable_schema = ON; UPDATE sqlite_schema SET sql = \'CREATE TABLE t (a)\' WHERE name = \'t\'')
-    })
+    await database(join(root, 'odd.db'), (db) => { db.exec('CREATE TABLE t (a, b); INSERT INTO t VALUES (1, 2)') })
+    // A schema that names fewer columns than the rows hold. Edited in the file's bytes, at the same
+    // length, because newer SQLite builds refuse writable_schema.
+    const odd = await readFile(join(root, 'odd.db'))
+    const declared = odd.indexOf('CREATE TABLE t (a, b)')
+    expect(declared).toBeGreaterThan(0)
+    odd.write('CREATE TABLE t (a)   ', declared, 'latin1')
+    await writeFile(join(root, 'odd.db'), odd)
     const all = await setup(root)
     expect((await peek(all, { path: 'big.db' })).text).toContain('- rows: 3,000 rows; n integer, pad text')
     expect((await peek(all, { path: 'odd.db' })).text).toContain('- a: 1, column 2: 2')
@@ -422,7 +426,6 @@ describe('data_peek on SQLite', () => {
       db.exec('CREATE TABLE t (body TEXT)')
       db.prepare('INSERT INTO t VALUES (?)').run('z'.repeat(5000))
     })
-    const { readFile } = await import('node:fs/promises')
     const bytes = await readFile(join(root, 'long.db'))
     // Keep the schema page and the table's root page; drop the overflow pages after them.
     await writeFile(join(root, 'cut.db'), bytes.subarray(0, 1024))

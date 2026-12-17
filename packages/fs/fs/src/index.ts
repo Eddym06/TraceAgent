@@ -33,6 +33,7 @@ export {
   FsVersion,
 } from './types.ts'
 export { currentFsMutationActor, fsMutationsSuppressed, runWithFsMutationActor, runWithSuppressedFsMutations } from './mutation-scope.ts'
+export { readSmallText } from './read-small-text.ts'
 export type {
   FsBytesWriteOutcome,
   FsEditOutcome,

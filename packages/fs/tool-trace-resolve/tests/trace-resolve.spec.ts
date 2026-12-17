@@ -10,6 +10,7 @@ import type { ToolExecutionResult } from '@eddym06/traceagent-tools'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import * as TraceResolve from '../src/index.ts'
 import {
+  relativeDisplay,
   cleanPath, decodeVlq, excerpt, folderOf, inlineMap, isLibraryFrame, joinPath, lineMappings, originalPosition, parseFrames,
   parseSourceMap, pathCandidates, renderFrames, resolveFrames, sourceMapReference, validateTraceResolveArgs,
 } from '../src/index.ts'
@@ -286,6 +287,18 @@ describe('resolveFrames and renderFrames', () => {
     expect(renderFrames([], { display }, { context: 0, maxLineChars: 50, maxFrames: 2, all: false }).text).toBe('0 frames.')
     expect(renderFrames([{ ...frame('d.js'), note: 'its source map d.js.map is missing' }], { display }, { context: 0, maxLineChars: 50, maxFrames: 2, all: false }).text)
       .toBe('1 frame.\n\n1. d.js:1 (its source map d.js.map is missing)\n> 1 | x')
+  })
+})
+
+describe('relativeDisplay', () => {
+  it('strips any spelling of the root, without case on Windows drives', () => {
+    const display = relativeDisplay(['C:\\Users\\runneradmin\\Temp\\w', 'C:/Users/RUNNER~1/Temp/w/', '.', '/srv/w'])
+    expect(display('C:/Users/RUNNER~1/Temp/w/src/app.ts')).toBe('src/app.ts')
+    expect(display('c:/users/RunnerAdmin/temp/w/src/app.ts')).toBe('src/app.ts')
+    expect(display('/srv/w/lib/a.js')).toBe('lib/a.js')
+    expect(display('/SRV/w/lib/a.js')).toBe('/SRV/w/lib/a.js')
+    expect(display('C:/Users/RUNNER~1/Temp/other/a.ts')).toBe('C:/Users/RUNNER~1/Temp/other/a.ts')
+    expect(display('./src/app.ts')).toBe('./src/app.ts')
   })
 })
 

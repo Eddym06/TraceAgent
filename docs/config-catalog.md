@@ -3295,7 +3295,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-api-lookup/src/index.ts:40`](../packages/fs/tool-api-lookup/src/index.ts)
+Source: [`packages/fs/tool-api-lookup/src/index.ts:39`](../packages/fs/tool-api-lookup/src/index.ts)
 
 <a id="eddym06traceagent-tool-ast-grep"></a>
 
@@ -3495,7 +3495,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-data-peek/src/index.ts:33`](../packages/fs/tool-data-peek/src/index.ts)
+Source: [`packages/fs/tool-data-peek/src/index.ts:32`](../packages/fs/tool-data-peek/src/index.ts)
 
 <a id="eddym06traceagent-tool-fs"></a>
 
@@ -3780,7 +3780,7 @@ export interface Config {
 export type ShellKind = 'bash' | 'pwsh'
 ```
 
-Source: [`packages/shell/tool-run-chain/src/index.ts:34`](../packages/shell/tool-run-chain/src/index.ts)
+Source: [`packages/shell/tool-run-chain/src/index.ts:36`](../packages/shell/tool-run-chain/src/index.ts)
 
 <a id="eddym06traceagent-tool-scout"></a>
 
@@ -3804,7 +3804,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-scout/src/index.ts:30`](../packages/fs/tool-scout/src/index.ts)
+Source: [`packages/fs/tool-scout/src/index.ts:29`](../packages/fs/tool-scout/src/index.ts)
 
 <a id="eddym06traceagent-tool-session-query"></a>
 
@@ -4019,7 +4019,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-trace-resolve/src/index.ts:29`](../packages/fs/tool-trace-resolve/src/index.ts)
+Source: [`packages/fs/tool-trace-resolve/src/index.ts:28`](../packages/fs/tool-trace-resolve/src/index.ts)
 
 <a id="eddym06traceagent-tool-web"></a>
 

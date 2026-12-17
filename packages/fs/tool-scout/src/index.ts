@@ -8,11 +8,10 @@
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { defineTool } from '@eddym06/traceagent-tools'
-import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { FsTarget } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-system-prompt'
-import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { sessionWorkspacePath } from '@eddym06/traceagent-workspace-branch-view'
 import { buildMap, formatMap } from './map.ts'
 import type { FileReader } from './map.ts'
 import { walkTree } from './walk.ts'
@@ -102,15 +101,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     text: SECTION,
   })
 
-  const workspaceRoot = async (exec: ToolExecution): Promise<FsTarget> => {
-    const sessionCwd = exec.agent?.session.header.cwd
-    const sessionId = exec.agent?.session.id
-    const isolated = sessionId === undefined
-      ? undefined
-      : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
-    return await ctx.fs.resolve(isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd), { signal: exec.signal })
-  }
-
   ctx.tools.register(defineTool({
     name: 'scout',
     description: 'Map the workspace in one call: languages, manifests and scripts, packages, entry points, docs, CI, and the folder tree with file counts. Kept for the session.',
@@ -144,7 +134,8 @@ export function apply(ctx: Context, config: Config = {}): void {
     async execute(args: ScoutArgs, exec) {
       validateScoutArgs(args)
       const fs = ctx.fs
-      const root = await workspaceRoot(exec)
+      const where = await sessionWorkspacePath(ctx.get('workspaceBranchViews'), exec.agent?.session)
+      const root = await ctx.fs.resolve(where, { signal: exec.signal })
       const target = args.path === undefined
         ? root
         : await fs.resolve(args.path, { cwd: fs.processPath(root), signal: exec.signal })

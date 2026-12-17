@@ -7,11 +7,10 @@
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { defineTool } from '@eddym06/traceagent-tools'
-import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { FileSystem, FsTarget } from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-system-prompt'
-import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { sessionWorkspacePath } from '@eddym06/traceagent-workspace-branch-view'
 import { parseAllDocuments } from 'yaml'
 import { ColumnTracker, CsvParser, describeColumn, looksLikeHeader, sniffDelimiter } from './csv.ts'
 import { addValue, emptyShape, kindOf, shapeLines } from './shape.ts'
@@ -586,15 +585,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     text: SECTION,
   })
 
-  const workspaceRoot = async (exec: ToolExecution): Promise<FsTarget> => {
-    const sessionCwd = exec.agent?.session.header.cwd
-    const sessionId = exec.agent?.session.id
-    const isolated = sessionId === undefined
-      ? undefined
-      : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
-    return await ctx.fs.resolve(isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd), { signal: exec.signal })
-  }
-
   ctx.tools.register(defineTool({
     name: 'data_peek',
     description: 'The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole.',
@@ -621,7 +611,8 @@ export function apply(ctx: Context, config: Config = {}): void {
     async execute(args: DataPeekArgs, exec) {
       validateDataPeekArgs(args, settings.maxRows)
       const fs = ctx.fs
-      const root = await workspaceRoot(exec)
+      const where = await sessionWorkspacePath(ctx.get('workspaceBranchViews'), exec.agent?.session)
+      const root = await ctx.fs.resolve(where, { signal: exec.signal })
       const base = fs.processPath(root)
       const target = await fs.resolve(args.path, { cwd: base, signal: exec.signal })
       return await peek(fs, target, args.path, args, { ...settings, rows: args.rows ?? settings.sampleRows }, settings, exec.signal)
