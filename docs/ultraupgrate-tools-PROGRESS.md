@@ -50,7 +50,7 @@ Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar docu
 
 ## In progress
 
-- The final review and the merge to main, started 2026-12-17. The PR description is up to date.
+Nothing. The final review is finished and PR #29 was merged into main as `b69e940` (squash, 2026-12-17). The merge went in with the web browser suite and the long-session browser benchmark still failing, both of which also fail on main before this branch (PR #28).
 
 ## Pending, in this order
 
