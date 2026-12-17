@@ -40,7 +40,7 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 17 | `migrate_check` (`packages/fs/tool-migrate-check`): after a dependency upgrade, the notes of the changelog shipped with the installed copy (a `CHANGELOG`-style file in the package, or a Python distribution's `.dist-info` folder, module folder, or `METADATA`) after the old version up to the installed one; notes that say something breaks, is removed, renamed, or deprecated listed first, and the lines of the code files that import the package that use the names those notes mention; the package found with `api_lookup`'s lookup; read-only | `65db98b` |
 | 18 | `test_impact` (`packages/shell/tool-test-impact`): the files changed in the working tree (or since `base`, or as given) from one nested git call, the test files that reach them through relative imports, the workspace's own packages, or Python modules, each with its shortest import chain, and only those test files run with the project's runner (vitest, jest, mocha, `node --test`, or pytest) through the shell tool; a changed manifest, lockfile, or test configuration named as one any test can depend on | `4160193` |
 | 19 | `snapshot_review` (`packages/fs/tool-snapshot-review`): each `-actual` or `-received` image beside its `-expected`, `-reference`, or `-baseline` image (or the `pairs` given) compared pixel by pixel within a color threshold, the changed pixels grouped into regions with their size, place, and colors before and after, and the snapshots split into the changes named in `expected`, odd changes, noise-only specks, unchanged ones, and those that could not be read; read-only, images decoded with `sharp` | `5ce8d63` |
-| 20 | `env_doctor` (`packages/shell/tool-env-doctor`): one read-only script through the `pwsh` tool (or `bash`) that reports the system and shell, each common tool's version and every copy of it on PATH, the shells, PATH entries that are missing, repeated, quoted, or empty, PowerShell's execution policy, git's line ending settings with the files committed as CRLF, mixed, or checked out against `.gitattributes`, and on Windows `LongPathsEnabled`, `core.longpaths`, and the longest tracked path against the 260 limit; it names fixes and changes nothing | this commit |
+| 20 | `env_doctor` (`packages/shell/tool-env-doctor`): one read-only script through the `pwsh` tool (or `bash`) that reports the system and shell, each common tool's version and every copy of it on PATH, the shells, PATH entries that are missing, repeated, quoted, or empty, PowerShell's execution policy, git's line ending settings with the files committed as CRLF, mixed, or checked out against `.gitattributes`, and on Windows `LongPathsEnabled`, `core.longpaths`, and the longest tracked path against the 260 limit; it names fixes and changes nothing | `81b1766` |
 
 Also brought in from PR #30 (to be closed in favor of this branch): the shared diff writer `@eddym06/traceagent-util-unified-patch` and a bounded diff in the `multi_file_edit` and `ast_replace` previews. `patch` now prints its diff with the same writer, so the edit tools share one diff format.
 
@@ -50,7 +50,7 @@ Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar docu
 
 ## In progress
 
-- 20. **env-doctor** (`packages/shell/tool-env-doctor`), started 2026-12-17.
+- The snapshot refresh after the build, then the PR description, started 2026-12-17.
 
 ## Pending, in this order
 
