@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import { remoteMethods } from '@eddym06/traceagent-typert-protocol'
-import SkillManagerGateway from '../src/index.ts'
+import SkillManagerGateway, { catalogTokens } from '../src/index.ts'
 import { readBody, readFrontmatter, setDescription } from '../src/skill-file.ts'
 
 const EXISTING = `---
@@ -62,6 +62,22 @@ describe('skill-file', () => {
   })
 })
 
+describe('catalogTokens', () => {
+  const row = { name: 'a', description: 'x', source: 'user-ta', path: '', managed: true, modelInvocable: true }
+
+  it('counts the catalog line with its description folded to one line', () => {
+    expect(catalogTokens({ ...row, description: '  one\n  two  ' })).toBe(Math.ceil('- `a`: one two'.length / 4))
+  })
+
+  it('caps a long description the way the catalog does', () => {
+    expect(catalogTokens({ ...row, description: 'w'.repeat(900) })).toBe(Math.ceil(('- `a`: '.length + 500) / 4))
+  })
+
+  it('costs nothing for a skill the model cannot load', () => {
+    expect(catalogTokens({ ...row, modelInvocable: false })).toBe(0)
+  })
+})
+
 describe('SkillManagerGateway', () => {
   it('publishes the four skill methods', async () => {
     const { gateway } = await harness()
@@ -74,6 +90,10 @@ describe('SkillManagerGateway', () => {
     expect(snapshot.root).toBe(root)
     expect(snapshot.skills.map(skill => [skill.name, skill.managed])).toEqual([['pdf-tools', true], ['badge', false]])
     expect(snapshot.skills[0]?.description).toBe('Fills and merges PDF files. Use for any PDF task.')
+    expect(snapshot.skills.map(skill => skill.catalogTokens)).toEqual([
+      Math.ceil('- `pdf-tools`: Fills and merges PDF files. Use for any PDF task.'.length / 4),
+      Math.ceil('- `badge`: Adds badges.'.length / 4),
+    ])
   })
 
   it('creates, describes, and removes a skill', async () => {

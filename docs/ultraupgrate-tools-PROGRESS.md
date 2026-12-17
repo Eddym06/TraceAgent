@@ -33,7 +33,7 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 
 Also brought in from PR #30 (to be closed in favor of this branch): the shared diff writer `@eddym06/traceagent-util-unified-patch` and a bounded diff in the `multi_file_edit` and `ast_replace` previews. `patch` now prints its diff with the same writer, so the edit tools share one diff format.
 
-Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar document preview (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`, played with the browser's own controls, like images), and MCP and Skills token-count modules in Context > Overview. The video viewer is done in this commit; the token modules come next, before tool 10.
+Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar document preview (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`, played with the browser's own controls, like images), and MCP and Skills token-count modules in Context > Overview. The video viewer is done in `7510080`. The MCP token block already existed; the Skills block is done in the commit that adds this sentence: `skillManager.listSkills` now reports each skill's `catalogTokens`, the estimated cost of its line in the model's skill catalog.
 
 `pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 9: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 

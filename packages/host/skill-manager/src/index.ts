@@ -40,6 +40,26 @@ const SKILL_FILE = 'SKILL.md'
 const BODY_CHAR_BUDGET = 7000
 /** Output cap of the description pass. */
 const DESCRIBE_MAX_TOKENS = 240
+/** Same rough estimate the MCP manager uses for tool schemas. */
+const CHARS_PER_TOKEN = 4
+/** tool-skill's default cap on a catalog description. */
+const CATALOG_DESCRIPTION_MAX_LENGTH = 500
+
+type SkillListing = Omit<SkillRow, 'catalogTokens'>
+
+/**
+ * Estimate the tokens of a skill's catalog line, rendered as tool-skill renders it.
+ * @param row - the skill.
+ * @returns the estimate, or 0 when the model cannot load the skill and it stays out of the catalog.
+ */
+export function catalogTokens(row: SkillListing): number {
+  if (!row.modelInvocable) return 0
+  const normalized = row.description.replaceAll(/\s+/g, ' ').trim()
+  const description = normalized.length <= CATALOG_DESCRIPTION_MAX_LENGTH
+    ? normalized
+    : `${normalized.slice(0, CATALOG_DESCRIPTION_MAX_LENGTH - 3)}...`
+  return Math.ceil(`- \`${row.name}\`: ${description}`.length / CHARS_PER_TOKEN)
+}
 
 /** Remote-only service managing this installation's skills folder. */
 export class SkillManagerGateway extends TypertRemoteService {
@@ -66,7 +86,7 @@ export class SkillManagerGateway extends TypertRemoteService {
   }
 
   /** Skills in the managed folder, read straight from disk so a change shows at once. */
-  private async managedRows(): Promise<SkillRow[]> {
+  private async managedRows(): Promise<SkillListing[]> {
     let entries: string[]
     try {
       entries = (await readdir(this.root, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name)
@@ -74,7 +94,7 @@ export class SkillManagerGateway extends TypertRemoteService {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
       throw error
     }
-    const rows: SkillRow[] = []
+    const rows: SkillListing[] = []
     for (const name of entries.sort()) {
       if (!isSkillName(name)) continue
       try {
@@ -142,7 +162,7 @@ export class SkillManagerGateway extends TypertRemoteService {
   async listSkills(): Promise<SkillManagerSnapshot> {
     const managed = await this.managedRows()
     const known = new Set(managed.map(row => row.name))
-    const others: SkillRow[] = []
+    const others: SkillListing[] = []
     try {
       for (const skill of await this.ctx.get('skills')?.list() ?? []) {
         if (known.has(skill.name)) continue
@@ -158,7 +178,7 @@ export class SkillManagerGateway extends TypertRemoteService {
     } catch (error) {
       this.ctx.logger.warn(`skill-manager: cannot read the skill registry: ${String(error)}`)
     }
-    return { root: this.root, skills: [...managed, ...others] }
+    return { root: this.root, skills: [...managed, ...others].map(row => ({ ...row, catalogTokens: catalogTokens(row) })) }
   }
 
   /**
