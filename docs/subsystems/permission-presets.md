@@ -21,6 +21,14 @@ interface PresetSpec {
   name?: string
   /** One user-facing sentence on what the preset means; omitted when not configured. */
   description?: string
+  /**
+   * Which tool calls still ask while this preset is selected and the approval
+   * policy is `ask`. `all` (the default) leaves every ask in place. `risky`
+   * asks before high-risk calls (as `classifyApprovalRequest` grades them) and
+   * before the user's confirm-before rules. `rules` asks only before the
+   * confirm-before rules and lets every other call run.
+   */
+  asks?: PresetAsks
 }
 ```
 

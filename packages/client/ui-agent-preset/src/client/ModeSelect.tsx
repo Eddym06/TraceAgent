@@ -30,18 +30,18 @@ const SWITCHABLE = new Set(['manual', 'plan', 'agent'])
 const LEGACY: Readonly<Record<string, string>> = { standard: 'agent', ptc: 'agent', minimal: 'manual', ask: 'manual', cordis: 'creator' }
 /** Menu order of the shipped modes; other presets follow. Manual is listed only while a session still runs it. */
 const ORDER = ['agent', 'plan', 'creator', 'manual']
-/** The permission preset behind each access level, in the order the selector shows them. */
-/** One access level the mode menu offers beside a mode. */
+/** One access level the mode menu offers beside a mode: its permission preset and the locale keys of its name and hint. */
 interface AccessLevel {
   readonly value: string
-  readonly label: AgentPresetSettingsKey
-  readonly hint: AgentPresetSettingsKey
+  readonly nameKey: AgentPresetSettingsKey
+  readonly hintKey: AgentPresetSettingsKey
 }
 
+/** The access levels in the order the selector shows them. */
 export const ACCESS_LEVELS: readonly AccessLevel[] = [
-  { value: 'full-access', label: 'accessFull', hint: 'accessFullHint' },
-  { value: 'semi-access', label: 'accessSemi', hint: 'accessSemiHint' },
-  { value: 'workspace-write', label: 'accessSandbox', hint: 'accessSandboxHint' },
+  { value: 'full-access', nameKey: 'accessFull', hintKey: 'accessFullHint' },
+  { value: 'semi-access', nameKey: 'accessSemi', hintKey: 'accessSemiHint' },
+  { value: 'workspace-write', nameKey: 'accessSandbox', hintKey: 'accessSandboxHint' },
 ]
 /** Access a mode runs on before the user picks one. */
 const DEFAULT_ACCESS = 'workspace-write'
@@ -132,7 +132,7 @@ export function ModeSelect({
   const accessOf = (mode: string): string => modeAccess[mode] ?? DEFAULT_ACCESS
   const levelLabel = (mode: string): string | undefined => {
     const level = ACCESS_LEVELS.find(entry => entry.value === accessOf(mode))
-    return level === undefined ? undefined : t(level.label)
+    return level === undefined ? undefined : t(level.nameKey)
   }
   const selectable = (id: string): boolean =>
     !started || (SWITCHABLE.has(current) && SWITCHABLE.has(id))
@@ -294,11 +294,11 @@ export function ModeSelect({
                           className={css.accessOption}
                           aria-checked={accessOf(id) === level.value}
                           data-access={level.value}
-                          title={t(level.hint)}
+                          title={t(level.hintKey)}
                           disabled={busy}
                           onClick={() => { chooseAccess(id, level.value) }}
                         >
-                          {t(level.label)}
+                          {t(level.nameKey)}
                         </button>
                       ))}
                     </div>
