@@ -8,6 +8,7 @@
 import { spawn } from 'node:child_process'
 import { chmod, mkdir, readFile, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { ExternalChangeRecord } from '@eddym06/traceagent-workspace-change-journal'
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanupHomes, expectNoRecordFor, last, makeHome, makeRig, runNode, sha, sleep } from './external-watch-kit.ts'
 
@@ -198,23 +199,40 @@ describe('unusual names and paths', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   })
 })
 
+/**
+ * A file whose content is not hashed can be seen twice while `writeFile` runs: Windows reports the
+ * empty file it creates, then the write. The first record must be its creation, and the last one
+ * must carry the written size without a hash; a `modified` record between them is the second event.
+ * @param records - every record seen so far.
+ * @param path - the file's workspace-relative path.
+ * @param settled - the size and hash skip of the written file.
+ */
+function expectCreatedThenSettled(
+  records: readonly ExternalChangeRecord[],
+  path: string,
+  settled: { readonly size: number; readonly hashSkipped: string },
+): void {
+  const forPath = records.filter(record => record.path === path)
+  expect(forPath[0]?.kind).toBe('created')
+  expect(forPath.slice(1).every(record => record.kind === 'modified')).toBe(true)
+  const record = last(records, path)
+  expect(record).toMatchObject(settled)
+  expect(record?.afterHash).toBeUndefined()
+}
+
 describe('content limits', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
   it('records size without a hash for a file above the hash cap', async () => {
     const rig = await makeRig({ config: { maxHashBytes: 1024 } })
     await writeFile(join(rig.root, 'big.bin'), Buffer.alloc(5000, 7))
-    const records = await rig.until(list => list.some(record => record.path === 'big.bin'))
-    const record = last(records, 'big.bin')
-    expect(record).toMatchObject({ kind: 'created', size: 5000, hashSkipped: 'too-large' })
-    expect(record?.afterHash).toBeUndefined()
+    const records = await rig.until(list => list.some(record => record.path === 'big.bin' && record.size === 5000))
+    expectCreatedThenSettled(records, 'big.bin', { size: 5000, hashSkipped: 'too-large' })
   })
 
   it('records an excluded model extension without reading it', async () => {
     const rig = await makeRig()
     await writeFile(join(rig.root, 'weights.safetensors'), 'tensor bytes')
-    const records = await rig.until(list => list.some(record => record.path === 'weights.safetensors'))
-    const record = last(records, 'weights.safetensors')
-    expect(record).toMatchObject({ kind: 'created', size: 12, hashSkipped: 'excluded-extension' })
-    expect(record?.afterHash).toBeUndefined()
+    const records = await rig.until(list => list.some(record => record.path === 'weights.safetensors' && record.size === 12))
+    expectCreatedThenSettled(records, 'weights.safetensors', { size: 12, hashSkipped: 'excluded-extension' })
   })
 
   it('does not watch, index, or report excluded directories', async () => {
