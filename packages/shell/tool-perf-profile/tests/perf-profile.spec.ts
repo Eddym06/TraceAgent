@@ -192,7 +192,8 @@ describe('perf_profile', { timeout: 60_000 }, () => {
     expect(failing.status).toBe('no-profile')
     expect(failing.exitCode).toBe(1)
     if (HAS_PYTHON) {
-      const python = value(await call(shell, { command: `${PYTHON} app.py` }))
+      // By self time the generator inside busy() comes first and busy() itself rounds to 0 ms, so sort by total.
+      const python = value(await call(shell, { command: `${PYTHON} app.py`, sort: 'total' }))
       expect(python.status, python.text).toBe('ok')
       expect(python.text).toMatch(/\| busy \| app\.py:1 \|/)
     }
