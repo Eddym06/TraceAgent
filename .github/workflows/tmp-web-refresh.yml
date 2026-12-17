@@ -59,6 +59,25 @@ jobs:
           echo
           echo "END-WEB-REFRESH-PATCH"
           echo "::endgroup::"
+      - name: Print the failure screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          for f in .artifacts/*.png; do
+            [ -e "$f" ] || continue
+            if command -v convert >/dev/null; then
+              convert "$f" -resize '1100x3000>' -quality 60 "shots/$(basename "${f%.png}").jpg"
+            else
+              cp "$f" shots/
+            fi
+          done
+          ls shots | head -100
+          echo "::group::failure shots"
+          echo "BEGIN-WEB-FAILURE-SHOTS"
+          tar -czf - shots | base64 -w 0
+          echo
+          echo "END-WEB-FAILURE-SHOTS"
+          echo "::endgroup::"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

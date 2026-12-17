@@ -65,7 +65,8 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
     expect(document.querySelector('svg[viewBox="26 0 156 24"]')).not.toBeNull()
     expect(screen.queryByText('TraceAgent')).toBeNull()
   } else {
-    expect(document.querySelector('svg[viewBox="0 0 130 90"]')).not.toBeNull()
+    // The local-build mark is the square TraceGlyph.
+    expect(document.querySelector('svg[viewBox="135.5 102.5 1000 1000"][data-glyph-variant]')).not.toBeNull()
     screen.getByText('TraceAgent')
   }
   // The compact layout dropped group session counts; the fixture workspace
