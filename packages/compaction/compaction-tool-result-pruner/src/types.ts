@@ -9,6 +9,15 @@ export interface ToolResultPruneConfig {
   headChars?: number
   /** Maximum trailing Unicode code points retained. Defaults to `1024`. */
   tailChars?: number
+  /**
+   * Tool-name prefixes whose results describe a state that a later result of the same kind replaces,
+   * such as a browser page view. Defaults to `['browser_']`; an empty list turns the rule off.
+   */
+  supersededPrefixes?: string[]
+  /** How many of the most recent such results stay whole. Defaults to `2`. */
+  keepRecentSuperseded?: number
+  /** Leading Unicode code points kept from an older such result; its images are dropped. Defaults to `400`. */
+  supersededHeadChars?: number
 }
 
 /** Validated, detached, deeply immutable pruning configuration. */
@@ -16,6 +25,9 @@ export interface ResolvedConfig {
   readonly thresholdChars: number
   readonly headChars: number
   readonly tailChars: number
+  readonly supersededPrefixes: readonly string[]
+  readonly keepRecentSuperseded: number
+  readonly supersededHeadChars: number
 }
 
 /** Cited source event and size accounting for one landed surface replacement. */
