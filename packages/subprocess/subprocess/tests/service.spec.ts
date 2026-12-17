@@ -96,4 +96,25 @@ describe('SubprocessRuntime seam', () => {
       delete process.env.SCRUB_PROBE_PLAIN
     }
   })
+
+  it('scrubbedParentEnv drops git\'s environment config group as a unit, so a child git still starts', () => {
+    const saved = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toUpperCase().startsWith('GIT_CONFIG_')))
+    for (const key of Object.keys(saved)) Reflect.deleteProperty(process.env, key)
+    process.env.GIT_CONFIG_COUNT = '1'
+    process.env.GIT_CONFIG_KEY_0 = 'http.extraHeader'
+    process.env.GIT_CONFIG_VALUE_0 = 'AUTHORIZATION: basic probe'
+    process.env.git_config_value_1 = 'lowercase probe'
+    process.env.GIT_CONFIG_GLOBAL = '/dev/null'
+    try {
+      const env = scrubbedParentEnv()
+      expect(env.GIT_CONFIG_COUNT).toBeUndefined()
+      expect(env.GIT_CONFIG_KEY_0).toBeUndefined()
+      expect(env.GIT_CONFIG_VALUE_0).toBeUndefined()
+      expect(env.git_config_value_1).toBeUndefined()
+      expect(env.GIT_CONFIG_GLOBAL).toBe('/dev/null')
+    } finally {
+      for (const key of ['GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'git_config_value_1', 'GIT_CONFIG_GLOBAL']) Reflect.deleteProperty(process.env, key)
+      Object.assign(process.env, saved)
+    }
+  })
 })
