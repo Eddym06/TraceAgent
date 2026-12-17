@@ -158,6 +158,25 @@ describe.skipIf(process.platform === 'win32')('terminal-bash real shell', () => 
     }
   }, 10_000)
 
+  it('names a foreground program, not the shell, as the reader of a pending prompt', async () => {
+    const { ctx, root, agent } = await harness('danger-full-access')
+    const created = await ctx.terminals.spawn(agent, { type: 'shell', name: 'main', cwd: root })
+
+    const asked = ctx.terminals.startSend(agent, created.sessionId, {
+      text: 'python3 -c \'input("Continue? [y/N] ")\'',
+      submit: true,
+    })
+    const waiting = await asked.done
+    expect(waiting.waitReason).toBe('stdin_read')
+    expect(waiting.inputOwner).toBe('program')
+    expect(waiting.viewport).toContain('Continue? [y/N]')
+
+    const answered = ctx.terminals.startSend(agent, created.sessionId, { text: 'y', submit: true })
+    const back = await answered.done
+    expectReadyForNextSend(back.waitReason)
+    expect(back.inputOwner).not.toBe('program')
+  }, 10_000)
+
   it('restores the controlled prompt after an in-shell PS1 override', async () => {
     // The silence tier is pushed beyond every assertion below, so each settle
     // proves prompt-based readiness survives the override rather than the

@@ -40,7 +40,7 @@ Hacer que cada operación compleja de edición o ejecución pueda detenerse, ins
 - Entregado: `write` y `edit` comparten el pipeline transaccional mediante `src/mutation.ts` (`runMutation`), que abre la transacción de `ctx.executionSafety`, ejecuta la mutación, corre los checks de `ctx.editValidation` y restaura el archivo cuando un check falla. La puerta es doblemente condicional: sin checks configurados o sin transacción capaz de revertir, degenera en la llamada directa al provider sin snapshot ni lectura extra.
 - Entregado: la transferencia del pipeline de validación posterior antes del `commit()`.
 - Entregado: cuando la validación está activa, la sección de prompt de `write` y `edit` nombra los checks configurados y declara que una escritura exitosa ya los superó, para que el modelo no los repita a mano.
-- Diferido: el presentador común de prompts interactivos sobre `inspectForeground()` y `inputWaiting`. La detección ya existe en las costuras; falta la política visible para el modelo, y añadirla toca tres sitios de composición y los catálogos generados.
+- Entregado: el presentador común de prompts interactivos. `terminal-bash` marca con `inputOwner: 'program'` el `stdin_read` de un grupo de procesos en primer plano que no es la shell; `inputRequestOf` y `renderInputRequest` (en `@eddym06/traceagent-terminal`) dan una línea acotada. `terminal_send` muestra el aviso `[input requested]`; `bash` y `pwsh` persistentes, que no pueden responder, interrumpen el comando una vez con `SIGINT` y, si sigue esperando, reinician la shell.
 - Diferido: política configurable de truncado y resumen para la salida que no pasa por el resultado recolectado del subprocess seam. `spill-policy` acota el resultado de una herramienta, no un flujo que la herramienta ya no recolecta.
 - Diferido: checkpoints Git persistentes. `executionSafety` ofrece checkpoints observacionales en memoria; hacerlos persistentes exige decidir su formato, su retención y qué ocurre cuando el usuario ya tiene cambios propios.
 
@@ -122,7 +122,7 @@ El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el r
 ## Fase 5: contexto y operación
 
 - Entregado: `spill-local` y `spill-policy` se montan en el bundle base y aplican exactamente esto — un resultado de texto por encima de `maxInlineBytes` se publica como vista previa acotada con su localizador, y el texto completo queda recuperable por el backend de spill.
-- Diferido: la mitad de detección ya existe (`inspectForeground()` e `inputWaiting` en las costuras de subproceso y de terminal, consumidos por `terminal-bash`), pero la mitad visible para el modelo no. Añadir una herramienta model-facing obliga a tocar los tres sitios de composición, los catálogos generados y los sidecars de sesión, así que va como cambio propio.
+- Entregado: la mitad visible para el modelo, sin herramienta nueva: el resultado de envío lleva `inputOwner`, y `terminal_send`, `bash` y `pwsh` persistentes presentan el prompt pendiente (ver Fase 1).
 - Cerrado sin cambio: las costuras de subproceso, de terminal y de jobs ya devuelven resultados estructurados (`SubprocessOutcome`, `SubprocessTerminalForeground`, registros de job). No se demostró un defecto concreto que esta consolidación resolviera.
 - Diferido: los arneses existentes (`session-open`, `agent-continuation`, `conversation-fold`, `active-stream-reconnect`, `long-session-browser`) miden mecánica de sesión. Medir coste de contexto, latencia, recuperación y tasa de rollback de las capacidades nuevas exige un arnés propio con una medición estable.
 

@@ -15,6 +15,17 @@ PTY 后端、`ctx.terminals` 与面向模型的消费方共享的类型。[持�
 type TerminalWaitReason = 'stdin_read' | 'inferred_idle' | 'timeout' | 'session_exit'
 ```
 
+在 `stdin_read` 时，能够判断的后端会设置 `TerminalSendResult.inputOwner`：会话自身的 shell 回到提示符时为 `shell`，另一个前台进程组等待输入时为 `program`。`inputRequestOf` 将 `program` 结果转换为一行有界的提示，面向模型的工具会将其渲染为 `[input requested]` 通知。
+
+```ts type-equiv
+/**
+ * Who reads terminal input when a send settles on `stdin_read`: `shell` is the
+ * session's own shell back at its prompt; `program` is another foreground process
+ * group, such as a confirmation, password, or REPL prompt.
+ */
+type TerminalInputOwner = 'shell' | 'program'
+```
+
 ```ts type-equiv
 /** Top-level PTY process status, independent of a send's wait reason. */
 type TerminalSessionStatus =
@@ -79,6 +90,8 @@ interface TerminalSendResult {
   viewport: string
   /** Why the wait returned; this does not imply arbitrary child-process exit. */
   waitReason: TerminalWaitReason
+  /** On `stdin_read`, who reads the input, when the backend can tell; absent otherwise. */
+  inputOwner?: TerminalInputOwner
   /** Top-level session status observed at settlement. */
   sessionStatus: TerminalSessionStatus
   /** Whether output was dropped from the operation or retained scrollback. */
