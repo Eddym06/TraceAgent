@@ -150,7 +150,7 @@ describe('run_chain', () => {
   it('uses pwsh when bash is not registered, or the configured shell', async () => {
     const { ctx, calls } = await setup({}, { shellName: 'pwsh' })
     const result = await run(ctx, { recipe: 'commit', message: "it's done", paths: ['a b.ts'] })
-    expect((result.value as RunChain.RunChainValue).shell).toBe('pwsh')
+    expect((result.value as unknown as RunChain.RunChainValue).shell).toBe('pwsh')
     expect(calls.map(call => call.args.command)).toEqual([
       "git add -- 'a b.ts'",
       "git commit -m 'it''s done'",
@@ -158,7 +158,7 @@ describe('run_chain', () => {
       'git show --stat --format= HEAD',
     ])
     const fixed = await setup({}, { config: { shell: 'bash' } })
-    expect(((await run(fixed.ctx, { steps: [{ command: 'x' }] })).value as RunChain.RunChainValue).shell).toBe('bash')
+    expect(((await run(fixed.ctx, { steps: [{ command: 'x' }] })).value as unknown as RunChain.RunChainValue).shell).toBe('bash')
   })
 
   it('reports a commit with its hash and files', async () => {
