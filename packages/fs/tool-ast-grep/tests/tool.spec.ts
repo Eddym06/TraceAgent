@@ -270,6 +270,10 @@ describe('ast_replace planning', () => {
       .toBe('rewrote 3 matches in 1 file: fetch($U) → request($U)\na.ts: 3 rewrites (-2 lines)')
     expect(AstGrep.formatReplace(AstGrep.buildReplaceValue(files, 'preview'), 'fetch($U)', 'request($U)'))
       .toBe('would rewrite 3 matches in 1 file: fetch($U) → request($U)\na.ts: 3 rewrites (-2 lines)\nPreview only: no file was changed.')
+    expect(AstGrep.formatReplace(AstGrep.buildReplaceValue(files, 'preview', '@@ -1,1 +1,1 @@\n-a\n+b'), 'fetch($U)', 'request($U)'))
+      .toBe('would rewrite 3 matches in 1 file: fetch($U) → request($U)\na.ts: 3 rewrites (-2 lines)\nPreview only: no file was changed.\n\n@@ -1,1 +1,1 @@\n-a\n+b')
+    expect(AstGrep.formatReplace(AstGrep.buildReplaceValue(files, 'preview', ''), 'fetch($U)', 'request($U)'))
+      .not.toContain('\n\n')
     expect(AstGrep.formatReplace(AstGrep.buildReplaceValue([], 'apply'), 'nope()', 'x()'))
       .toBe('No structural matches for nope(); nothing to rewrite.')
   })
@@ -314,6 +318,10 @@ describe('ast_replace tool', { timeout: 30_000 }, () => {
 
     expect(result.isError).toBe(false)
     expect(result.value).toMatchObject({ mode: 'preview', changedFiles: 1, totalRewrites: 1 })
+    const diff = (result.value as { diff?: string }).diff ?? ''
+    expect(diff).toMatch(/^diff --git a\/sample\.ts b\/sample\.ts\n--- a\/sample\.ts\n\+\+\+ b\/sample\.ts\n@@ /)
+    expect(diff).toMatch(/^-.*fetch\(/m)
+    expect(diff).toMatch(/^\+.*request\(/m)
     await expect(readFile(join(root, 'sample.ts'), 'utf8')).resolves.toBe('const result = fetch(url)\n')
   })
 

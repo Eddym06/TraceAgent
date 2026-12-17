@@ -13,6 +13,7 @@
     { "path": "../fs" },
     { "path": "../../util/home-paths" },
     { "path": "../../llm/llm" },
-    { "path": "../../core/tools" }
+    { "path": "../../core/tools" },
+    { "path": "../../util/unified-patch" }
   ]
 }

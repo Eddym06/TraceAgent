@@ -41,6 +41,7 @@ kind: "package-group"
 | [`output-retention/`](output-retention/README.zh.md) | 限制面向模型的输出并报告精确的省略元数据 |
 | [`time/`](time/README.zh.md) | 校验并规范化调用方所报的 IANA 时区 |
 | [`timeout/`](timeout/README.zh.md) | 截止时间运算、信号融合与超时和取消分类 |
+| [`unified-patch/`](unified-patch/README.zh.md) | 在进程内为单个文件或多文件预览写出有界的 unified diff |
 
 -----
 

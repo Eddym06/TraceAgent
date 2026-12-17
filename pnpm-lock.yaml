@@ -1391,6 +1391,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../util/unified-patch
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
@@ -6944,6 +6947,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../util/unified-patch
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
@@ -7163,6 +7169,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../util/unified-patch
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
@@ -12048,6 +12057,12 @@ importers:
         specifier: workspace:^
         version: link:../../../vendor/cordis
 
+  packages/util/unified-patch:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+
   packages/util/values:
     devDependencies:
       '@eddym06/cordis':
@@ -13000,6 +13015,9 @@ importers:
       '@eddym06/traceagent-util-time':
         specifier: workspace:^
         version: link:../../packages/util/time
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../packages/util/unified-patch
       '@eddym06/traceagent-util-values':
         specifier: workspace:^
         version: link:../../packages/util/values

@@ -29,7 +29,7 @@ Use `lsp` first when symbol identity matters. Use this tool for a deliberately r
 - Duplicate paths are rejected before any write.
 - Each `old_string` must be non-empty and differ from `new_string`.
 - `replace_all` is false by default and can replace every literal occurrence per file.
-- `preview` validates and applies the complete operation inside a transaction, then rolls it back and reports the affected paths without changing files.
+- `preview` validates and applies the complete operation inside a transaction, then rolls it back and reports the affected paths, plus a unified diff of every file bounded to 200 lines, without changing files.
 - Each successful or preview result reports per-file match counts and added/removed line counts; the transaction owns the full rollback state.
 - Filesystem sandbox and approval services continue to authorize the underlying writes. Every edit, `checkpoint_restore` write and removal, and the transaction rollback carry the session's standing sandbox policy from `ctx.executionSafety.standingPolicy`, so a session mode of `danger-full-access`, or a `workspace-write` root different from the deployment root, applies to these tools as it does to `write` and `edit`.
 
@@ -76,11 +76,11 @@ Prefix-stable while the visible tool definitions and order are unchanged. Regist
 
 #### What the model sees
 
-An applied result renders as `Applied literal edits for <n> files atomically:`, then one line per file as `<path>  (+<n> -<m>)`. The counts are also persisted as presentation metadata so the chat can show one compact line-count pill per file. A preview reports the same counts without retaining file changes. A rejected edit reports the failing path and reason, and the transaction has already restored every file it had written.
+An applied result renders as `Applied literal edits for <n> files atomically:`, then one line per file as `<path>  (+<n> -<m>)`. The counts are also persisted as presentation metadata so the chat can show one compact line-count pill per file. A preview reports the same counts without retaining file changes, then a blank line and a unified diff of every file: one combined change per file from its content before the first entry to its content after the last, headers relative to the workspace root, cut to 200 whole lines with a closing `… <n> more diff lines omitted.` line when longer. A rejected edit reports the failing path and reason, and the transaction has already restored every file it had written.
 
 #### Token effect
 
-Bounded by the 100-entry limit on `edits`; the retained call and result are resent until compaction.
+Bounded by the 100-entry limit on `edits`, and a preview's diff by its 200-line budget; the retained call and result are resent until compaction.
 
 #### KV Cache effect
 

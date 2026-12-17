@@ -21,6 +21,7 @@ import { hostBinaryContainment } from '@eddym06/traceagent-subprocess'
 import type { SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
 import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { boundedPatch } from '@eddym06/traceagent-util-unified-patch'
 import { boundMatches, formatSearch, parseAstStream } from './render.ts'
 import {
   applyRewrites,
@@ -470,7 +471,15 @@ async function runReplace(
   for (const entry of outcome.observed.values()) {
     ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
   }
-  return buildReplaceValue(outcome.files, mode)
+  if (!preview) return buildReplaceValue(outcome.files, mode)
+  // A preview shows what would change, so the model can check the rewrite before applying it.
+  const decoder = new TextDecoder()
+  const diff = boundedPatch(planned.map(entry => ({
+    path: entry.path,
+    before: decoder.decode(entry.before),
+    after: decoder.decode(entry.after),
+  })))
+  return buildReplaceValue(outcome.files, mode, diff)
 }
 
 /** Model arguments for `ast_replace`. */
@@ -585,6 +594,7 @@ export function apply(ctx: Context, config: Config): void {
               },
             },
           },
+          diff: { type: 'string' },
         },
       },
       render: (args, value) => [{ type: 'text', text: formatReplace(value, args.pattern, args.rewrite) }],
