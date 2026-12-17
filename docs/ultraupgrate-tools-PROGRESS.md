@@ -39,7 +39,7 @@ Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar docu
 
 ## In progress
 
-Nothing yet.
+- 10. **trace-resolve** (`packages/fs/tool-trace-resolve`), started 2026-12-17.
 
 ## Pending, in this order
 
