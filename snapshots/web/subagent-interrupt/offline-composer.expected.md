@@ -1,42 +1,66 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Ask a research subagent to"
     - text: /
     - 'button "Switch subagent: event-sourcing researcher"': event-sourcing researcher
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: "Explain event sourcing in one sentence.Your parent agent id is \"session-{{uuid}}\". Before you finish, send your result to that agent with send_message({ agent_id: \"session-{{uuid}}\", message: \"<self-contained result>\" }). The parent shares your workspace but does not automatically receive your transcript, tool output, or reasoning. Send earlier messages as well when a finding changes what the parent should do next; sending a message does not end your turn. {{clock}}"
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - paragraph: partial
+  - status: Deep diving...
+  - list:
+    - listitem:
+      - text: Keep working until I stop you again.
+      - button "Edit queued message":
+        - img
+      - button "Remove queued message":
+        - img
+      - button "Steer queued message":
+        - img
+  - textbox "Parent session offline; sending is unavailable but you can still stop the run" [disabled]
+  - button "Add files or run commands" [disabled]:
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Dictate" [disabled]
+  - button "Stop generating"
+  - button "Send message" [disabled]
+  - 'button "Total time: 0:02"': 0:02
   - img
-  - img
-  - text: System prompt
-- text: "Explain event sourcing in one sentence.Your parent agent id is \"session-{{uuid}}\". Before you finish, send your result to that agent with send_message({ agent_id: \"session-{{uuid}}\", message: \"<self-contained result>\" }). The parent shares your workspace but does not automatically receive your transcript, tool output, or reasoning. Send earlier messages as well when a finding changes what the parent should do next; sending a message does not end your turn. {{clock}}"
-- button "Copy":
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- paragraph: partial
-- status: Deep diving...
-- list:
-  - listitem:
-    - text: Keep working until I stop you again.
-    - button "Edit queued message":
+  - text: In place · undoable
+  - complementary "Overview":
+    - button "Overview" [expanded]:
       - img
-    - button "Remove queued message":
+      - text: Overview
       - img
-    - button "Steer queued message":
+    - menuitem "Review":
       - img
-- textbox "Parent session offline; sending is unavailable but you can still stop the run" [disabled]
-- button "Add files or run commands" [disabled]:
-  - img
-- 'button "Access mode, current: Custom" [disabled]': Custom
-- button "Stop generating"
-- button "Send message" [disabled]
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

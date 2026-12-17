@@ -1,5 +1,7 @@
 - tree "Sessions":
-  - treeitem "workspace" [expanded]:
-    - img
-    - text: workspace
-  - treeitem "Ask a research subagent to now"
+  - group "workspace":
+    - treeitem "workspace" [expanded]:
+      - img
+      - img
+      - text: workspace
+    - treeitem "Ask a research subagent to now"

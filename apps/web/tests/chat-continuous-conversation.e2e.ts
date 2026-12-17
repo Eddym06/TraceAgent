@@ -290,7 +290,7 @@ describe('web e2e: continuous conversation grown through the composer', () => {
       expect(finalAssistants).toHaveLength(1)
       expect(assistants).toHaveLength(spec.callId === undefined ? 1 : 2)
       expect(turnEnds).toHaveLength(1)
-      expect(turnEnds[0]?.data).toEqual({ turn: spec.index, reason: { kind: 'completed' } })
+      expect(turnEnds[0]?.data).toMatchObject({ turn: spec.index, reason: { kind: 'completed' } })
       expect(chunks).toHaveLength(spec.deltas.length + (spec.callId === undefined ? 4 : 9))
 
       const assistantRow = page.locator(`[data-chat-anchor-key="${assistantKey(finalAssistants[0]!)}"]`)

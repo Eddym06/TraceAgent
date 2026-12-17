@@ -1,53 +1,83 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Use the ask_user_question tool to" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: Use the ask_user_question tool to ask me exactly one question with id "checkpoint", question "Ready to continue?", header "Checkpoint", and options labeled "Yes" and "No". After I answer, reply with one short sentence acknowledging my answer and stop. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - button "{{date}} · {{clock}}":
+    - text: {{date}} · {{clock}}
+    - img
+  - text: "Interjection: include the word BANANA in your final reply. {{clock}}"
+  - button "Copy":
+    - img
+  - button "1 question":
+    - text: 1 question
+    - img
+  - paragraph: Great, let's move forward. BANANA!
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: 0:06"': 0:06
+  - button "1 turn 2 steps · {{throughput}} tok/s":
+    - img
+    - text: 1 turn 2 steps{{throughput}} tok/s
   - img
-  - img
-  - text: System prompt
-- text: Use the ask_user_question tool to ask me exactly one question with id "checkpoint", question "Ready to continue?", header "Checkpoint", and options labeled "Yes" and "No". After I answer, reply with one short sentence acknowledging my answer and stop. {{clock}}
-- button "Copy":
-  - img
-- button "1 tool call":
-  - text: 1 tool call
-  - img
-- text: "Interjection: include the word BANANA in your final reply. {{clock}}"
-- button "Copy":
-  - img
-- paragraph: Great, let's move forward. BANANA!
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "0% of context used"
-- button "Send message" [disabled]
-- button "1 turn 2 steps · {{throughput}} tok/s":
-  - img
-  - text: 1 turn 2 steps{{throughput}} tok/s
-- button "30 tok · Cache hit 0%":
-  - img
-  - text: 30 tokCache hit 0%
+  - text: In place · undoable
+  - button "30 tok · Cache hit 0%":
+    - img
+    - text: 30 tokCache hit 0%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context 0%":
+      - text: Context 0%
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

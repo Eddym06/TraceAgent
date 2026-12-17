@@ -1,58 +1,81 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Use web_search once with queries" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: Use web_search once with queries ["TraceAgent snapshot search","TraceAgent multi-query search"]. Then reply exactly SEARCH_DONE and stop. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
+    - img
+  - button "Search TraceAgent snapshot search, TraceAgent multi-query search":
+    - img
+    - img
+    - text: Search TraceAgent snapshot search, TraceAgent multi-query search
+  - paragraph: SEARCH_DONE
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: 0:00"': 0:00
+  - button "1 turn 2 steps · {{throughput}} tok/s":
+    - img
+    - text: 1 turn 2 steps{{throughput}} tok/s
   - img
-  - img
-  - text: System prompt
-- text: Use web_search once with queries ["TraceAgent snapshot search","TraceAgent multi-query search"]. Then reply exactly SEARCH_DONE and stop. {{clock}}
-- button "Copy":
-  - img
-- button "1 tool call" [expanded]:
-  - text: 1 tool call
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- button "Search TraceAgent snapshot search, TraceAgent multi-query search":
-  - img
-  - img
-  - text: Search TraceAgent snapshot search, TraceAgent multi-query search
-- paragraph: SEARCH_DONE
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "0% of context used"
-- button "Send message" [disabled]
-- button "1 turn 2 steps · {{throughput}} tok/s":
-  - img
-  - text: 1 turn 2 steps{{throughput}} tok/s
-- button "29 tok · Cache hit 0%":
-  - img
-  - text: 29 tokCache hit 0%
+  - text: In place · undoable
+  - button "29 tok · Cache hit 0%":
+    - img
+    - text: 29 tokCache hit 0%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context 0%":
+      - text: Context 0%
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

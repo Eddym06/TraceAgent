@@ -123,6 +123,19 @@ export async function connectFreshWorkspace(page: Page, root: string, name = 'wo
 }
 
 /**
+ * Narrow the page so the composer model seat opens its compact menu. Windows
+ * 900 px and wider with a fine pointer open the model inspector instead; the
+ * Model and Effort menu panes are what narrower and touch windows get.
+ * @param page - the page under test.
+ * @returns a function that puts the previous viewport back.
+ */
+export async function useCompactModelMenu(page: Page): Promise<() => Promise<void>> {
+  const original = page.viewportSize() ?? { width: 1680, height: 1000 }
+  await page.setViewportSize({ width: 880, height: original.height })
+  return async () => { await page.setViewportSize(original) }
+}
+
+/**
  * Replace the composer draft through per-key gestures. `fill()` issues
  * select-all and insertText inside one task; directly after a trigger-menu or
  * chip interaction Lexical's internal selection has not yet absorbed the DOM

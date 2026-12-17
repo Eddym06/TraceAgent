@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
@@ -5,31 +6,39 @@ import { expect, it } from 'vitest'
 
 const DIST_ROOT = fileURLToPath(new URL('../dist', import.meta.url))
 
+interface ManifestIcon { src: string; sizes: string; type: string; purpose: string }
+
 it('ships install metadata with the built web application', async () => {
   const index = await readFile(join(DIST_ROOT, 'index.html'), 'utf8')
   expect(index).toContain('<link rel="manifest" href="./manifest.webmanifest" />')
 
-  const manifest: unknown = JSON.parse(await readFile(join(DIST_ROOT, 'manifest.webmanifest'), 'utf8'))
+  const manifest = JSON.parse(await readFile(join(DIST_ROOT, 'manifest.webmanifest'), 'utf8')) as { icons: ManifestIcon[] }
   expect(manifest).toEqual({
     id: '/',
     name: 'TraceAgent',
-    short_name: 'TA',
+    short_name: 'TraceAgent',
+    description: 'Follow and answer agent sessions from your phone.',
     start_url: '/',
     scope: '/',
-    display: 'fullscreen',
-    icons: [{
-      src: '/favicon.svg',
-      sizes: 'any',
-      type: 'image/svg+xml',
-      purpose: 'any',
-    }],
+    display: 'standalone',
+    orientation: 'any',
+    theme_color: '#0c0d0f',
+    background_color: '#0c0d0f',
+    icons: [
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+    ],
   })
+  // Every icon the manifest names ships beside it, so an install never points at a missing file.
+  for (const icon of manifest.icons) expect(existsSync(join(DIST_ROOT, icon.src.slice(1))), icon.src).toBe(true)
 })
 
-it('ships a favicon that switches to a light mark under dark color scheme', async () => {
+it('ships a favicon whose mark sits on its own dark tile', async () => {
   const favicon = await readFile(join(DIST_ROOT, 'favicon.svg'), 'utf8')
-  // The light fill must live inside the dark-scheme media query, so the icon
-  // stays the official blue in light mode and only turns white under a dark scheme.
-  expect(favicon).toMatch(/@media \(prefers-color-scheme: dark\)\s*{\s*path\s*{[^}]*fill:\s*#fff/i)
-  expect(favicon).toContain('fill="#0c1d3b"')
+  // The tile carries its own background, so the light mark stays legible
+  // under both light and dark browser chrome without a color-scheme query.
+  expect(favicon).toMatch(/<rect width="64" height="64" rx="14" fill="#0c0d0f"\/>/)
+  expect(favicon).toContain('data-glyph-variant="flat"')
 })

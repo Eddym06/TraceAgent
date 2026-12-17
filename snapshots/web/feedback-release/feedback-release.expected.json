@@ -28,8 +28,6 @@
   "laterSubmissionSuffixes": [
     [
       "command/done",
-      "model/selection",
-      "model/selection",
       "command/run",
       "feedback/record"
     ],

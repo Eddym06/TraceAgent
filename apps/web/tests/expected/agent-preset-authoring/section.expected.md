@@ -16,25 +16,28 @@
     - button "Agent presets":
       - img
       - text: Agent presets
+    - button "Personalization":
+      - img
+      - text: Personalization
   - button "Open configuration file"
   - button "Close":
     - img
     - text: Close
   - heading "Agent presets" [level=2]
-  - paragraph: Choose Ask, Plan, Agent, or Creator for each new task. You can also create custom modes from any of these presets.
+  - paragraph: Choose Manual, Plan, Agent, or Creator for each new task. You can also create custom modes from any of these presets.
   - text: Allow switching Agent modes Beta
-  - paragraph: Choose Ask, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.
+  - paragraph: Choose Manual, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.
   - switch "Allow switching Agent modes" [checked]
   - heading "Built-in" [level=3]
   - list:
     - listitem:
-      - 'button "Set as default: Ask"':
-        - text: Ask Built-in Read-only answers and explanations. Investigates the code and the web without changing anything.
-        - code: ask
-      - 'button "View: Ask"':
+      - 'button "Set as default: Manual"':
+        - text: Manual Built-in Step-by-step agent that works alongside you and asks permission before edits or commands.
+        - code: manual
+      - 'button "View: Manual"':
         - img
         - text: View
-      - 'button "Duplicate: Ask"':
+      - 'button "Duplicate: Manual"':
         - img
         - text: Duplicate
     - listitem:

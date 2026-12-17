@@ -1,66 +1,89 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Use the bash tool to" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: "Use the bash tool to run exactly: echo WEB_E2E_OK. Then reply with the single word DONE and stop. {{clock}}"
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
+    - img
+  - button "Think The user wants me to run a simple bash command and reply with \"DONE\".":
+    - img
+    - img
+    - text: Think The user wants me to run a simple bash command and reply with "DONE".
+  - button "Bash Echo the test string":
+    - img
+    - img
+    - text: Bash Echo the test string
+  - button "Think The command executed successfully and output \"WEB_E2E_OK\". I just need to reply with \"DONE\".":
+    - img
+    - img
+    - text: Think The command executed successfully and output "WEB_E2E_OK". I just need to reply with "DONE".
+  - paragraph: DONE
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: 0:02"': 0:02
+  - button "1 turn 2 steps · {{throughput}} tok/s":
+    - img
+    - text: 1 turn 2 steps{{throughput}} tok/s
   - img
-  - img
-  - text: System prompt
-- text: "Use the bash tool to run exactly: echo WEB_E2E_OK. Then reply with the single word DONE and stop. {{clock}}"
-- button "Copy":
-  - img
-- button "1 tool call" [expanded]:
-  - text: 1 tool call
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- button "Think The user wants me to run a simple bash command and reply with \"DONE\".":
-  - img
-  - img
-  - text: Think The user wants me to run a simple bash command and reply with "DONE".
-- button "Bash Echo the test string":
-  - img
-  - img
-  - text: Bash Echo the test string
-- button "Think The command executed successfully and output \"WEB_E2E_OK\". I just need to reply with \"DONE\".":
-  - img
-  - img
-  - text: Think The command executed successfully and output "WEB_E2E_OK". I just need to reply with "DONE".
-- paragraph: DONE
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "6% of context used"
-- button "Send message" [disabled]
-- button "1 turn 2 steps · {{throughput}} tok/s":
-  - img
-  - text: 1 turn 2 steps{{throughput}} tok/s
-- button "15.8K tok · Cache hit 99%":
-  - img
-  - text: 15.8K tokCache hit 99%
+  - text: In place · partial
+  - button "15.8K tok · Cache hit 99%":
+    - img
+    - text: 15.8K tokCache hit 99%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context 6%":
+      - text: Context 6%
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

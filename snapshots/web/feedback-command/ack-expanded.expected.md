@@ -1,62 +1,85 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Reply with the single word" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: Reply with the single word LIGHTHOUSE and stop. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
+    - img
+  - button "Think The user wants me to reply with a single word. Let me comply.":
+    - img
+    - img
+    - text: Think The user wants me to reply with a single word. Let me comply.
+  - paragraph: LIGHTHOUSE
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - 'button "feedback Feedback recorded for session session-{{uuid}} Anonymous user: {{uuid}}."':
+    - img
+    - img
+    - text: "feedback Feedback recorded for session session-{{uuid}} Anonymous user: {{uuid}}."
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: 0:00"': 0:00
+  - button "1 turn 1 step · {{throughput}} tok/s":
+    - img
+    - text: 1 turn 1 step{{throughput}} tok/s
   - img
-  - img
-  - text: System prompt
-- text: Reply with the single word LIGHTHOUSE and stop. {{clock}}
-- button "Copy":
-  - img
-- button "Thought for a while" [expanded]:
-  - text: Thought for a while
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- button "Think The user wants me to reply with a single word. Let me comply.":
-  - img
-  - img
-  - text: Think The user wants me to reply with a single word. Let me comply.
-- paragraph: LIGHTHOUSE
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- 'button "feedback Feedback recorded for session session-{{uuid}} Anonymous user: {{uuid}}."':
-  - img
-  - img
-  - text: "feedback Feedback recorded for session session-{{uuid}} Anonymous user: {{uuid}}."
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "6% of context used"
-- button "Send message" [disabled]
-- button "1 turn 1 step · {{throughput}} tok/s":
-  - img
-  - text: 1 turn 1 step{{throughput}} tok/s
-- button "7.8K tok · Cache hit 99%":
-  - img
-  - text: 7.8K tokCache hit 99%
+  - text: In place · undoable
+  - button "7.8K tok · Cache hit 99%":
+    - img
+    - text: 7.8K tokCache hit 99%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context 6%":
+      - text: Context 6%
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

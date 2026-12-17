@@ -153,10 +153,13 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
   `)
   // The catalog belongs to an AGENT, not to the process: every model-facing row
   // now lives in a preset mounted under one session's scope, so the global
-  // layer holds nothing and a caller must name the agent to see anything. This
+  // layer holds only self-gating host rows and a caller must name the agent to see the rest. This
   // composes from the deployment default — what a session that names no preset
   // gets — which is the shape this test has always been about.
-  expect(ctx.tools.schemas().map(schema => schema.name)).toEqual([])
+  // The only process-global rows are host tools that gate themselves per
+  // session: the lazy MCP gate and the user-terminal reader.
+  expect(ctx.tools.schemas().map(schema => schema.name).sort())
+    .toEqual(['mcp_list', 'mcp_release', 'mcp_use', 'terminal_dynamics_read'])
   const handle = await ctx.agents.create({
     sessionId: SessionId('shipped-composition'),
     setup: agentCtx => ctx.agentPresets.mount(agentCtx).then(() => undefined),
@@ -202,21 +205,30 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
   }
 }, 120_000)
 
-it('ships PTC with run_code but without the general workflow SDK binding', async () => {
+it('opens a session recorded under the retired PTC preset in the Agent mode', async () => {
+  // PTC is no longer shipped: the roster resolves its id to the mode that
+  // replaced it (see the agent-presets shipped-root spec), so a session that
+  // still names it composes exactly the default Agent catalog.
   scaffold = await launchWebScaffold({ deepSeekMissingCredential: true })
   const ctx = scaffold.ctx
-  const handle = await ctx.agents.create({
+  expect((await ctx.agentPresets.resolve('ptc')).id).toBe('agent')
+  const retired = await ctx.agents.create({
     sessionId: SessionId('shipped-ptc-composition'),
     setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'ptc').then(() => undefined),
   })
+  const current = await ctx.agents.create({
+    sessionId: SessionId('shipped-agent-composition'),
+    setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
+  })
   try {
-    const assembly = await ctx.systemPrompt.assemble({ scope: handle.agent })
-    expect(assembly.tools.map(tool => tool.name)).toEqual([RUN_CODE_NAME])
-    const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? ''
-    expect(sdk).toContain('  ralph: {')
-    expect(sdk).not.toContain('  workflow: {')
+    const names = async (scope: typeof retired.agent): Promise<string[]> =>
+      (await ctx.systemPrompt.assemble({ scope })).tools.map(tool => tool.name).sort()
+    const retiredTools = await names(retired.agent)
+    expect(retiredTools).not.toContain(RUN_CODE_NAME)
+    expect(retiredTools).toEqual(await names(current.agent))
   } finally {
-    await handle.dispose()
+    await retired.dispose()
+    await current.dispose()
   }
 }, 120_000)
 
