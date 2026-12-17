@@ -11,7 +11,7 @@ Check the [exit code: N] marker on every bash result; investigate failures befor
 
 TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code. A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40". A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them and the order of the values is not kept. In a list of paths, a path starting with …/ shares its leading directories with the full paths that open and close that list. A progress line that was redrawn in place shows only its last state.
 
-Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.
+Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files, or symbol to read one function, class, or method by name. Reading the same lines again while the file is unchanged returns a short note instead of the text, because the earlier result is still in the conversation.
 
 Use the write tool to create files or completely replace file contents. Existing files are overwritten, so read an existing file first (the default fs-observation-policy requires it) and prefer edit for targeted changes.
 
@@ -288,6 +288,10 @@ interface ToolArgsMap {
     offset?: number;
     /** Maximum number of lines to return. Defaults to 2000. */
     limit?: number;
+    /** Read just this declaration (function, class, method; Outer.inner for a nested one) instead of offset/limit. Needs a language server for the file type. */
+    symbol?: string;
+    /** Return the text even if these lines are unchanged since an earlier read. Defaults to false. */
+    fresh?: boolean;
   } & Record<string, JsonValue>;
   /** Read a PNG/JPEG/WebP/GIF file and return the image itself. A path without a file extension is accepted; the format is detected from the file content, so normalized attachment paths can be passed directly without copying or renaming. Harness validates and downscales large supported images before the next model request, so use this tool directly instead of installing image libraries or creating thumbnails merely to inspect an image. Independent files may be read concurrently in small batches. Requires the current model to accept image input. */
   read_image: {
@@ -682,6 +686,9 @@ interface ToolOutputMap {
       text: string;
     }[];
     totalLines: number;
+    unchangedThrough?: number;
+    note?: string;
+    truncatedByBytes?: boolean;
   };
   read_image: {
     path: string;

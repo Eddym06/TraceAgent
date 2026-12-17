@@ -990,6 +990,14 @@ Read a UTF-8 text file. Returns its lines numbered from 1, and the total line co
     "limit": {
       "type": "number",
       "description": "Maximum number of lines to return. Defaults to 2000."
+    },
+    "symbol": {
+      "type": "string",
+      "description": "Read just this declaration (function, class, method; Outer.inner for a nested one) instead of offset/limit. Needs a language server for the file type."
+    },
+    "fresh": {
+      "type": "boolean",
+      "description": "Return the text even if these lines are unchanged since an earlier read. Defaults to false."
     }
   },
   "required": [

@@ -172,8 +172,8 @@ interface LspDocumentSymbol {
  * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`;
  * `getDiagnostics` normalizes to a list of problems; `getFileOutline` normalizes to a document's
  * symbol tree; `findWorkspaceSymbols` normalizes to a flat symbol list; `rename` normalizes to the
- * per-document text edits that would apply it (empty when nothing can be renamed). Consumers `switch` on `kind` to exhaustiveness so a new arm breaks compilation until
- * handled.
+ * per-document text edits that would apply it (empty when nothing can be renamed). Consumers
+ * `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled.
  *
  * The `locations` variant carries `resolvedWorkspaceUri`: the provider's canonical `file:` URI for
  * the request's workspace root. A caller that relativizes location URIs MUST use this, not parse the

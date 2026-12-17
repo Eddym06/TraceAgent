@@ -7029,6 +7029,9 @@ importers:
       '@eddym06/traceagent-llm-deepseek':
         specifier: workspace:^
         version: link:../../llm/llm-deepseek
+      '@eddym06/traceagent-lsp':
+        specifier: workspace:^
+        version: link:../../lsp/lsp
       '@eddym06/traceagent-sandbox':
         specifier: workspace:^
         version: link:../../sandbox/sandbox

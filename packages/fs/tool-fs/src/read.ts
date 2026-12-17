@@ -10,6 +10,8 @@ import type { GenericCallView, ReadResultView, ToolResult } from '@eddym06/trace
 import type {} from '@eddym06/traceagent-fs'
 import { buildWindow, formatReadOutput, langFromPath, readMetaFromMeta } from './read-render.ts'
 import { resolveRegularReadTarget } from './read-target.ts'
+import { ReadCache, readCacheKey } from './read-cache.ts'
+import { resolveSymbolWindow } from './read-symbol.ts'
 
 /** Default and maximum number of lines returned by one `read` call (the `readLimit` config). */
 export const READ_LIMIT = 2000
@@ -30,6 +32,8 @@ export interface ReadToolCaps {
   maxBytes: number
   /** Files at or above this size stream; smaller files read whole into memory. */
   streamMinSize: number
+  /** Answer a repeated read of an unchanged window with one line instead of the text again. */
+  cache: boolean
 }
 
 /** Validated `read` arguments after defaulting. */
@@ -37,6 +41,19 @@ interface ReadInput {
   filePath: string
   offset: number
   limit: number
+  /** Declaration to read instead of an explicit window. */
+  symbol?: string
+  /** Return the text even when this window was already read unchanged. */
+  fresh: boolean
+}
+
+/** Raw `read` arguments as the schema admits them. */
+interface ReadArgs {
+  file_path: string
+  offset?: number
+  limit?: number
+  symbol?: string
+  fresh?: boolean
 }
 
 function parsePositiveInteger(value: number, name: string): number {
@@ -52,12 +69,69 @@ function parsePositiveInteger(value: number, name: string): number {
  * @param maxLimit - the configured line cap: both the default `limit` and the largest one accepted.
  * @returns the validated input with `offset` defaulted to 1 and `limit` to `maxLimit`.
  */
-export function parseReadArgs(args: { file_path: string; offset?: number; limit?: number }, maxLimit: number): ReadInput {
+export function parseReadArgs(args: ReadArgs, maxLimit: number): ReadInput {
   if (args.file_path.trim().length === 0) throw new Error('file_path must be a non-empty string')
   const offset = args.offset === undefined ? 1 : parsePositiveInteger(args.offset, 'offset')
   const limit = args.limit === undefined ? maxLimit : parsePositiveInteger(args.limit, 'limit')
   if (limit > maxLimit) throw new Error(`limit must be less than or equal to ${maxLimit}`)
-  return { filePath: args.file_path, offset, limit }
+  const fresh = args.fresh === true
+  if (args.symbol === undefined) return { filePath: args.file_path, offset, limit, fresh }
+  const symbol = args.symbol.trim()
+  if (symbol.length === 0 || symbol.split('.').some(part => part.length === 0)) {
+    throw new Error('symbol must be a declaration name such as parseArgs or Parser.parse')
+  }
+  if (args.offset !== undefined || args.limit !== undefined) throw new Error('pass symbol or offset/limit, not both')
+  return { filePath: args.file_path, offset, limit, symbol, fresh }
+}
+
+/**
+ * The one-line answer to a repeated read of an unchanged window.
+ * @param displayPath - the resolved path.
+ * @param offset - the window's first line.
+ * @param endLine - the window's last line.
+ * @param totalLines - the file's line count.
+ * @returns the model-facing text.
+ */
+export function formatUnchanged(displayPath: string, offset: number, endLine: number, totalLines: number): string {
+  const span = endLine >= offset ? `Lines ${offset}-${endLine} of ${totalLines}` : `This file (${totalLines} lines)`
+  return `<path>${displayPath}</path>
+<type>file</type>
+<unchanged>
+${span} have not changed since you read them earlier in this conversation; that result is still current. Pass fresh: true to see them again.
+</unchanged>`
+}
+
+/** The structured value one `read` call returns. */
+interface ReadOutcome {
+  path: string
+  offset: number
+  lines: { number: number; text: string }[]
+  totalLines: number
+  /**
+   * Set when the window repeats an unchanged earlier read, so no lines were returned: the last
+   * line of that window (`offset - 1` for an empty one).
+   */
+  unchangedThrough?: number
+  /** A line the model should see after the window, such as other declarations sharing a name. */
+  note?: string
+  /** The byte cap ended the window before its line limit. */
+  truncatedByBytes?: boolean
+}
+
+/**
+ * Render a read outcome as the model sees it.
+ * @param value - the structured outcome.
+ * @returns the model-facing text.
+ */
+function renderRead(value: ReadOutcome): string {
+  if (value.unchangedThrough !== undefined) return formatUnchanged(value.path, value.offset, value.unchangedThrough, value.totalLines)
+  return formatReadOutput(value.path, {
+    offset: value.offset,
+    lines: value.lines,
+    totalLines: value.totalLines,
+    ...value.truncatedByBytes === true ? { truncatedByBytes: true } : {},
+    ...value.note === undefined ? {} : { note: value.note },
+  })
 }
 
 /**
@@ -71,8 +145,10 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
     order: ctx.systemPrompt.getSectionOrder('TOOL_READ'),
     text: ({ scope }) => ctx.tools.get('read', scope) === undefined
       ? ''
-      : 'Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.',
+      : 'Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files, or symbol to read one function, class, or method by name.'
+        + (caps.cache ? ' Reading the same lines again while the file is unchanged returns a short note instead of the text, because the earlier result is still in the conversation.' : ''),
   })
+  const cache = caps.cache ? new ReadCache(ctx) : undefined
 
   ctx.tools.register(defineTool({
     name: 'read',
@@ -84,6 +160,13 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
       file_path: { type: 'string', required: true, description: 'Path to read, resolved by the filesystem backend.' },
       offset: { type: 'number', description: '1-based first line to return. Defaults to 1.' },
       limit: { type: 'number', description: `Maximum number of lines to return. Defaults to ${caps.limit}.` },
+      symbol: {
+        type: 'string',
+        description: 'Read just this declaration (function, class, method; Outer.inner for a nested one) instead of offset/limit. Needs a language server for the file type.',
+      },
+      ...caps.cache
+        ? { fresh: { type: 'boolean', description: 'Return the text even if these lines are unchanged since an earlier read. Defaults to false.' } }
+        : {},
     },
     output: {
       schema: {
@@ -105,22 +188,12 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
             },
           },
           totalLines: { type: 'integer', required: true },
+          unchangedThrough: { type: 'integer' },
+          note: { type: 'string' },
+          truncatedByBytes: { type: 'boolean' },
         },
       },
-      render: (args, value) => {
-        const input = parseReadArgs(args, caps.limit)
-        const endLine = value.lines.at(-1)?.number ?? Math.max(0, value.offset - 1)
-        const truncatedByBytes = value.lines.length < input.limit && endLine < value.totalLines
-        return [{
-          type: 'text',
-          text: formatReadOutput(value.path, {
-            offset: value.offset,
-            lines: value.lines,
-            totalLines: value.totalLines,
-            ...truncatedByBytes ? { truncatedByBytes: true } : {},
-          }),
-        }]
-      },
+      render: (_args, value) => [{ type: 'text', text: renderRead(value) }],
       // Project the structured window into persisted `meta` so a UI's read card
       // survives replay: the raw canonical output object is not on the wire, only
       // the model-facing text, from which the line/lang data cannot be recovered.
@@ -137,11 +210,34 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
     },
     // Observation races fail closed because guarded mutations re-check the version in-lock.
     isConcurrencySafe: () => true,
-    async execute(args, exec) {
+    async execute(args, exec): Promise<ReadOutcome> {
       const input = parseReadArgs(args, caps.limit)
       // One stat: absence observation OR type check + size routing + present version.
       // A concurrent write can only make a later guarded mutation fail stale and require reread.
       const { target, info } = await resolveRegularReadTarget(ctx, exec, input.filePath, 'read')
+
+      let { offset, limit } = input
+      let note: string | undefined
+      if (input.symbol !== undefined) {
+        const window = await resolveSymbolWindow(ctx, exec, input.filePath, target.displayPath, input.symbol)
+        offset = window.offset
+        limit = Math.min(window.limit, caps.limit)
+        if (window.others.length > 0) {
+          note = `(Other declarations named ${input.symbol} start at line${window.others.length === 1 ? '' : 's'} ${window.others.join(', ')}.)`
+        }
+      }
+
+      // Only a call the model made itself reaches its context; a run_code sub-dispatch hands the
+      // text to a program, so it neither answers from nor feeds the memory of what was shown.
+      const sessionId = exec.parent === undefined ? exec.agent?.session.id : undefined
+      const key = readCacheKey(target.displayPath, offset, limit)
+      if (cache !== undefined && sessionId !== undefined && !input.fresh) {
+        const seen = cache.lookup(sessionId, key, info.version)
+        if (seen !== undefined) {
+          ctx.emit('fs/observed', target, { kind: 'present', version: info.version }, exec)
+          return { path: target.displayPath, offset, lines: [], totalLines: seen.totalLines, unchangedThrough: seen.endLine }
+        }
+      }
 
       // Stream when the file is large OR size is unknown, so a size-less backend
       // never buffers an arbitrarily large file.
@@ -150,15 +246,22 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
         : [await ctx.fs.readText(target, exec.signal)]
       const window = await buildWindow(
         chunks,
-        { offset: input.offset, limit: input.limit, maxLineLength: caps.maxLineLength, maxBytes: caps.maxBytes },
+        { offset, limit, maxLineLength: caps.maxLineLength, maxBytes: caps.maxBytes },
         target.displayPath,
       )
 
-      const outcome = {
+      const endLine = window.lines.at(-1)?.number ?? Math.max(0, offset - 1)
+      const outcome: ReadOutcome = {
         path: target.displayPath,
-        offset: input.offset,
+        offset,
         lines: window.lines,
         totalLines: window.totalLines,
+        ...window.lines.length < limit && endLine < window.totalLines ? { truncatedByBytes: true } : {},
+        ...note === undefined ? {} : { note },
+      }
+      if (cache !== undefined && sessionId !== undefined) {
+        const entry = { version: info.version, offset, endLine, totalLines: window.totalLines }
+        cache.expect(sessionId, exec.callId, key, entry, renderRead(outcome))
       }
       // Record the present observation (a no-op when no policy plugin listens). The
       // read already succeeded; an fs/observed listener is contractually a
