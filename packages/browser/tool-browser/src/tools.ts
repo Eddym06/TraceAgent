@@ -17,7 +17,7 @@ import { UNTRUSTED_CLOSE, UNTRUSTED_OPEN, makeGrid, pointIn, regionOf, sleep } f
 import { cdpAllowed, cdpRefusal, checkUrl, normalizeUrl } from './policy.ts'
 import { presentBrowserCall, presentBrowserResult } from './presentation.ts'
 import { cellName } from './grid.ts'
-import { CHALLENGE_NOTE, looksLikeChallenge } from './challenge.ts'
+import { CHALLENGE_NOTE, looksLikeChallenge, observedText } from './challenge.ts'
 import { elemLine, remember, renderHeader } from './observe.ts'
 import type { Scope } from './observe.ts'
 import { formatConsole, formatNetwork, readBody, redactHeaders } from './traffic.ts'
@@ -194,10 +194,14 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
   /** A note telling the model to hand a CAPTCHA or bot check to the user, or nothing when the page is ordinary. */
   async function challengeNote(tab: Tab): Promise<string | undefined> {
     try {
-      const text = await Promise.race([
-        tab.page.evaluate(() => document.body.innerText.slice(0, 1200)),
-        new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 1500).unref() }),
-      ])
+      // The action just observed the page, so its text is already at hand unless the page has moved since.
+      const obs = tab.lastObservation
+      const text = obs !== undefined && obs.url === tab.page.url()
+        ? observedText(obs.items)
+        : await Promise.race([
+          tab.page.evaluate(() => document.body.innerText.slice(0, 1200)),
+          new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 1500).unref() }),
+        ])
       const title = await Promise.race([tab.page.title(), new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 500).unref() })])
       return looksLikeChallenge(tab.page.url(), title, text) ? CHALLENGE_NOTE : undefined
     } catch {

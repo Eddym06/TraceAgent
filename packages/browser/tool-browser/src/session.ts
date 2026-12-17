@@ -393,7 +393,7 @@ export class Tab {
    * @param y - vertical position in CSS pixels.
    * @param box - bounding box of the target, if known.
    * @param label - short text shown to the user.
-   * @param paceMs - how long the movement takes, in milliseconds.
+   * @param paceMs - how long the movement takes, in milliseconds; the wait is skipped when no live view is open.
    * @param signal - aborts the work when signalled.
    */
   async showPointer(
@@ -406,7 +406,8 @@ export class Tab {
   ): Promise<void> {
     if (paceMs <= 0) return
     await this.main.evaluate(`window.__ta && window.__ta.pointer(${String(Math.round(x))},${String(Math.round(y))},${JSON.stringify(box ?? null)},${JSON.stringify(label)})`).catch(() => undefined)
-    await sleep(paceMs, signal)
+    // The cursor still shows in the recording, but only a live viewer needs the action held back until it arrives.
+    if (this.log.watched()) await sleep(paceMs, signal)
   }
 
   /**

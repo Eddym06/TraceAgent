@@ -45,6 +45,16 @@ describe('TabLog', () => {
     expect(log.next).toBe(3)
   })
 
+  it('counts as watched only while a live view polls', async () => {
+    const log = new TabLog('t1', undefined, 1e6, 1e6)
+    expect(log.watched()).toBe(false)
+    const waiting = log.pull(0, 50)
+    expect(log.watched()).toBe(true)
+    await waiting
+    expect(log.watched()).toBe(true)
+    expect(log.watched(Date.now() + 60_000)).toBe(false)
+  })
+
   it('annotates the stream with a custom event', () => {
     const log = new TabLog('t1', undefined, 1e6, 1e6)
     log.annotate('ta:action', { label: 'click' })
