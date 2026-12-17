@@ -49,7 +49,7 @@
     - img
   - button "Dictate"
   - button "Send message" [disabled]
-  - 'button "Total time: 0:06"': 0:06
+  - 'button "Total time: 0:05"': 0:05
   - button "1 turn 2 steps · {{throughput}} tok/s":
     - img
     - text: 1 turn 2 steps{{throughput}} tok/s

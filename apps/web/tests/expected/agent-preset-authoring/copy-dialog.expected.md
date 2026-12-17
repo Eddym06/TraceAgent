@@ -1,5 +1,5 @@
-- dialog "Duplicate preset · Copied from Ask":
-  - heading "Duplicate preset · Copied from Ask" [level=2]
+- dialog "Duplicate preset · Copied from Manual":
+  - heading "Duplicate preset · Copied from Manual" [level=2]
   - button "Close":
     - img
   - paragraph: The whole preset is copied on this machine. The identifier becomes its directory name and cannot be changed later; everything else is edited in the preset's own files.

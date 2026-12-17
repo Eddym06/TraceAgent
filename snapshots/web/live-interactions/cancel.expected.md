@@ -40,7 +40,7 @@
     - img
   - button "Dictate"
   - button "Send message" [disabled]
-  - 'button "Total time: 0:01"': 0:01
+  - 'button "Total time: 0:02"': 0:02
   - button "1 turn 1 step":
     - img
     - text: 1 turn 1 step
