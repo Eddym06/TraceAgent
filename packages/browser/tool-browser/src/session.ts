@@ -20,6 +20,8 @@ import { METRICS_SCRIPT } from './metrics.ts'
 import { TabTraffic, pageErrorEntry } from './traffic.ts'
 import type { HumanAction } from './human-actions.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
+import { awaitNavigation } from './navigation.ts'
+import type { NavigationExpectation, NavigationWatch } from './navigation.ts'
 import type { Grid } from './grid.ts'
 
 /**
@@ -58,6 +60,7 @@ export interface BrowserConfig extends BrowserPolicy {
 }
 
 const NAV_TIMEOUT = 30_000
+
 const ACTION_TIMEOUT = 6_000
 
 /**
@@ -278,15 +281,15 @@ export class Tab {
 
   /**
    * Wait until navigation has finished and the DOM stops changing.
+   *
+   * The navigation wait follows {@link awaitNavigation}; the DOM-quiet wait follows it.
    * @param signal - cancels the wait.
-   * @param expectNavigation - the action probably navigates; give the browser time to start.
-   * @param navigated - reports whether a navigation happened.
+   * @param expectation - how likely the action is to load another document.
+   * @param watch - reports whether a navigation started or committed.
    */
-  async settle(signal: AbortSignal, expectNavigation: boolean, navigated: () => boolean): Promise<void> {
-    if (expectNavigation && !navigated()) {
-      const deadline = Date.now() + 1500
-      while (!navigated() && Date.now() < deadline && !signal.aborted) await sleep(50, signal)
-    }
+  async settle(signal: AbortSignal, expectation: NavigationExpectation, watch: NavigationWatch): Promise<void> {
+    await awaitNavigation(signal, expectation, watch)
+    const { navigated } = watch
     for (let attempt = 0; attempt < 3 && !signal.aborted; attempt++) {
       if (navigated()) {
         await this.page.waitForLoadState('domcontentloaded', { timeout: 10_000 }).catch(() => undefined)
