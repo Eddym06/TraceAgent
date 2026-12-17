@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolCiDoctor from '@eddym06/traceagent-tool-ci-doctor'
 import * as ToolBisect from '@eddym06/traceagent-tool-bisect'
 import * as ToolDataPeek from '@eddym06/traceagent-tool-data-peek'
 import * as ToolTraceResolve from '@eddym06/traceagent-tool-trace-resolve'
@@ -794,6 +795,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository\'s git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user\'s working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-ci-doctor',
+    dir: 'tool-ci-doctor',
+    source: 'packages/shell/tool-ci-doctor/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool and a signed-in gh at call time'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolCiDoctor)
+    },
+    note:
+      'Reads the newest commit\'s failed GitHub Actions jobs with gh, through nested shell calls, and marks each error new, already failing on the default branch, also failing on other branches, or likely flaky.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

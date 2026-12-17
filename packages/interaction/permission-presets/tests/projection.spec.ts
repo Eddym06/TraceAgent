@@ -426,6 +426,24 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
       },
     }))
 
+    ctx.tools.register(defineContentToolFixture({
+      name: 'ci_doctor',
+      description: 'ci_doctor',
+      parameters: { branch: { type: 'string' } },
+      execute: async (_args, exec) => {
+        for (const command of ['gh run list', 'gh run view 1 --log-failed']) {
+          await ctx.tools.execute({
+            callId: ToolCallId(`${exec.callId}:${command}`), rootCallId: exec.rootCallId, name: 'bash',
+            arguments: { command },
+            ...exec.agent === undefined ? {} : { agent: exec.agent },
+            parent: exec.token,
+            signal: exec.signal,
+          })
+        }
+        return [{ type: 'text', text: 'ci read' }]
+      },
+    }))
+
     const session = ctx.sessions.create(SessionId('chain-exec'))
     session.append('turn/start', { turn: 1 })
     const { agent } = await agentFor(ctx, session)
@@ -478,6 +496,12 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     expect((await call('b2', 'bisect', { command: 'make test', good: 'v1' })).isError).toBe(false)
     expect(ran).toEqual(['bisect script'])
     expect(asked).toHaveLength(5)
+
+    // ci_doctor is asked about once under stepwise, and its gh commands run without asking again.
+    ran.length = 0
+    expect((await call('d1', 'ci_doctor', { branch: 'main' })).isError).toBe(false)
+    expect(ran).toEqual(['gh run list', 'gh run view 1 --log-failed'])
+    expect(asked).toHaveLength(6)
     offApproval()
   })
 })

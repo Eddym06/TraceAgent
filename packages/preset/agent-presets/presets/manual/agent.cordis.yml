@@ -123,6 +123,11 @@
 - id: tool-bisect
   name: '@eddym06/traceagent-tool-bisect'
 
+# Reads a branch's failed GitHub Actions jobs and marks each error new,
+# already on the default branch, or likely flaky.
+- id: tool-ci-doctor
+  name: '@eddym06/traceagent-tool-ci-doctor'
+
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:

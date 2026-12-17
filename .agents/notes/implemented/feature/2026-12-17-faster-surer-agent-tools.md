@@ -62,6 +62,10 @@ A 40 MB API dump, a CSV export, or a local SQLite database is too big to `read`,
 
 A regression that worked in the last release is found faster by `git bisect` than by reading diffs, but done by hand through `bash` it moves the user's branch, leaves the tree detached if the turn ends early, and costs a tool call per commit. `bisect` takes a command that fails on the bug, a good commit, and optionally a bad one and a setup command, checks that the command passes at the good end and fails at the bad one, and runs `git bisect run` in a detached worktree of its own under the repository's git directory. It returns the first bad commit with its message, author, files, diff, and the command's output, and removes the worktree. The script runs as one nested call of the shell tool, like a `run_chain` step, and the permission presets ask once for the call, reading the command and the setup for the confirm rules.
 
+### Failed CI read in one call: `ci_doctor`
+
+A failed GitHub Actions run is thousands of log lines of setup, timestamps, and colour codes, and the agent cannot tell from them whether its branch caused an error or the default branch already had it. `ci_doctor` finds the newest commit's failed runs of a branch, pull request, or run with the GitHub CLI, keeps only the failed jobs' logs, and lists each error with its test, file, and line. Each error is compared with the same workflow's latest run on the default branch, or with its failures on other branches, and marked new, already failing there, also failing elsewhere, or likely flaky. The `gh` commands run as nested calls of the shell tool, so the sandbox and the approvals apply, and the permission presets ask once for the call.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -95,6 +99,8 @@ A regression that worked in the last release is found faster by `git bisect` tha
 
 - **`bisect` in the user's own checkout.** Rejected: `git bisect` moves `HEAD` and rewrites the working tree, so an interrupted run or a dirty tree costs the user their state; a detached worktree has its own `HEAD` and its own bisect refs.
 
+- **`ci_doctor` reading the GitHub API directly.** Rejected: the `gh` command already holds the user's sign-in and works with GitHub Enterprise hosts, and running it through the shell tool keeps the sandbox and the approvals; a second token and HTTP client would bypass both.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -118,3 +124,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `data_peek` parses JSON and YAML whole, up to `maxParseBytes` (64 MB by default). A larger file is refused with that reason rather than read in part.
 
 `bisect` sees only committed files: untracked files such as a `.env` or `node_modules` are not in its worktree, so a command that needs them sets them up in `setup`. A bisect longer than the shell tool's move-to-background wait moves to the background, and its report is then read raw with `job_output`.
+
+`ci_doctor` compares errors by their text with numbers and ids taken out, so an error whose message changes between runs can read as new, and a test that fails on the default branch only sometimes reads as new when that branch's latest run passed.

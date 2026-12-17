@@ -118,6 +118,8 @@ flowchart LR
   cfg --> plugin_ta_base_tool_data_peek
   plugin_ta_base_tool_bisect["tool-bisect<br/>@eddym06/traceagent-tool-bisect"]
   cfg --> plugin_ta_base_tool_bisect
+  plugin_ta_base_tool_ci_doctor["tool-ci-doctor<br/>@eddym06/traceagent-tool-ci-doctor"]
+  cfg --> plugin_ta_base_tool_ci_doctor
   plugin_ta_base_agent_instructions["agent-instructions<br/>@eddym06/traceagent-agent-instructions"]
   cfg --> plugin_ta_base_agent_instructions
   plugin_ta_base_skill["skill<br/>@eddym06/traceagent-skill"]
@@ -265,6 +267,7 @@ flowchart LR
 | `tool-trace-resolve` | `@eddym06/traceagent-tool-trace-resolve` |
 | `tool-data-peek` | `@eddym06/traceagent-tool-data-peek` |
 | `tool-bisect` | `@eddym06/traceagent-tool-bisect` |
+| `tool-ci-doctor` | `@eddym06/traceagent-tool-ci-doctor` |
 | `agent-instructions` | `@eddym06/traceagent-agent-instructions` |
 | `skill` | `@eddym06/traceagent-skill` |
 | `skill-filesystem` | `@eddym06/traceagent-skill-filesystem` |

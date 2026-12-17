@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:253`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:254`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3397,7 +3397,7 @@ export interface Config {
 export type ShellKind = 'bash' | 'pwsh'
 ```
 
-Source: [`packages/shell/tool-bisect/src/index.ts:30`](../packages/shell/tool-bisect/src/index.ts)
+Source: [`packages/shell/tool-bisect/src/index.ts:31`](../packages/shell/tool-bisect/src/index.ts)
 
 <a id="eddym06traceagent-tool-browser"></a>
 
@@ -3460,6 +3460,40 @@ export interface TurnLimitModelPrice {
 ```
 
 Source: [`packages/guard/timeout-policy/src/index.ts:71`](../packages/guard/timeout-policy/src/index.ts)
+
+<a id="eddym06traceagent-tool-ci-doctor"></a>
+
+## `@eddym06/traceagent-tool-ci-doctor`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `ci_doctor`. */
+export interface Config {
+  /** The shell tool the `gh` commands run through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** Time limit of each `gh` command, in milliseconds. */
+  timeoutMs?: number
+  /** How many of the branch's latest runs are read to find the newest commit's runs. */
+  listRuns?: number
+  /** Most failed runs read in one call. */
+  maxRuns?: number
+  /** Most failed runs of the same workflow on other branches compared with, when it has not run on the default branch. */
+  baselineRuns?: number
+  /** Most errors shown per job. */
+  maxErrorsPerJob?: number
+  /** Most explaining lines shown under an error. */
+  detailLines?: number
+  /** Lines shown from the end of a job whose log names no error. */
+  tailLines?: number
+  /** Largest log, in bytes, read in full from the shell's spill file. */
+  maxLogBytes?: number
+}
+```
+
+Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
+
+Source: [`packages/shell/tool-ci-doctor/src/index.ts:28`](../packages/shell/tool-ci-doctor/src/index.ts)
 
 <a id="eddym06traceagent-tool-data-peek"></a>
 
@@ -3780,7 +3814,7 @@ export interface Config {
 export type ShellKind = 'bash' | 'pwsh'
 ```
 
-Source: [`packages/shell/tool-run-chain/src/index.ts:36`](../packages/shell/tool-run-chain/src/index.ts)
+Source: [`packages/shell/tool-run-chain/src/index.ts:37`](../packages/shell/tool-run-chain/src/index.ts)
 
 <a id="eddym06traceagent-tool-scout"></a>
 

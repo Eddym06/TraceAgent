@@ -30,7 +30,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'bisect', 'browser_cdp', 'browser_click', 'browser_close', 'browser_console', 'browser_dialog', 'browser_drag', 'browser_eval', 'browser_extract', 'browser_fill_form',
       'browser_navigate', 'browser_network', 'browser_observe', 'browser_perf', 'browser_press', 'browser_screenshot', 'browser_scroll',
       'browser_select', 'browser_tabs', 'browser_type', 'browser_upload', 'browser_wait',
-      'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'copy_file', 'cordis_define', 'cordis_inspect_list',
+      'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'ci_doctor', 'copy_file', 'cordis_define', 'cordis_inspect_list',
       'cordis_inspect_query', 'cordis_inspect_self', 'cordis_run', 'cordis_stop',
       'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'exit_plan_mode', 'file_info', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',

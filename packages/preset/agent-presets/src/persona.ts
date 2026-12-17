@@ -226,6 +226,7 @@ function actingToolChoices(has: ToolPresence): string {
     has('trace_resolve') ? 'trace_resolve to map a stack trace back to the source, with the code around each frame' : false,
     has('data_peek') ? 'data_peek for the structure of a big JSON, YAML, CSV, or SQLite file before you read it' : false,
     has('bisect') ? 'bisect to find the commit that broke something, with a command that fails on the bug' : false,
+    has('ci_doctor') ? 'ci_doctor before you read a failed GitHub Actions log' : false,
   ].filter((item): item is string => item !== false)
   const delegations: string[] = []
   if (has('subagent_explore')) delegations.push('subagent_explore for a read-only survey or a wide search whose raw output you do not need (it can read, search and browse the web, and cannot change anything)')
@@ -345,6 +346,7 @@ function readToolChoices(has: ToolPresence): string {
     has('trace_resolve') ? 'trace_resolve for a stack trace' : false,
     has('data_peek') ? 'data_peek for a data file' : false,
     has('bisect') ? 'bisect for the commit that broke something' : false,
+    has('ci_doctor') ? 'ci_doctor for a failed CI run' : false,
     'grep',
     'glob',
     'read (offset and limit for large files)',

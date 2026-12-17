@@ -10,6 +10,19 @@ import { TOOL_ABORTED } from '@eddym06/traceagent-tools'
 import type { ToolExecution, ToolExecutionResult } from '@eddym06/traceagent-tools'
 import type { ShellKind } from './git.ts'
 
+/** What a shell tool returns for a command that finished in the foreground. */
+export interface NestedShellForeground {
+  readonly kind: 'foreground'
+  readonly exitCode: number | null
+  readonly timedOut: boolean
+  readonly stdout: { readonly text: string; readonly spillPath?: string }
+  readonly stderr: { readonly text: string; readonly spillPath?: string }
+  readonly sandbox?: { readonly mode: string; readonly denied: boolean }
+}
+
+/** What a shell tool returns: the finished command, or the job it moved to the background. */
+export type NestedShellValue = NestedShellForeground | { readonly kind: 'background'; readonly jobId: string }
+
 /** The command a nested shell call runs. */
 export interface NestedShellCommand {
   readonly command: string

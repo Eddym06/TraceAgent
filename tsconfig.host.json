@@ -290,6 +290,7 @@
     { "path": "./packages/fs/tool-trace-resolve" },
     { "path": "./packages/fs/tool-data-peek" },
     { "path": "./packages/shell/tool-bisect" },
+    { "path": "./packages/shell/tool-ci-doctor" },
     { "path": "./packages/fs/tool-present" },
     { "path": "./packages/fs/tool-fs-search" },
     { "path": "./packages/fs/tool-ast-grep" },

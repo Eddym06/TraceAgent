@@ -10,6 +10,7 @@ import { randomBytes } from 'node:crypto'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { pickShell, runNestedShell } from '@eddym06/traceagent-tool-run-chain'
+import type { NestedShellValue } from '@eddym06/traceagent-tool-run-chain'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecutionResult } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-system-prompt'
@@ -95,14 +96,6 @@ export function validateBisectArgs(args: BisectArgs, maxTimeoutMs: number): void
   }
 }
 
-interface ForegroundValue {
-  kind: 'foreground'
-  exitCode: number | null
-  timedOut: boolean
-  stdout: { text: string; spillPath?: string }
-  stderr: { text: string }
-}
-
 /**
  * Read the nested shell call's result.
  * @param result - the nested call's result.
@@ -116,7 +109,7 @@ export function readBisectResult(
   ends: { good: string; bad: string; diffLines: number },
 ): BisectValue {
   if (result.isError) return { status: 'failed', text: `bisect did not run: ${result.error.message}` }
-  const value = result.value as unknown as ForegroundValue | { kind: 'background'; jobId: string }
+  const value = result.value as unknown as NestedShellValue
   if (value.kind === 'background') {
     return {
       status: 'failed',

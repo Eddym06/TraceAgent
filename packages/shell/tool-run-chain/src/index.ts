@@ -19,6 +19,7 @@ import { formatGitStatus, parsePorcelainV2 } from './git.ts'
 import type { ShellKind } from './git.ts'
 import { RECIPES, commitSteps, gitStatusSteps, verifySteps } from './recipes.ts'
 import { pickShell, runNestedShell } from './nested.ts'
+import type { NestedShellValue } from './nested.ts'
 import type { RecipeName, RootReader } from './recipes.ts'
 
 export { groupSteps, shouldRun, trimOutput } from './chain.ts'
@@ -27,7 +28,7 @@ export { formatGitStatus, parsePorcelainV2, quoteArg } from './git.ts'
 export type { GitStatus, ShellKind } from './git.ts'
 export { RECIPES, commitSteps, gitStatusSteps, verifySteps } from './recipes.ts'
 export { pickShell, runNestedShell } from './nested.ts'
-export type { NestedShellCommand } from './nested.ts'
+export type { NestedShellCommand, NestedShellForeground, NestedShellValue } from './nested.ts'
 
 export const name = 'tool-run-chain'
 export const inject = ['tools', 'systemPrompt']
@@ -132,15 +133,6 @@ interface ShellAnswer {
   readonly note?: string
 }
 
-interface ForegroundValue {
-  kind: 'foreground'
-  exitCode: number | null
-  timedOut: boolean
-  stdout: { text: string; spillPath?: string }
-  stderr: { text: string; spillPath?: string }
-  sandbox?: { mode: string; denied: boolean }
-}
-
 /**
  * Read a nested shell call's result.
  * @param result - the nested call's result.
@@ -148,7 +140,7 @@ interface ForegroundValue {
  */
 export function readShellResult(result: ToolExecutionResult): ShellAnswer {
   if (result.isError) return { failed: true, exitCode: null, output: '', note: result.error.message }
-  const value = result.value as unknown as ForegroundValue | { kind: 'background'; jobId: string }
+  const value = result.value as unknown as NestedShellValue
   if (value.kind === 'background') {
     return { failed: true, exitCode: null, output: '', note: `it moved to the background as job ${value.jobId}; read it with job_output` }
   }
