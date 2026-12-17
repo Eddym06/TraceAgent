@@ -23,6 +23,7 @@ import type {
 
 export { LspProviderId } from './brand.ts'
 export { isPositionalOperation } from './types.ts'
+export { findDocumentSymbols, symbolLineSpan } from './symbols.ts'
 export type {
   LspDiagnostic,
   LspDiagnosticSeverity,

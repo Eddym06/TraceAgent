@@ -5,8 +5,8 @@
  */
 
 import type { Context } from '@eddym06/cordis'
+import { findDocumentSymbols, symbolLineSpan } from '@eddym06/traceagent-lsp'
 import type { LspDocumentSymbol } from '@eddym06/traceagent-lsp'
-import type {} from '@eddym06/traceagent-lsp'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import { sessionCwd } from './session-cwd.ts'
 
@@ -21,41 +21,6 @@ export interface SymbolWindow {
   readonly limit: number
   /** How many other declarations share the name, when the name was ambiguous. */
   readonly others: readonly number[]
-}
-
-/**
- * Find every symbol a possibly dotted name matches. A single name matches at any depth; `A.b`
- * matches `b` directly inside `A`, wherever `A` is.
- * @param symbols - the outline to search.
- * @param parts - the name split on dots.
- * @returns the matches in document order.
- */
-export function findSymbols(symbols: readonly LspDocumentSymbol[], parts: readonly string[]): LspDocumentSymbol[] {
-  const found: LspDocumentSymbol[] = []
-  const visit = (nodes: readonly LspDocumentSymbol[]): void => {
-    for (const node of nodes) {
-      if (node.name === parts[0]) {
-        let level: readonly LspDocumentSymbol[] = [node]
-        for (const part of parts.slice(1)) level = level.flatMap(item => item.children.filter(child => child.name === part))
-        found.push(...level)
-      }
-      visit(node.children)
-    }
-  }
-  visit(symbols)
-  return found
-}
-
-/**
- * The one-based window a symbol's full range covers. A range that ends at the start of a line
- * does not include that line.
- * @param symbol - the declaration.
- * @returns its first line and line count.
- */
-export function symbolLines(symbol: LspDocumentSymbol): { offset: number; limit: number } {
-  const { start, end } = symbol.range
-  const last = end.character === 0 && end.line > start.line ? end.line - 1 : end.line
-  return { offset: start.line + 1, limit: Math.max(1, last - start.line + 1) }
 }
 
 /**
@@ -93,7 +58,7 @@ export async function resolveSymbolWindow(
     const reason = error instanceof Error ? error.message : String(error)
     throw new Error(`could not outline ${displayPath} to find "${symbol}" (${reason}); read with offset and limit instead`)
   }
-  const matches = findSymbols(outline, symbol.split('.'))
+  const matches = findDocumentSymbols(outline, symbol)
   const first = matches[0]
   if (first === undefined) {
     const names = outline.map(item => item.name)
@@ -103,5 +68,6 @@ export async function resolveSymbolWindow(
       ? `"${symbol}" was not found in ${displayPath}, which has no symbols the language server reports`
       : `"${symbol}" was not found in ${displayPath}; its top-level symbols are ${listed}${more}`)
   }
-  return { ...symbolLines(first), others: matches.slice(1).map(match => match.range.start.line + 1) }
+  const span = symbolLineSpan(first)
+  return { offset: span.first + 1, limit: span.last - span.first + 1, others: matches.slice(1).map(match => match.range.start.line + 1) }
 }
