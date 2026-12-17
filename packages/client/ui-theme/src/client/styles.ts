@@ -7,6 +7,7 @@ import scrollbar from '../styles/scrollbar.css?inline'
 import gradientShadowText from '../styles/gradient-shadow-text.css?inline'
 import shiki from '../styles/shiki.css?inline'
 import traceagentBrand from '../styles/traceagent-brand.css?inline'
+import formControls from '../styles/form-controls.css?inline'
 
 const PLUGIN_ID = '@eddym06/traceagent-client-ui-theme'
 
@@ -20,6 +21,8 @@ const STYLES = [
   ['gradient-shadow-text.css', gradientShadowText],
   ['shiki.css', shiki],
   ['traceagent-brand.css', traceagentBrand],
+  // After the brand sheet: reads its menu and glass tokens.
+  ['form-controls.css', formControls],
 ] as const
 
 /**

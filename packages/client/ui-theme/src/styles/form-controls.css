@@ -1,0 +1,199 @@
+/* Native form controls in the app's own look.
+ *
+ * Checkboxes and drop-down selects are still the real <input> and <select>
+ * elements, so labels, keyboard handling, form state and assistive tech keep
+ * working unchanged; only their painting moves from the operating system's
+ * widget to the TraceAgent tokens. Every selector here sits inside `:where()`
+ * (zero specificity), so a component class that sizes or places a control
+ * still wins over these defaults. The global focus ring in
+ * traceagent-tokens.css keeps drawing focus for both. */
+
+/* Icons are masks, so they take the element's own colour (a data URI cannot
+   read a CSS variable). */
+:root {
+  --ta-control-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.25 4.9 8.6 9.5 3.6' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --ta-control-dash-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --ta-control-chevron-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ── Checkbox ─────────────────────────────────────────────────────────── */
+
+:where(input[type='checkbox']) {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--ta-line-control);
+  border-radius: 5px;
+  corner-shape: round;
+  background: var(--ta-layer-3);
+  color: var(--ta-on-ink);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color var(--ta-dur-1, 120ms) ease,
+    border-color var(--ta-dur-1, 120ms) ease;
+}
+
+:where(input[type='checkbox'])::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background-color: currentColor;
+  -webkit-mask: var(--ta-control-check-icon) center / 12px 12px no-repeat;
+  mask: var(--ta-control-check-icon) center / 12px 12px no-repeat;
+  transform: scale(0);
+  transition: transform var(--ta-dur-1, 120ms) ease;
+}
+
+:where(input[type='checkbox']):hover:not(:disabled) {
+  border-color: var(--ta-line-4);
+}
+
+:where(input[type='checkbox']):checked,
+:where(input[type='checkbox']):indeterminate {
+  border-color: var(--ta-ink);
+  background: var(--ta-ink);
+}
+
+:where(input[type='checkbox']):checked::before {
+  transform: scale(1);
+}
+
+:where(input[type='checkbox']):indeterminate::before {
+  -webkit-mask-image: var(--ta-control-dash-icon);
+  mask-image: var(--ta-control-dash-icon);
+  transform: scale(1);
+}
+
+:where(input[type='checkbox']):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── Drop-down select ─────────────────────────────────────────────────── */
+
+/* Engines with the customizable select (Chromium 135+, which covers the
+   desktop shell and the e2e browser) draw the closed button and its open
+   list from these rules; others keep the platform list. `size` and
+   `multiple` selects are inline list boxes, not drop-downs, so they stay
+   out. */
+@supports (appearance: base-select) {
+  :where(select:not([multiple], [size])),
+  :where(select:not([multiple], [size]))::picker(select) {
+    appearance: base-select;
+  }
+
+  /* Closed button: the field shape every settings input uses. A component
+     class (height, padding, border, background) overrides any of these. */
+  :where(select:not([multiple], [size])) {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0.5px solid var(--ta-line-control);
+    border-radius: 8px;
+    corner-shape: round;
+    background: var(--ta-layer-3);
+    color: var(--ta-ink);
+    font: inherit;
+    font-size: var(--ta-text-sm);
+    cursor: pointer;
+  }
+
+  :where(select:not([multiple], [size])):disabled {
+    cursor: default;
+  }
+
+  :where(select:not([multiple], [size]))::picker-icon {
+    content: '';
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background-color: var(--ta-ink-3);
+    -webkit-mask: var(--ta-control-chevron-icon) center / 12px 12px no-repeat;
+    mask: var(--ta-control-chevron-icon) center / 12px 12px no-repeat;
+    transition: rotate var(--ta-dur-2, 180ms) ease;
+  }
+
+  :where(select:not([multiple], [size])):open::picker-icon {
+    rotate: 180deg;
+  }
+
+  /* Open list: the same card as the app's menus (ui-primitives Menu). */
+  :where(select:not([multiple], [size]))::picker(select) {
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    max-height: min(320px, 60vh);
+    margin-block: 4px;
+    padding: var(--ta-menu-padding, 4px);
+    border: 0;
+    border-radius: var(--ta-menu-radius, 20px);
+    corner-shape: round;
+    background: var(--ta-menu-bg, var(--ta-layer-3));
+    color: var(--ta-ink);
+    --ta-elevation-stroke-color: var(--ta-line-1);
+    box-shadow: var(--ta-elevation-2);
+    --ta-scrollbar-thumb: var(--ta-scroll);
+    --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
+    overflow-y: auto;
+  }
+
+  :where(select:not([multiple], [size])) :where(option) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: var(--ta-menu-item-radius, 10px);
+    corner-shape: round;
+    color: var(--ta-ink);
+    font-size: var(--ta-text-sm);
+    line-height: 20px;
+    cursor: pointer;
+  }
+
+  :where(select:not([multiple], [size])) :where(option):hover,
+  :where(select:not([multiple], [size])) :where(option):focus-visible {
+    background: var(--ta-hover);
+    outline: none;
+  }
+
+  :where(select:not([multiple], [size])) :where(option):checked {
+    font-weight: 500;
+  }
+
+  :where(select:not([multiple], [size])) :where(option):disabled {
+    color: var(--ta-ink-4);
+    cursor: default;
+  }
+
+  /* Selected-row tick at the end of the row, like the app's menus. */
+  :where(select:not([multiple], [size])) :where(option)::checkmark {
+    order: 1;
+    content: '';
+    width: 12px;
+    height: 12px;
+    margin-inline-start: auto;
+    background-color: var(--ta-ink-2);
+    -webkit-mask: var(--ta-control-check-icon) center / 12px 12px no-repeat;
+    mask: var(--ta-control-check-icon) center / 12px 12px no-repeat;
+  }
+}
+
+@supports (appearance: base-select) and (backdrop-filter: blur(1px)) {
+  :where(select:not([multiple], [size]))::picker(select) {
+    background: var(--ta-glass-bg);
+    -webkit-backdrop-filter: var(--ta-glass-blur);
+    backdrop-filter: var(--ta-glass-blur);
+    box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
+  }
+}

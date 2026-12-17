@@ -14,6 +14,7 @@ import type {
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
 import { createSnapshotStore } from '@eddym06/traceagent-client-store'
 import type { SettingsDescribeFace } from '@eddym06/traceagent-client-ui-settings/client'
+import { providerBrandName } from './provider-names.ts'
 import type { SettingsSchemaOperations } from './schema-operations.ts'
 
 /**
@@ -47,7 +48,7 @@ export function joinProviderDirectory(
   const declared = new Set(directory.map(entry => entry.provider))
   const rows: ProviderDirectoryEntry[] = directory.map(entry => ({
     provider: entry.provider,
-    displayName: entry.displayName,
+    displayName: providerBrandName(entry.provider, entry.displayName),
     settingsNs: entry.settingsNs,
     settingsPath: [...entry.settingsPath],
     active: active.has(entry.provider),
@@ -58,7 +59,7 @@ export function joinProviderDirectory(
     if (declared.has(provider.id)) continue
     rows.push({
       provider: provider.id,
-      displayName: provider.name,
+      displayName: providerBrandName(provider.id, provider.name),
       settingsNs: '',
       settingsPath: [],
       active: true,

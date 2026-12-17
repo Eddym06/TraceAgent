@@ -592,6 +592,16 @@ select.input {
   background-size: 12px 12px;
 }
 
+/* Where the engine draws the app-styled select (ui-theme form-controls.css),
+   its own chevron takes the arrow's place: drop this one so the field does
+   not show two. */
+@supports (appearance: base-select) {
+  .selectInput {
+    padding-right: 12px;
+    background-image: none;
+  }
+}
+
 .error {
   margin: 0;
   font-size: var(--ta-text-xs);

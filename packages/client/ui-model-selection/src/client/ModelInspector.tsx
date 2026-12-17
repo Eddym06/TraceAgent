@@ -373,7 +373,7 @@ export function ModelInspector({
         {state.failures.map(failure => (
           <p className={css.problem} key={failure.id}>{t('warning.groupLoad', { name: failure.name, message: failure.message })}</p>
         ))}
-        <div className={clsx(css.list, 'scrollable')} ref={listRef} id={listId} role="listbox" aria-label={t('menu.model')}>
+        <div className={clsx(css.list, 'scrollable')} ref={listRef} id={listId} role="listbox" data-surface="inline" aria-label={t('menu.model')}>
           <span className={css.glider} style={glider} aria-hidden="true" />
           {sort !== null
             ? rows.map(option)

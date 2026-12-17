@@ -128,6 +128,7 @@ export function MenuView({ menu, headers, launcher, onPick, onCrumb, onHover, on
         ref={viewportRef}
         className={css.viewport}
         role="listbox"
+        data-surface="inline"
         aria-label={t('suggestions.aria')}
         aria-activedescendant={highlight !== null ? optionId(highlight.source, highlight.index) : undefined}
         onScroll={updateOverflowHint}

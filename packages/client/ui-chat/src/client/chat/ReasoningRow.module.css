@@ -110,7 +110,6 @@
   white-space: pre-wrap;
   word-break: break-word;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 14px), transparent 100%);
   animation: ta-think-open var(--ta-dur-base) var(--ta-ease-spring-snappy);
 }

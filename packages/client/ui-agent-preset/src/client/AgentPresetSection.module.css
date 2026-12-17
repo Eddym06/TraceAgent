@@ -230,8 +230,11 @@
 
 .cardHead {
   display: flex;
+  /* A long state tag ("Default for new tasks" in Spanish runs past 30
+     characters) drops to its own line instead of overflowing the card. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   /* Anchors the broken badge's tooltip: the badge itself stays unpositioned so
      its `::after` resolves against the card's own width instead of against a
      badge that sits partway across it. A tooltip grown from the badge would
@@ -248,6 +251,16 @@
 /* Placement only: the capsule geometry and palette come from `Tag`. */
 .inUse {
   margin-left: auto;
+}
+
+/* On a card too narrow even for the wrapped tag, truncate it rather than let
+   it spill past the card edge. Block display (raised specificity over Tag's
+   inline-flex) so text-overflow applies to its text. */
+.cardHead .inUse {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Bounded to four lines. A preset publishes its own description, so one long

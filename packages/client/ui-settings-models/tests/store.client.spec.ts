@@ -11,7 +11,7 @@ it.each([false, true])('retains configuration diagnostics when the route is acti
     provider: 'openai', displayName: 'openai', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'openai'],
     error: 'catalog unavailable',
   }])).toEqual([{
-    provider: 'openai', displayName: 'openai', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'openai'],
+    provider: 'openai', displayName: 'OpenAI', settingsNs: 'llm-pi-ai', settingsPath: ['providers', 'openai'],
     active, error: 'catalog unavailable',
   }])
 })

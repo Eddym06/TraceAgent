@@ -128,8 +128,6 @@
   margin: 0;
   padding: 0 4px 0 0;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ta-line-2) transparent;
   list-style: none;
 }
 
@@ -155,8 +153,6 @@
   margin: 0;
   padding-right: 4px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ta-line-2) transparent;
   font-size: var(--ta-text-sm);
   line-height: 21px;
   color: var(--ta-ink);

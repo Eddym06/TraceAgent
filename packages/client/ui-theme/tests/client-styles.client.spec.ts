@@ -28,6 +28,7 @@ describe('ui-theme client styles', () => {
       `${PLUGIN_ID}/gradient-shadow-text.css`,
       `${PLUGIN_ID}/shiki.css`,
       `${PLUGIN_ID}/traceagent-brand.css`,
+      `${PLUGIN_ID}/form-controls.css`,
     ])
     await fiber.dispose()
     expect(document.head.querySelectorAll(`style[data-plugin="${PLUGIN_ID}"]`)).toHaveLength(0)

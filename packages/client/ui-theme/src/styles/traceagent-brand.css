@@ -150,7 +150,7 @@ samp {
    support backdrop-filter; others keep the opaque layer-3 fill. */
 @supports (backdrop-filter: blur(1px)) {
   [role='menu'],
-  [role='listbox'],
+  [role='listbox']:not([data-surface='inline']),
   [role='dialog'][data-floating],
   [data-popup] {
     background: var(--ta-glass-bg);
@@ -159,6 +159,11 @@ samp {
     box-shadow: var(--ta-lg-rim), var(--ta-lg-lift);
   }
 }
+
+/* A listbox nested inside a surface that already draws the glass card (the
+   composer's "/" and "+" menus, popupSelect, the model inspector, the command
+   palette) sets data-surface="inline": it is a plain scroll region inside that
+   card, so it must not stack a second glass frame, rim and lift on top. */
 
 /* Chromium only (LiquidGlassDefs sets the attribute): the backdrop bends at the layer's edges. */
 body[data-ta-refract] {

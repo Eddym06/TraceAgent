@@ -164,7 +164,7 @@ export function CommandPalette({
           </span>
         </div>
 
-        <div ref={resultsRef} className={css.results} role="listbox" aria-label={t('palette.aria')}>
+        <div ref={resultsRef} className={css.results} role="listbox" data-surface="inline" aria-label={t('palette.aria')}>
           {!hasResults && (
             <div className={css.empty}>{t('palette.noResults', { query })}</div>
           )}
