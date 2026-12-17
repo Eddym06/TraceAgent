@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolApiLookup from '@eddym06/traceagent-tool-api-lookup'
 import * as ToolScout from '@eddym06/traceagent-tool-scout'
 import { githubSlug } from './verify-md-links.ts'
 
@@ -739,6 +740,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-api-lookup',
+    dir: 'tool-api-lookup',
+    source: 'packages/fs/tool-api-lookup/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolApiLookup)
+    },
+    note:
+      'api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

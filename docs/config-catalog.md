@@ -3156,7 +3156,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:249`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:250`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3254,6 +3254,32 @@ export type TokenMeterConfig = Record<string, never>
 ```
 
 Source: [`packages/llm/token-meter/src/types.ts:13`](../packages/llm/token-meter/src/types.ts)
+
+<a id="eddym06traceagent-tool-api-lookup"></a>
+
+## `@eddym06/traceagent-tool-api-lookup`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `api_lookup`. */
+export interface Config {
+  /** Most exports listed; the rest are counted. */
+  maxExports?: number
+  /** Most files read while following re-exports from the entry. */
+  maxFiles?: number
+  /** Most characters in one listed signature. */
+  maxSignatureChars?: number
+  /** Most lines of one declaration shown when a symbol is asked for. */
+  maxSymbolLines?: number
+  /** Largest file read, in bytes; larger declaration files are passed over. */
+  maxFileBytes?: number
+  /** Folder names, at the workspace root or the start folder, that hold Python virtual environments. */
+  pythonEnvFolders?: string[]
+}
+```
+
+Source: [`packages/fs/tool-api-lookup/src/index.ts:40`](../packages/fs/tool-api-lookup/src/index.ts)
 
 <a id="eddym06traceagent-tool-ast-grep"></a>
 

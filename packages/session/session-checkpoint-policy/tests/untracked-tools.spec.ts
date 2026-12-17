@@ -44,6 +44,7 @@ describe('tool tracking defaults', () => {
   it('reports a reason only for tools that can write outside the journal', () => {
     expect(untrackedToolReason('write')).toBeUndefined()
     expect(untrackedToolReason('read')).toBeUndefined()
+    expect(untrackedToolReason('api_lookup')).toBeUndefined()
     expect(untrackedToolReason('scout')).toBeUndefined()
     expect(untrackedToolReason('pwsh')).toBe(SHELL_NOT_TRACKED)
     expect(untrackedToolReason('run_chain')).toBe(SHELL_NOT_TRACKED)

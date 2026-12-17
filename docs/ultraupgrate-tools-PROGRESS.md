@@ -29,20 +29,18 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 6 | `web_fetch` returns the main content (`full: true` for the whole page) and caches per session (`fetchCacheTtlMs`, `refresh: true`) | `c6f599d` |
 | 7 | Subagents share the read file texts per session tree (`readSharedCacheBytes`); the "unchanged" memory stays per session | `e4037ef` |
 | 8 | `scout` (`packages/fs/tool-scout`): a map of the workspace in one call, kept for the session (`refresh: true`, `path` for one folder) | `08d41c0` |
+| 9 | `api_lookup` (`packages/fs/tool-api-lookup`): the installed version and exported signatures of a Node or Python package (`symbol` for one export in full, `filter`, `path` for a monorepo package) | this commit |
 
-`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 8: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
+`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 9: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 
 ## In progress
 
-| # | Tool | State |
-|---|---|---|
-| 9 | api-lookup | Started on 2026-12-17 as `packages/fs/tool-api-lookup` (tool `api_lookup`). |
+Nothing yet.
 
 ## Pending, in this order
 
 Each line is the design Eddy approved.
 
-9. **api-lookup.** The installed version of a dependency and its exported types or signatures, read from `node_modules` (or the language's equivalent), so the agent does not guess an API from memory.
 10. **trace-resolve.** A stack trace mapped through source maps back to the source, with the code around each frame.
 11. **data-peek.** The structure of a big JSON, YAML, CSV, or SQLite file: keys and types, row counts, and a few sample rows, without loading it whole into the context.
 12. **bisect.** `git bisect` in a separate worktree with a failing command; returns the first bad commit, its message, author, and diff.

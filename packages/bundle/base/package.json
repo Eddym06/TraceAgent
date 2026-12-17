@@ -103,6 +103,7 @@
     "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-time-context": "workspace:^",
     "@eddym06/traceagent-token-meter": "workspace:^",
+    "@eddym06/traceagent-tool-api-lookup": "workspace:^",
     "@eddym06/traceagent-tool-ast-grep": "workspace:^",
     "@eddym06/traceagent-tool-bash": "workspace:^",
     "@eddym06/traceagent-tool-call-timeout-policy": "workspace:^",

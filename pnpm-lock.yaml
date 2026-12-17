@@ -1767,6 +1767,9 @@ importers:
       '@eddym06/traceagent-token-meter':
         specifier: workspace:^
         version: link:../../llm/token-meter
+      '@eddym06/traceagent-tool-api-lookup':
+        specifier: workspace:^
+        version: link:../../fs/tool-api-lookup
       '@eddym06/traceagent-tool-ast-grep':
         specifier: workspace:^
         version: link:../../fs/tool-ast-grep
@@ -6895,6 +6898,34 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../../session/session-projection
+
+  packages/fs/tool-api-lookup:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/fs/tool-ast-grep:
     dependencies:
@@ -13005,6 +13036,9 @@ importers:
       '@eddym06/traceagent-token-meter':
         specifier: workspace:^
         version: link:../../packages/llm/token-meter
+      '@eddym06/traceagent-tool-api-lookup':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-api-lookup
       '@eddym06/traceagent-tool-ask-user':
         specifier: workspace:^
         version: link:../../packages/interaction/tool-ask-user

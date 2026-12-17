@@ -110,6 +110,8 @@ flowchart LR
   cfg --> plugin_ta_base_tool_ast_grep
   plugin_ta_base_tool_scout["tool-scout<br/>@eddym06/traceagent-tool-scout"]
   cfg --> plugin_ta_base_tool_scout
+  plugin_ta_base_tool_api_lookup["tool-api-lookup<br/>@eddym06/traceagent-tool-api-lookup"]
+  cfg --> plugin_ta_base_tool_api_lookup
   plugin_ta_base_agent_instructions["agent-instructions<br/>@eddym06/traceagent-agent-instructions"]
   cfg --> plugin_ta_base_agent_instructions
   plugin_ta_base_skill["skill<br/>@eddym06/traceagent-skill"]
@@ -253,6 +255,7 @@ flowchart LR
 | `tool-fs-search` | `@eddym06/traceagent-tool-fs-search` |
 | `tool-ast-grep` | `@eddym06/traceagent-tool-ast-grep` |
 | `tool-scout` | `@eddym06/traceagent-tool-scout` |
+| `tool-api-lookup` | `@eddym06/traceagent-tool-api-lookup` |
 | `agent-instructions` | `@eddym06/traceagent-agent-instructions` |
 | `skill` | `@eddym06/traceagent-skill` |
 | `skill-filesystem` | `@eddym06/traceagent-skill-filesystem` |

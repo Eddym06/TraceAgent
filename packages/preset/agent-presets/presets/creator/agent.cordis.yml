@@ -96,6 +96,11 @@
 - id: tool-scout
   name: '@eddym06/traceagent-tool-scout'
 
+# `api_lookup` returns the installed version and exported signatures of a Node or
+# Python package, read from its declarations or modules in the workspace.
+- id: tool-api-lookup
+  name: '@eddym06/traceagent-tool-api-lookup'
+
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:

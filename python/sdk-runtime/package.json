@@ -113,6 +113,7 @@
     "@eddym06/traceagent-time-context": "workspace:^",
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-token-meter": "workspace:^",
+    "@eddym06/traceagent-tool-api-lookup": "workspace:^",
     "@eddym06/traceagent-tool-ask-user": "workspace:^",
     "@eddym06/traceagent-tool-ast-grep": "workspace:^",
     "@eddym06/traceagent-tool-bash": "workspace:^",

@@ -49,6 +49,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
 | `@eddym06/traceagent-tool-scout` | `scout` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written. |
+| `@eddym06/traceagent-tool-api-lookup` | `api_lookup` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -3852,6 +3853,53 @@ Map the workspace in one call: languages, manifests and scripts, packages, entry
 Source: [`packages/fs/tool-scout/src/index.ts`](../packages/fs/tool-scout/src/index.ts)
 
 scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written.
+
+<a id="eddym06traceagent-tool-api-lookup"></a>
+
+## `@eddym06/traceagent-tool-api-lookup`
+
+### `api_lookup`
+
+The installed version of a dependency and the signatures it exports, read from its type declarations (node_modules or a Python virtual environment). Pass symbol for one export in full.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "package": {
+      "type": "string",
+      "description": "The dependency: a Node package (zod, @scope/name, zod/v4) or a Python distribution or module (requests, PIL.Image)."
+    },
+    "symbol": {
+      "type": "string",
+      "description": "One exported name to show in full, with its doc comment."
+    },
+    "filter": {
+      "type": "string",
+      "description": "List only the exports whose names contain this text (any case), for packages with many exports."
+    },
+    "path": {
+      "type": "string",
+      "description": "A folder inside the workspace to look from (for a package of a monorepo); default the workspace root."
+    },
+    "language": {
+      "type": "string",
+      "description": "Look only for a Node or only for a Python package; by default Node is tried first.",
+      "enum": [
+        "node",
+        "python"
+      ]
+    }
+  },
+  "required": [
+    "package"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-api-lookup/src/index.ts`](../packages/fs/tool-api-lookup/src/index.ts)
+
+api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

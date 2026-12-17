@@ -46,6 +46,10 @@ A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell com
 
 A new package `tool-scout` registers `scout`, which walks the workspace (or one folder in it) through `ctx.fs`, breadth first, within `walkDepth` and `maxEntries`, and passes over dependency, build, cache, and hidden folders (`.github` excepted). It reads only manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, plus `pnpm-workspace.yaml`, `Makefile`, and `platformio.ini` at the root), never source files, and returns one map: languages by file count, root manifests with their scripts, packages, entry points, docs, CI files, and a folder tree with file counts. The answer is kept per session, folder, and tree depth until `refresh: true` or the session ends, and a repeat says it was kept.
 
+### The installed API in one call: `api_lookup`
+
+A new package `tool-api-lookup` registers `api_lookup`, which finds a package the way the runtime would, in `node_modules` from the given folder up to the workspace root or in a configured Python virtual environment, and returns its version and the signatures it exports. Node signatures come from the package's own declarations (the `exports` map's `types` conditions and subpaths, then `types`, then a `.d.ts` beside `main`), then from `@types/<name>`, then from the names its JavaScript entry exports; re-exports, bare `export { … }` of imported names, and the members of an `export =` namespace are followed within `maxFiles`. Python names come from `__all__` or the public `def`, `class`, and assignments of the package's modules. With `symbol` the tool returns one export's whole declaration with its doc comment.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -72,6 +76,8 @@ A new package `tool-scout` registers `scout`, which walks the workspace (or one 
 
 **Build the map from `glob` results.** A glob over the whole tree returns every path and leaves the summary to the model, which is the token cost `scout` exists to avoid; a walk that counts and names only what matters gives the same orientation in a few dozen lines.
 
+**Look the API up on the web.** A registry page or online documentation describes the latest release, not the copy the workspace installed, and costs a network call; the files in `node_modules` and the virtual environment are the version the code will run against.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -87,3 +93,5 @@ A repeated read now costs one short line, but only while the earlier result is s
 Subagents that fan out over the same files read each one from the backend once per version, which matters most where reads are slow (a sandbox over RPC, or WSL reading a Windows drive). The texts cost up to `readSharedCacheBytes` of memory per process and go when the root session is disposed.
 
 `scout` replaces the first turns of listing folders and opening manifests with one call. The map is a snapshot: files added later appear only after `refresh: true`, and a manifest the line-based readers cannot follow (multi-line TOML values) is named without its facts.
+
+`api_lookup` lets the model check a library's API against the installed version before writing code, which matters most after major releases the model has not seen. Declarations are read with patterns rather than a type checker, so an unusual layout can cut a signature short, and only Node and Python packages are looked up.
