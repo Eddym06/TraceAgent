@@ -35,7 +35,7 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 12 | `bisect` (`packages/shell/tool-bisect`): `git bisect run` with a failing command in a detached worktree of its own; checks both ends first, then returns the first bad commit with its message, author, files, diff, and the command's output, or the candidates when skips leave several; one nested shell call, asked about once by the permission presets | `4cdd565` |
 | 13 | `ci_doctor` (`packages/shell/tool-ci-doctor`): the newest commit's failed GitHub Actions runs of a branch, PR, or run read with `gh`; only the failed jobs' errors, each with its test, file, and line, marked new, already failing on the default branch, also failing on other branches, or likely flaky; nested shell calls, asked about once by the permission presets | `885bd9c` |
 | 14 | `probe` (`packages/shell/tool-probe`): a Node (also TypeScript) and a Python process kept per session, so declarations, imports, and loaded data stay between calls, with the last expression's value; started under the session's access mode through the sandbox and closed at session end, after `idleMs`, on a timeout, on `reset`, or when the mode changes; C, C++, Go, Rust, and Java built in a temporary folder and run once through one nested shell call; asked about once by the permission presets | `08c67e0` |
-| 15 | `perf_profile` (`packages/shell/tool-perf-profile`): a command run as written through one nested shell call with the Node.js CPU profiler (`NODE_OPTIONS=--cpu-prof`) or Python `cProfile` (a start-up file on `PYTHONPATH`) on for every process of that runtime it starts; the profiles summed in the same call into the top functions by self or total time, with file, line, and Python call counts, and an optional name or file filter; asked about once by the permission presets | this commit |
+| 15 | `perf_profile` (`packages/shell/tool-perf-profile`): a command run as written through one nested shell call with the Node.js CPU profiler (`NODE_OPTIONS=--cpu-prof`) or Python `cProfile` (a start-up file on `PYTHONPATH`) on for every process of that runtime it starts; the profiles summed in the same call into the top functions by self or total time, with file, line, and Python call counts, and an optional name or file filter; asked about once by the permission presets | `5802283` |
 
 Also brought in from PR #30 (to be closed in favor of this branch): the shared diff writer `@eddym06/traceagent-util-unified-patch` and a bounded diff in the `multi_file_edit` and `ast_replace` previews. `patch` now prints its diff with the same writer, so the edit tools share one diff format.
 
@@ -45,7 +45,7 @@ Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar docu
 
 ## In progress
 
-- None; 16 starts next.
+- 16. **codemod** (`packages/fs/tool-codemod`), started 2026-12-17.
 
 ## Pending, in this order
 
