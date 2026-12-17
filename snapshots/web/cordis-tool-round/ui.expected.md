@@ -1,8 +1,6 @@
 - main:
   - navigation "Session hierarchy":
     - button "Use only Cordis tools. First" [disabled]
-  - img
-  - text: Agent
   - button "Download session log":
     - img
   - button "Open right sidebar":
@@ -115,7 +113,6 @@
   - textbox "Message or run a task, / commands, @ files or sessions"
   - button "Add files or run commands":
     - img
-  - 'button "Access mode, current: Full access"'
   - 'button "Mode: Agent"'
   - button "Remote control":
     - img
