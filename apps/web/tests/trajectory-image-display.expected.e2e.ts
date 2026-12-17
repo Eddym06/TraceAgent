@@ -87,7 +87,7 @@ it('renders durable record images in the Trajectory details panel from the share
   if (chatSrc === null || chatSrc === undefined) throw new Error('chat gallery image missing')
 
   fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
-  const userRow = await scrollRowIntoWindow('历史用户图片')
+  const userRow = await scrollRowIntoWindow('Historical user image')
   fireEvent.click(userRow)
 
   // Selecting the record opens the details panel; the ui-attachment gallery

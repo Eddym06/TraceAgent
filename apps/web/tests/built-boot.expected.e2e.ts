@@ -99,12 +99,16 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
   }
   fireEvent.click(await screen.findByRole('button', { name: 'Allow once' }))
 
-  // The fixture mirrors all three token-meter projections, so the assembled
-  // ContextMeter reaches its composition panel instead of only the occupancy
-  // fallback path.
-  const contextTrigger = await screen.findByRole('button', { name: /of context used/ })
-  fireEvent.click(contextTrigger)
-  const contextPanel = await screen.findByRole('dialog', { name: 'of context used' })
+  // The fixture mirrors all three token-meter projections, so the Context row
+  // of the right Sidebar's Overview rail reaches its composition breakdown
+  // instead of only the occupancy fallback path.
+  fireEvent.click(await screen.findByRole('menuitem', { name: /^Context/ }))
+  const contextPanel = await waitFor(() => {
+    const panel = document.querySelector<HTMLElement>('[data-context-panel]')
+    if (panel === null) throw new Error('the Context row did not open its panel')
+    return panel
+  })
+  await within(contextPanel).findByRole('img', { name: /of context used/ })
   within(contextPanel).getByText('System prompt')
   within(contextPanel).getByText('Tool definitions')
   within(contextPanel).getByText('Messages')
