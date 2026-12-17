@@ -164,6 +164,11 @@ export interface Config {
    * configured root. False mounts a roster without the derived writable root.
    */
   includeUserRoot: boolean
+  /**
+   * Permission preset each switchable mode (Manual, Plan, Agent) starts on until
+   * the user picks another access level for it. Sandbox by default.
+   */
+  defaultAccess?: string
 }
 
 /** One directory scanned for preset subdirectories. */
@@ -1963,12 +1968,23 @@ export interface PresetSpec {
   name?: string
   /** One user-facing sentence on what the preset means; omitted when not configured. */
   description?: string
+  /**
+   * Which tool calls still ask while this preset is selected and the approval
+   * policy is `ask`. `all` (the default) leaves every ask in place. `risky`
+   * asks before high-risk calls (as `classifyApprovalRequest` grades them) and
+   * before the user's confirm-before rules. `rules` asks only before the
+   * confirm-before rules and lets every other call run.
+   */
+  asks?: PresetAsks
 }
+
+/** The ask scopes a preset may declare; see {@link PresetSpec.asks}. */
+export type PresetAsks = 'all' | 'risky' | 'rules'
 ```
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:304`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:341`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 

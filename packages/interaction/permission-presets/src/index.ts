@@ -21,7 +21,7 @@ import { SANDBOX_MODES, setSandboxMode } from '@eddym06/traceagent-sandbox-polic
 // `sandboxMode` this service reads), without a value dependency on the seam.
 import type {} from '@eddym06/traceagent-shell'
 import type { ApprovalPolicy, AutonomyLevel } from '@eddym06/traceagent-user-approval'
-import { APPROVAL_POLICIES, AUTONOMY_LEVELS, setApprovalPolicy } from '@eddym06/traceagent-user-approval'
+import { APPROVAL_POLICIES, AUTONOMY_LEVELS, classifyApprovalRequest, setApprovalPolicy } from '@eddym06/traceagent-user-approval'
 import type {} from '@eddym06/traceagent-settings'
 // Type-only: resolves the optional projection, tool pre-execute, and command children.
 import type {} from '@eddym06/traceagent-session-projection'
@@ -70,7 +70,21 @@ export interface PresetSpec {
   name?: string
   /** One user-facing sentence on what the preset means; omitted when not configured. */
   description?: string
+  /**
+   * Which tool calls still ask while this preset is selected and the approval
+   * policy is `ask`. `all` (the default) leaves every ask in place. `risky`
+   * asks before high-risk calls (as `classifyApprovalRequest` grades them) and
+   * before the user's confirm-before rules. `rules` asks only before the
+   * confirm-before rules and lets every other call run.
+   */
+  asks?: PresetAsks
 }
+
+/** The ask scopes a preset may declare; see {@link PresetSpec.asks}. */
+export type PresetAsks = 'all' | 'risky' | 'rules'
+
+/** Every {@link PresetAsks} value, for config validation. */
+export const PRESET_ASKS: readonly PresetAsks[] = ['all', 'risky', 'rules']
 
 /**
  * Returned when effective knob values match no table entry. Clients may show
@@ -292,6 +306,29 @@ function confirmRuleReason(
   return undefined
 }
 
+/**
+ * The question Semi access asks before one tool call, or undefined when the
+ * call runs without asking. A call is risky when `classifyApprovalRequest`
+ * grades it high: a high-risk tool, or a shell command that pushes, deletes
+ * recursively, reaches the network, or resets history.
+ * @param toolName - the tool about to run.
+ * @param args - the tool's arguments; a shell tool's `command` is graded.
+ * @returns the approval reason, or undefined for a call that needs no question.
+ */
+function riskyCallReason(toolName: string, args: unknown): string | undefined {
+  const command = typeof (args as { command?: unknown } | undefined)?.command === 'string'
+    ? (args as { command: string }).command
+    : ''
+  const reason = command === '' ? `Run ${toolName}` : `Run ${command}`
+  return classifyApprovalRequest({ toolName, reason }).risk === 'high' ? reason : undefined
+}
+
+/** The live agent the approval service's policy writer takes. */
+type LiveAgent = Parameters<Context['approval']['setPolicy']>[0]
+
+/** Picks a fresh session's first preset, or answers undefined to defer to the saved default. */
+export type InitialPresetProvider = (session: Session) => string | undefined
+
 /** User setting resolved when a new session receives its initial permission. */
 export interface PermissionSettings {
   /** Preset pinned into a newly created session. */
@@ -328,13 +365,14 @@ export class PermissionPresetService extends Service {
       approval: z.union(APPROVAL_POLICIES as ApprovalPolicy[]).required(),
       name: z.string(),
       description: z.string(),
+      asks: z.union(PRESET_ASKS as PresetAsks[]),
     })).default({
       'workspace-write': {
-        sandbox: 'workspace-write', approval: 'ask',
+        sandbox: 'workspace-write', approval: 'ask', asks: 'all',
         name: 'workspace-write', description: 'Write inside the workspace and permitted temporary directories; wider retries require approval.',
       },
       'danger-full-access': {
-        sandbox: 'danger-full-access', approval: 'never',
+        sandbox: 'danger-full-access', approval: 'never', asks: 'all',
         name: 'danger-full-access', description: 'Full file access without approval prompts.',
       },
     }),
@@ -345,6 +383,7 @@ export class PermissionPresetService extends Service {
 
   private readonly presets: Record<string, PresetSpec>
   private defaultSettings: () => PermissionSettings
+  private readonly initialProviders = new Set<InitialPresetProvider>()
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'permissionPresets')
@@ -431,6 +470,23 @@ export class PermissionPresetService extends Service {
       if (rule !== undefined) {
         const decision = await next()
         return decision.kind === 'allow' ? { kind: 'ask', ...rule } : decision
+      }
+      const asks = this.presets[this.derive(state)]?.asks ?? 'all'
+      if (asks === 'rules') {
+        // Full access: the confirm-before rules above are the only questions left.
+        const decision = await next()
+        return decision.kind === 'ask' ? { kind: 'allow' } : decision
+      }
+      if (asks === 'risky') {
+        const decision = await next()
+        if (decision.kind === 'ask') {
+          return classifyApprovalRequest({ toolName: exec.name, reason: decision.reason ?? '' }).risk === 'high'
+            ? decision
+            : { kind: 'allow' }
+        }
+        if (decision.kind !== 'allow') return decision
+        const risky = riskyCallReason(exec.name, exec.arguments)
+        return risky === undefined ? decision : { kind: 'ask', reason: risky, reasonCode: 'semi.risky' }
       }
       if (!STEPWISE_GATED_TOOLS.has(exec.name)) return next()
       const projectionValues = this.ctx.sessionProjections.snapshot(exec.agent.session).values as Record<string, unknown>
@@ -691,6 +747,39 @@ export class PermissionPresetService extends Service {
     this.apply(session, name, (policy) =>{  setApprovalPolicy(session, policy) })
   }
 
+  /**
+   * Apply one preset to a live agent, the same write the `/permission`
+   * command makes, without changing the saved default.
+   * @param agent - the agent whose session and approval policy change.
+   * @param name - a preset table key.
+   * @throws when `name` is not in the table.
+   */
+  applyLive(agent: LiveAgent, name: string): void {
+    this.apply(agent.session, name, (policy) => { this.ctx.approval.setPolicy(agent, policy) })
+  }
+
+  /**
+   * Let another plugin choose a fresh session's first preset, before the
+   * saved default. The agent-presets roster uses this to start each mode on
+   * the access the user saved for it. An answer that is not a table key is
+   * ignored.
+   * @param provider - returns a preset name for the session, or undefined.
+   * @returns a disposer that removes the provider.
+   */
+  provideInitialPreset(provider: InitialPresetProvider): () => void {
+    this.initialProviders.add(provider)
+    return () => { this.initialProviders.delete(provider) }
+  }
+
+  /** The first provider answer that names a table entry, else the saved default. */
+  private initialPresetFor(session: Session): string {
+    for (const provider of this.initialProviders) {
+      const name = provider(session)
+      if (name !== undefined && name in this.presets) return name
+    }
+    return this.defaultPreset
+  }
+
   /** Apply one preset with the caller-selected live or initialization policy writer. */
   private apply(session: Session, name: string, setApproval: (policy: ApprovalPolicy) => void): void {
     const spec = this.resolve(name)
@@ -719,7 +808,7 @@ export class PermissionPresetService extends Service {
     const approval = state.approval
     const seeded = state.seeded
     if (selected === null && sandbox === null && approval === null && !seeded) {
-      const name = this.defaultPreset
+      const name = this.initialPresetFor(session)
       const spec = this.resolve(name)
       session.append('permission/preset', { preset: name })
       setSandboxMode(session, spec.sandbox)

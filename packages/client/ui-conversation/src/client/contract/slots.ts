@@ -173,7 +173,6 @@ declare module '@eddym06/traceagent-client-ui-slots' {
     /** Brand mark shown before the blank-session headline. */
     'conversation.hero.brand.mark': { kind: 'single'; scope: 'root'; owner: HeroBrandMarkOwnerProps }
     /** Agent-preset control staged for a New Session. */
-    'conversation.hero.agentPreset': { kind: 'single'; scope: 'root'; owner: HeroAgentPresetOwnerProps }
     /** Full-width entries above the composer card. */
     'conversation.input.dock': { kind: 'list'; scope: 'session'; owner: InputZone }
     /** Floating entries rendered inside the resident composer card. */
@@ -220,12 +219,6 @@ declare module '@eddym06/traceagent-client-ui-slots' {
     /** Input actions are absent without a current Session. */
     inputActions: InputActions | undefined
   }
-}
-
-/** Owner share of the Hero agent-preset control. */
-export interface HeroAgentPresetOwnerProps {
-  /** Marker field: the occupant owns its roster and staged selection. */
-  children?: never
 }
 
 /** Header actions derive their state from standard Session props. */
@@ -322,6 +315,12 @@ export interface ComposerBarOwnerProps {
   placeholder?: string
   /** Optional content rendered above the composer surface. */
   accessory?: ReactNode
+  /**
+   * The Workspace selector, seated first among the composer's left controls
+   * (where the access menu used to sit). The owner passes it while a blank
+   * session can still pick its Workspace.
+   */
+  workspace?: ReactNode
 }
 
 /** Package-private operations injected into the resident composer bar. */
@@ -396,7 +395,6 @@ export type ConversationSlotProps =
     | 'conversation.input.dock'
     | 'conversation.hero.brand.mark'
     | 'conversation.hero.workspace'
-    | 'conversation.hero.agentPreset'
   >
   & InjectFace<ConversationInjected>
   & PropsLocale<'conversation'>

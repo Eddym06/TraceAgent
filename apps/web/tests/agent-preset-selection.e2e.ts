@@ -1,18 +1,18 @@
 // Web e2e scenario: agent-preset selection. Every lane mounts the plugin's
 // own shipped presets; this is the lane that puts them in front of a browser.
 //
-// Two surfaces, one host rule: a session's composition is fixed when the
-// session starts. Before that, the new-session chip stages the choice beside
-// the workspace picker — the only screen where it still works. After it, the
-// session header names what the session runs and offers no control at all,
-// because the host answers `agent-preset-locked` to anything else.
+// One surface: the composer's mode menu. On a blank session it offers every
+// mode; once the conversation starts, only Agent and Plan share a catalog, so
+// only they stay switchable. Each switchable mode carries its own access level
+// (Full Access, Semi Access or Sandbox), and the session header no longer
+// names the mode at all.
 //
 // Zero model calls: no replay fixture mounts, so a stray stream fails loud.
 import { fileURLToPath } from 'node:url'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Browser, Page } from 'playwright'
+import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
@@ -36,6 +36,8 @@ const MODE = webSnapshotMode()
 const SEED_ID = 'agent-preset-selection-web-e2e'
 /** A project skill only a preset that mounts `skill-filesystem` can discover. */
 const SKILL_NAME = 'preset-catalog-demo'
+/** A skill only Creator's own skill root carries. */
+const CREATOR_SKILL = 'cordis-plugin-development'
 /** The preset whose rows resolve and then refuse to start. */
 const REFUSING_ID = 'zz-refusing'
 
@@ -43,8 +45,8 @@ const REFUSING_ID = 'zz-refusing'
  * Seed a preset discovery reports healthy and the mount refuses.
  *
  * Every row resolves — the module is right there beside the composition — so
- * health has nothing to report and the chip offers the preset like any other.
- * Only starting it finds out, which is the case the chip's banner exists for.
+ * health has nothing to report and the mode menu offers the preset like any other.
+ * Only starting it finds out, which is the case the menu's alert exists for.
  * @param root - the lane's writable preset root.
  */
 async function seedRefusingPreset(root: string): Promise<void> {
@@ -206,6 +208,29 @@ async function livePreset(scaffold: WebScaffold): Promise<string | undefined> {
   return typeof preset === 'string' ? preset : undefined
 }
 
+/** The composer's icon-only mode menu trigger for one mode. */
+function modeTrigger(page: Page, mode: string): Locator {
+  return page.getByRole('button', { name: `Mode: ${mode}`, exact: true })
+}
+
+/** The open mode menu panel, labeled by the mode the session runs. */
+function modePanel(page: Page, mode: string): Locator {
+  return page.getByRole('dialog', { name: `Mode: ${mode}`, exact: true })
+}
+
+/**
+ * Open the mode menu and pick another mode by its row.
+ * @param page - the browser page.
+ * @param from - the mode the session runs now.
+ * @param to - the row to pick; rows read as the name, then the access badge.
+ */
+async function pickMode(page: Page, from: string, to: string): Promise<void> {
+  await modeTrigger(page, from).click()
+  const panel = modePanel(page, from)
+  await panel.waitFor({ timeout: 10_000 })
+  await panel.getByRole('button', { name: new RegExp(`^${to}`) }).first().click()
+}
+
 /** Every option label the trigger menu currently lists. */
 async function menuOptions(page: Page): Promise<string[]> {
   const menu = page.getByRole('listbox', { name: 'Trigger suggestions' })
@@ -222,7 +247,7 @@ describe('web e2e: agent-preset selection', () => {
 
   beforeAll(async () => {
     // The shipped presets, plus one lane-owned preset that mounts and refuses:
-    // the chip's own failure path needs a preset the roster offers.
+    // the menu's own failure path needs a preset the roster offers.
     presetRoot = await realpath(await mkdtemp(join(tmpdir(), 'ta-web-e2e-refusing-')))
     await seedRefusingPreset(presetRoot)
     scaffold = await launchWebScaffold({
@@ -247,10 +272,10 @@ describe('web e2e: agent-preset selection', () => {
     await rm(presetRoot, { recursive: true, force: true })
   })
 
-  it('starts with Ask, Plan, and Agent selection shown by default', async () => {
+  it('starts on Agent with Sandbox access and seats the workspace in the composer', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-hero'))
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
-    await page.getByRole('button', { name: 'Agent', exact: true }).waitFor({ timeout: 10_000 })
+    await modeTrigger(page, 'Agent').waitFor({ timeout: 10_000 })
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Settings' })
@@ -260,94 +285,97 @@ describe('web e2e: agent-preset selection', () => {
     expect(await toggle.getAttribute('aria-checked')).toBe('true')
     await dialog.getByRole('button', { name: 'Close' }).last().click()
 
-    const snapshot = await captureStableAria(page, '[class*="heroWorkspaceRow"]', scaffold.workspaceCwd)
+    // The workspace picker took the access menu's place in the composer row;
+    // the mode menu is the only place access is chosen now.
+    const snapshot = await captureStableAria(page, '[class*="modes"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(HERO_EXPECTED, snapshot, MODE)
-    expect(snapshot).toContain('Agent')
+    expect(snapshot).toContain('button "Choose workspace"')
+    expect(await page.getByRole('button', { name: 'Access mode' }).count()).toBe(0)
   })
 
-  it('shows only the TraceAgent modes and custom modes', async () => {
+  it('lists Agent, Plan, Creator and custom modes, each switchable mode with its access', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-menu'))
-    await page.getByRole('button', { name: 'Agent', exact: true }).click()
-    const menu = page.getByRole('menu')
-    await menu.waitFor({ timeout: 10_000 })
+    await modeTrigger(page, 'Agent').click()
+    const panel = modePanel(page, 'Agent')
+    await panel.waitFor({ timeout: 10_000 })
 
-    const snapshot = await captureStableAria(page, '[role="menu"]', scaffold.workspaceCwd)
+    const snapshot = await captureStableAria(page, '[role="dialog"][aria-label^="Mode:"]', scaffold.workspaceCwd)
 
     await compareOrRefreshGolden(MENU_EXPECTED, snapshot, MODE)
-    // Every shipped preset, each with the sentence saying what it composes —
-    // the id alone never said what a preset does.
-    expect(snapshot).toContain('Ask')
-    expect(snapshot).toContain('Plan')
     expect(snapshot).toContain('Agent')
-    expect(snapshot).not.toContain('Standard mode')
-    expect(snapshot).not.toContain('Creator mode')
+    expect(snapshot).toContain('Plan')
+    expect(snapshot).toContain('Creator')
+    expect(snapshot).toContain('Refusing mode')
+    // Manual is retired from the menu; Creator took its place and has no access row.
+    expect(snapshot).not.toContain('Manual')
+    expect(snapshot).toContain('Customize instructions')
+    expect(snapshot).toContain('Turn limit')
+    // Sandbox is the default for every mode until the user picks another level.
+    for (const mode of ['Agent', 'Plan']) {
+      const group = panel.getByRole('radiogroup', { name: `Access for ${mode}` })
+      expect(await group.getByRole('radio', { checked: true }).textContent()).toBe('Sandbox')
+    }
+    expect(await panel.getByRole('radiogroup', { name: 'Access for Creator' }).count()).toBe(0)
     await page.keyboard.press('Escape')
   })
 
-  it('stages Ask for the blank session, and the host honors it', async () => {
+  it('switches the blank session to Plan, and the host honors it', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-stage'))
-    await page.getByRole('button', { name: 'Agent', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^Ask/ }).click()
+    await pickMode(page, 'Agent', 'Plan')
 
-    // The chip stages; the blank session the workspace connect produced is
-    // what the stage lands on. The host's own answer is what comes back.
-    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('ask')
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('plan')
+    await modeTrigger(page, 'Plan').waitFor({ timeout: 10_000 })
     const roster = await scaffold.ctx.agentPresets.remoteExportList()
     expect(roster.presets.find(preset => preset.isDefault)?.id).toBe('agent')
   })
 
-  it('says why a switch was refused instead of letting the chip revert in silence', async () => {
+  it('says why a switch was refused instead of letting the menu revert in silence', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-refused'))
-    await page.getByRole('button', { name: 'Ask', exact: true }).click()
-    await page.getByRole('menuitem', { name: /Refusing mode/ }).click()
+    await pickMode(page, 'Plan', 'Refusing mode')
 
     // Health cleared every row, so nothing on the settings page says this
-    // preset is unusable — the banner is where the host's reason lands, and
-    // without it the chip just snaps back to the preset it already ran.
-    const banner = page.getByRole('alert').filter({ hasText: 'Refusing mode' })
+    // preset is unusable: the alert is where the host's reason lands, and
+    // without it the menu just snaps back to the mode it already ran.
+    const banner = page.getByRole('alert').filter({ hasText: 'this row refuses to start' })
     await banner.waitFor({ timeout: 15_000 })
-    expect(await banner.textContent()).toContain('this row refuses to start')
-    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('ask')
-    await page.getByRole('button', { name: 'Ask', exact: true }).waitFor({ timeout: 10_000 })
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('plan')
+    await modeTrigger(page, 'Plan').waitFor({ timeout: 10_000 })
   }, 60_000)
 
   it('re-reads the slash catalog through the composition the switch installed', async () => {
-    // Continues 'applies the staged pick': the chip has already applied `ask` to
-    // the blank session, and this one reads the menu that switch left behind.
+    // Continues the Plan switch: the blank session now runs `plan`, and this
+    // reads the menu that each later switch leaves behind.
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-slash-catalog'))
     const composer = page.locator('[data-composer-input][contenteditable="true"]').last()
 
-    // `ask` mounts neither the compaction group nor plan mode nor local
-    // skill discovery, so the catalog the composer warmed under the
-    // deployment default must not survive the switch.
-    await writeComposerDraft(page, composer, '/')
-    await expect.poll(() => menuOptions(page), { timeout: 15_000 })
-      .not.toEqual(expect.arrayContaining([expect.stringContaining(SKILL_NAME)]))
-    // Rows read as `Title Description`; the title is the capitalized command name.
-    const onAsk = (await menuOptions(page)).map(option => option.toLowerCase())
-    expect(onAsk.some(option => option.startsWith('compact'))).toBe(false)
-    expect(onAsk.some(option => option.startsWith('plan'))).toBe(false)
-    // Preset-scoped commands follow the switch; the client's own model command
-    // remains outside every preset.
-    expect(onAsk.some(option => option.startsWith('goal'))).toBe(false)
-    expect(onAsk.some(option => option.startsWith('model'))).toBe(true)
-    await writeComposerDraft(page, composer, '')
-
-    // Switching back up reaches the host at all — the chip compares the pick
-    // against its list row, so a row that never reprojected the first switch
-    // answers "already Agent" and sends nothing — and restores the catalog
-    // instead of leaving the session reading the narrower composition.
-    await page.getByRole('button', { name: 'Ask', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^Agent/ }).first().click()
-    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('agent')
-
+    // Creator mounts its own skill roots, so its skills join the catalog only
+    // while the session runs Creator; a catalog the composer warmed under
+    // Plan must not survive the switch.
     await writeComposerDraft(page, composer, '/')
     await expect.poll(() => menuOptions(page), { timeout: 15_000 })
       .toEqual(expect.arrayContaining([expect.stringContaining(SKILL_NAME)]))
+    expect((await menuOptions(page)).some(option => option.includes(CREATOR_SKILL))).toBe(false)
+    await writeComposerDraft(page, composer, '')
+
+    await pickMode(page, 'Plan', 'Creator')
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('creator')
+    await writeComposerDraft(page, composer, '/')
+    await expect.poll(() => menuOptions(page), { timeout: 15_000 })
+      .toEqual(expect.arrayContaining([expect.stringContaining(CREATOR_SKILL)]))
+    await writeComposerDraft(page, composer, '')
+
+    // Switching back reaches the host at all and restores the Agent catalog
+    // instead of leaving the session reading Creator's.
+    await pickMode(page, 'Creator', 'Agent')
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('agent')
+    await writeComposerDraft(page, composer, '/')
+    await expect.poll(() => menuOptions(page), { timeout: 15_000 })
+      .not.toEqual(expect.arrayContaining([expect.stringContaining(CREATOR_SKILL)]))
     const onAgent = (await menuOptions(page)).map(option => option.toLowerCase())
+    expect(onAgent.some(option => option.includes(SKILL_NAME))).toBe(true)
     expect(onAgent.some(option => option.startsWith('compact'))).toBe(true)
     expect(onAgent.some(option => option.startsWith('goal'))).toBe(true)
-    expect(onAgent.some(option => option.startsWith('plan'))).toBe(true)
+    expect(onAgent.some(option => option.startsWith('model'))).toBe(true)
     await writeComposerDraft(page, composer, '')
   }, 90_000)
 
@@ -366,8 +394,10 @@ describe('web e2e: agent-preset selection', () => {
     await expect.poll(() => toggle.getAttribute('aria-checked')).toBe('false')
     await dialog.getByRole('button', { name: 'Default: Agent' }).waitFor({ timeout: 10_000 })
     await dialog.getByRole('button', { name: 'Close' }).last().click()
+    // Reopening while this dialog still animates out would resolve the
+    // closing copy, whose controls detach mid-click.
+    await dialog.waitFor({ state: 'detached', timeout: 10_000 })
 
-    await expect.poll(() => page.getByRole('button', { name: / mode$/ }).count()).toBe(0)
     await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('agent')
 
     // The switch controls availability only: re-enabling restores the saved
@@ -381,10 +411,10 @@ describe('web e2e: agent-preset selection', () => {
     await reopened.getByRole('button', { name: 'New task default: Plan' }).waitFor({ timeout: 10_000 })
     await reopened.getByRole('button', { name: 'Close' }).last().click()
     await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('plan')
-    await page.getByRole('button', { name: 'Agent' }).waitFor({ timeout: 10_000 })
+    await modeTrigger(page, 'Plan').waitFor({ timeout: 10_000 })
   })
 
-  it('labels a resumed session with the Agent mode it was created under', async () => {
+  it('keeps the mode out of a resumed session header and in its composer', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-header'))
     // The seeded session's cwd is the scaffold root rather than the connected
     // workspace, so it lists under Ungrouped; the group collapses by default.
@@ -395,13 +425,11 @@ describe('web e2e: agent-preset selection', () => {
     const snapshot = await captureStableAria(page, '[class*="titleRow"]', scaffold.workspaceCwd)
 
     await compareOrRefreshGolden(HEADER_EXPECTED, snapshot, MODE)
-    expect(snapshot).toContain('Agent')
     expect(snapshot).toContain('button "1 subagent"')
-    expect(snapshot.indexOf('button "1 subagent"')).toBeLessThan(snapshot.indexOf('Agent'))
-    expect(snapshot.indexOf('Agent')).toBeLessThan(snapshot.indexOf('button "More actions"'))
-    // Static chrome, not a control: the header can only report a composition
-    // the host would refuse to change.
-    expect(snapshot).not.toContain('button "Agent"')
+    expect(snapshot.indexOf('button "1 subagent"')).toBeLessThan(snapshot.indexOf('button "Open right sidebar"'))
+    // The header names the conversation only; the mode lives in the composer menu.
+    expect(snapshot).not.toContain('Agent')
+    await modeTrigger(page, 'Agent').waitFor({ timeout: 10_000 })
   })
 
   it('drove every surface without a page error or a stream warning', () => {

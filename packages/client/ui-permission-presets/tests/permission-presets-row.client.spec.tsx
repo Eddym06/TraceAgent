@@ -105,6 +105,40 @@ describe('PermissionRow', () => {
     expect(mutate).toHaveBeenCalledOnce()
   })
 
+  it('leaves the mode menu access levels out unless one is already the default', async () => {
+    const modeSchema = {
+      uid: 7,
+      refs: {
+        1: { type: 'const', value: 'read-only' },
+        2: { type: 'const', value: 'workspace-write' },
+        3: { type: 'const', value: 'danger-full-access' },
+        4: { type: 'const', value: 'semi-access' },
+        5: { type: 'const', value: 'full-access' },
+        6: { type: 'union', list: [1, 2, 3, 4, 5] },
+        7: { type: 'object', dict: { defaultPreset: 6 } },
+      },
+    }
+    const listed = async (defaultPreset: string): Promise<string[]> => {
+      const controller = derivedController({
+        settings: {
+          describe: () => Promise.resolve(ok({
+            writable: true, hasDocument: false, namespaces: [{ ...view(defaultPreset), schema: modeSchema }],
+          })),
+          mutate: vi.fn(),
+        },
+      })
+      mount(controller)
+      await waitFor(() => { expect(screen.getByRole('button', { name: /./ }).getAttribute('aria-expanded')).toBe('false') })
+      fireEvent.click(screen.getAllByRole('button')[0]!)
+      const items = screen.getAllByRole('menuitem').map(item => item.textContent ?? '')
+      cleanup()
+      return items
+    }
+    expect(await listed('read-only')).toEqual(['Read Only', 'Workspace Write', 'Full access'])
+    // A default set elsewhere (the file, the CLI) stays visible so the row can name it.
+    expect(await listed('full-access')).toEqual(['Read Only', 'Workspace Write', 'Full access', 'Full Access'])
+  })
+
   it('requires explicit acknowledgement before saving full access', async () => {
     const mutate = vi.fn(() => Promise.resolve(ok(view('danger-full-access', 1))))
     const controller = derivedController({

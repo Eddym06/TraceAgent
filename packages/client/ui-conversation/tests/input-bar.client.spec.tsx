@@ -60,12 +60,6 @@ interface BenchOptions {
   modelEntry?: React.ReactNode
   /** Hot text-ref lexicon (injects a minimal slash stub exposing only lexicon()). */
   lexicon?: ReadonlyMap<'/' | '@', readonly string[]>
-  permissions?: {
-    options: { value: string; name: string; description?: string }[]
-    currentValue: string
-    autonomy?: 'stepwise' | 'guided' | 'autonomous'
-    limits?: { minutes?: number; steps?: number; usd?: number; warnAt: number }
-  }
   /** The `sandboxReadGrants` projection value (absent = policy key not projected). */
   readGrants?: readonly string[]
   /** The `imageLimits` projection value (absent = no attachment service). */
@@ -93,8 +87,11 @@ interface BenchOptions {
   variant?: 'hero' | 'composer'
   placeholder?: string
   t?: InputBarProps['t']
-  command?: (line: string) => Promise<boolean>
+  /** `undefined` leaves the bar without its command face. */
+  command?: ((line: string) => Promise<boolean>) | undefined
   accessory?: React.ReactNode
+  /** The Workspace selector the owner seats among the left controls. */
+  workspace?: React.ReactNode
   overlay?: React.ReactNode
   leftItems?: React.ReactNode
   rightItems?: React.ReactNode
@@ -186,12 +183,11 @@ function bench(over?: BenchOptions) {
       items: [], archivedSessionIds: [], state: 'idle', phase: 'ready', error: null,
     })),
     useProjection: ((key: string, selector?: (v: unknown) => unknown) =>
-      (selector ?? (v => v))(key === 'permissions'
-        ? over?.permissions
-        : key === 'sandboxReadGrants' ? over?.readGrants
-          : key === 'plan' ? over?.plan
-            : key === 'goal' ? over?.goal
-              : key === 'imageLimits' ? over?.imageLimits : undefined)),
+      (selector ?? (v => v))(key === 'sandboxReadGrants'
+        ? over?.readGrants
+        : key === 'plan' ? over?.plan
+          : key === 'goal' ? over?.goal
+            : key === 'imageLimits' ? over?.imageLimits : undefined)),
     useInput: bindSnapshotSelector(shell.state),
     inputActions: shell.actions,
     keyboard: shell,
@@ -210,7 +206,7 @@ function bench(over?: BenchOptions) {
     useLexicon: bindSnapshotSelector(shell.lexicon),
     useMenuLauncher: bindSnapshotSelector(menuLauncher),
     stop,
-    command: over?.command ?? (() => Promise.resolve(true)),
+    command: over !== undefined && 'command' in over ? over.command : () => Promise.resolve(true),
     // Mirrors the real lookup chain (conversation namespace, then common).
     t: over?.t ?? makeTranslate(en, commonEn),
     renderSlot,
@@ -221,6 +217,7 @@ function bench(over?: BenchOptions) {
     ...(over?.onRequestWorkspace !== undefined ? { onRequestWorkspace: over.onRequestWorkspace } : {}),
     ...(over?.placeholder !== undefined ? { placeholder: over.placeholder } : {}),
     ...(over?.accessory !== undefined ? { accessory: over.accessory } : {}),
+    ...(over?.workspace !== undefined ? { workspace: over.workspace } : {}),
   }
   const view = render(<InputBar {...props} />)
   const textarea = view.container.querySelector<HTMLDivElement>('[data-composer-input]')!
@@ -1581,11 +1578,13 @@ describe('strips and variants', () => {
 })
 
 describe('command launcher chrome and control seats', () => {
-  it('renders the command launcher; the Access chip is absent without the permissions projection; the control seats render EMPTY without entries', () => {
+  it('renders the command launcher with no access menu; the control seats render EMPTY without entries', () => {
     const { view, slotCalls } = bench()
     expect(view.getByLabelText('Add files or run commands')).toBeTruthy()
-    // Capability absent (no projection value): the chip renders nothing.
+    // The access level moved into the mode menu: the composer has no access
+    // chip, and no Workspace selector unless its owner seats one.
     expect(view.queryByLabelText(/^Access mode/)).toBeNull()
+    expect(view.queryByTestId('workspace-seat')).toBeNull()
     // Every seat dispatched, nothing rendered (render passes may repeat; the
     // seat set is the contract).
     expect([...new Set(slotCalls.map(c => c.key))]).toEqual([
@@ -1610,71 +1609,9 @@ describe('command launcher chrome and control seats', () => {
     expect(launcher.getAttribute('aria-expanded')).toBe('true')
   })
 
-  it('the Access chip renders the projection value and submits a non-Full-access pick directly', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'read-only', name: 'read-only' },
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'read-only',
-    }
-    const { view } = bench({ permissions, command })
-    const trigger = view.getByLabelText(/^Access mode/) as HTMLButtonElement
-    // Product-label display is in aria-label/title; the composer trigger is icon-only.
-    expect(trigger.getAttribute('aria-label')).toContain('Read Only')
-    expect([...trigger.querySelectorAll('svg')]
-      .every(icon => icon.closest('[aria-hidden="true"]') !== null)).toBe(true)
-    fireEvent.click(trigger)
-    const items = view.getAllByRole('menuitem')
-    expect(items.map(o => o.textContent)).toEqual([
-      'Read Only', 'Workspace Write', 'Full access', 'Sandbox', 'Turn limitsOff',
-    ])
-    fireEvent.click(items[1]!)
-    // Optimistic pick + disable until admission resolves (command stub resolves true).
-    const busy = view.getByLabelText(/^Access mode/) as HTMLButtonElement
-    expect(busy.getAttribute('aria-label')).toContain('Workspace Write')
-    expect(busy.disabled).toBe(true)
-    expect(command).toHaveBeenCalledWith('/permission workspace-write')
-    await act(async () => {})
-    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).disabled).toBe(false)
-  })
-
-  it('marks the Access chip with the session confinement state for quick scanning', () => {
-    const options = [
-      { value: 'workspace-write', name: 'workspace-write' },
-      { value: 'danger-full-access', name: 'danger-full-access' },
-    ]
-    const confined = bench({ permissions: { options, currentValue: 'workspace-write' } }).view
-    const confinedChip = confined.getByLabelText(/^Access mode/) as HTMLButtonElement
-    expect(confinedChip.dataset.access).toBe('sandboxed')
-    expect(confinedChip.dataset.preset).toBe('workspace-write')
-    // The mode name is the non-color identifier for assistive technology.
-    expect(confinedChip.getAttribute('aria-label')).toContain('Workspace Write')
-    fireEvent.click(confinedChip)
-    expect((confined.getByRole('switch', { name: 'Sandbox' })).getAttribute('aria-checked')).toBe('true')
-    confined.unmount()
-
-    const open = bench({ permissions: { options, currentValue: 'danger-full-access' } }).view
-    const openChip = open.getByLabelText(/^Access mode/) as HTMLButtonElement
-    expect(openChip.dataset.access).toBe('full-access')
-    expect(openChip.dataset.preset).toBe('danger-full-access')
-    expect(openChip.getAttribute('aria-label')).toContain('Full access')
-    fireEvent.click(openChip)
-    expect((open.getByRole('switch', { name: 'Sandbox' })).getAttribute('aria-checked')).toBe('false')
-  })
-
   it('lists approved read folders and revokes one through the sandbox command', () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view } = bench({ permissions, readGrants: ['/shared', '/shared two'], command })
+    const command = vi.fn(() => Promise.reject(new Error('host offline')))
+    const { view } = bench({ readGrants: ['/shared', '/shared two'], command })
     const trigger = view.getByRole('button', { name: 'Approved folders: 2' })
     expect(view.queryAllByRole('menuitem')).toHaveLength(0)
     fireEvent.click(trigger)
@@ -1690,326 +1627,11 @@ describe('command launcher chrome and control seats', () => {
   })
 
   it('shows no approved-folders chip without grants', () => {
-    const permissions = {
-      options: [{ value: 'workspace-write', name: 'workspace-write' }],
-      currentValue: 'workspace-write',
-    }
-    expect(bench({ permissions }).view.queryByRole('button', { name: /Approved folders/ })).toBeNull()
-    expect(bench({ permissions, readGrants: [] }).view.queryByRole('button', { name: /Approved folders/ })).toBeNull()
-  })
-
-  it('the Access chip preserves host labels for built-in preset values', () => {
-    const permissions = {
-      options: [
-        { value: 'read-only', name: 'Review Only' },
-        { value: 'workspace-write', name: 'Project Files' },
-        { value: 'danger-full-access', name: 'Operator Mode' },
-        { value: 'custom-mode', name: 'custom-mode' },
-        { value: '__proto__', name: '__proto__' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view } = bench({ permissions })
-    const trigger = view.getByLabelText(/^Access mode/) as HTMLButtonElement
-    expect(trigger.getAttribute('aria-label')).toContain('Project Files')
-    fireEvent.click(trigger)
-    expect(view.getAllByRole('menuitem').map(item => item.textContent))
-      .toEqual(['Review Only', 'Project Files', 'Operator Mode', 'Custom Mode', '__proto__', 'Sandbox', 'Turn limitsOff'])
-  })
-
-  it('requires explicit risk acknowledgement before submitting full access', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view } = bench({ permissions, command })
-    fireEvent.click(view.getByLabelText(/^Access mode/))
-    fireEvent.click(view.getByRole('menuitem', { name: 'Full access' }))
-
-    expect(command).not.toHaveBeenCalled()
-    expect(view.getByRole('dialog', { name: 'Enable Full access?' })).toBeTruthy()
-    const enable = view.getByRole('button', { name: 'Enable Full access' }) as HTMLButtonElement
-    expect(enable.disabled).toBe(true)
-
-    fireEvent.click(view.getByRole('checkbox', { name: 'I understand the risks and want to continue' }))
-    expect(enable.disabled).toBe(false)
-    fireEvent.click(enable)
-
-    expect(command).toHaveBeenCalledOnce()
-    expect(command).toHaveBeenCalledWith('/permission danger-full-access')
-    expect(view.queryByRole('dialog')).toBeNull()
-    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).getAttribute('aria-label')).toContain('Full access')
-    await act(async () => {})
-  })
-
-  it('the menu Sandbox switch is on for a confined preset and turns it off through the Full access gate', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view } = bench({ permissions, command })
-    fireEvent.click(view.getByLabelText(/^Access mode/))
-    const toggle = view.getByRole('switch', { name: 'Sandbox' })
-    expect(toggle.getAttribute('aria-checked')).toBe('true')
-    expect(toggle.title).toContain('Sandbox on')
-    fireEvent.click(toggle)
-    // Leaving the sandbox is the same risk as picking Full access: nothing is sent before the gate.
-    expect(command).not.toHaveBeenCalled()
-    fireEvent.click(view.getByRole('checkbox', { name: 'I understand the risks and want to continue' }))
-    fireEvent.click(view.getByRole('button', { name: 'Enable Full access' }))
-    expect(command).toHaveBeenCalledExactlyOnceWith('/permission danger-full-access')
-    await act(async () => {})
-  })
-
-  it('the Sandbox switch is off under Full access and turns the sandbox on without a gate', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'danger-full-access',
-    }
-    const { view } = bench({ permissions, command })
-    fireEvent.click(view.getByLabelText(/^Access mode/))
-    const toggle = view.getByRole('switch', { name: 'Sandbox' })
-    expect(toggle.getAttribute('aria-checked')).toBe('false')
-    expect(toggle.title).toContain('Sandbox off')
-    fireEvent.click(toggle)
-    expect(command).toHaveBeenCalledExactlyOnceWith('/permission workspace-write')
-    expect(view.queryByRole('dialog')).toBeNull()
-    await act(async () => {})
-  })
-
-  it('hides the Sandbox switch when the host offers no workspace-write preset', () => {
-    const permissions = {
-      options: [{ value: 'danger-full-access', name: 'danger-full-access' }],
-      currentValue: 'danger-full-access',
-    }
-    const { view } = bench({ permissions })
-    fireEvent.click(view.getByLabelText(/^Access mode/))
-    expect(view.queryByRole('switch', { name: 'Sandbox' })).toBeNull()
-  })
-
-  it('advertises the access shortcuts on the chip and the Sandbox switch', () => {
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view } = bench({ permissions })
-    const trigger = view.getByLabelText(/^Access mode/)
-    expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Control+Alt+M Meta+Alt+M')
-    expect(trigger.title).toContain('Ctrl/Cmd+Alt+M')
-    fireEvent.click(trigger)
-    const toggle = view.getByRole('switch', { name: 'Sandbox' })
-    expect(toggle.getAttribute('aria-keyshortcuts')).toBe('Control+Alt+S Meta+Alt+S')
-    expect(toggle.title).toContain('Ctrl/Cmd+Alt+S')
-  })
-
-  it('toggles the sandbox from the keyboard and gates leaving confinement', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view } = bench({ permissions, command })
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
-    expect(command).not.toHaveBeenCalled()
-    expect(view.getByRole('dialog', { name: 'Enable Full access?' })).toBeTruthy()
-    fireEvent.click(view.getByRole('checkbox', { name: 'I understand the risks and want to continue' }))
-    fireEvent.click(view.getByRole('button', { name: 'Enable Full access' }))
-    expect(command).toHaveBeenCalledExactlyOnceWith('/permission danger-full-access')
-    await act(async () => {})
-  })
-
-  it('toggles the sandbox on from the keyboard without a gate', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'danger-full-access',
-    }
-    bench({ permissions, command })
-    fireEvent.keyDown(window, { key: 'S', metaKey: true, altKey: true })
-    expect(command).toHaveBeenCalledExactlyOnceWith('/permission workspace-write')
-    await act(async () => {})
-  })
-
-  it('cycles the access mode from the keyboard and gates Full access', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const first = bench({
-      permissions: {
-        options: [
-          { value: 'read-only', name: 'read-only' },
-          { value: 'workspace-write', name: 'workspace-write' },
-          { value: 'danger-full-access', name: 'danger-full-access' },
-        ],
-        currentValue: 'read-only',
-      },
-      command,
-    })
-    fireEvent.keyDown(window, { key: 'm', ctrlKey: true, altKey: true })
-    expect(command).toHaveBeenCalledExactlyOnceWith('/permission workspace-write')
-    await act(async () => {})
-    first.view.unmount()
-
-    const second = bench({
-      permissions: {
-        options: [
-          { value: 'workspace-write', name: 'workspace-write' },
-          { value: 'danger-full-access', name: 'danger-full-access' },
-        ],
-        currentValue: 'workspace-write',
-      },
-      command,
-    })
-    fireEvent.keyDown(window, { key: 'm', metaKey: true, altKey: true })
-    expect(second.view.getByRole('dialog', { name: 'Enable Full access?' })).toBeTruthy()
-    expect(command).toHaveBeenCalledTimes(1)
-  })
-
-  it('ignores access shortcuts outside the chord, while locked, repeating, or behind a dialog', () => {
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const command = vi.fn(() => Promise.resolve(true))
-    const { view } = bench({ permissions, command })
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true })
-    fireEvent.keyDown(window, { key: 's', altKey: true })
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true, shiftKey: true })
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true, repeat: true })
-    fireEvent.keyDown(window, { key: 'x', ctrlKey: true, altKey: true })
-    const prevented = new KeyboardEvent('keydown', {
-      key: 's', ctrlKey: true, altKey: true, cancelable: true,
-    })
-    prevented.preventDefault()
-    window.dispatchEvent(prevented)
-    expect(command).not.toHaveBeenCalled()
-    view.unmount()
-
-    const locked = bench({ permissions, command, inert: true })
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
-    expect(command).not.toHaveBeenCalled()
-    locked.view.unmount()
-
-    const dialog = document.createElement('div')
-    dialog.setAttribute('role', 'dialog')
-    document.body.append(dialog)
-    try {
-      const open = bench({ permissions, command })
-      fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
-      expect(command).not.toHaveBeenCalled()
-      open.view.unmount()
-    } finally {
-      dialog.remove()
-    }
-  })
-
-  it('ignores the sandbox chord without a confined preset and cycles nothing for custom-only modes', () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const fullOnly = bench({
-      permissions: {
-        options: [{ value: 'danger-full-access', name: 'danger-full-access' }],
-        currentValue: 'danger-full-access',
-      },
-      command,
-    })
-    fireEvent.keyDown(window, { key: 's', ctrlKey: true, altKey: true })
-    expect(command).not.toHaveBeenCalled()
-    fullOnly.view.unmount()
-
-    const customOnly = bench({
-      permissions: {
-        options: [{ value: 'custom', name: 'custom' }],
-        currentValue: 'custom',
-      },
-      command,
-    })
-    fireEvent.keyDown(window, { key: 'm', ctrlKey: true, altKey: true })
-    expect(command).not.toHaveBeenCalled()
-    customOnly.view.unmount()
-  })
-
-  it('cancels a full access selection without changing permission and resets acknowledgement', () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view } = bench({ permissions, command })
-    const openConfirmation = () => {
-      fireEvent.click(view.getByLabelText(/^Access mode/))
-      fireEvent.click(view.getByRole('menuitem', { name: 'Full access' }))
-    }
-
-    openConfirmation()
-    fireEvent.click(view.getByRole('checkbox'))
-    fireEvent.click(view.getByRole('button', { name: 'Cancel' }))
-    expect(command).not.toHaveBeenCalled()
-    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).getAttribute('aria-label')).toContain('Workspace Write')
-
-    openConfirmation()
-    expect((view.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
-    expect((view.getByRole('button', { name: 'Enable Full access' }) as HTMLButtonElement).disabled).toBe(true)
-  })
-
-  it('revokes an open full access confirmation when the task locks', () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view, session } = bench({ permissions, command })
-    fireEvent.click(view.getByLabelText(/^Access mode/))
-    fireEvent.click(view.getByRole('menuitem', { name: 'Full access' }))
-    fireEvent.click(view.getByRole('checkbox'))
-    act(() => { session.set(snapshotOf({ removed: true })) })
-    expect(view.queryByRole('dialog')).toBeNull()
-    expect(command).not.toHaveBeenCalled()
-  })
-
-  it('resets an open full access confirmation when switching tasks', () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-    }
-    const { view, props } = bench({ permissions, command })
-    fireEvent.click(view.getByLabelText(/^Access mode/))
-    fireEvent.click(view.getByRole('menuitem', { name: 'Full access' }))
-    fireEvent.click(view.getByRole('checkbox'))
-    view.rerender(<InputBar {...props} sessionId={'s2' as SessionId} />)
-    expect(view.queryByRole('dialog')).toBeNull()
-    expect(command).not.toHaveBeenCalled()
+    expect(bench().view.queryByRole('button', { name: /Approved folders/ })).toBeNull()
+    expect(bench({ readGrants: [] }).view.queryByRole('button', { name: /Approved folders/ })).toBeNull()
+    // Without the command face there is nothing to revoke through.
+    expect(bench({ readGrants: ['/shared'], command: undefined }).view
+      .queryByRole('button', { name: /Approved folders/ })).toBeNull()
   })
 
   it('a registered entry fills its seat and receives the locked owner prop', () => {
@@ -2032,72 +1654,23 @@ describe('command launcher chrome and control seats', () => {
     expect(attachmentOwner(live.slotCalls).canAcceptDrop).toBe(true)
   })
 
-  it('disabled locks the Access chip and command launcher (running does not)', () => {
-    const permissions = { options: [{ value: 'workspace-write', name: 'workspace-write' }], currentValue: 'workspace-write' }
-    const { view } = bench({ disabled: true, permissions })
-    expect((view.getByLabelText('Add files or run commands') as HTMLButtonElement).disabled).toBe(true)
-    expect((view.getByLabelText(/^Access mode/) as HTMLButtonElement).disabled).toBe(true)
-    cleanup()
-    const live = bench({ running: true, permissions })
-    expect((live.view.getByLabelText(/^Access mode/) as HTMLButtonElement).disabled).toBe(false)
+  it('seats the owner\'s Workspace selector first among the left controls', () => {
+    const { view } = bench({ readGrants: ['/shared'], workspace: <button type="button" data-testid="workspace-seat">Repo</button> })
+    const seat = view.getByTestId('workspace-seat')
+    const grants = view.getByRole('button', { name: 'Approved folders: 1' })
+    // Same row, the selector before the approved-folders chip.
+    expect(seat.parentElement!.contains(grants)).toBe(true)
+    expect(seat.compareDocumentPosition(grants) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('omits the standalone autonomy dial and configures/clears turn limits from the access menu', async () => {
-    const command = vi.fn(() => Promise.resolve(true))
-    const permissions = {
-      options: [
-        { value: 'workspace-write', name: 'workspace-write' },
-        { value: 'danger-full-access', name: 'danger-full-access' },
-      ],
-      currentValue: 'workspace-write',
-      autonomy: 'autonomous' as const,
-      limits: { minutes: 30, steps: 100, usd: 2.5, warnAt: 0.8 },
-    }
-    const { view } = bench({ permissions, command })
-    expect(view.queryByLabelText(/^Autonomy/)).toBeNull()
-
-    // Open Turn limits modal from the access menu, test validation errors, submit valid limits, then clear.
-    fireEvent.click(view.getByLabelText(/Workspace Write/))
-    fireEvent.click(view.getByRole('menuitem', { name: /^Turn limits/ }))
-    const minutesInput = view.getByLabelText('Minutes') as HTMLInputElement
-    const stepsInput = view.getByLabelText('Steps') as HTMLInputElement
-    const usdInput = view.getByLabelText('Max USD') as HTMLInputElement
-    const warnInput = view.getByLabelText('Warn at (%)') as HTMLInputElement
-
-    fireEvent.change(minutesInput, { target: { value: '0' } })
-    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
-    expect(view.getByRole('alert').textContent).toBe('Minutes must be greater than 0')
-
-    fireEvent.change(minutesInput, { target: { value: '' } })
-    fireEvent.change(stepsInput, { target: { value: '1.5' } })
-    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
-    expect(view.getByRole('alert').textContent).toBe('Steps must be a positive integer')
-
-    fireEvent.change(stepsInput, { target: { value: '' } })
-    fireEvent.change(usdInput, { target: { value: '-1' } })
-    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
-    expect(view.getByRole('alert').textContent).toBe('Max USD must be greater than 0')
-
-    fireEvent.change(usdInput, { target: { value: '' } })
-    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
-    expect(view.getByRole('alert').textContent).toBe('Set at least one limit (minutes, steps, or USD)')
-
-    fireEvent.change(minutesInput, { target: { value: '15' } })
-    fireEvent.change(stepsInput, { target: { value: '100' } })
-    fireEvent.change(usdInput, { target: { value: '2.5' } })
-    fireEvent.change(warnInput, { target: { value: '20' } })
-    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
-    expect(view.getByRole('alert').textContent).toBe('Warning threshold must be between 50% and 95%')
-
-    fireEvent.change(warnInput, { target: { value: '85' } })
-    fireEvent.click(view.getByRole('button', { name: 'Apply limits' }))
-    expect(command).toHaveBeenCalledWith('/limits minutes=15 steps=100 usd=2.5 warn=85')
-    await act(async () => {})
-
-    fireEvent.click(view.getByLabelText(/Workspace Write/))
-    fireEvent.click(view.getByRole('menuitem', { name: /^Turn limits/ }))
-    fireEvent.click(view.getByRole('button', { name: 'Clear limits' }))
-    expect(command).toHaveBeenCalledWith('/limits clear')
-    await act(async () => {})
+  it('locks the approved-folders chip with the composer and closes its open list', () => {
+    const live = bench({ readGrants: ['/shared'] })
+    fireEvent.click(live.view.getByRole('button', { name: 'Approved folders: 1' }))
+    expect(live.view.getAllByRole('menuitem')).toHaveLength(1)
+    cleanup()
+    const { view } = bench({ disabled: true, readGrants: ['/shared'] })
+    expect((view.getByLabelText('Add files or run commands') as HTMLButtonElement).disabled).toBe(true)
+    expect((view.getByRole('button', { name: 'Approved folders: 1' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(view.queryAllByRole('menuitem')).toHaveLength(0)
   })
 })

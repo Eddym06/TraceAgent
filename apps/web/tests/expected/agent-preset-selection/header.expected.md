@@ -4,9 +4,7 @@
   - button "1 subagent":
     - text: 1 subagent
     - img
-- img
-- text: Agent
-- button "More actions":
+- button "Download session log":
   - img
 - button "Open right sidebar":
   - img

@@ -16,6 +16,9 @@
     - button "Agent presets":
       - img
       - text: Agent presets
+    - button "Personalization":
+      - img
+      - text: Personalization
   - button "Open configuration file"
   - button "Close":
     - img
@@ -24,7 +27,13 @@
   - button "Full access":
     - text: Full access
     - img
-  - text: Language
+  - text: Always ask before Require confirmation even when running in autonomous Agent mode
+  - checkbox "Running git push" [checked]
+  - text: Running git push
+  - checkbox "Deleting files"
+  - text: Deleting files
+  - checkbox "Running shell commands"
+  - text: Running shell commands Language
   - button "English":
     - text: English
     - img
@@ -57,7 +66,14 @@
   - button "Compact":
     - text: Compact
     - img
-  - text: Checkpoint storage Calculating local usage… Send behavior while busy What Enter and the Send button do while the agent is running; Cmd/Ctrl+Enter uses the other behavior
+  - text: Checkpoint storage 0 bytes · 0 blobs · 0 manifests Keep browser logins Keep the agent browser's cookies and logins between sessions. Only one session can use the profile at a time.
+  - switch "Keep browser logins"
+  - text: Model pricing USD per million tokens for turn cost estimates
+  - button "Add model"
+  - text: No model prices configured Agent browser Not started yet. It will use Google Chrome or Microsoft Edge, whichever is installed. Send behavior while busy What Enter and the Send button do while the agent is running; Cmd/Ctrl+Enter uses the other behavior
   - button "Queue":
     - text: Queue
     - img
+  - text: Updates Check Actualizador de TraceAgent on startup and rebuild only modified packages.
+  - button "Auto-update" [pressed]
+  - button "Check"

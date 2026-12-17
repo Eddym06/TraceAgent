@@ -46,8 +46,18 @@ export type {
 export const SENSITIVE_ENV_PATTERN = /KEY|PASSWORD|SECRET|TOKEN/i
 
 /**
- * The ambient parent environment minus credential-shaped names and minus all
- * `TA_*` names — the canonical base every harness child starts from. `PATH`,
+ * Git's environment config group: `GIT_CONFIG_COUNT` with its numbered
+ * `GIT_CONFIG_KEY_<n>`/`GIT_CONFIG_VALUE_<n>` pairs. Git refuses to start when
+ * the count survives without its keys ("missing config key"), and
+ * {@link SENSITIVE_ENV_PATTERN} alone drops only the `KEY_` half, so the group
+ * is forwarded or dropped as a unit. It is dropped: a value can carry a
+ * credential, such as an `http.extraHeader` authorization header.
+ */
+export const GIT_CONFIG_ENV_PATTERN = /^GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+)$/i
+
+/**
+ * The ambient parent environment minus credential-shaped names, minus git's
+ * environment config group, and minus all `TA_*` names — the canonical base every harness child starts from. `PATH`,
  * `HOME`, locale, and proxy variables survive, so child CLIs run normally;
  * harness identity never leaks implicitly (a deliberately forwarded
  * credential or current `TA_*` fact goes through the spec's explicit `env`,
@@ -65,7 +75,8 @@ export const SENSITIVE_ENV_PATTERN = /KEY|PASSWORD|SECRET|TOKEN/i
 export function scrubbedParentEnv(): Record<string, string> {
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined && !SENSITIVE_ENV_PATTERN.test(key) && !key.toUpperCase().startsWith(TA_ENV_PREFIX)) env[key] = value
+    if (value === undefined || SENSITIVE_ENV_PATTERN.test(key) || GIT_CONFIG_ENV_PATTERN.test(key)) continue
+    if (!key.toUpperCase().startsWith(TA_ENV_PREFIX)) env[key] = value
   }
   // A child Node ignores the inherited proxy variables unless the flag this adds is set, so an MCP
   // stdio server or subagent CLI would connect directly while its parent proxies. The same overlay

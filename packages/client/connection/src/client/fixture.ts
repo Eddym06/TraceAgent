@@ -2741,6 +2741,9 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
   }
 
   /** Canonical fixture implementation of the generated AgentPresets Remote contract. */
+  const fixtureModeAccess: Record<string, string> = {
+    manual: 'workspace-write', plan: 'workspace-write', agent: 'workspace-write',
+  }
   const presetRemotes = {
     // Both trusts appear, because a surface must present a locally authored
     // preset differently from one the deployment vetted.
@@ -2749,6 +2752,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
       authorable: boolean
       modeSelectionEnabled: boolean
       instructions: Record<string, string>
+      modeAccess: Record<string, string>
     }> {
       return {
         ok: true,
@@ -2761,8 +2765,21 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
           authorable: true,
           modeSelectionEnabled: true,
           instructions: {},
+          modeAccess: { ...fixtureModeAccess },
         },
       }
+    },
+    // Each switchable mode keeps its own access pick; every mode starts in
+    // the sandbox, as the web app ships.
+    setAccess(mode: string, access: string): RpcResult<string> {
+      if (!(mode in fixtureModeAccess)) {
+        return {
+          ok: false,
+          error: { code: 'gateway/bad-request', message: `mode "${mode}" has no access selector`, details: {} },
+        }
+      }
+      fixtureModeAccess[mode] = access
+      return { ok: true, value: access }
     },
     select(_id: SessionId, agentPreset: string): RpcResult<string> {
       fixtureDefaultPreset = agentPreset
@@ -3861,6 +3878,8 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
           ns?: string
           settingsNs?: string
           agentPreset?: string
+          mode?: string
+          access?: string
           from?: string
           id?: string
           request?: unknown
@@ -3897,6 +3916,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
         case 'goals/clear': return Promise.resolve(goalRemotes.clear(sessionId, args.ref as FxGoalRef))
         case 'agentPresets/list': return Promise.resolve(presetRemotes.list())
         case 'agentPresets/select': return Promise.resolve(presetRemotes.select(sessionId, args.agentPreset as string))
+        case 'agentPresets/setAccess': return Promise.resolve(presetRemotes.setAccess(args.mode as string, args.access as string))
         case 'agentPresets/read': return Promise.resolve(presetRemotes.read(args.agentPreset as string))
         case 'agentPresets/copy': return Promise.resolve(presetRemotes.copy(args.from as string, args.id as string))
         case 'agentPresets/deletePreset': return Promise.resolve(presetRemotes.deletePreset(args.id as string))

@@ -1,0 +1,60 @@
+/* Approved-folders chip: compact count, tinted as an exception to the
+   sandbox fence. The menu lists each directory with its Revoke action. */
+.grants {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 24px;
+  outline: none;
+  background: color-mix(in srgb, var(--ta-warn) 8%, transparent);
+  color: var(--ta-warn);
+  font-size: var(--ta-text-sm);
+  line-height: 20px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.grants:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ta-warn) 14%, transparent);
+}
+
+.grants:focus-visible {
+  box-shadow: 0 0 0 2px var(--ta-line-3);
+}
+
+.grants:disabled {
+  color: var(--ta-ink-5);
+  cursor: default;
+}
+
+.grantsIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.grantsCount {
+  font-variant-numeric: tabular-nums;
+}
+
+.grantRow {
+  display: flex;
+  min-width: 0;
+  max-width: 280px;
+  align-items: center;
+  gap: 12px;
+}
+
+.grantPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grantRevoke {
+  flex: 0 0 auto;
+  font-size: var(--ta-text-xs);
+  opacity: 0.75;
+}
