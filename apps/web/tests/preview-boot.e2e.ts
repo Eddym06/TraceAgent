@@ -439,7 +439,9 @@ async function bootPreview(origin: string, browser: Browser): Promise<void> {
     // The reporter folds a multi-line message into stack frames and drops the
     // lines that are not frames, which are the plugin's own failure; print each
     // page error as one JSON line so the real cause reaches the log.
-    for (const pageError of pageErrors) console.error(`page error: ${JSON.stringify(pageError.message)}`)
+    // Playwright splits the thrown text at its first stack frame, so the
+    // activation errors appended after the AggregateError land in `stack`.
+    for (const pageError of pageErrors) console.error(`page error: ${JSON.stringify(pageError.stack ?? pageError.message)}`)
     throw pageErrors.length === 0
       ? error
       : new AggregateError([error, ...pageErrors], 'preview boot failed, with uncaught page errors')
@@ -507,7 +509,9 @@ async function bootEmptyPreview(origin: string, browser: Browser): Promise<void>
     // The reporter folds a multi-line message into stack frames and drops the
     // lines that are not frames, which are the plugin's own failure; print each
     // page error as one JSON line so the real cause reaches the log.
-    for (const pageError of pageErrors) console.error(`page error: ${JSON.stringify(pageError.message)}`)
+    // Playwright splits the thrown text at its first stack frame, so the
+    // activation errors appended after the AggregateError land in `stack`.
+    for (const pageError of pageErrors) console.error(`page error: ${JSON.stringify(pageError.stack ?? pageError.message)}`)
     throw pageErrors.length === 0
       ? error
       : new AggregateError([error, ...pageErrors], 'empty preview boot failed, with uncaught page errors')

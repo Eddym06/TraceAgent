@@ -66,7 +66,10 @@ describe.skipIf(MODE === 'record')('web e2e: cancelled Bash row disclosure', () 
     await call.getByText('OUT', { exact: true }).waitFor()
     await call.getByText('Wait until cancellation', { exact: false }).waitFor()
     await call.getByText('setInterval(() => {}, 1000)', { exact: false }).waitFor()
-    await expect.poll(() => call.getByText('Error: tool call aborted', { exact: true }).count()).toBe(2)
+    // The expanded OUT keeps the full output: the changed-files note, then the
+    // failure line the collapsed summary already names.
+    await call.getByText('[files changed by this command: created started.txt]', { exact: false }).waitFor()
+    await expect.poll(() => call.getByText('Error: tool call aborted', { exact: false }).count()).toBe(2)
 
     const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd))
       // The borrowed fixture's UTC date is still the previous day in PDT;

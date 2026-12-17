@@ -200,7 +200,12 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
     await branchButtons.first().focus()
     await expect.poll(() => page.getByRole('tooltip').textContent(), { timeout: 5_000 })
       .toBe('Available only on the last message of a completed turn')
-    await expect.poll(() => page.getByRole('button', { name: 'Edit' }).count(), { timeout: 5_000 }).toBe(0)
+    // User bubbles now carry Edit (with Retry); on this seeded history both
+    // stay present but unavailable.
+    const editButtons = page.getByRole('button', { name: 'Edit', exact: true })
+    await expect.poll(() => editButtons.count(), { timeout: 5_000 }).toBe(2)
+    expect(await editButtons.evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-disabled'))))
+      .toEqual(['true', 'true'])
   }, 60_000)
 
   it.skipIf(MODE === 'record')('matches the conversation aria golden with IconActions and clocks', async () => {
