@@ -288,6 +288,7 @@
     { "path": "./packages/fs/tool-scout" },
     { "path": "./packages/fs/tool-api-lookup" },
     { "path": "./packages/fs/tool-trace-resolve" },
+    { "path": "./packages/fs/tool-data-peek" },
     { "path": "./packages/fs/tool-present" },
     { "path": "./packages/fs/tool-fs-search" },
     { "path": "./packages/fs/tool-ast-grep" },

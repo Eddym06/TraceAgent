@@ -54,6 +54,10 @@ A new package `tool-api-lookup` registers `api_lookup`, which finds a package th
 
 A failing test or a crash report names files the agent should not edit: `dist/`, `assets/index-abc.js`, or a CI runner's `/home/runner/work/...` checkout. Without help the agent opens the built file, finds a minified line, then searches for the source by hand. `trace_resolve` takes the trace as printed, finds each file in the workspace (trying shorter tails of a foreign path), follows its source map to the original file and line, and shows the code around it. Library and runtime frames are counted and hidden, so the agent's first read is the first frame in its own code. Maps are decoded by a small reader in the package (VLQ, index maps, inline `data:` maps), so the tool adds no dependency.
 
+### A data file described, not read: `data_peek`
+
+A 40 MB API dump, a CSV export, or a local SQLite database is too big to `read`, and its first lines rarely show the whole structure: a key that only some records have, a column that is sometimes empty. `data_peek` merges every value into one shape per place in the data and returns that shape, with how often each key appears and a few sample rows; for CSV it types each column, and for SQLite it lists the tables with their row counts. JSON Lines and CSV are streamed and SQLite is read page by page by a small reader of the file format in the package, so the size of the file does not matter and every file system backend works.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -83,6 +87,7 @@ A failing test or a crash report names files the agent should not edit: `dist/`,
 **Look the API up on the web.** A registry page or online documentation describes the latest release, not the copy the workspace installed, and costs a network call; the files in `node_modules` and the virtual environment are the version the code will run against.
 
 - **A source map library for `trace_resolve`.** Rejected: only one position per frame is mapped, which the package's own decoder does in a few dozen lines, and a dependency would ship with every bundle.
+- **`node:sqlite` or a SQLite package for `data_peek`.** Rejected: both need a path on the local disk, which a remote or sandboxed file system does not have, and the schema, the counts, and the first rows need only a few hundred lines of the file format.
 
 ## Consequences
 
@@ -103,3 +108,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `api_lookup` lets the model check a library's API against the installed version before writing code, which matters most after major releases the model has not seen. Declarations are read with patterns rather than a type checker, so an unusual layout can cut a signature short, and only Node and Python packages are looked up.
 
 `trace_resolve` reads maps only from the workspace. A production trace whose maps live on a server must have the build in the workspace to be mapped; the frame is still shown with the file as found.
+
+`data_peek` parses JSON and YAML whole, up to `maxParseBytes` (64 MB by default). A larger file is refused with that reason rather than read in part.

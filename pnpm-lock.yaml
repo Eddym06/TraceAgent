@@ -1782,6 +1782,9 @@ importers:
       '@eddym06/traceagent-tool-call-timeout-policy':
         specifier: workspace:^
         version: link:../../guard/timeout-policy
+      '@eddym06/traceagent-tool-data-peek':
+        specifier: workspace:^
+        version: link:../../fs/tool-data-peek
       '@eddym06/traceagent-tool-extras':
         specifier: workspace:^
         version: link:../../fs/tool-extras
@@ -6990,6 +6993,37 @@ importers:
       '@eddym06/traceagent-util-unified-patch':
         specifier: workspace:^
         version: link:../../util/unified-patch
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
+  packages/fs/tool-data-peek:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
@@ -13103,6 +13137,9 @@ importers:
       '@eddym06/traceagent-tool-cordis':
         specifier: workspace:^
         version: link:../../packages/extensions/tool-cordis
+      '@eddym06/traceagent-tool-data-peek':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-data-peek
       '@eddym06/traceagent-tool-extras':
         specifier: workspace:^
         version: link:../../packages/fs/tool-extras

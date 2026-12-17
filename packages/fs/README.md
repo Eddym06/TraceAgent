@@ -38,6 +38,7 @@ Eight packages plus the remote sibling `fs-e2b` play the filesystem roles; the s
 | [`tool-multi-file-edit/`](tool-multi-file-edit/README.md) | Atomic `multi_file_edit` for literal replacements across files, and `patch` for several edits, declaration edits, and diffs in one call | registers on `ctx.tools` |
 | [`tool-scout/`](tool-scout/README.md) | Model-facing `scout`: a one-call map of the workspace kept for the session | registers on `ctx.tools` |
 | [`tool-api-lookup/`](tool-api-lookup/README.md) | Model-facing `api_lookup`: the installed version and exported signatures of a Node or Python package | registers on `ctx.tools` |
+| [`tool-data-peek/`](tool-data-peek/README.md) | Model-facing `data_peek`: the structure of a JSON, JSON Lines, YAML, CSV, or SQLite file (keys and types, row counts, sample rows) without reading it whole | registers on `ctx.tools` |
 | [`tool-trace-resolve/`](tool-trace-resolve/README.md) | Model-facing `trace_resolve`: a stack trace mapped back to the source through source maps, with the code around each frame | registers on `ctx.tools` |
 | [`tool-present/`](tool-present/README.md) | Explicit immutable snapshots of delivered files | registers on `ctx.tools` |
 

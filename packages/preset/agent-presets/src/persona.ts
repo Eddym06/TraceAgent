@@ -224,6 +224,7 @@ function actingToolChoices(has: ToolPresence): string {
     has('lsp') ? 'lsp for precise definitions, references, and implementations' : false,
     has('api_lookup') ? 'api_lookup for the installed version and signatures of a library before coding against it' : false,
     has('trace_resolve') ? 'trace_resolve to map a stack trace back to the source, with the code around each frame' : false,
+    has('data_peek') ? 'data_peek for the structure of a big JSON, YAML, CSV, or SQLite file before you read it' : false,
   ].filter((item): item is string => item !== false)
   const delegations: string[] = []
   if (has('subagent_explore')) delegations.push('subagent_explore for a read-only survey or a wide search whose raw output you do not need (it can read, search and browse the web, and cannot change anything)')
@@ -341,6 +342,7 @@ function readToolChoices(has: ToolPresence): string {
     has('scout') ? 'scout once for a map of the workspace' : false,
     has('api_lookup') ? 'api_lookup for a library\'s installed API' : false,
     has('trace_resolve') ? 'trace_resolve for a stack trace' : false,
+    has('data_peek') ? 'data_peek for a data file' : false,
     'grep',
     'glob',
     'read (offset and limit for large files)',

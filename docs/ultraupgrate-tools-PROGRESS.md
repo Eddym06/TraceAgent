@@ -31,22 +31,22 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 8 | `scout` (`packages/fs/tool-scout`): a map of the workspace in one call, kept for the session (`refresh: true`, `path` for one folder) | `08d41c0` |
 | 9 | `api_lookup` (`packages/fs/tool-api-lookup`): the installed version and exported signatures of a Node or Python package (`symbol` for one export in full, `filter`, `path` for a monorepo package) | `730317f` |
 | 10 | `trace_resolve` (`packages/fs/tool-trace-resolve`): a stack trace from Node, a browser, Python, or a test runner mapped through source maps to the original file, line, and column, with the code around each frame; library frames hidden unless `all: true` | `81a3c3d` |
+| 11 | `data_peek` (`packages/fs/tool-data-peek`): the structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types with how often each appears, column types, tables and row counts) and a few sample rows; `at` for a key path or a table; JSON Lines and CSV streamed, SQLite read page by page by the package's own reader | this commit |
 
 Also brought in from PR #30 (to be closed in favor of this branch): the shared diff writer `@eddym06/traceagent-util-unified-patch` and a bounded diff in the `multi_file_edit` and `ast_replace` previews. `patch` now prints its diff with the same writer, so the edit tools share one diff format.
 
 Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar document preview (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`, played with the browser's own controls, like images), and MCP and Skills token-count modules in Context > Overview. The video viewer is done in `7510080`. The MCP token block already existed; the Skills block is done in the commit that adds this sentence: `skillManager.listSkills` now reports each skill's `catalogTokens`, the estimated cost of its line in the model's skill catalog.
 
-`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 10: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
+`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 11: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 
 ## In progress
 
-- 11. **data-peek** (`packages/fs/tool-data-peek`), started 2026-12-17.
+Nothing yet.
 
 ## Pending, in this order
 
 Each line is the design Eddy approved.
 
-11. **data-peek.** The structure of a big JSON, YAML, CSV, or SQLite file: keys and types, row counts, and a few sample rows, without loading it whole into the context.
 12. **bisect.** `git bisect` in a separate worktree with a failing command; returns the first bad commit, its message, author, and diff.
 13. **ci-doctor.** Only the failed CI jobs' logs, cleaned; each error with its test, file, and line; each one compared with main as new, already on main, or likely flaky.
 14. **probe.** Persistent Node/TS and Python processes per session to try code quickly, under the shell's access mode; closed at session end, after inactivity, or on reset. Compiled languages compile a temporary file.

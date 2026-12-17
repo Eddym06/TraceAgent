@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:251`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:252`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3430,6 +3430,42 @@ export interface TurnLimitModelPrice {
 ```
 
 Source: [`packages/guard/timeout-policy/src/index.ts:71`](../packages/guard/timeout-policy/src/index.ts)
+
+<a id="eddym06traceagent-tool-data-peek"></a>
+
+## `@eddym06/traceagent-tool-data-peek`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `data_peek`. */
+export interface Config {
+  /** Sample rows shown unless the call asks for another number. */
+  sampleRows?: number
+  /** Most sample rows a call may ask for. */
+  maxRows?: number
+  /** Most lines of structure shown; the rest are counted. */
+  maxLines?: number
+  /** Levels of nesting followed in JSON and YAML. */
+  maxDepth?: number
+  /** Most distinct keys listed for one object; an object with more is shown as a map. */
+  maxKeys?: number
+  /** Most characters of an example value or a table cell. */
+  exampleChars?: number
+  /** Most characters of one sample row. */
+  sampleChars?: number
+  /** Largest JSON or YAML file parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts at any size. */
+  maxParseBytes?: number
+  /** Most columns described for a CSV file or a table. */
+  maxColumns?: number
+  /** Most tables described for a database. */
+  maxTables?: number
+  /** Most database pages read in one call, which bounds the time spent counting rows. */
+  maxPageReads?: number
+}
+```
+
+Source: [`packages/fs/tool-data-peek/src/index.ts:33`](../packages/fs/tool-data-peek/src/index.ts)
 
 <a id="eddym06traceagent-tool-fs"></a>
 

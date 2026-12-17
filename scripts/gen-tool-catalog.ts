@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolDataPeek from '@eddym06/traceagent-tool-data-peek'
 import * as ToolTraceResolve from '@eddym06/traceagent-tool-trace-resolve'
 import * as ToolApiLookup from '@eddym06/traceagent-tool-api-lookup'
 import * as ToolScout from '@eddym06/traceagent-tool-scout'
@@ -767,6 +768,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'trace_resolve parses the frames of a Node, browser, Python, or test-runner stack trace, finds each file through ctx.fs (trying shorter tails of a path from another machine), follows its sourceMappingURL or sibling .map to the original source, and returns the code around each frame. Frames in node_modules and runtime internals are hidden unless asked for. Nothing is written and nothing is fetched from the network.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-data-peek',
+    dir: 'tool-data-peek',
+    source: 'packages/fs/tool-data-peek/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolDataPeek)
+    },
+    note:
+      'data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

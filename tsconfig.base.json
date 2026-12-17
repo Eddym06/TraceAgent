@@ -478,6 +478,7 @@
       "@eddym06/traceagent-tool-bash": ["./packages/shell/tool-bash/src"],
       "@eddym06/traceagent-tool-bash-persistent": ["./packages/shell/tool-bash-persistent/src"],
       "@eddym06/traceagent-tool-cordis": ["./packages/extensions/tool-cordis/src"],
+      "@eddym06/traceagent-tool-data-peek": ["./packages/fs/tool-data-peek/src"],
       "@eddym06/traceagent-tool-fs": ["./packages/fs/tool-fs/src"],
       "@eddym06/traceagent-tool-fs-search": ["./packages/fs/tool-fs-search/src"],
       "@eddym06/traceagent-tool-goal": ["./packages/goal/tool-goal/src"],
