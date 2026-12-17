@@ -223,6 +223,7 @@ function actingToolChoices(has: ToolPresence): string {
     'ast_search for code structure',
     has('lsp') ? 'lsp for precise definitions, references, and implementations' : false,
     has('api_lookup') ? 'api_lookup for the installed version and signatures of a library before coding against it' : false,
+    has('migrate_check') ? 'migrate_check after a dependency upgrade, for the breaking notes and the code that uses what they name' : false,
     has('trace_resolve') ? 'trace_resolve to map a stack trace back to the source, with the code around each frame' : false,
     has('data_peek') ? 'data_peek for the structure of a big JSON, YAML, CSV, or SQLite file before you read it' : false,
     has('bisect') ? 'bisect to find the commit that broke something, with a command that fails on the bug' : false,
@@ -346,6 +347,7 @@ function readToolChoices(has: ToolPresence): string {
   const reads = [
     has('scout') ? 'scout once for a map of the workspace' : false,
     has('api_lookup') ? 'api_lookup for a library\'s installed API' : false,
+    has('migrate_check') ? 'migrate_check for what an upgrade breaks' : false,
     has('trace_resolve') ? 'trace_resolve for a stack trace' : false,
     has('data_peek') ? 'data_peek for a data file' : false,
     has('bisect') ? 'bisect for the commit that broke something' : false,

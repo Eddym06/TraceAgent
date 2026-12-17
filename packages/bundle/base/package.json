@@ -117,6 +117,7 @@
     "@eddym06/traceagent-tool-goal": "workspace:^",
     "@eddym06/traceagent-tool-jobs": "workspace:^",
     "@eddym06/traceagent-tool-lsp": "workspace:^",
+    "@eddym06/traceagent-tool-migrate-check": "workspace:^",
     "@eddym06/traceagent-tool-multi-file-edit": "workspace:^",
     "@eddym06/traceagent-tool-perf-profile": "workspace:^",
     "@eddym06/traceagent-tool-present": "workspace:^",

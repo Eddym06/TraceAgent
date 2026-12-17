@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:257`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:258`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3295,7 +3295,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-api-lookup/src/index.ts:39`](../packages/fs/tool-api-lookup/src/index.ts)
+Source: [`packages/fs/tool-api-lookup/src/index.ts:40`](../packages/fs/tool-api-lookup/src/index.ts)
 
 <a id="eddym06traceagent-tool-ast-grep"></a>
 
@@ -3711,6 +3711,38 @@ export interface Config {
 ```
 
 Source: [`packages/lsp/tool-lsp/src/index.ts:104`](../packages/lsp/tool-lsp/src/index.ts)
+
+<a id="eddym06traceagent-tool-migrate-check"></a>
+
+## `@eddym06/traceagent-tool-migrate-check`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for the `migrate_check` tool. */
+export interface Config {
+  /** Most code files read while looking for imports of the dependency. */
+  maxFiles?: number
+  /** Code files larger than this, in bytes, are skipped. */
+  maxFileBytes?: number
+  /** A changelog larger than this, in bytes, is not read. */
+  maxChangelogBytes?: number
+  /** Most notes listed in one result. */
+  maxNotes?: number
+  /** Most places in the code listed in one result. */
+  maxPlaces?: number
+  /** Longest note, in characters, before it is cut. */
+  maxNoteChars?: number
+  /** Longest line of code, in characters, before it is cut. */
+  maxCodeChars?: number
+  /** Folder names never searched for code, besides folders whose names start with a dot. */
+  skipFolders?: string[]
+  /** Folders, relative to the workspace, that may hold a Python virtual environment. */
+  pythonEnvFolders?: string[]
+}
+```
+
+Source: [`packages/fs/tool-migrate-check/src/index.ts:39`](../packages/fs/tool-migrate-check/src/index.ts)
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

@@ -11,6 +11,7 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-system-prompt'
 import { readSmallText } from '@eddym06/traceagent-fs'
+import type { FileSystem } from '@eddym06/traceagent-fs'
 import { sessionWorkspacePath } from '@eddym06/traceagent-workspace-branch-view'
 import { declarationBlock, normalizePath, oneLine } from './declarations.ts'
 import { exportLine, lookupNodePackage } from './node.ts'
@@ -147,6 +148,28 @@ export function exportList(exports: FoundExport[], maxExports: number, maxChars:
   return lines
 }
 
+/**
+ * Read files and list folders by path relative to a workspace folder, as the lookups need.
+ * @param fs - the filesystem.
+ * @param base - the folder paths are relative to, as a process path.
+ * @param maxBytes - files larger than this read as missing.
+ * @param signal - cancels the reads.
+ * @returns the reader; a file or folder that cannot be read counts as missing.
+ */
+export function workspaceFiles(fs: FileSystem, base: string, maxBytes: number, signal: AbortSignal): PythonFiles {
+  return {
+    read: async path => await readSmallText(fs, path, { cwd: base, maxBytes, signal }),
+    list: async (path) => {
+      try {
+        return (await fs.listDir(await fs.resolve(path, { cwd: base, signal }), signal)).map(entry => entry.name)
+      } catch {
+        // A folder that cannot be listed counts as missing.
+        return undefined
+      }
+    },
+  }
+}
+
 type Found = { language: 'node'; found: NodePackage } | { language: 'python'; found: PythonPackage }
 
 function header(result: Found): string {
@@ -211,17 +234,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       const root = await ctx.fs.resolve(where, { signal: exec.signal })
       const base = fs.processPath(root)
       const start = args.path === undefined ? '' : normalizePath(args.path.replaceAll('\\', '/'))
-      const files: PythonFiles = {
-        read: async path => await readSmallText(fs, path, { cwd: base, maxBytes: settings.maxFileBytes, signal: exec.signal }),
-        list: async (path) => {
-          try {
-            return (await fs.listDir(await fs.resolve(path, { cwd: base, signal: exec.signal }), exec.signal)).map(entry => entry.name)
-          } catch {
-            // A folder that cannot be listed counts as missing.
-            return undefined
-          }
-        },
-      }
+      const files = workspaceFiles(fs, base, settings.maxFileBytes, exec.signal)
       const dependency = args.package.trim()
       const envFolders = start === '' ? settings.pythonEnvFolders : [...settings.pythonEnvFolders.map(env => `${start}/${env}`), ...settings.pythonEnvFolders]
       let result: Found | undefined

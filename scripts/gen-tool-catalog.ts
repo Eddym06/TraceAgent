@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolMigrateCheck from '@eddym06/traceagent-tool-migrate-check'
 import * as ToolCodemod from '@eddym06/traceagent-tool-codemod'
 import * as ToolPerfProfile from '@eddym06/traceagent-tool-perf-profile'
 import * as ToolProbe from '@eddym06/traceagent-tool-probe'
@@ -854,6 +855,19 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-migrate-check',
+    dir: 'tool-migrate-check',
+    source: 'packages/fs/tool-migrate-check/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolMigrateCheck)
+    },
+    note:
+      'migrate_check finds an installed package the way api_lookup does, reads the changelog shipped with it through ctx.fs, keeps the notes after `from` up to the installed version, and searches the workspace code files that import the package for the names its breaking notes mention. Nothing is written and nothing is fetched from the network.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

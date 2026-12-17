@@ -105,6 +105,11 @@
 - id: tool-api-lookup
   name: '@eddym06/traceagent-tool-api-lookup'
 
+# `migrate_check` lists the breaking notes of a dependency upgrade from the installed
+# changelog and the lines of code that use the names they mention.
+- id: tool-migrate-check
+  name: '@eddym06/traceagent-tool-migrate-check'
+
 # `trace_resolve` maps a stack trace back to the source through source maps
 # and shows the code around each frame.
 - id: tool-trace-resolve

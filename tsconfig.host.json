@@ -287,6 +287,7 @@
     { "path": "./packages/fs/tool-fs" },
     { "path": "./packages/fs/tool-scout" },
     { "path": "./packages/fs/tool-api-lookup" },
+    { "path": "./packages/fs/tool-migrate-check" },
     { "path": "./packages/fs/tool-trace-resolve" },
     { "path": "./packages/fs/tool-data-peek" },
     { "path": "./packages/shell/tool-bisect" },
