@@ -12,6 +12,7 @@ import EditValidation from '@eddym06/traceagent-edit-validation'
 import Lsp, { LspProviderId } from '@eddym06/traceagent-lsp'
 import type { LspDocumentSymbol } from '@eddym06/traceagent-lsp'
 import { FsVersion } from '@eddym06/traceagent-fs'
+import type { FsWriteIntent } from '@eddym06/traceagent-fs'
 import { ToolCallId } from '@eddym06/traceagent-llm'
 import * as MultiFileEdit from '../src/index.ts'
 import { attachedStart, formatPatchResult, messageOf, renderDiff, validatePatchArgs } from '../src/patch.ts'
@@ -191,10 +192,10 @@ describe('patch tool', () => {
     await writeFile(join(root, 'b.ts'), 'b\n')
     await writeFile(join(root, 'c.ts'), 'c\n')
     const ctx = await setup(root)
-    ctx.on('fs/write-intent', (target) => {
+    ctx.on('fs/write-intent', async (target, _actor, next): Promise<FsWriteIntent | undefined> => {
       if (target.displayPath.endsWith('a.ts')) return { kind: 'createIfAbsent' }
       if (target.displayPath.endsWith('b.ts')) return { kind: 'replaceIfVersion', version: FsVersion('old') }
-      return undefined
+      return await next()
     })
     const result = await run(ctx, {
       operations: ['a', 'b', 'c'].map(name => ({ op: 'replace', file_path: `${name}.ts`, old_string: name, new_string: `${name}2` })),
