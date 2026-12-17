@@ -3880,6 +3880,10 @@ export interface Config {
   searchTimeoutMs?: number
   /** Cap on source characters converted and complete `web_fetch` output characters. Defaults to 200000. */
   fetchMaxOutputChars?: number
+  /** How long (ms) a successful `web_fetch` answers repeats of the same URL in a session; 0 turns the cache off. Defaults to 300000. */
+  fetchCacheTtlMs?: number
+  /** Most URLs the `web_fetch` session cache keeps. Defaults to 64. */
+  fetchCacheMaxEntries?: number
 }
 ```
 

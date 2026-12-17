@@ -2878,7 +2878,7 @@ Source: [`packages/workflow/tool-workflow/src/index.ts`](../packages/workflow/to
 
 ### `web_fetch`
 
-Fetch the content of a specific HTTP(S) URL and return it decoded to text.
+Fetch the content of a specific HTTP(S) URL and return it decoded to text; HTML comes back as the page's main content in markdown.
 
 ```json
 {
@@ -2887,6 +2887,14 @@ Fetch the content of a specific HTTP(S) URL and return it decoded to text.
     "url": {
       "type": "string",
       "description": "The HTTP(S) URL to fetch."
+    },
+    "full": {
+      "type": "boolean",
+      "description": "Return the whole page, navigation and footers included, instead of only its main content."
+    },
+    "refresh": {
+      "type": "boolean",
+      "description": "Fetch again even if this URL was fetched earlier in the session."
     }
   },
   "required": [

@@ -34,6 +34,10 @@ The five earlier edit tools (`edit`, `replace_lines`, `write`, `str_replace_edit
 
 A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell commands per call, each with a rule (`success` by default, `failure`, or `always`), with `parallel: true` joining a step to the one before it. Every step is a nested `ctx.tools.execute` of the `bash` tool (`pwsh` where bash is not registered) with the chain call as parent and root, so the sandbox, approvals, hooks, checkpoints, and `verify-before-finish` see each step exactly as a direct shell call. The answer is one summary line, one line per step, and the output of failed steps trimmed to head, tail, and error-looking lines. Three recipes build the steps: `git_status` reads porcelain v2 into a short report, `commit` stages and commits with shell-quoted arguments and reports the hash and files, and `verify` works out the project's own checks from package.json, pyproject.toml, Cargo.toml, and go.mod at the workspace root (the session's branch view when it has one). `permission-presets` asks once per chain: `run_chain` is stepwise-gated, its confirm rules read every step's command, and the nested shell calls of a chain it let through skip the second ask.
 
+### Main content and a session cache for `web_fetch`
+
+`web_fetch` now returns an HTML page's main content by default: the `main` landmark (or `role="main"`), else the page's only `article`, with navigation, buttons, icons, dialogs, and the page-level header, footer, and sidebar dropped. A `header`, `footer`, or `aside` inside an article or section stays. `full: true` returns the whole page as before, and the header line says when extraction applied. A bounded least-recently-used map, keyed by session id and requested URL, keeps successful (2xx) results for `fetchCacheTtlMs` (five minutes, `0` turns it off), so a repeat fetch costs no network round trip; the header gives the answer's age, and `refresh: true` fetches again. Rendering stays per call, so a cached page can be read in either mode.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -54,6 +58,10 @@ A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell com
 
 **Run a chain as one shell script.** Joining the steps with `&&` in one `bash` call needs no new tool, but loses per-step rules, parallel groups, and per-step output, and the confirm rules would see one opaque string. A second shell runner inside the tool would bypass the sandbox and approval path, so each step stays a nested call of the existing shell tool.
 
+**A readability scorer for main content.** Scoring blocks by text density (as Readability does) finds content on pages without landmarks, but its guesses are hard to predict and to test; landmarks are what modern pages mark, and `full: true` covers the rest.
+
+**One cache for all sessions.** A shared cache would answer more calls, but a page may be tailored to the session that fetched it, and one session's answer would reach another; keying by session keeps them apart, and calls without a session are never cached.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -63,3 +71,5 @@ A repeated read now costs one short line, but only while the earlier result is s
 `patch` makes the larger edits one round trip instead of several, and its refusal of syntax-breaking changes moves that failure before the write. Tolerant matching can apply text to a spot the model did not mean when two blocks differ only in indentation; that case is reported as ambiguous rather than guessed. Declaration operations need a language server for the file; without one they fail and `replace` or `diff` remain.
 
 `run_chain` turns a build-test-lint round into one call and one short answer. Steps share no shell state, since each is a fresh shell call, and a step the shell tool moves to the background counts as failed. The one-ask rule trusts the chain's own step list: a step the confirm rules would stop alone (a `git push`) still asks before the chain starts.
+
+`web_fetch` answers are shorter on most pages, and a repeated read of the same page is instant. A page that keeps its text outside `main` and its only `article` loses that text until the model passes `full: true`, and a page that changes within the cache window keeps its earlier answer until `refresh: true`.

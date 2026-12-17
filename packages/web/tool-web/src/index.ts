@@ -10,12 +10,12 @@ import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-web'
 import { applyWebSearchTool, WEB_SEARCH_MAX_QUERIES, WEB_SEARCH_MAX_RESULTS } from './search.ts'
-import { applyWebFetchTool } from './fetch.ts'
+import { applyWebFetchTool, DEFAULT_FETCH_CACHE } from './fetch.ts'
 
 export { WEB_SEARCH_MAX_QUERIES, WEB_SEARCH_MAX_RESULTS, applyWebSearchTool, formatSearchOutput, presentSearchCall, presentSearchResult, searchMetaFromValue, searchMetaFromResult } from './search.ts'
 export type { WebSearchMeta } from './search.ts'
-export { applyWebFetchTool, formatFetchOutput, parseFetchArgs, presentFetchCall, presentFetchResult, fetchMetaFromValue, fetchMetaFromResult } from './fetch.ts'
-export type { WebFetchMeta } from './fetch.ts'
+export { DEFAULT_FETCH_CACHE, applyWebFetchTool, formatFetchOutput, parseFetchArgs, presentFetchCall, presentFetchResult, fetchMetaFromValue, fetchMetaFromResult } from './fetch.ts'
+export type { WebFetchCacheOptions, WebFetchMeta, WebFetchValue } from './fetch.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-web'
@@ -49,6 +49,10 @@ export interface Config {
   searchTimeoutMs?: number
   /** Cap on source characters converted and complete `web_fetch` output characters. Defaults to 200000. */
   fetchMaxOutputChars?: number
+  /** How long (ms) a successful `web_fetch` answers repeats of the same URL in a session; 0 turns the cache off. Defaults to 300000. */
+  fetchCacheTtlMs?: number
+  /** Most URLs the `web_fetch` session cache keeps. Defaults to 64. */
+  fetchCacheMaxEntries?: number
 }
 
 export const Config: z<Config> = z.object({
@@ -59,6 +63,8 @@ export const Config: z<Config> = z.object({
   fetchTimeoutMs: z.number().default(DEFAULT_WEB_TOOL_TIMEOUT_MS),
   searchTimeoutMs: z.number().default(DEFAULT_WEB_TOOL_TIMEOUT_MS),
   fetchMaxOutputChars: z.number().default(DEFAULT_FETCH_MAX_OUTPUT_CHARS),
+  fetchCacheTtlMs: z.number().default(DEFAULT_FETCH_CACHE.ttlMs),
+  fetchCacheMaxEntries: z.number().default(DEFAULT_FETCH_CACHE.maxEntries),
 })
 
 /** Complete config after schemastery applies every field default. */
@@ -88,8 +94,17 @@ export function apply(ctx: Context, config: Config): void {
   assertPositiveInteger('fetchTimeoutMs', resolved.fetchTimeoutMs)
   assertPositiveInteger('searchTimeoutMs', resolved.searchTimeoutMs)
   assertPositiveInteger('fetchMaxOutputChars', resolved.fetchMaxOutputChars)
+  assertPositiveInteger('fetchCacheMaxEntries', resolved.fetchCacheMaxEntries)
+  if (!Number.isInteger(resolved.fetchCacheTtlMs) || resolved.fetchCacheTtlMs < 0) {
+    throw new Error('tool-web: fetchCacheTtlMs must be a non-negative integer')
+  }
   if (resolved.search) {
     applyWebSearchTool(ctx, resolved.searchMaxResults, resolved.searchMaxQueries, resolved.searchTimeoutMs, resolved.fetch)
   }
-  if (resolved.fetch) applyWebFetchTool(ctx, resolved.fetchTimeoutMs, resolved.fetchMaxOutputChars)
+  if (resolved.fetch) {
+    applyWebFetchTool(ctx, resolved.fetchTimeoutMs, resolved.fetchMaxOutputChars, {
+      ttlMs: resolved.fetchCacheTtlMs,
+      maxEntries: resolved.fetchCacheMaxEntries,
+    })
+  }
 }
