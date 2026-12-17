@@ -27,9 +27,9 @@ export const NAVIGATION_COMMIT_MS = 10_000
 
 const POLL_MS = 25
 
+// Callers check `signal.aborted` before each pause, so the signal is live here.
 function pause(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
-    if (signal.aborted) { resolve(); return }
     const timer = setTimeout(done, ms)
     function done(): void { clearTimeout(timer); signal.removeEventListener('abort', done); resolve() }
     signal.addEventListener('abort', done, { once: true })

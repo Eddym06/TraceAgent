@@ -253,6 +253,16 @@ describe('remember and diff', () => {
     expect(text).not.toContain('No visible change')
   })
 
+  it('reports selection and disabled changes and caps a long list of changes', () => {
+    const prev = remember(obs(Array.from({ length: 18 }, (_, i) => e(elem(i + 1, { name: `Opt ${String(i)}` })))))
+    const after = obs(Array.from({ length: 18 }, (_, i) => e(elem(i + 1, { name: `Opt ${String(i)}`, ...(i % 2 === 0 ? { selected: true } : { disabled: true }) }))))
+    const delta = diff(after, prev)
+    expect(delta.changed).toHaveLength(18)
+    const text = renderDelta(delta)
+    expect(text).toContain('Changed (18):')
+    expect(text).toContain('  … and 3 more')
+  })
+
   it('does not report state changes for elements whose fingerprint repeats', () => {
     const prev = remember(obs([e(elem(1, { name: 'Row', selected: false })), e(elem(2, { name: 'Row' }))]))
     const after = obs([e(elem(1, { name: 'Row', selected: true })), e(elem(2, { name: 'Row' }))])

@@ -369,7 +369,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       const base = fs.processPath(root).replaceAll('\\', '/').replace(/\/$/, '')
       const files: TraceFiles = {
         read: async path => await readSmallText(fs, path, { cwd: base, maxBytes: settings.maxFileBytes, signal: exec.signal }),
-        display: relativeDisplay([base, where]),
+        display: relativeDisplay([base, root.displayPath, where]),
       }
       const resolved = await resolveFrames(frames, files, settings.maxPathTrim)
       const rendered = renderFrames(resolved, files, {

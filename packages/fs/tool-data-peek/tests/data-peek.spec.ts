@@ -396,7 +396,9 @@ describe('data_peek on SQLite', () => {
       db.exec('CREATE TABLE rows (n INTEGER, pad TEXT)')
       const insert = db.prepare('INSERT INTO rows VALUES (?, ?)')
       // The first row spills onto overflow pages, which counting never reads.
+      db.exec('BEGIN')
       for (let index = 0; index < 3000; index += 1) insert.run(index, 'p'.repeat(index === 0 ? 3000 : 40))
+      db.exec('COMMIT')
     })
     await database(join(root, 'odd.db'), (db) => { db.exec('CREATE TABLE t (a, b); INSERT INTO t VALUES (1, 2)') })
     // A schema that names fewer columns than the rows hold. Edited in the file's bytes, at the same
