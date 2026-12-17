@@ -1,5 +1,5 @@
 /**
- * Hero-chip controller: which preset the NEXT session gets.
+ * Next-session stage: which preset the NEXT session gets.
  *
  * The new-session screen has no session, so a pick is staged rather than
  * applied. It reaches a session when one becomes current and is still blank —
@@ -30,16 +30,10 @@ export interface AgentPresetSeatState {
   /** A rejected apply's message, cleared by the next attempt. */
   error: string | null
   busy: boolean
-  /**
-   * One-shot cue that the chip should introduce itself (the creator-draft
-   * entry staged the pick from another screen, so the user never touched the
-   * chip); the renderer clears it via `introduced()` once played.
-   */
-  introduce: boolean
 }
 
 const INITIAL: AgentPresetSeatState = {
-  showPicker: false, options: [], current: '', error: null, busy: false, introduce: false,
+  showPicker: false, options: [], current: '', error: null, busy: false,
 }
 
 /** Stages the next session's preset and applies it when one appears. */
@@ -99,7 +93,6 @@ export class AgentPresetSeatController {
       // apply() already composed it.
       current: this.staged ?? (session === undefined ? this.fallback : presetOf(session) ?? ''),
       error: null,
-      ...modeSelectionEnabled ? {} : { introduce: false },
     })
   }
 
@@ -130,12 +123,10 @@ export class AgentPresetSeatController {
    * list-change applier, which fires when the started session becomes
    * current.
    * @param id - the preset to stage.
-   * @param introduce - true when the stage came from another screen and the
-   * chip should announce itself on the session it lands on.
    */
-  stage(id: string, introduce = false): void {
+  stage(id: string): void {
     this.staged = id
-    this.set({ current: id, error: null, introduce })
+    this.set({ current: id, error: null })
   }
 
   /**
@@ -163,12 +154,6 @@ export class AgentPresetSeatController {
     this.stage(id)
     await this.apply()
     return this.store.getSnapshot().error ?? undefined
-  }
-
-  /** Acknowledge the introduction cue once the chip has played it. */
-  introduced(): void {
-    if (!this.store.getSnapshot().introduce) return
-    this.set({ introduce: false })
   }
 
   /**

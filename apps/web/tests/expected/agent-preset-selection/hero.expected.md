@@ -2,7 +2,3 @@
   - img
   - text: workspace
   - img
-- button "Agent":
-  - img
-  - text: Agent
-  - img

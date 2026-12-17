@@ -288,6 +288,16 @@ describe('the new-session chip controller', () => {
     ])
   })
 
+  it('opens on nothing for a current session that records no preset', async () => {
+    const controller = chip(ROSTER, { id: 's1' as SessionId, blank: true })
+
+    await controller.load()
+
+    // A session created before presets were composed carries none, and the
+    // deployment default would misname what it runs.
+    expect(controller.store.getSnapshot().current).toBe('')
+  })
+
   it('takes picker visibility from the newest Host roster truth', async () => {
     const first = Promise.withResolvers<ReturnType<typeof remoteRoster>>()
     const second = Promise.withResolvers<ReturnType<typeof remoteRoster>>()
@@ -496,7 +506,7 @@ describe('the new-session chip controller', () => {
       blank: false,
       projectionValues: { agentPreset: 'agent' },
     }, { writes, showPicker: false })
-    controller.stage('plan', true)
+    controller.stage('plan')
 
     await controller.load()
     await controller.apply()
@@ -505,7 +515,6 @@ describe('the new-session chip controller', () => {
     expect(controller.store.getSnapshot()).toMatchObject({
       showPicker: false,
       current: 'agent',
-      introduce: false,
     })
   })
 

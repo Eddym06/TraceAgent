@@ -14,7 +14,7 @@ import {
   assertFinalWorkspaceSnapshot, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/approval-composer', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -67,12 +67,14 @@ describe('web e2e: approval takeover keeps its actions reachable', () => {
     expect(composerCap).toBeGreaterThan(0)
     await input.fill('')
 
-    await page.locator('[aria-label^="Access mode"]').click()
-    await page.getByRole('menuitem', { name: 'Read Only' }).click()
+    // Read Only is not one of the mode menu's levels, so the scenario sets it
+    // through the same host command the old access chip sent.
+    await writeComposerDraft(page, input, '/permission read-only')
+    await input.press('Enter')
     await expect.poll(
-      () => page.locator('[aria-label="Access mode, current: Read Only"]').count(),
+      () => sessionEvents.some(event => event.type === 'permission/preset' && event.data.preset === 'read-only'),
       { timeout: 15_000 },
-    ).toBe(1)
+    ).toBe(true)
 
     const settled = scaffold.whenTurnSettled(MODE === 'record' ? 240_000 : 60_000)
     await input.fill(PROMPT)

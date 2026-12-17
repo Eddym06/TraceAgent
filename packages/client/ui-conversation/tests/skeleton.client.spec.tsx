@@ -690,9 +690,12 @@ describe('ConversationRoot resident composer', () => {
     const chip = b.view.getByRole('button', { name: 'Choose workspace' })
     expect((chip as HTMLButtonElement).disabled).toBe(false)
     expect(b.slotCalls).toContain('conversation.hero.workspace')
-    // The agent-preset chip sits in the same row, for the same reason: both
-    // choices are only open before the first message.
-    expect(b.slotCalls).toContain('conversation.hero.agentPreset')
+    // The selector sits inside the composer, among its left controls (where
+    // the access menu used to be), not in a row above the card.
+    const launcher = b.view.getByLabelText('Add files or run commands')
+    const leftControls = chip.parentElement!
+    expect(leftControls.parentElement!.contains(launcher)).toBe(true)
+    expect(leftControls.contains(launcher)).toBe(false)
   })
 
   it('prompt failure renders the promptError strip (ordinary failure, no transaction UI)', () => {

@@ -44,7 +44,6 @@ export const coverageDebtFiles: readonly string[] = [
   'packages/browser/tool-browser/src/viewer.ts',
   'packages/client/connection/src/client/rpc.ts',
   'packages/client/connection/src/rpc-host.ts',
-  'packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx',
   'packages/client/ui-agent-preset/src/client/ModeSelect.tsx',
   'packages/client/ui-agent-preset/src/client/index.ts',
   'packages/client/ui-agent-preset/src/client/settings-store.ts',

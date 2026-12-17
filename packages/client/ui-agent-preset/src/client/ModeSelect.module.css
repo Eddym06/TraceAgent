@@ -1,4 +1,11 @@
-/* Composer mode selector: a quiet chip that matches the access selector. */
+/* Composer mode menu: a quiet icon chip that opens a card of modes, each with
+   its access level beside the name and a small access selector under it. */
+
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 
 .trigger {
   display: inline-flex;
@@ -28,6 +35,16 @@
 
 .trigger[data-error] {
   color: var(--ta-err);
+}
+
+/* A refused switch or access change: one quiet line beside the trigger, full text on hover. */
+.error {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--ta-err);
+  font-size: var(--ta-text-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .implementBtn {
@@ -153,4 +170,209 @@
 
 :global(html[data-presentation='mobile']) .trigger .chevron {
   display: none;
+}
+
+/* The menu card: same surface and elevation as the shared Menu, fixed in the
+   viewport from the trigger's rect and layered above dialogs. */
+.panel {
+  position: fixed;
+  z-index: 1100;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 268px;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  border-radius: var(--ta-menu-radius, 20px);
+  background: var(--ta-menu-bg, var(--ta-layer-3));
+  --ta-elevation-stroke-color: var(--ta-line-1);
+  box-shadow: var(--ta-elevation-2);
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 0 4px;
+  border-radius: 14px;
+}
+
+.mode[data-active] {
+  background: var(--ta-surface-3);
+}
+
+.modeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ta-ink);
+  font: inherit;
+  font-size: var(--ta-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.modeRow:hover:not(:disabled) {
+  background: var(--ta-hover);
+}
+
+.modeRow:disabled {
+  color: var(--ta-ink-3);
+  cursor: default;
+}
+
+.mode[data-active] .modeRow {
+  font-weight: 600;
+}
+
+.modeIcon {
+  display: inline-flex;
+  flex: none;
+  opacity: 0.75;
+}
+
+.modeName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The mode's access level beside its name: a soft pill tinted by reach. */
+.accessBadge {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--ta-ink) 7%, transparent);
+  color: var(--ta-ink-2);
+  font-size: var(--ta-text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.accessBadge[data-access='full-access'] {
+  background: color-mix(in srgb, var(--ta-warn) 16%, transparent);
+  color: var(--ta-warn-label);
+}
+
+.accessBadge[data-access='semi-access'] {
+  background: color-mix(in srgb, var(--ta-accent) 13%, transparent);
+  color: var(--ta-accent);
+}
+
+/* The access selector under a mode: three small segments in one track. */
+.access {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin: 0 10px 0 34px;
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ta-ink) 5%, transparent);
+}
+
+.accessOption {
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ta-ink-2);
+  font: inherit;
+  font-size: var(--ta-text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.accessOption:hover:not(:disabled) {
+  color: var(--ta-ink);
+}
+
+.accessOption[aria-checked='true'] {
+  background: var(--ta-layer-2);
+  box-shadow: 0 0 0 0.5px var(--ta-line-2);
+  color: var(--ta-ink);
+  font-weight: 600;
+}
+
+.accessOption[aria-checked='true'][data-access='full-access'] {
+  color: var(--ta-warn-label);
+}
+
+.accessOption:disabled {
+  cursor: default;
+}
+
+.separator {
+  height: 0.5px;
+  margin: 4px 8px;
+  background: var(--ta-line-2);
+}
+
+.extraRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ta-ink);
+  font: inherit;
+  font-size: var(--ta-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.extraRow:hover:not(:disabled) {
+  background: var(--ta-hover);
+}
+
+.extraRow:disabled {
+  color: var(--ta-ink-3);
+  cursor: default;
+}
+
+.extraValue {
+  color: var(--ta-ink-3);
+  font-size: var(--ta-text-xs);
+}
+
+.limitGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.limitField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ta-ink-2);
+  font-size: var(--ta-text-xs);
+}
+
+.limitInput {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px;
+  border: 0.5px solid var(--ta-line-3);
+  border-radius: var(--ta-radius-md);
+  background: transparent;
+  color: var(--ta-ink);
+  font: inherit;
+  font-size: var(--ta-text-sm);
 }

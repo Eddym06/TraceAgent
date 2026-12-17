@@ -564,18 +564,6 @@
   z-index: 1;
 }
 
-.heroWorkspaceRow {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  margin-top: 4px;
-  /* figma drew px 8; left nudged +12 so the chip's folder glyph lines up
-     closer to the card's inner controls below; right keeps the trailing
-     preset seat off the card edge. */
-  padding: 0 16px 0 20px;
-}
-
 /* Hero: the composer sits inside the session scroll body; center there so
    the tree seat matches active (sticky footer) without a Root remount. */
 .root[data-phase='hero'] .scrollBody {
@@ -587,13 +575,6 @@
    mounted but invisible so no wrong layout flashes before the phase lands. */
 .root[data-phase='settling'] .composerSeat {
   visibility: hidden;
-}
-
-/* Phones: the composer already carries the Agent mode chip, so the hero row keeps only the workspace. */
-@media (max-width: 600px) {
-  .heroWorkspaceRow > :nth-child(n + 2) {
-    display: none;
-  }
 }
 
 /*
@@ -642,15 +623,4 @@
   gap: 10px;
   padding-bottom: max(16px, env(safe-area-inset-bottom));
   width: 100%;
-}
-
-:global(html[data-presentation='mobile']) .heroWorkspaceRow {
-  justify-content: flex-start;
-  padding: 0 var(--ta-composer-side-clearance);
-  padding-left: calc(var(--ta-composer-side-clearance) + 6px);
-  margin-top: 2px;
-}
-
-:global(html[data-presentation='mobile']) .heroWorkspaceRow > :first-child {
-  max-width: 100%;
 }

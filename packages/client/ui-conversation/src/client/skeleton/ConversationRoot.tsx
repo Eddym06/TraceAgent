@@ -380,8 +380,10 @@ export function ConversationRoot({
           ? undefined
           : workspaceLabel(cwd)))
 
-  const heroWorkspaceRow = (
-    <div className={css.heroWorkspaceRow}>
+  // The Workspace selector rides the composer's left controls, where the
+  // access menu used to sit; the picker anchors to it there.
+  const workspaceSeat = (
+    <>
       <WorkspaceChip
         buttonRef={pickerAnchor}
         label={chipTitle}
@@ -402,8 +404,7 @@ export function ConversationRoot({
         },
         onClose: () => { setPickerOpen(false) },
       })}
-      {renderSlot('conversation.hero.agentPreset', {})}
-    </div>
+    </>
   )
 
   // The placeholder chip ("Choose workspace") and the Workspace-trigger input travel
@@ -418,6 +419,7 @@ export function ConversationRoot({
   const blocked = !inert && composerBlock !== undefined
   const inputBar = renderSlot('conversation.composer.bar', {
     variant: hero ? 'hero' : 'composer',
+    ...(hero ? { workspace: workspaceSeat } : {}),
     ...(inert
       ? {
         disabled: true,
@@ -436,7 +438,6 @@ export function ConversationRoot({
   const composerBar = (
     <div className={clsx(css.composerStack, hero && css.composerHero)}>
       {hero && <HeroShell t={t} renderSlot={renderSlot} typing={inputState !== undefined && inputState.draft !== ''} />}
-      {hero && heroWorkspaceRow}
       {zone !== undefined && <div className={css.composerDock}>{renderSlot('conversation.input.dock', zone)}</div>}
       {inputBar}
       {hero && !inert && !blocked && inputActions !== undefined && inputState?.draft === '' && (

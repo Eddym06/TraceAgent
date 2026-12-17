@@ -174,6 +174,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the rows, authoring capability, and effective selection policy.',
       },
       {
+        signature: 'accessFor(mode: string): string',
+        description: 'The access level one switchable mode runs with: the user\'s saved pick, else the deployment\'s Config.defaultAccess, else Sandbox.',
+        parameters: [{ name: 'mode', description: 'a switchable mode id.' }],
+        returns: 'the permission preset name.',
+      },
+      {
+        signature: '@Remote(\'setAccess\') async setAccess(agent: Agent, mode: string, access: string): Promise<void>',
+        description: 'Save the access level for one mode and, when the session runs that mode, apply it now. The pick persists for every later session of that mode.',
+        parameters: [{ name: 'agent', description: 'the session the user picked from.' }, { name: 'mode', description: 'the switchable mode the access belongs to.' }, { name: 'access', description: 'a permission preset name.' }],
+        returns: 'once the pick is saved.',
+        throws: ['{RemoteError} with `gateway/bad-request` for a mode that has no access selector or an access level the deployment does not offer.'],
+      },
+      {
         signature: 'async compositionInventory(): Promise<AgentPresetComposition[]>',
         description: 'Every preset\'s composition as flattened plugin rows, for plugin-listing surfaces beside the roster\'s own picker.\n\nA preset with a live standing mount answers from its newest generation\'s Loader entries — the composition new sessions join — even when the file behind it has since been edited into an unreadable state: the mount is what sessions actually run, so the broken verdict only applies to a preset nothing composed. One never composed since boot answers from its file, with `!!js` disabled gates evaluated against the Loader context so both answers reflect the same host. Reading never mounts: an unmounted preset is parsed, not composed, so listing a preset\'s plugins cannot activate them early. A composition that stopped reading between discovery\'s health verdict and this read is reported broken with the raced reason rather than dropped.',
         parameters: [],
@@ -1546,6 +1559,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         signature: 'set(session: Session, name: string): void',
         description: 'Record a changed preset, then update each changed knob through its own setter. Selecting the effective preset again appends nothing.',
         parameters: [{ name: 'session', description: 'the session the switch belongs to.' }, { name: 'name', description: 'the preset to switch to; unknown names throw.' }],
+      },
+      {
+        signature: 'applyLive(agent: LiveAgent, name: string): void',
+        description: 'Apply one preset to a live agent, the same write the `/permission` command makes, without changing the saved default.',
+        parameters: [{ name: 'agent', description: 'the agent whose session and approval policy change.' }, { name: 'name', description: 'a preset table key.' }],
+        throws: ['when `name` is not in the table.'],
+      },
+      {
+        signature: 'provideInitialPreset(provider: InitialPresetProvider): () => void',
+        description: 'Let another plugin choose a fresh session\'s first preset, before the saved default. The agent-presets roster uses this to start each mode on the access the user saved for it. An answer that is not a table key is ignored.',
+        parameters: [{ name: 'provider', description: 'returns a preset name for the session, or undefined.' }],
+        returns: 'a disposer that removes the provider.',
       },
     ],
   },
@@ -4036,7 +4061,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentPresetRoster',
-    declaration: 'export interface AgentPresetRoster {\n    readonly presets: readonly AgentPresetRow[];\n    readonly authorable: boolean;\n    readonly modeSelectionEnabled: boolean;\n    readonly instructions: Readonly<Record<string, string>>;\n}',
+    declaration: 'export interface AgentPresetRoster {\n    readonly presets: readonly AgentPresetRow[];\n    readonly authorable: boolean;\n    readonly modeSelectionEnabled: boolean;\n    readonly instructions: Readonly<Record<string, string>>;\n    readonly modeAccess: Readonly<Record<string, string>>;\n}',
   },
   {
     name: 'AgentPresetRow',
@@ -4935,6 +4960,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type IndexInjectionPlacement = \'head\' | \'body\';',
   },
   {
+    name: 'InitialPresetProvider',
+    declaration: 'export type InitialPresetProvider = (session: Session) => string | undefined;',
+  },
+  {
     name: 'InspectedElement',
     declaration: 'export interface InspectedElement {\n    readonly tag: string;\n    readonly id: string;\n    readonly classes: readonly string[];\n    readonly selector: string;\n    readonly text: string;\n    readonly html: string;\n    readonly rect: {\n        readonly x: number;\n        readonly y: number;\n        readonly width: number;\n        readonly height: number;\n    };\n}',
   },
@@ -5403,12 +5432,16 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type PrepareSessionOptions = (CreateSessionOptions & {\n    readonly eventState?: undefined;\n}) | RestoredSessionOptions;',
   },
   {
+    name: 'PresetAsks',
+    declaration: 'export type PresetAsks = \'all\' | \'risky\' | \'rules\';',
+  },
+  {
     name: 'PresetOption',
     declaration: 'export interface PresetOption {\n    value: string;\n    name: string;\n    description?: string;\n}',
   },
   {
     name: 'PresetSpec',
-    declaration: 'export interface PresetSpec {\n    sandbox: SandboxMode;\n    approval: ApprovalPolicy;\n    name?: string;\n    description?: string;\n}',
+    declaration: 'export interface PresetSpec {\n    sandbox: SandboxMode;\n    approval: ApprovalPolicy;\n    name?: string;\n    description?: string;\n    asks?: PresetAsks;\n}',
   },
   {
     name: 'PresetTrust',

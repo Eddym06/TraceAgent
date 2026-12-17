@@ -35,6 +35,8 @@ export interface AgentPresetRoster {
   readonly modeSelectionEnabled: boolean
   /** The user's own instructions per preset id, appended to that mode's prompt. */
   readonly instructions: Readonly<Record<string, string>>
+  /** The access level (a permission preset) each switchable mode runs with. */
+  readonly modeAccess: Readonly<Record<string, string>>
 }
 
 declare module '@eddym06/traceagent-typert-protocol' {

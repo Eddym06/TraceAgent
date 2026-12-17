@@ -1,15 +1,14 @@
 /**
- * Agent-preset surface plugin, browser half — three surfaces over one roster:
- * a chip on the new-session screen for the session about to start, a
- * read-only label in the session header, and a settings section that manages
- * the roster (copy, delete, default, and the way into a preset's own files).
+ * Agent-preset surface plugin, browser half — two surfaces over one roster:
+ * the composer's mode menu (each mode with its saved access level, the
+ * instructions editor, and the turn limit) and a settings section that
+ * manages the roster (copy, delete, default, and the way into a preset's own
+ * files).
  *
- * A running session keeps the composition it began with (the host refuses to
- * adopt an existing session under a different preset). That is what splits
- * the choice from the display: the hero chip is before-the-fact, while the
- * header only reports what a session already runs. The default preset is
- * edited where the roster is visible — the settings section's "make default"
- * — so General settings carries no duplicate control for the same field.
+ * The mode and its access live in the composer only: the session header and
+ * the new-session screen no longer repeat them. The default preset is edited
+ * where the roster is visible — the settings section's "make default" — so
+ * General settings carries no duplicate control for the same field.
  */
 
 // Type-only: pulls the Session Controller service merge (ctx.sessions).
@@ -25,12 +24,8 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 // Type-only: pulls the Workspace UI navigation service merge (ctx.uiWorkspace).
 import type {} from '@eddym06/traceagent-client-ui-workspace/client'
 import type { Context as ClientContext } from '@eddym06/cordis'
-import { AgentPresetLabel } from './AgentPresetLabel.tsx'
-import type { AgentPresetLabelInjected } from './AgentPresetLabel.tsx'
-import { AgentPresetSeat } from './AgentPresetSeat.tsx'
 import { ModeSelect } from './ModeSelect.tsx'
 import type { ModeSelectInjected } from './ModeSelect.tsx'
-import type { AgentPresetSeatInjected } from './AgentPresetSeat.tsx'
 import { AgentPresetSection } from './AgentPresetSection.tsx'
 import type { AgentPresetSectionInjected } from './AgentPresetSection.tsx'
 import { AgentPresetSeatController } from './seat-store.ts'
@@ -45,8 +40,6 @@ declare module '@eddym06/traceagent-client-ui-slots' {
   }
 }
 
-export type { AgentPresetLabelInjected, AgentPresetLabelProps } from './AgentPresetLabel.tsx'
-export type { AgentPresetSeatInjected, AgentPresetSeatProps } from './AgentPresetSeat.tsx'
 export type { AgentPresetSectionInjected, AgentPresetSectionProps } from './AgentPresetSection.tsx'
 export type { AgentPresetSeatState } from './seat-store.ts'
 export {
@@ -61,13 +54,13 @@ export const inject = [
 ]
 
 /**
- * Mount the roster surfaces: hero chip, session-header label, settings section.
+ * Mount the roster surfaces: the composer's mode menu and the settings section.
  * @param ctx - the browser plugin context.
  */
 export function apply(ctx: ClientContext): void {
   const controller = new AgentPresetSettingsController(ctx)
-  // One roster, three surfaces. The chip is registered in a later scope, so it
-  // subscribes here rather than being reached from this one.
+  // One roster, two surfaces plus the next-session stage. The stage lives in a
+  // later scope, so it subscribes here rather than being reached from this one.
   const rosterReaders = new Set<() => void>()
   const section = new AgentPresetSectionController(ctx, () => {
     void controller.load()
@@ -106,62 +99,39 @@ export function apply(ctx: ClientContext): void {
   let creatorDraft: (() => void) | undefined
   let activeSeat: AgentPresetSeatController | undefined
 
-  // The new-session chip and the header label: one controller, because the
-  // staged choice belongs to the flow rather than to any one session.
+  // The next-session stage and the composer's mode menu: the stage belongs to
+  // the flow rather than to any one session, and the menu to the session.
   ctx.inject(['slots', 'conversation', 'sessions', 'uiWorkspace'], (scope: ClientContext) => {
     const seat = new AgentPresetSeatController(scope, () => {
       const state = scope.sessions.list.getSnapshot()
       return state.current === undefined ? undefined : state.byId[state.current]
     })
     activeSeat = seat
-    const seatInjected = (): AgentPresetSeatInjected => ({
-      hooks: { agentPresetSeat: seat.store },
-      load: () => seat.load(),
-      select: (id: string) => seat.select(id),
-      introduced: () => { seat.introduced() },
-    })
-
-    const labelInjected = (): AgentPresetLabelInjected => ({
-      hooks: { agentPresets: controller.store },
-      load: () => controller.load(),
-    })
-
     scope.effect(() => {
       // Connecting a workspace either creates a blank session or reuses one,
-      // and either way the chip's pick predates it — so the stage is applied
-      // when the session arrives, not when it was made.
+      // and either way the stage predates it — so it is applied when the
+      // session arrives, not when it was made.
       const stop = scope.sessions.list.subscribe(() => { void seat.apply() })
-      // The chip opens on the deployment default, so a default changed from
-      // the settings surface moves it too — otherwise the screen that starts
-      // the next session keeps offering the previous default until a reload,
-      // which is exactly the session the setting claims to govern. A staged
-      // pick survives: `load()` prefers it over the refreshed fallback.
+      // The stage falls back to the deployment default, so a default changed
+      // from the settings surface moves that fallback too. A staged pick
+      // survives: `load()` prefers it over the refreshed fallback.
       const settingsMoved = scope.remote.$on('settings/document-updated', (ns) => {
         if (ns !== AGENT_PRESET_SETTINGS_NS) return
         void seat.load()
       })
       // Authoring writes a FILE, not a setting, so nothing on the wire
-      // announces it — without this the screen that starts the next session
-      // keeps offering the roster as it stood when the chip first loaded, and
-      // a preset authored to be used is missing from the one place it is used.
+      // announces it; the stage re-reads the roster with the other surfaces.
       const readRoster = (): void => { void seat.load() }
       rosterReaders.add(readRoster)
       // Stage WITHOUT applying — the still-current running session would
       // refuse the swap and drop the stage — then start the session it lands
-      // on: the chip's list-change applier composes the blank session the
+      // on: the list-change applier composes the blank session the
       // workspace connect produces or reuses.
       creatorDraft = () => {
         if (!section.store.getSnapshot().showPicker) return
-        // The introduce cue makes the chip announce the pick the user never
-        // made on this screen — the stage happened back in settings.
-        seat.stage('creator', true)
+        seat.stage('creator')
         scope.uiWorkspace.startSession()
       }
-      const chip = scope.slots.register({
-        name: 'conversation.hero.agentPreset',
-        locale: 'settings.agentPreset',
-        inject: seatInjected,
-      }, AgentPresetSeat)
       const modeSelect = scope.slots.register({
         name: 'conversation.input.left',
         id: 'agent-mode',
@@ -177,16 +147,18 @@ export function apply(ctx: ClientContext): void {
               ? result.error.details.reason
               : result.error.message)
           },
+          setAccess: async (sessionId, mode, access) => {
+            const result = await scope.remote.agentPresets.setAccess(sessionId as never, mode, access)
+            return result.ok ? undefined : result.error.message
+          },
+          command: async (sessionId, line) => {
+            const session = scope.sessions.binding(sessionId as never)?.session
+            if (session === undefined) return false
+            const result = await session.command(line)
+            return result.ok && result.value.matched
+          },
         }),
       }, ModeSelect)
-      const label = scope.slots.register({
-        name: 'conversation.session.header.actions',
-        id: 'agent-preset',
-        // Static session context occupies the header's leading negative-order band.
-        order: -10,
-        locale: 'settings.agentPreset',
-        inject: labelInjected,
-      }, AgentPresetLabel)
       return () => {
         stop()
         settingsMoved()
@@ -194,10 +166,8 @@ export function apply(ctx: ClientContext): void {
         rosterReaders.delete(readRoster)
         creatorDraft = undefined
         activeSeat = undefined
-        chip()
-        label()
       }
-    }, 'ui-agent-preset: new-session chip and header label')
+    }, 'ui-agent-preset: composer mode menu')
   })
 
   /** Capture the exact blank Session one Settings action may update. */

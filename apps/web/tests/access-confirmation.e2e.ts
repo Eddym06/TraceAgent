@@ -1,5 +1,5 @@
-// Web e2e scenario: every visible permission picker gates Full access behind
-// the same locale-aware, in-page risk confirmation. Zero model calls: the
+// Web e2e scenario: the mode menu gates a mode's Full Access behind a
+// locale-aware, in-page risk confirmation. Zero model calls: the
 // scenario boots the shipped Web composition and exercises the real
 // permission projection, client command path, HTTP RPC, and pushed update.
 import { fileURLToPath } from 'node:url'
@@ -45,32 +45,39 @@ describe('web e2e: Full access confirmation', () => {
     await scaffold?.close()
   })
 
-  it('requires acknowledgement before the composer picker can enable Full access', async () => {
+  it('requires acknowledgement before the mode menu gives Agent Full Access', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-full-access-confirmation'))
-    const access = page.locator('button[aria-label^="Access mode"]').first()
-    await access.waitFor({ timeout: 10_000 })
+    // The composer carries no access menu any more: the level is picked
+    // beside each mode, and every mode starts in the sandbox.
+    expect(await page.locator('button[aria-label^="Access mode"]').count()).toBe(0)
+    const trigger = page.getByRole('button', { name: 'Mode: Agent' })
+    await trigger.waitFor({ timeout: 10_000 })
+    await trigger.click()
+    const menu = page.getByRole('dialog', { name: 'Mode: Agent' })
+    const access = menu.getByRole('radiogroup', { name: 'Access for Agent' })
+    expect(await access.getByRole('radio', { checked: true }).textContent()).toBe('Sandbox')
 
-    expect(await access.getAttribute('aria-label')).toBe('Access mode, current: Workspace Write')
-
-    await access.click()
-    await page.getByRole('menuitem', { name: 'Full access' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Enable Full access?' })
+    await access.getByRole('radio', { name: 'Full Access' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Give Agent full access?' })
     await dialog.waitFor({ timeout: 10_000 })
-    const enable = dialog.getByRole('button', { name: 'Enable Full access' })
+    const enable = dialog.getByRole('button', { name: 'Use Full Access' })
     expect(await enable.isDisabled()).toBe(true)
 
     // The modal is in this page's body (not a native/new window) and escapes
     // the sticky composer's stacking context.
     expect(await dialog.evaluate(node => node.parentElement?.parentElement === document.body)).toBe(true)
-    const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
+    const snapshot = await captureStableAria(page, '[role="dialog"][aria-modal="true"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)
 
-    await dialog.getByRole('checkbox', { name: 'I understand the risks and want to continue' }).check()
+    await dialog.getByRole('checkbox', { name: 'I understand the risks' }).check()
     expect(await enable.isEnabled()).toBe(true)
     await enable.click()
-    await expect.poll(() => access.getAttribute('aria-label'), { timeout: 10_000 })
-      .toBe('Access mode, current: Full access')
     expect(await dialog.count()).toBe(0)
+    if (await menu.count() === 0) await trigger.click()
+    await expect.poll(
+      () => menu.getByRole('radiogroup', { name: 'Access for Agent' }).getByRole('radio', { checked: true }).textContent(),
+      { timeout: 10_000 },
+    ).toBe('Full Access')
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 

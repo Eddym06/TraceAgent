@@ -99,7 +99,7 @@ export type RosterPreset = AgentPresetRoster['presets'][number]
 /** The roster, or the message to show in its place. */
 export type RosterRead = { ok: true; value: AgentPresetRoster } | { ok: false; error: string }
 
-const EMPTY_ROSTER: AgentPresetRoster = { presets: [], authorable: false, modeSelectionEnabled: false, instructions: {} }
+const EMPTY_ROSTER: AgentPresetRoster = { presets: [], authorable: false, modeSelectionEnabled: false, instructions: {}, modeAccess: {} }
 
 /**
  * Read the roster, turning a refusal into the message every surface shows.
@@ -174,6 +174,8 @@ export interface AgentPresetSettingsState {
   options: readonly AgentPresetOption[]
   /** Per-mode instruction text the user saved, keyed by preset id. */
   instructions: Readonly<Record<string, string>>
+  /** The access level (a permission preset) each switchable mode runs with, keyed by preset id. */
+  modeAccess: Readonly<Record<string, string>>
 }
 
 const INITIAL: AgentPresetSettingsState = {
@@ -181,6 +183,7 @@ const INITIAL: AgentPresetSettingsState = {
   error: null,
   options: [],
   instructions: {},
+  modeAccess: {},
 }
 
 /** Reads the roster for the surfaces that only display it. */
@@ -218,6 +221,7 @@ export class AgentPresetSettingsController {
       error: null,
       options: presetOptions(presets),
       instructions: roster.instructions,
+      modeAccess: roster.modeAccess,
     })
   }
 

@@ -523,11 +523,12 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // The roster's shipped presets are the plugin's own, bundled inside
     // `ta-agent-presets` and prepended by it. Pin only the machine-local
     // root away: a developer's own `~/.ta/.agent-presets` must not be able
-    // to change a golden.
+    // to change a golden. The default is the current id: the retired
+    // `standard` still resolves, but no roster row would be marked default.
     {
       id: 'agent-presets',
       config: {
-        default: 'standard',
+        default: 'agent',
         includeUserRoot: false,
       },
     },
