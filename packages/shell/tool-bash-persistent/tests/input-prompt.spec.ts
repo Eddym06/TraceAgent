@@ -38,6 +38,8 @@ interface Step {
   untilAbort?: boolean
   /** Also hand the output back as the send's streamed delta. */
   streamed?: boolean
+  /** Text that reaches the scrollback only after the send settled. */
+  late?: string
 }
 
 class ScriptedSession implements TerminalBackendSession {
@@ -60,6 +62,8 @@ class ScriptedSession implements TerminalBackendSession {
     const settle = (): TerminalSendResult => {
       const output = step.output(this.markers)
       this.scrollback += output
+      const late = step.late
+      if (late !== undefined) setTimeout(() => { this.scrollback += late }, 5)
       return {
         viewport: output,
         waitReason: step.waitReason ?? 'stdin_read',
@@ -197,20 +201,26 @@ describe('tool-bash-persistent input prompts', () => {
     expect(text).toContain(RESET)
   })
 
-  it('polls once more when the program reads before its prompt reaches the terminal', async () => {
+  it('names the prompt that reaches the terminal after the program started reading', async () => {
     const { text, session } = await run([
-      { output: m => `${m.start}\n`, inputOwner: 'program', streamed: true },
-      { output: () => 'Install it? [Y/n] ', inputOwner: 'program', streamed: true },
+      { output: m => `${m.start}\n`, inputOwner: 'program', late: 'Install it? [Y/n] ' },
       { output: m => `^C\n${m.end}130\nta> ` },
     ])
     expect(session.signals).toEqual(['SIGINT'])
     expect(text).toContain(NOTICE)
   })
 
-  it('says no prompt was printed when the extra poll still shows none', async () => {
+  it('names a streamed prompt without the command markers', async () => {
+    const { text } = await run([
+      { output: m => `${m.start}\nInstall it? [Y/n] `, inputOwner: 'program', streamed: true },
+      { output: m => `^C\n${m.end}130\nta> ` },
+    ])
+    expect(text).toContain(NOTICE)
+  })
+
+  it('says no prompt was printed when none reaches the terminal', async () => {
     const { text, session } = await run([
       { output: m => `${m.start}\n`, inputOwner: 'program' },
-      { output: () => '', inputOwner: 'program' },
       { output: m => `^C\n${m.end}130\nta> ` },
     ])
     expect(session.signals).toEqual(['SIGINT'])

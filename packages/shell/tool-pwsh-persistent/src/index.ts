@@ -30,6 +30,8 @@ const INPUT_NEXT_STEP = 'This pwsh tool cannot answer prompts, so the command wa
 // scrollback is assembled only when a command settles or needs partial output.
 const SCROLLBACK_PAGE_LINES = 1_000
 const POLL_INTERVAL_MS = 25
+// Polls a program's pending read waits for its prompt to reach the terminal.
+const PROMPT_RENDER_POLLS = 8
 
 const DEFAULT_DESCRIPTION = 'Run commands in a persistent PowerShell shell. State, including the current directory and exported environment variables, persists across calls for this agent.'
 
@@ -370,8 +372,6 @@ async function executeCommand(
   let fallbackTruncated = false
   // Every output delta of this command, kept to name a pending prompt.
   let seen = ''
-  // Set once a pending prompt got one more poll to finish rendering.
-  let promptPolled = false
   // Set once a foreground program asked for input and was sent SIGINT.
   let interruptedAt: TerminalInputRequest | undefined
 
@@ -436,14 +436,15 @@ async function executeCommand(
     // A program other than pwsh reads the terminal: the next pwsh call would be
     // typed into it. Interrupt it once; reset the shell if it keeps the terminal.
     const output = withoutMarkerLines(seen, marker)
-    const request = promptCompleted(result)
+    let request = promptCompleted(result)
       ? undefined
       : inputRequestOf(result, output.trim().length > 0 ? output : withoutMarkerLines(result.viewport, marker))
-    // A program can be reading before its prompt reaches the terminal: poll once more.
-    if (request?.line === '' && !promptPolled && interruptedAt === undefined) {
-      promptPolled = true
+    // A program can be reading before its prompt reaches the terminal. Another
+    // send would not settle on the same read, so watch the scrollback instead.
+    for (let poll = 0; request?.line === '' && interruptedAt === undefined && poll < PROMPT_RENDER_POLLS; poll += 1) {
       await pause()
-      continue
+      const shown = partialOutput(retainedScrollback(ctx, owner, id), marker, wrapped, fallback, fallbackTruncated)
+      request = inputRequestOf(result, withoutMarkerLines(shown.text, marker))
     }
     if (request !== undefined && interruptedAt === undefined) {
       interruptedAt = request
