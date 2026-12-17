@@ -3408,6 +3408,11 @@ export interface Config {
   readStreamMinSize?: number
   /** Answer a repeated `read` of an unchanged window with a short note instead of the text again. */
   readCache?: boolean
+  /**
+   * Byte budget of the whole-file texts a session shares with its subagents, so a file read at the
+   * same version is not read again from the backend; 0 turns sharing off.
+   */
+  readSharedCacheBytes?: number
   /** Largest single file `move_file` and `copy_file` read into memory, in bytes. */
   pathOpsMaxFileBytes?: number
   /** Largest number of files plus directories one `move_file` or `copy_file` tree operation may touch. */

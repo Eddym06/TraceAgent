@@ -6,12 +6,13 @@
 
 import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
-import type { GenericCallView, ReadResultView, ToolResult } from '@eddym06/traceagent-tools'
-import type {} from '@eddym06/traceagent-fs'
+import type { GenericCallView, ReadResultView, ToolExecution, ToolResult } from '@eddym06/traceagent-tools'
+import type { FsInfo, FsTarget } from '@eddym06/traceagent-fs'
 import { buildWindow, formatReadOutput, langFromPath, readMetaFromMeta } from './read-render.ts'
 import { resolveRegularReadTarget } from './read-target.ts'
 import { ReadCache, readCacheKey } from './read-cache.ts'
 import { resolveSymbolWindow } from './read-symbol.ts'
+import { SharedReadText } from './read-shared.ts'
 
 /** Default and maximum number of lines returned by one `read` call (the `readLimit` config). */
 export const READ_LIMIT = 2000
@@ -34,6 +35,8 @@ export interface ReadToolCaps {
   streamMinSize: number
   /** Answer a repeated read of an unchanged window with one line instead of the text again. */
   cache: boolean
+  /** Byte budget of the file texts a session shares with its subagents; 0 turns sharing off. */
+  sharedBytes: number
 }
 
 /** Validated `read` arguments after defaulting. */
@@ -135,6 +138,31 @@ function renderRead(value: ReadOutcome): string {
 }
 
 /**
+ * The file's text as chunks: streamed when the file is large or of unknown size, else read whole.
+ * A whole read goes through the text a session shares with its subagents, so the second reader in
+ * a session tree at the same version skips the backend. The access checks and the stat that gave
+ * `info` already ran for this call.
+ */
+async function readChunks(
+  ctx: Context,
+  exec: ToolExecution,
+  target: FsTarget,
+  info: FsInfo,
+  streamMinSize: number,
+  shared: SharedReadText | undefined,
+): Promise<AsyncIterable<string> | string[]> {
+  if (info.size === undefined || info.size >= streamMinSize) return ctx.fs.streamText(target, exec.signal)
+  const session = exec.agent?.session
+  const tree = shared === undefined || session === undefined ? undefined : shared.treeOf(session.id, session.header.parentSession)
+  if (shared === undefined || tree === undefined || !shared.fits(info.size * 2)) return [await ctx.fs.readText(target, exec.signal)]
+  const cached = shared.get(tree, target.targetKey, info.version)
+  if (cached !== undefined) return [cached]
+  const text = await ctx.fs.readText(target, exec.signal)
+  shared.set(tree, target.targetKey, info.version, text)
+  return [text]
+}
+
+/**
  * Register the `read` tool and its scope-aware system-prompt guidance.
  * @param ctx - the plugin context; registrations are effects scoped to it, and execution uses its `fs` service.
  * @param caps - the deployment's resolved read caps (plugin config after defaulting).
@@ -149,6 +177,7 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
         + (caps.cache ? ' Reading the same lines again while the file is unchanged returns a short note instead of the text, because the earlier result is still in the conversation.' : ''),
   })
   const cache = caps.cache ? new ReadCache(ctx) : undefined
+  const shared = caps.sharedBytes > 0 ? new SharedReadText(ctx, caps.sharedBytes) : undefined
 
   ctx.tools.register(defineTool({
     name: 'read',
@@ -241,9 +270,7 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
 
       // Stream when the file is large OR size is unknown, so a size-less backend
       // never buffers an arbitrarily large file.
-      const chunks = info.size === undefined || info.size >= caps.streamMinSize
-        ? await ctx.fs.streamText(target, exec.signal)
-        : [await ctx.fs.readText(target, exec.signal)]
+      const chunks = await readChunks(ctx, exec, target, info, caps.streamMinSize, shared)
       const window = await buildWindow(
         chunks,
         { offset, limit, maxLineLength: caps.maxLineLength, maxBytes: caps.maxBytes },

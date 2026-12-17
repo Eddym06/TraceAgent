@@ -36,12 +36,19 @@ export interface Config {
   readStreamMinSize?: number
   /** Answer a repeated `read` of an unchanged window with a short note instead of the text again. */
   readCache?: boolean
+  /**
+   * Byte budget of the whole-file texts a session shares with its subagents, so a file read at the
+   * same version is not read again from the backend; 0 turns sharing off.
+   */
+  readSharedCacheBytes?: number
   /** Largest single file `move_file` and `copy_file` read into memory, in bytes. */
   pathOpsMaxFileBytes?: number
   /** Largest number of files plus directories one `move_file` or `copy_file` tree operation may touch. */
   pathOpsMaxEntries?: number
 }
 
+/** Default budget of the file texts a session shares with its subagents: 32 MiB. */
+const READ_SHARED_CACHE_BYTES = 32 * 1024 * 1024
 /** Default bound on one file moved or copied through memory: 64 MiB. */
 const PATH_OPS_MAX_FILE_BYTES = 64 * 1024 * 1024
 /** Default bound on the entries of one directory move or copy. */
@@ -53,6 +60,7 @@ export const Config: z<Config> = z.object({
   readMaxBytes: z.number().default(READ_MAX_BYTES),
   readStreamMinSize: z.number().default(STREAM_MIN_SIZE),
   readCache: z.boolean().default(true),
+  readSharedCacheBytes: z.number().default(READ_SHARED_CACHE_BYTES),
   pathOpsMaxFileBytes: z.number().default(PATH_OPS_MAX_FILE_BYTES),
   pathOpsMaxEntries: z.number().default(PATH_OPS_MAX_ENTRIES),
 })
@@ -76,6 +84,9 @@ export function apply(ctx: Context, config: Config): void {
   assertPositiveInteger('readMaxBytes', resolved.readMaxBytes)
   assertPositiveInteger('readStreamMinSize', resolved.readStreamMinSize)
   assertPositiveInteger('pathOpsMaxFileBytes', resolved.pathOpsMaxFileBytes)
+  if (!Number.isInteger(resolved.readSharedCacheBytes) || resolved.readSharedCacheBytes < 0) {
+    throw new Error('tool-fs: readSharedCacheBytes must be a non-negative integer')
+  }
   assertPositiveInteger('pathOpsMaxEntries', resolved.pathOpsMaxEntries)
   applyReadTool(ctx, {
     limit: resolved.readLimit,
@@ -83,6 +94,7 @@ export function apply(ctx: Context, config: Config): void {
     maxBytes: resolved.readMaxBytes,
     streamMinSize: resolved.readStreamMinSize,
     cache: resolved.readCache,
+    sharedBytes: resolved.readSharedCacheBytes,
   })
   // read_image is composition-conditional: without a mounted attachment store
   // the deployment cannot durably commit image bytes, so the tool never

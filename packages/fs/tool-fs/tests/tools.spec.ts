@@ -32,6 +32,7 @@ import { STREAM_MIN_SIZE } from '../src/read.ts'
 import { formatReadOutput } from '../src/read-render.ts'
 import type { FileReadOutcome } from '../src/read-render.ts'
 import { sessionCwd } from '../src/session-cwd.ts'
+import { SharedReadText } from '../src/read-shared.ts'
 import ApprovalService from '@eddym06/traceagent-user-approval'
 import type { SandboxExecutionPolicy, SandboxMode } from '@eddym06/traceagent-sandbox'
 import SandboxPolicyService from '@eddym06/traceagent-sandbox-policy'
@@ -1396,5 +1397,118 @@ describe('read by symbol', () => {
     }
     expect(text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'x', offset: 2 }, agent))).toContain('pass symbol or offset/limit, not both')
     expect(text(await call(ctx, 'read', { file_path: 'a.ts', symbol: 'x', limit: 2 }, agent))).toContain('pass symbol or offset/limit, not both')
+  })
+})
+
+describe('file text shared with subagents', () => {
+  async function setupShared(sharedBytes?: number) {
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(FakeFs)
+    await ctx.plugin(FsPolicy)
+    await ctx.plugin(ToolFs, sharedBytes === undefined ? { readCache: false } : { readCache: false, readSharedCacheBytes: sharedBytes })
+    return { ctx, fs: ctx.fs as FakeFs }
+  }
+  const agent = (id: string, parentSession?: string) => ({
+    session: { id, header: parentSession === undefined ? {} : { parentSession } },
+  })
+
+  it('lets a subagent and its own subagent take a file the parent read, at the same version', async () => {
+    const { ctx, fs } = await setupShared()
+    fs.files.set('key:a.txt', 'one\ntwo')
+    const readSpy = vi.spyOn(fs, 'readText')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('root')))).toContain('1: one')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root')))).toContain('1: one')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt', offset: 2 }, agent('grandchild', 'child')))).toContain('2: two')
+    expect(readSpy).toHaveBeenCalledTimes(1)
+    // A changed version reads the backend again and replaces the stored text.
+    fs.files.set('key:a.txt', 'uno\ndos')
+    fs.versions.set('key:a.txt', FsVersion('v2'))
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root')))).toContain('1: uno')
+    expect(text(await call(ctx, 'read', { file_path: 'a.txt' }, agent('root')))).toContain('1: uno')
+    expect(readSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps separate session trees, calls without a session, and streamed files apart', async () => {
+    const { ctx, fs } = await setupShared()
+    fs.files.set('key:a.txt', 'one')
+    const readSpy = vi.spyOn(fs, 'readText')
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('other'))
+    await call(ctx, 'read', { file_path: 'a.txt' })
+    await call(ctx, 'read', { file_path: 'a.txt' })
+    expect(readSpy).toHaveBeenCalledTimes(4)
+    const streamSpy = vi.spyOn(fs, 'streamText')
+    fs.stat = async () => ({ version: FsVersion('v1'), type: 'file', size: STREAM_MIN_SIZE })
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root'))
+    expect(streamSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('skips a file over a quarter of the budget and evicts the least recently used', async () => {
+    const { ctx, fs } = await setupShared(40)
+    fs.files.set('key:big.txt', 'x'.repeat(6))
+    fs.files.set('key:a.txt', 'aaaaa')
+    fs.files.set('key:b.txt', 'bbbbb')
+    fs.files.set('key:c.txt', 'ccccc')
+    fs.files.set('key:d.txt', 'ddddd')
+    fs.files.set('key:e.txt', 'eeeee')
+    const readSpy = vi.spyOn(fs, 'readText')
+    const reads = (): string[] => readSpy.mock.calls.map(([target]) => String(target.targetKey))
+    await call(ctx, 'read', { file_path: 'big.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'big.txt' }, agent('root'))
+    expect(reads()).toEqual(['key:big.txt', 'key:big.txt'])
+    for (const name of ['a', 'b', 'c', 'd', 'a', 'e', 'a', 'b']) await call(ctx, 'read', { file_path: `${name}.txt` }, agent('root'))
+    // Four 10-byte texts fit; e evicts b (a was used again), so b is read twice.
+    expect(reads().slice(2)).toEqual(['key:a.txt', 'key:b.txt', 'key:c.txt', 'key:d.txt', 'key:e.txt', 'key:b.txt'])
+  })
+
+  it('forgets a tree when its root session is disposed, and only then', async () => {
+    const { ctx, fs } = await setupShared()
+    fs.files.set('key:a.txt', 'one')
+    const readSpy = vi.spyOn(fs, 'readText')
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root'))
+    ctx.emit('session/disposed', { id: 'child' } as never)
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    expect(readSpy).toHaveBeenCalledTimes(1)
+    ctx.emit('session/disposed', { id: 'root' } as never)
+    ctx.emit('session/disposed', { id: 'unknown' } as never)
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    expect(readSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('turns sharing off with a zero budget and rejects a bad one', async () => {
+    const { ctx, fs } = await setupShared(0)
+    fs.files.set('key:a.txt', 'one')
+    const readSpy = vi.spyOn(fs, 'readText')
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('root'))
+    await call(ctx, 'read', { file_path: 'a.txt' }, agent('child', 'root'))
+    expect(readSpy).toHaveBeenCalledTimes(2)
+    await expect(setupShared(-1)).rejects.toThrow('readSharedCacheBytes must be a non-negative integer')
+    await expect(setupShared(2.5)).rejects.toThrow('readSharedCacheBytes must be a non-negative integer')
+  })
+
+  it('keeps the budget when two reads store the same file, and drops only the disposed tree', () => {
+    const ctx = new Context()
+    const store = new SharedReadText(ctx, 400)
+    const key = FsTargetKey('key:a.txt')
+    // A child whose parent never read anything still joins the parent's tree.
+    expect(store.treeOf('child', 'root')).toBe('root')
+    expect(store.treeOf('child', undefined)).toBe('root')
+    expect(store.treeOf('other', undefined)).toBe('other')
+    store.set('root', key, FsVersion('v1'), 'a'.repeat(50))
+    store.set('root', key, FsVersion('v2'), 'b'.repeat(50))
+    store.set('other', key, FsVersion('v1'), 'c'.repeat(50))
+    store.set('root', FsTargetKey('key:b.txt'), FsVersion('v1'), 'd'.repeat(50))
+    expect(store.get('root', key, FsVersion('v2'))).toBe('b'.repeat(50))
+    ctx.emit('session/disposed', { id: 'root' } as never)
+    expect(store.get('root', key, FsVersion('v2'))).toBeUndefined()
+    expect(store.get('other', key, FsVersion('v1'))).toBe('c'.repeat(50))
+    store.set('other', FsTargetKey('key:huge.txt'), FsVersion('v1'), 'e'.repeat(51))
+    expect(store.get('other', FsTargetKey('key:huge.txt'), FsVersion('v1'))).toBeUndefined()
+    // The disposed tree's child starts a tree of its own next time.
+    expect(store.treeOf('child', undefined)).toBe('child')
   })
 })

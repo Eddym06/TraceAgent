@@ -38,6 +38,10 @@ A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell com
 
 `web_fetch` now returns an HTML page's main content by default: the `main` landmark (or `role="main"`), else the page's only `article`, with navigation, buttons, icons, dialogs, and the page-level header, footer, and sidebar dropped. A `header`, `footer`, or `aside` inside an article or section stays. `full: true` returns the whole page as before, and the header line says when extraction applied. A bounded least-recently-used map, keyed by session id and requested URL, keeps successful (2xx) results for `fetchCacheTtlMs` (five minutes, `0` turns it off), so a repeat fetch costs no network round trip; the header gives the answer's age, and `refresh: true` fetches again. Rendering stays per call, so a cached page can be read in either mode.
 
+### File texts shared with subagents
+
+`read` keeps whole-file texts for a session tree (a root session and every subagent below it, found through `header.parentSession`), keyed by file target and version and bounded by `readSharedCacheBytes` (32 MiB, least recently used first; one file takes at most a quarter). A subagent that reads a file its parent or a sibling already read at the same version takes the text from memory, after its own stat and access checks. The unchanged-window note stays per session. Streamed files (large or of unknown size) are never kept.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -48,7 +52,7 @@ A new package `tool-run-chain` registers `run_chain`: up to `maxSteps` shell com
 
 **Accept resource operations in a rename.** Moving a file when a class is renamed is sometimes what a server proposes, but the transaction targets are the files read up front; a create or delete would need a second, unvalidated path. The edit is refused instead, and the agent can move the file with the move tool.
 
-**Share the unchanged memory with subagents.** A subagent never saw its parent's results, so answering it "unchanged" would hide text it does not have. The memory stays per session.
+**Share the unchanged memory with subagents.** A subagent never saw its parent's results, so answering it "unchanged" would hide text it does not have. The memory stays per session, and subagents share only the file texts, which change how often the backend is read and not what the model sees.
 
 **Cache file contents instead of what the model saw.** That saves disk reads, which are cheap, but not tokens, which are what the agent pays for; a content cache would also have to be invalidated on every write by any route.
 
@@ -73,3 +77,5 @@ A repeated read now costs one short line, but only while the earlier result is s
 `run_chain` turns a build-test-lint round into one call and one short answer. Steps share no shell state, since each is a fresh shell call, and a step the shell tool moves to the background counts as failed. The one-ask rule trusts the chain's own step list: a step the confirm rules would stop alone (a `git push`) still asks before the chain starts.
 
 `web_fetch` answers are shorter on most pages, and a repeated read of the same page is instant. A page that keeps its text outside `main` and its only `article` loses that text until the model passes `full: true`, and a page that changes within the cache window keeps its earlier answer until `refresh: true`.
+
+Subagents that fan out over the same files read each one from the backend once per version, which matters most where reads are slow (a sandbox over RPC, or WSL reading a Windows drive). The texts cost up to `readSharedCacheBytes` of memory per process and go when the root session is disposed.
