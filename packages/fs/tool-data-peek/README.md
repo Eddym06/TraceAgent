@@ -107,7 +107,8 @@ The plugin registers one guidance section at the `TOOL_DATA_PEEK` order.
 ##### data_peek guidance
 
 ```markdown
-## data_peek Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read: it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows. Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite.
+## data_peek
+Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read: it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows. Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite.
 ```
 
 #### Token effect

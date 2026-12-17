@@ -100,7 +100,8 @@ The plugin registers one guidance section at the `TOOL_SCOUT` order.
 ##### scout guidance
 
 ```markdown
-## scout At the start of work in a workspace you have not seen, call scout once before searching or reading: it returns the languages, manifests and their scripts, packages, entry points, docs, CI, and the folder tree with file counts. The map is kept for the session, so call it again only with refresh: true after folders were added or moved, or with path to look deeper into one folder. It does not read source files; use read, grep, or lsp for that.
+## scout
+At the start of work in a workspace you have not seen, call scout once before searching or reading: it returns the languages, manifests and their scripts, packages, entry points, docs, CI, and the folder tree with file counts. The map is kept for the session, so call it again only with refresh: true after folders were added or moved, or with path to look deeper into one folder. It does not read source files; use read, grep, or lsp for that.
 ```
 
 #### Token effect

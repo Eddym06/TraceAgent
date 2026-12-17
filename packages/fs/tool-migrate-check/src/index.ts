@@ -95,13 +95,12 @@ export interface MigrateCheckValue {
 }
 
 /** The system prompt section that tells the model when to call `migrate_check`. */
-export const SECTION = [
-  '## migrate_check',
+export const SECTION = `## migrate_check\n${[
   'After you upgrade a dependency, call migrate_check with the package and the version the project used before (`from`).',
   'It reads the changelog that ships with the installed copy, keeps the notes of the versions after `from` up to the installed one,',
   'marks those that say something breaks, is removed, renamed, or deprecated, and lists the lines of this project that use the names those notes mention.',
   'Fix those places first, then run the tests; a name it lists is a lead to check, not proof of a break.',
-].join(' ')
+].join(' ')}`
 
 function count(value: number, noun: string): string {
   return `${String(value)} ${noun}${value === 1 ? '' : 's'}`

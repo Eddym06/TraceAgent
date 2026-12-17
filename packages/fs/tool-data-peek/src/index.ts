@@ -83,12 +83,11 @@ export interface DataPeekValue {
 }
 
 /** The system prompt section that tells the model when to call `data_peek`. */
-export const SECTION = [
-  '## data_peek',
+export const SECTION = `## data_peek\n${[
   'Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read:',
   'it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows.',
   'Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite.',
-].join(' ')
+].join(' ')}`
 
 /** The formats `data_peek` reads. */
 export type DataFormat = 'json' | 'jsonl' | 'yaml' | 'csv' | 'tsv' | 'sqlite'

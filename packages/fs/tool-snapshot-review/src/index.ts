@@ -82,13 +82,12 @@ export interface SnapshotReviewValue {
 }
 
 /** The system prompt section that tells the model when to call `snapshot_review`. */
-export const SECTION = [
-  '## snapshot_review',
+export const SECTION = `## snapshot_review\n${[
   'When visual snapshot tests fail (Playwright toHaveScreenshot, or any runner that writes an -actual image beside an -expected one),',
   'call snapshot_review before you update the snapshots. Pass in `expected` the names of the snapshots you meant to change;',
   'it compares each pair pixel by pixel and splits them into those changes, odd changes you did not mean to make, and specks of rendering noise,',
   'with where each changed region is and its colors before and after. Look at an odd one with read_image before you accept it.',
-].join(' ')
+].join(' ')}`
 
 const IMAGE = /\.(?:png|jpe?g|webp)$/i
 const ACTUAL = /^(.*)[-_.](?:actual|received)(\.(?:png|jpe?g|webp))$/i

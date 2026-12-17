@@ -70,15 +70,14 @@ export interface EnvDoctorValue {
 }
 
 /** The guidance section the model reads. */
-export const SECTION = [
-  '## env_doctor',
+export const SECTION = `## env_doctor\n${[
   'When a command fails in a way that points at the machine rather than the code (a tool not found or the wrong version,',
   'a script PowerShell will not run, a path too long, line ending noise in a diff), or before you set up a project on Windows,',
   'call env_doctor once. It lists the version and place of each common tool and any other copies later on PATH,',
   'the shells, PATH entries that are missing, repeated, or quoted, PowerShell\'s execution policy, git\'s line ending settings',
   'and the files whose line endings are off, and whether Windows and git allow long paths. Pass `tools` for programs it does not',
   'look for by default. It changes nothing: a fix that needs the user\'s settings is theirs to make, so tell them what it found.',
-].join(' ')
+].join(' ')}`
 
 const VERSION_ARGS: Record<string, string> = { go: 'version', java: '-version' }
 const TOOL_NAME = /^[A-Za-z0-9][\w.+-]{0,63}$/

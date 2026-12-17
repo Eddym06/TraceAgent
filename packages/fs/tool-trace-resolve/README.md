@@ -101,7 +101,8 @@ The plugin registers one guidance section at the `TOOL_TRACE_RESOLVE` order.
 ##### trace_resolve guidance
 
 ```markdown
-## trace_resolve When you have a stack trace (from a test, a log, a crash report, or a browser console), pass it whole to trace_resolve before you open files by hand. It maps frames in built or bundled files back to the original source through their source maps, finds paths from another machine (a CI runner, a container) in this workspace, and shows the code around each frame, so the first frame in your own code is one read away. Frames in node_modules and runtime internals are hidden unless you pass all: true.
+## trace_resolve
+When you have a stack trace (from a test, a log, a crash report, or a browser console), pass it whole to trace_resolve before you open files by hand. It maps frames in built or bundled files back to the original source through their source maps, finds paths from another machine (a CI runner, a container) in this workspace, and shows the code around each frame, so the first frame in your own code is one read away. Frames in node_modules and runtime internals are hidden unless you pass all: true.
 ```
 
 #### Token effect

@@ -103,7 +103,8 @@ The plugin registers one guidance section at the `TOOL_SNAPSHOT_REVIEW` order.
 ##### snapshot_review guidance
 
 ```markdown
-## snapshot_review When visual snapshot tests fail (Playwright toHaveScreenshot, or any runner that writes an -actual image beside an -expected one), call snapshot_review before you update the snapshots. Pass in `expected` the names of the snapshots you meant to change; it compares each pair pixel by pixel and splits them into those changes, odd changes you did not mean to make, and specks of rendering noise, with where each changed region is and its colors before and after. Look at an odd one with read_image before you accept it.
+## snapshot_review
+When visual snapshot tests fail (Playwright toHaveScreenshot, or any runner that writes an -actual image beside an -expected one), call snapshot_review before you update the snapshots. Pass in `expected` the names of the snapshots you meant to change; it compares each pair pixel by pixel and splits them into those changes, odd changes you did not mean to make, and specks of rendering noise, with where each changed region is and its colors before and after. Look at an odd one with read_image before you accept it.
 ```
 
 #### Token effect

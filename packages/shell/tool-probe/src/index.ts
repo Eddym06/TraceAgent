@@ -183,7 +183,7 @@ const SECTION = `## probe\n${[
   '`c`, `cpp`, `go`, `rust`, and `java` (a `public class Main`) are built in a temporary folder and run once through the shell tool.',
   'The processes run in the workspace under the same access mode as the shell, and close when the session ends, after a long idle time, on a timeout, or with `reset: true`.',
   'Keep servers, long jobs, and changes to project files on the shell tool.',
-].join('\n')}`
+].join(' ')}`
 
 /** Register `probe`. */
 export function apply(ctx: Context, config: Config = {}): void {

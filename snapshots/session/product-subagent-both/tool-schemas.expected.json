@@ -59,6 +59,42 @@
       }
     },
     {
+      "name": "api_lookup",
+      "description": "The installed version of a dependency and the signatures it exports, read from its type declarations (node_modules or a Python virtual environment). Pass symbol for one export in full.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string",
+            "description": "The dependency: a Node package (zod, @scope/name, zod/v4) or a Python distribution or module (requests, PIL.Image)."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "One exported name to show in full, with its doc comment."
+          },
+          "filter": {
+            "type": "string",
+            "description": "List only the exports whose names contain this text (any case), for packages with many exports."
+          },
+          "path": {
+            "type": "string",
+            "description": "A folder inside the workspace to look from (for a package of a monorepo); default the workspace root."
+          },
+          "language": {
+            "type": "string",
+            "description": "Look only for a Node or only for a Python package; by default Node is tried first.",
+            "enum": [
+              "node",
+              "python"
+            ]
+          }
+        },
+        "required": [
+          "package"
+        ]
+      }
+    },
+    {
       "name": "ast_replace",
       "description": "Rewrite source code by AST pattern with ast-grep, reusing the pattern's metavariables in a rewrite template. Transactional: all files change together or none do. Use preview: true first to validate and report the plan without modifying files.",
       "parameters": {
@@ -175,6 +211,43 @@
       }
     },
     {
+      "name": "bisect",
+      "description": "Find the commit that introduced a bug: runs git bisect in a separate worktree with a command that fails on the bug, and returns the first bad commit with its message, author, files, and diff.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Exits 0 when the code is good, non-zero when the bug is there, 125 to skip a commit. Runs in the same folder of each checked-out commit."
+          },
+          "good": {
+            "type": "string",
+            "description": "A commit, branch, or tag where the command passes."
+          },
+          "bad": {
+            "type": "string",
+            "description": "A commit, branch, or tag where it fails. Default HEAD."
+          },
+          "setup": {
+            "type": "string",
+            "description": "Runs at each commit before the command, such as an install or build; when it fails the commit is skipped."
+          },
+          "workdir": {
+            "type": "string",
+            "description": "The folder inside the repository to run in; relative to the workspace."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit for the whole bisect in milliseconds."
+          }
+        },
+        "required": [
+          "command",
+          "good"
+        ]
+      }
+    },
+    {
       "name": "checkpoint_diff",
       "description": "Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed.",
       "parameters": {
@@ -208,6 +281,96 @@
         },
         "required": [
           "id"
+        ]
+      }
+    },
+    {
+      "name": "ci_doctor",
+      "description": "Why GitHub Actions failed on a branch, PR, or run: only the failed jobs' errors, each with its test, file, and line, marked new, already failing on the default branch, or likely flaky. Uses the gh CLI.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "type": "string",
+            "description": "A run id or run URL to read instead of the newest commit's failed runs."
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch whose newest commit to read. Default the current branch."
+          },
+          "pr": {
+            "type": "integer",
+            "description": "A pull request number; its head branch is read."
+          },
+          "workdir": {
+            "type": "string",
+            "description": "The folder inside the repository to run gh in; relative to the workspace."
+          }
+        }
+      }
+    },
+    {
+      "name": "codemod",
+      "description": "Preview, then apply, a sequence of ast-grep and regex rewrites across the files under some paths. Without apply it only returns the diff and a preview id; with apply set to that id it writes every file or none.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "description": "The rewrites, run in order, each on the result of the one before. Give each step either pattern, rewrite, and lang, or find and replace.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "pattern": {
+                  "type": "string",
+                  "description": "ast-grep pattern with optional metavariables, for example fetch($URL)."
+                },
+                "rewrite": {
+                  "type": "string",
+                  "description": "Replacement template reusing the metavariables, for example request($URL)."
+                },
+                "lang": {
+                  "type": "string",
+                  "description": "Language grammar for an ast-grep step, for example ts, tsx, javascript, python, rust, go. Files of other languages are left alone."
+                },
+                "find": {
+                  "type": "string",
+                  "description": "JavaScript regular expression for a text step."
+                },
+                "replace": {
+                  "type": "string",
+                  "description": "Replacement for find; $1, $<name>, and $& work as in String.replace."
+                },
+                "flags": {
+                  "type": "string",
+                  "description": "Extra regex flags out of i, m, s, and u; g is always on."
+                }
+              }
+            }
+          },
+          "paths": {
+            "type": "array",
+            "description": "Workspace-relative files or folders to rewrite.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "globs": {
+            "type": "array",
+            "description": "Optional ripgrep globs that filter the files, for example *.ts or !**/*.test.ts.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "apply": {
+            "type": "string",
+            "description": "The preview id from an earlier codemod call with the same arguments. Leave out to preview."
+          }
+        },
+        "required": [
+          "steps",
+          "paths"
         ]
       }
     },
@@ -265,6 +428,30 @@
         },
         "required": [
           "objective"
+        ]
+      }
+    },
+    {
+      "name": "data_peek",
+      "description": "The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The data file."
+          },
+          "at": {
+            "type": "string",
+            "description": "A key path inside JSON or YAML (items[0].meta), or a table name in SQLite."
+          },
+          "rows": {
+            "type": "integer",
+            "description": "Sample rows to show (0 for none)."
+          }
+        },
+        "required": [
+          "path"
         ]
       }
     },
@@ -336,6 +523,30 @@
           "old_string",
           "new_string"
         ]
+      }
+    },
+    {
+      "name": "env_doctor",
+      "description": "Check this machine's development setup, with a focus on Windows: tool versions and copies on PATH, PATH entries, shells, PowerShell's execution policy, line endings, and long paths. Changes nothing.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tools": {
+            "type": "array",
+            "description": "More programs to look for, such as cargo or terraform; a missing one is a problem.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shell": {
+            "type": "string",
+            "description": "The shell to check from; default pwsh when it is available.",
+            "enum": [
+              "bash",
+              "pwsh"
+            ]
+          }
+        }
       }
     },
     {
@@ -536,6 +747,47 @@
       }
     },
     {
+      "name": "migrate_check",
+      "description": "After a dependency upgrade: the changelog notes between the old version and the installed one, read from the installed copy, the ones that say something breaks or goes away, and the lines of this project that use the names those notes mention.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "package": {
+            "type": "string",
+            "description": "The dependency: a Node package (zod, @scope/name) or a Python distribution (requests)."
+          },
+          "from": {
+            "type": "string",
+            "description": "The version the project used before the upgrade, such as 3.22.4."
+          },
+          "to": {
+            "type": "string",
+            "description": "The version it moved to; default the installed version."
+          },
+          "path": {
+            "type": "string",
+            "description": "A folder inside the workspace to look from and search (for a package of a monorepo); default the workspace root."
+          },
+          "language": {
+            "type": "string",
+            "description": "Look only for a Node or only for a Python package; by default Node is tried first.",
+            "enum": [
+              "node",
+              "python"
+            ]
+          },
+          "all": {
+            "type": "boolean",
+            "description": "Also list the notes that do not say something breaks or goes away."
+          }
+        },
+        "required": [
+          "package",
+          "from"
+        ]
+      }
+    },
+    {
       "name": "move_file",
       "description": "Move or rename one file or one whole directory tree. Also use it to rename in place: give the new path. Symbolic links are refused.",
       "parameters": {
@@ -617,6 +869,170 @@
         "required": [
           "edits"
         ]
+      }
+    },
+    {
+      "name": "patch",
+      "description": "Apply several edits across files atomically: tolerant literal replace, replace or insert by declaration name, create, delete, or a unified diff / *** Begin Patch envelope. Refuses changes that add syntax errors.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "array",
+            "description": "Edits, applied in order; each sees the result of the ones before it. Nothing is written unless all of them succeed.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "description": "What this operation does.",
+                  "enum": [
+                    "replace",
+                    "replace_symbol",
+                    "insert",
+                    "create",
+                    "delete",
+                    "diff"
+                  ]
+                },
+                "file_path": {
+                  "type": "string",
+                  "description": "The file, relative to the workspace or absolute. Not used by diff."
+                },
+                "old_string": {
+                  "type": "string",
+                  "description": "replace: the text to find."
+                },
+                "new_string": {
+                  "type": "string",
+                  "description": "replace, replace_symbol, insert: the new text."
+                },
+                "replace_all": {
+                  "type": "boolean",
+                  "description": "replace: change every match instead of requiring exactly one."
+                },
+                "symbol": {
+                  "type": "string",
+                  "description": "replace_symbol, insert: a declaration name, dotted for a member (Parser.parse)."
+                },
+                "position": {
+                  "type": "string",
+                  "description": "insert: before or after the symbol, or the start or end of the file without one.",
+                  "enum": [
+                    "before",
+                    "after"
+                  ]
+                },
+                "content": {
+                  "type": "string",
+                  "description": "create: the whole new file."
+                },
+                "patch": {
+                  "type": "string",
+                  "description": "diff: a unified diff or a *** Begin Patch envelope; it may cover several files."
+                }
+              },
+              "required": [
+                "op"
+              ]
+            }
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "Work out and show the whole change without writing anything."
+          },
+          "allow_syntax_errors": {
+            "type": "boolean",
+            "description": "Write even when a file would gain syntax errors."
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      }
+    },
+    {
+      "name": "perf_profile",
+      "description": "Run a command with the Node.js CPU profiler or Python cProfile turned on, and return a short table of the functions that took the most time, with file and line.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command to profile, such as `node bench.js` or `pytest tests/test_parse.py -k slow`. Every Node or Python process it starts is profiled."
+          },
+          "runtime": {
+            "type": "string",
+            "description": "Which profiler to turn on. Default: python when the command starts Python or a Python tool, node otherwise.",
+            "enum": [
+              "node",
+              "python"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "description": "self (default) ranks by time in the function's own code; total adds what it calls.",
+            "enum": [
+              "self",
+              "total"
+            ]
+          },
+          "top": {
+            "type": "number",
+            "description": "How many functions to list, 1 to 100."
+          },
+          "filter": {
+            "type": "string",
+            "description": "Lists only functions whose name or file contains this text, such as `src/` to leave out libraries."
+          },
+          "workdir": {
+            "type": "string",
+            "description": "The folder to run in; relative to the workspace."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit for the run in milliseconds."
+          }
+        },
+        "required": [
+          "command"
+        ]
+      }
+    },
+    {
+      "name": "probe",
+      "description": "Run a snippet of Node, TypeScript, or Python in a process that keeps its variables and imports between calls, and see its output and last value; C, C++, Go, Rust, and Java are built and run once.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "node, typescript, and python keep a live process; c, cpp, go, rust, and java are built and run once.",
+            "enum": [
+              "node",
+              "typescript",
+              "python",
+              "c",
+              "cpp",
+              "go",
+              "rust",
+              "java"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "description": "The code to run. In a live process the value of the last expression is shown."
+          },
+          "reset": {
+            "type": "boolean",
+            "description": "Close the language's live process first (every one when no language is given), so the code starts clean."
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "description": "Time limit for this call in milliseconds. A live process that runs out of time is stopped and loses its state."
+          }
+        }
       }
     },
     {
@@ -734,6 +1150,102 @@
       }
     },
     {
+      "name": "run_chain",
+      "description": "Run several shell commands in one call, each with a rule for when it runs (success, failure, always), independent ones in parallel, and get one summary with the trimmed output of failures. Recipes: git_status, verify, commit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "description": "The commands, in order. Leave out when using a recipe.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "command": {
+                  "type": "string",
+                  "description": "The command, in the shell the session uses (bash, or PowerShell on Windows)."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "What the step does, in a few words."
+                },
+                "run": {
+                  "type": "string",
+                  "description": "success (default): only if no earlier step failed; failure: only if one did; always: either way.",
+                  "enum": [
+                    "success",
+                    "failure",
+                    "always"
+                  ]
+                },
+                "parallel": {
+                  "type": "boolean",
+                  "description": "Start together with the step before it."
+                },
+                "workdir": {
+                  "type": "string",
+                  "description": "Working directory for this step; relative to the workspace."
+                },
+                "timeoutMs": {
+                  "type": "number",
+                  "description": "Time limit for this step in milliseconds."
+                }
+              },
+              "required": [
+                "command"
+              ]
+            }
+          },
+          "recipe": {
+            "type": "string",
+            "description": "A ready-made chain instead of steps: git_status, verify (the project's own checks), or commit.",
+            "enum": [
+              "git_status",
+              "verify",
+              "commit"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "commit: the commit message."
+          },
+          "paths": {
+            "type": "array",
+            "description": "commit: paths to stage first; without them, what is already staged is committed.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workdir": {
+            "type": "string",
+            "description": "Working directory for every step that sets none."
+          }
+        }
+      }
+    },
+    {
+      "name": "scout",
+      "description": "Map the workspace in one call: languages, manifests and scripts, packages, entry points, docs, CI, and the folder tree with file counts. Kept for the session.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "A folder inside the workspace to map instead of the whole workspace."
+          },
+          "depth": {
+            "type": "integer",
+            "description": "Folder levels the tree shows, 1 to 6 (default 2)."
+          },
+          "refresh": {
+            "type": "boolean",
+            "description": "Walk again instead of returning the map kept from earlier in this session."
+          }
+        }
+      }
+    },
+    {
       "name": "send_message",
       "description": "Send a message to a direct continuable child by its agent id. If you are a resident continuable child, you may also target your direct parent. If the target is still working, the message steers its nearest step; if it is idle, the message starts a turn. This call returns no answer from the agent — only confirmation that the message was delivered. A failure means the message was NOT delivered.",
       "parameters": {
@@ -768,6 +1280,49 @@
         "required": [
           "name"
         ]
+      }
+    },
+    {
+      "name": "snapshot_review",
+      "description": "Compare the failed visual snapshots a test run left behind (-actual beside -expected images) pixel by pixel, and split them into the changes you meant to make, odd ones, and rendering noise, with each changed region.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "description": "Folders to search, such as test-results, or -actual images; default the whole workspace.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pairs": {
+            "type": "array",
+            "description": "Image pairs to compare directly, when the names do not follow the -actual and -expected pattern.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "expected": {
+                  "type": "string"
+                },
+                "actual": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "expected",
+                "actual"
+              ]
+            }
+          },
+          "expected": {
+            "type": "array",
+            "description": "Names, or parts of names, of the snapshots you meant to change.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     {
@@ -917,6 +1472,38 @@
       }
     },
     {
+      "name": "test_impact",
+      "description": "Find the files changed in the working tree (or since base), the test files that import them directly or through other modules, and run only those tests.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "base": {
+            "type": "string",
+            "description": "Compare with this branch or commit (its merge base with HEAD), such as main; default the uncommitted changes against HEAD."
+          },
+          "files": {
+            "type": "array",
+            "description": "The changed files, relative to the workspace, instead of asking git.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "run": {
+            "type": "boolean",
+            "description": "false lists the test files without running them."
+          },
+          "command": {
+            "type": "string",
+            "description": "The test runner to use, given the test files after it, such as `npx vitest run` or `python -m pytest -x`; default from the project."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit for each test run in milliseconds."
+          }
+        }
+      }
+    },
+    {
       "name": "todo_write",
       "description": "Keep a structured task list for the current work. Create it ONCE with `todos` (one concrete step per item) before you start multi-step work. After that never resend the list: change only what changed with `update` (by task id, for example mark `t2` completed), `add` tasks you discover (optionally `after` an id) and `remove` tasks that are no longer needed. Every call returns the current list with the id of each task. Passing `todos` again replaces the whole list and cannot be combined with `update`, `add` or `remove`. Mark every task being actively worked `in_progress` — several at once when work genuinely runs in parallel (e.g. concurrent subagents or background commands), one for sequential work; while work remains, at least one task should be `in_progress`. Mark a task `completed` the moment it is done (do not batch completions), and allow no `in_progress` task only once all work is complete. Skip the list for trivial single-step tasks. Statuses: `pending` (not started), `in_progress` (being worked on now), `completed` (finished).",
       "parameters": {
@@ -1019,6 +1606,30 @@
       }
     },
     {
+      "name": "trace_resolve",
+      "description": "A stack trace mapped back to this workspace's source (through source maps for built files, and for paths from another machine), with the code around each frame.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trace": {
+            "type": "string",
+            "description": "The stack trace, as printed (Node, browser, Python, or a test runner)."
+          },
+          "context": {
+            "type": "integer",
+            "description": "Lines of code shown above and below each frame's line."
+          },
+          "all": {
+            "type": "boolean",
+            "description": "Also show frames in node_modules and runtime internals."
+          }
+        },
+        "required": [
+          "trace"
+        ]
+      }
+    },
+    {
       "name": "update_goal",
       "description": "Update the exact current goal revision. edit, pause, and resume require a direct top-level human request. During an automatic continuation of the current goal, complete and blocked are also allowed. blocked is rejected before the configured minimum round count; the model remains responsible for judging that the same condition persisted across those rounds and must explain it in blocked_reason.",
       "parameters": {
@@ -1065,13 +1676,21 @@
     },
     {
       "name": "web_fetch",
-      "description": "Fetch the content of a specific HTTP(S) URL and return it decoded to text.",
+      "description": "Fetch the content of a specific HTTP(S) URL and return it decoded to text; HTML comes back as the page's main content in markdown.",
       "parameters": {
         "type": "object",
         "properties": {
           "url": {
             "type": "string",
             "description": "The HTTP(S) URL to fetch."
+          },
+          "full": {
+            "type": "boolean",
+            "description": "Return the whole page, navigation and footers included, instead of only its main content."
+          },
+          "refresh": {
+            "type": "boolean",
+            "description": "Fetch again even if this URL was fetched earlier in the session."
           }
         },
         "required": [

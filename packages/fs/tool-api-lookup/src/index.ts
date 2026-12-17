@@ -82,13 +82,12 @@ export interface ApiLookupValue {
 }
 
 /** The system prompt section that tells the model when to call `api_lookup`. */
-export const SECTION = [
-  '## api_lookup',
+export const SECTION = `## api_lookup\n${[
   'Before you write code against a library API you are not sure of, call api_lookup with the package name (a subpath such as zod/v4 works)',
   'to get the version installed in this workspace and the signatures it exports, read from its type declarations in node_modules',
   'or from a Python virtual environment. Pass symbol to see one export in full with its doc comment, or filter to list only matching names.',
   'Trust what it returns over what you remember of the library: the installed version decides the API.',
-].join(' ')
+].join(' ')}`
 
 /**
  * Check the arguments before anything is read.

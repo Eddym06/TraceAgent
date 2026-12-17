@@ -106,7 +106,8 @@ The plugin registers one guidance section at the `TOOL_TEST_IMPACT` order.
 ##### test_impact guidance
 
 ```markdown
-## test_impact After you change code, call test_impact to run only the tests that depend on the changed files: it reads the uncommitted changes (or the changes since `base`, such as main), follows imports from the test files to them, and runs those test files with the project's runner. Use it for quick checks while you work; it follows static imports only, so run the whole suite before you finish when it says a shared file changed.
+## test_impact
+After you change code, call test_impact to run only the tests that depend on the changed files: it reads the uncommitted changes (or the changes since `base`, such as main), follows imports from the test files to them, and runs those test files with the project's runner. Use it for quick checks while you work; it follows static imports only, so run the whole suite before you finish when it says a shared file changed.
 ```
 
 #### Token effect

@@ -68,13 +68,12 @@ const DEFAULT_TREE_DEPTH = 2
 const MAX_TREE_DEPTH = 6
 
 /** The system prompt section that tells the model when to call `scout`. */
-export const SECTION = [
-  '## scout',
+export const SECTION = `## scout\n${[
   'At the start of work in a workspace you have not seen, call scout once before searching or reading: it returns the languages,',
   'manifests and their scripts, packages, entry points, docs, CI, and the folder tree with file counts.',
   'The map is kept for the session, so call it again only with refresh: true after folders were added or moved,',
   'or with path to look deeper into one folder. It does not read source files; use read, grep, or lsp for that.',
-].join(' ')
+].join(' ')}`
 
 /**
  * Check the arguments before anything is walked.

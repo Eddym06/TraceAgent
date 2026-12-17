@@ -109,12 +109,7 @@ The plugin registers one guidance section at the `TOOL_PROBE` order.
 
 ```markdown
 ## probe
-`probe` runs a snippet of `node`, `typescript`, or `python` in a process that stays alive for this session, so variables, imports, and loaded data are kept between calls; the last expression's value is shown.
-Use it to check how a library or API behaves, try a regex or a parser on real input, or explore data, instead of writing a scratch file and running it with the shell.
-In Node and TypeScript, a top-level `const` or `let` cannot be declared twice: assign again or use `var`; load packages with `require` or `await import()`, and declarations in code that uses top-level `await` stay local.
-`c`, `cpp`, `go`, `rust`, and `java` (a `public class Main`) are built in a temporary folder and run once through the shell tool.
-The processes run in the workspace under the same access mode as the shell, and close when the session ends, after a long idle time, on a timeout, or with `reset: true`.
-Keep servers, long jobs, and changes to project files on the shell tool.
+`probe` runs a snippet of `node`, `typescript`, or `python` in a process that stays alive for this session, so variables, imports, and loaded data are kept between calls; the last expression's value is shown. Use it to check how a library or API behaves, try a regex or a parser on real input, or explore data, instead of writing a scratch file and running it with the shell. In Node and TypeScript, a top-level `const` or `let` cannot be declared twice: assign again or use `var`; load packages with `require` or `await import()`, and declarations in code that uses top-level `await` stay local. `c`, `cpp`, `go`, `rust`, and `java` (a `public class Main`) are built in a temporary folder and run once through the shell tool. The processes run in the workspace under the same access mode as the shell, and close when the session ends, after a long idle time, on a timeout, or with `reset: true`. Keep servers, long jobs, and changes to project files on the shell tool.
 ```
 
 #### Token effect
