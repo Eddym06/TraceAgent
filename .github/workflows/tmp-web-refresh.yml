@@ -53,6 +53,12 @@ jobs:
           git add -A -- snapshots apps packages
           git diff --cached --binary -- snapshots apps packages > web-refresh.patch
           git diff --cached --stat -- snapshots apps packages | tail -5
+          echo "::group::refresh patch"
+          echo "BEGIN-WEB-REFRESH-PATCH"
+          gzip -9c web-refresh.patch | base64 -w 0
+          echo
+          echo "END-WEB-REFRESH-PATCH"
+          echo "::endgroup::"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
