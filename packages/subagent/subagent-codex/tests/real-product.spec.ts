@@ -91,6 +91,10 @@ async function realInstanceFixture(
     'env_key = "OPENAI_API_KEY"',
     'wire_api = "responses"',
     'requires_openai_auth = false',
+    // Codex retries a failed request and a failed stream four and five times by default, so a
+    // scripted 503 is sent thirty times; one retry each keeps the retry path at four requests.
+    'request_max_retries = 1',
+    'stream_max_retries = 1',
     '',
     '[analytics]',
     'enabled = false',
