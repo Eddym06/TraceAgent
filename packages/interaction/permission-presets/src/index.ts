@@ -157,14 +157,14 @@ const EMPTY_KNOBS: PermissionProjectionState = {
 /** Tools that always require human confirmation before execution under `stepwise` autonomy. */
 const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
   'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch',
-  'ast_replace', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain', 'bisect', 'ci_doctor',
+  'ast_replace', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain', 'bisect', 'ci_doctor', 'probe',
 ])
 
 /** Shell tools whose command text the confirm rules read. */
 const SHELL_TOOLS: ReadonlySet<string> = new Set(['bash', 'pwsh', 'run_chain', 'bisect'])
 
 /** Tools asked about once for the whole call; the shell calls they dispatch underneath ask nothing more. */
-const ONE_APPROVAL_TOOLS: ReadonlySet<string> = new Set(['run_chain', 'bisect', 'ci_doctor'])
+const ONE_APPROVAL_TOOLS: ReadonlySet<string> = new Set(['run_chain', 'bisect', 'ci_doctor', 'probe'])
 
 /**
  * The command text a confirm rule reads: `command` for bash and pwsh, every
@@ -457,7 +457,7 @@ export class PermissionPresetService extends Service {
       apply: applyPermissionEvent,
       wire: { viewSchema: selectSchema, view: state => this.selectFor(state) },
     })
-    // A run_chain, bisect, or ci_doctor call is asked about once, for the whole call, before it starts;
+    // A run_chain, bisect, ci_doctor, or probe call is asked about once, for the whole call, before it starts;
     // the shell calls it dispatches underneath skip the step-by-step and confirm-before asks so one call
     // is one approval. The sandbox and the approval service's own policy still apply to each.
     const runningChains = new Set<string>()

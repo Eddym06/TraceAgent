@@ -3172,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:254`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:255`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3713,6 +3713,51 @@ export interface Config {
 ```
 
 Source: [`packages/fs/tool-present/src/index.ts:15`](../packages/fs/tool-present/src/index.ts)
+
+<a id="eddym06traceagent-tool-probe"></a>
+
+## `@eddym06/traceagent-tool-probe`
+
+Requires: `tools` · `systemPrompt` · `subprocess` · `sandboxPolicy`
+
+```ts config-catalog
+/** Configuration for `probe`. */
+export interface Config {
+  /** The Node executable for `node` and `typescript`. */
+  node?: string
+  /** The Python executable; `python` on Windows and `python3` elsewhere by default. */
+  python?: string
+  /** Default time limit of one call, in milliseconds. */
+  timeoutMs?: number
+  /** Largest `timeoutMs` a call may ask for. */
+  maxTimeoutMs?: number
+  /** A live process with no call for this long is closed, in milliseconds. */
+  idleMs?: number
+  /** Most characters shown per output stream; the middle of a longer one is cut. */
+  maxOutputChars?: number
+  /** The shell tool that builds and runs compiled languages; `auto` takes `bash` when registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** How each compiled language is built and run, field by field over the defaults; placeholders `{src}`, `{bin}`, `{dir}`. */
+  compiled?: Partial<Record<CompiledLanguageName, Partial<CompiledLanguage>>>
+}
+
+/** A language built and run once. */
+export type CompiledLanguageName = typeof COMPILED_LANGUAGES[number]
+
+/** How one compiled language is built and run. */
+export interface CompiledLanguage {
+  /** The source file's name, such as `main.c` or `Main.java`. */
+  readonly file: string
+  /** The build command; `{src}`, `{bin}`, and `{dir}` stand for the source, the program, and the folder. */
+  readonly compile: string
+  /** The run command, with the same placeholders. */
+  readonly run: string
+}
+```
+
+Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
+
+Source: [`packages/shell/tool-probe/src/index.ts:66`](../packages/shell/tool-probe/src/index.ts)
 
 <a id="eddym06traceagent-tool-pwsh"></a>
 

@@ -336,6 +336,9 @@
     - id: tool-ci-doctor
       name: '@eddym06/traceagent-tool-ci-doctor'
 
+    - id: tool-probe
+      name: '@eddym06/traceagent-tool-probe'
+
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'
       config:

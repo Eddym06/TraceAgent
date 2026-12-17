@@ -66,6 +66,10 @@ A regression that worked in the last release is found faster by `git bisect` tha
 
 A failed GitHub Actions run is thousands of log lines of setup, timestamps, and colour codes, and the agent cannot tell from them whether its branch caused an error or the default branch already had it. `ci_doctor` finds the newest commit's failed runs of a branch, pull request, or run with the GitHub CLI, keeps only the failed jobs' logs, and lists each error with its test, file, and line. Each error is compared with the same workflow's latest run on the default branch, or with its failures on other branches, and marked new, already failing there, also failing elsewhere, or likely flaky. The `gh` commands run as nested calls of the shell tool, so the sandbox and the approvals apply, and the permission presets ask once for the call.
 
+### Code tried in a live process: `probe`
+
+To answer one question about a library, a parser, or a data file, the agent wrote a scratch file, ran it with the shell, read the result, and started over for the next question, loading the same data again. `probe` keeps one Node process (which also runs TypeScript, with Node's own type stripping) and one Python process per session, so declarations, imports, and loaded data stay between calls, and each call shows its output and the value of its last expression. The processes are started through `ctx.subprocess` and confined by the sandbox provider under the session's access mode, and they close when the session ends, after a quiet spell, on a timeout, on `reset`, or when the access mode changes. C, C++, Go, Rust, and Java snippets keep no state: they are built in a temporary folder and run once as a nested call of the shell tool. The permission presets treat a `probe` call like a shell command and ask once for it.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -101,6 +105,9 @@ A failed GitHub Actions run is thousands of log lines of setup, timestamps, and 
 
 - **`ci_doctor` reading the GitHub API directly.** Rejected: the `gh` command already holds the user's sign-in and works with GitHub Enterprise hosts, and running it through the shell tool keeps the sandbox and the approvals; a second token and HTTP client would bypass both.
 
+- **`probe` through the shell tool for every language.** Rejected for Node and Python: a shell call starts a fresh process, so the state that makes repeated questions cheap would be lost; the live processes use the same sandbox provider and access mode instead, and close when the mode changes.
+- **A debugger or notebook protocol for `probe`.** Rejected: a Jupyter kernel or the inspector protocol needs extra installs and much more code; a small driver that reads one request per line and answers with a marked line keeps output, errors, and the value apart with nothing but the interpreter.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
@@ -126,3 +133,5 @@ Subagents that fan out over the same files read each one from the backend once p
 `bisect` sees only committed files: untracked files such as a `.env` or `node_modules` are not in its worktree, so a command that needs them sets them up in `setup`. A bisect longer than the shell tool's move-to-background wait moves to the background, and its report is then read raw with `job_output`.
 
 `ci_doctor` compares errors by their text with numbers and ids taken out, so an error whose message changes between runs can read as new, and a test that fails on the default branch only sometimes reads as new when that branch's latest run passed.
+
+`probe` strips TypeScript types without checking them, and Node and TypeScript share one process, so two tasks in one session that want separate state call `reset` between them. A live process holds memory until the session ends or it sits idle for `idleMs`.

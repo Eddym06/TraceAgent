@@ -489,6 +489,7 @@
       "@eddym06/traceagent-tool-multi-file-edit": ["./packages/fs/tool-multi-file-edit/src"],
       "@eddym06/traceagent-tool-next-actions": ["./packages/interaction/tool-next-actions/src"],
       "@eddym06/traceagent-tool-present": ["./packages/fs/tool-present/src"],
+      "@eddym06/traceagent-tool-probe": ["./packages/shell/tool-probe/src"],
       "@eddym06/traceagent-tool-pwsh-persistent": ["./packages/shell/tool-pwsh-persistent/src"],
       "@eddym06/traceagent-tool-ralph": ["./packages/workflow/tool-ralph/src"],
       "@eddym06/traceagent-tool-run-chain": ["./packages/shell/tool-run-chain/src"],

@@ -79,6 +79,7 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolProbe from '@eddym06/traceagent-tool-probe'
 import * as ToolCiDoctor from '@eddym06/traceagent-tool-ci-doctor'
 import * as ToolBisect from '@eddym06/traceagent-tool-bisect'
 import * as ToolDataPeek from '@eddym06/traceagent-tool-data-peek'
@@ -807,6 +808,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'Reads the newest commit\'s failed GitHub Actions jobs with gh, through nested shell calls, and marks each error new, already failing on the default branch, also failing on other branches, or likely flaky.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-probe',
+    dir: 'tool-probe',
+    source: 'packages/shell/tool-probe/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.subprocess', 'ctx.sandboxPolicy', 'ctx.sandbox when the access mode confines', 'node, python, or the compiler on PATH at call time'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls for compiled languages', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalSubprocessRuntime)
+      ctx.provide('sandboxPolicy', {
+        resolve: () => ({ mode: 'danger-full-access', workspaceRoot: process.cwd(), sessionId: 'tool-catalog' }),
+      } as never)
+      await ctx.plugin(ToolProbe)
+    },
+    note:
+      'probe keeps one Node (also TypeScript) and one Python process per session, started under the session\'s access mode through the sandbox and closed at session end, after a quiet spell, on reset, or when the access mode changes. C, C++, Go, Rust, and Java snippets are built into a temporary folder and run once through one nested call of the bash tool (pwsh where bash is not registered), so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

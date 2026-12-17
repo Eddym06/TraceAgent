@@ -34,22 +34,22 @@ This page tracks the tool upgrade package Eddy approved on 2026-12-17. Update it
 | 11 | `data_peek` (`packages/fs/tool-data-peek`): the structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types with how often each appears, column types, tables and row counts) and a few sample rows; `at` for a key path or a table; JSON Lines and CSV streamed, SQLite read page by page by the package's own reader | `515d35e` |
 | 12 | `bisect` (`packages/shell/tool-bisect`): `git bisect run` with a failing command in a detached worktree of its own; checks both ends first, then returns the first bad commit with its message, author, files, diff, and the command's output, or the candidates when skips leave several; one nested shell call, asked about once by the permission presets | `4cdd565` |
 | 13 | `ci_doctor` (`packages/shell/tool-ci-doctor`): the newest commit's failed GitHub Actions runs of a branch, PR, or run read with `gh`; only the failed jobs' errors, each with its test, file, and line, marked new, already failing on the default branch, also failing on other branches, or likely flaky; nested shell calls, asked about once by the permission presets | `885bd9c` |
+| 14 | `probe` (`packages/shell/tool-probe`): a Node (also TypeScript) and a Python process kept per session, so declarations, imports, and loaded data stay between calls, with the last expression's value; started under the session's access mode through the sandbox and closed at session end, after `idleMs`, on a timeout, on `reset`, or when the mode changes; C, C++, Go, Rust, and Java built in a temporary folder and run once through one nested shell call; asked about once by the permission presets | this commit |
 
 Also brought in from PR #30 (to be closed in favor of this branch): the shared diff writer `@eddym06/traceagent-util-unified-patch` and a bounded diff in the `multi_file_edit` and `ast_replace` previews. `patch` now prints its diff with the same writer, so the edit tools share one diff format.
 
 Also asked by Eddy on 2026-12-17, in this PR: a video viewer in the Sidebar document preview (`.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`, played with the browser's own controls, like images), and MCP and Skills token-count modules in Context > Overview. The video viewer is done in `7510080`. The MCP token block already existed; the Skills block is done in the commit that adds this sentence: `skillManager.listSkills` now reports each skill's `catalogTokens`, the estimated cost of its line in the model's skill catalog.
 
-`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 13: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
+`pnpm run build:lib:host` passes with 4 and 5. Open item for 4 to 14: refresh the snapshots after the build. A refresh was started and stopped when Eddy asked to stop on 2026-12-17; nothing from it was committed, so run it again from the start. Phase 2 of `patch` (an AST operation, format and fix-imports through LSP, a run-tests option) is deferred and goes in the PR text.
 
 ## In progress
 
-- 14. **probe** (`packages/shell/tool-probe`), started 2026-12-17.
+- None; 15 starts next.
 
 ## Pending, in this order
 
 Each line is the design Eddy approved.
 
-14. **probe.** Persistent Node/TS and Python processes per session to try code quickly, under the shell's access mode; closed at session end, after inactivity, or on reset. Compiled languages compile a temporary file.
 15. **perf-profile.** Runs a command under a profiler and returns a short table of the most expensive functions.
 16. **codemod.** A code transformation shown as a preview first, then applied all or nothing.
 17. **migrate-check.** Reads a dependency's changelog between two versions and lists the places in the code that use changed or removed APIs.

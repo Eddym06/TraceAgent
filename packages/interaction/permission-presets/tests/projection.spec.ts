@@ -444,6 +444,22 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
       },
     }))
 
+    ctx.tools.register(defineContentToolFixture({
+      name: 'probe',
+      description: 'probe',
+      parameters: { language: { type: 'string' }, code: { type: 'string' } },
+      execute: async (_args, exec) => {
+        await ctx.tools.execute({
+          callId: ToolCallId(`${exec.callId}:probe`), rootCallId: exec.rootCallId, name: 'bash',
+          arguments: { command: 'build and run' },
+          ...exec.agent === undefined ? {} : { agent: exec.agent },
+          parent: exec.token,
+          signal: exec.signal,
+        })
+        return [{ type: 'text', text: 'probed' }]
+      },
+    }))
+
     const session = ctx.sessions.create(SessionId('chain-exec'))
     session.append('turn/start', { turn: 1 })
     const { agent } = await agentFor(ctx, session)
@@ -502,6 +518,12 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     expect((await call('d1', 'ci_doctor', { branch: 'main' })).isError).toBe(false)
     expect(ran).toEqual(['gh run list', 'gh run view 1 --log-failed'])
     expect(asked).toHaveLength(6)
+
+    // probe is asked about once under stepwise, and the shell call that builds a compiled snippet does not ask again.
+    ran.length = 0
+    expect((await call('p1', 'probe', { language: 'c', code: 'int main(void) { return 0; }' })).isError).toBe(false)
+    expect(ran).toEqual(['build and run'])
+    expect(asked).toHaveLength(7)
     offApproval()
   })
 })
