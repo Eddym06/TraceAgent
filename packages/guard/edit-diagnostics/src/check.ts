@@ -7,15 +7,17 @@
 import type { Issue, LineRegion } from './types.ts'
 
 /**
- * File paths named by a file-editing tool call: `file_path`, or `edits[].file_path`.
+ * File paths named by a file-editing tool call: `file_path`, `edits[].file_path`, or `operations[].file_path`.
  * @param args - the call's raw arguments.
  * @returns the paths, in call order, without duplicates.
  */
 export function collectPaths(args: unknown): string[] {
   const value = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
   const names: unknown[] = [value.file_path]
-  if (Array.isArray(value.edits) && value.preview !== true) {
-    names.push(...value.edits.map(entry => (entry as { file_path?: unknown } | null)?.file_path))
+  for (const list of [value.edits, value.operations]) {
+    if (Array.isArray(list) && value.preview !== true) {
+      names.push(...list.map(entry => (entry as { file_path?: unknown } | null)?.file_path))
+    }
   }
   return [...new Set(names.filter((name): name is string => typeof name === 'string' && name.length > 0))]
 }

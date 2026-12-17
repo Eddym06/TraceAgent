@@ -142,7 +142,7 @@ const EMPTY_KNOBS: PermissionProjectionState = {
 
 /** Tools that always require human confirmation before execution under `stepwise` autonomy. */
 const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
-  'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit',
+  'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch',
   'ast_replace', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code',
 ])
 

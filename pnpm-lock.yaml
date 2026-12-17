@@ -7120,16 +7120,25 @@ importers:
 
   packages/fs/tool-multi-file-edit:
     dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
       '@eddym06/traceagent-home-paths':
         specifier: workspace:^
         version: link:../../util/home-paths
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm
+      diff:
+        specifier: ^9.0.0
+        version: 9.0.0
     devDependencies:
       '@eddym06/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@eddym06/traceagent-edit-diagnostics':
+        specifier: workspace:^
+        version: link:../../guard/edit-diagnostics
       '@eddym06/traceagent-edit-validation':
         specifier: workspace:^
         version: link:../../guard/edit-validation
@@ -7145,6 +7154,9 @@ importers:
       '@eddym06/traceagent-fs-sandbox':
         specifier: workspace:^
         version: link:../fs-sandbox
+      '@eddym06/traceagent-lsp':
+        specifier: workspace:^
+        version: link:../../lsp/lsp
       '@eddym06/traceagent-sandbox':
         specifier: workspace:^
         version: link:../../sandbox/sandbox

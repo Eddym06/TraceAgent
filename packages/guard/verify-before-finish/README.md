@@ -44,7 +44,7 @@ When your repository needs different rules, mount the plugin with configuration:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `mutatingTools` | `write`, `edit`, `replace_lines`, `delete`, `multi_file_edit`, `ast_replace`, `move_file`, `copy_file` | Tools whose successful calls change files |
+| `mutatingTools` | `write`, `edit`, `replace_lines`, `delete`, `multi_file_edit`, `patch`, `ast_replace`, `move_file`, `copy_file` | Tools whose successful calls change files |
 | `shellTools` | `bash`, `pwsh` | Shell tools whose `command` argument can run a check |
 | `verificationTools` | `run_tests` | Tools whose successful call is itself a check; may be empty |
 | `verificationPatterns` | common test, type-check, lint and build commands, plus syntax-only checks (`node --check`, `python -m py_compile`, `python -m compileall`) | Regular expressions, tested case-insensitively; a command matching one counts as a check |

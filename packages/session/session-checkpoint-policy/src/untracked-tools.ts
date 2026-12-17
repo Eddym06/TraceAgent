@@ -61,6 +61,9 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   delete: 'fs-tracked',
   str_replace_editor: 'fs-tracked',
   multi_file_edit: 'fs-tracked',
+  patch: 'fs-tracked',
+  // lsp_rename writes every renamed file through the filesystem seam.
+  lsp_rename: 'fs-tracked',
   ast_replace: 'fs-tracked',
   // Path tools move content with readBytes, writeBytes, and remove, so a move is one removal plus one creation.
   move_file: 'fs-tracked',

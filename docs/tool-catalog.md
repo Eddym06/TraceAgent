@@ -47,7 +47,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-browser` | `browser_cdp`, `browser_click`, `browser_close`, `browser_console`, `browser_dialog`, `browser_drag`, `browser_eval`, `browser_extract`, `browser_fill_form`, `browser_navigate`, `browser_network`, `browser_observe`, `browser_perf`, `browser_press`, `browser_screenshot`, `browser_scroll`, `browser_select`, `browser_tabs`, `browser_type`, `browser_upload`, `browser_wait` | `ctx.tools`, `ctx.browser`, `ctx.fs` | `tool/call`, `tool/result` | - | browser_eval exists only when the tool plugin sets allowEval and browser_cdp only with allowCdp; navigation to a new host, form submission, file upload, browser_eval and browser_cdp ask for approval, browser_cdp accepts only read-only protocol methods, and browser_upload reads only files inside the workspace. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.fs`, `ctx.subprocess` | `tool/call`, `tool/result` | - | read_document converts office and binary files to Markdown through the markitdown command, and the port tools inspect or free a busy local TCP port, all through ctx.subprocess. |
 | `@eddym06/traceagent-tool-ast-grep` | `ast_replace`, `ast_search` | `ctx.tools`, `ctx.fs`, `ctx.subprocess`, `ctx.systemPrompt`, `ctx.executionSafety`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it. |
-| `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
+| `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
 <a id="eddym06traceagent-tool-ask-user"></a>
@@ -3827,6 +3827,92 @@ Apply one exact literal replacement to several existing UTF-8 files atomically. 
   },
   "required": [
     "edits"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts)
+
+### `patch`
+
+Apply several edits across files atomically: tolerant literal replace, replace or insert by declaration name, create, delete, or a unified diff / *** Begin Patch envelope. Refuses changes that add syntax errors.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "operations": {
+      "type": "array",
+      "description": "Edits, applied in order; each sees the result of the ones before it. Nothing is written unless all of them succeed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "type": "string",
+            "description": "What this operation does.",
+            "enum": [
+              "replace",
+              "replace_symbol",
+              "insert",
+              "create",
+              "delete",
+              "diff"
+            ]
+          },
+          "file_path": {
+            "type": "string",
+            "description": "The file, relative to the workspace or absolute. Not used by diff."
+          },
+          "old_string": {
+            "type": "string",
+            "description": "replace: the text to find."
+          },
+          "new_string": {
+            "type": "string",
+            "description": "replace, replace_symbol, insert: the new text."
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "replace: change every match instead of requiring exactly one."
+          },
+          "symbol": {
+            "type": "string",
+            "description": "replace_symbol, insert: a declaration name, dotted for a member (Parser.parse)."
+          },
+          "position": {
+            "type": "string",
+            "description": "insert: before or after the symbol, or the start or end of the file without one.",
+            "enum": [
+              "before",
+              "after"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "description": "create: the whole new file."
+          },
+          "patch": {
+            "type": "string",
+            "description": "diff: a unified diff or a *** Begin Patch envelope; it may cover several files."
+          }
+        },
+        "required": [
+          "op"
+        ]
+      }
+    },
+    "preview": {
+      "type": "boolean",
+      "description": "Work out and show the whole change without writing anything."
+    },
+    "allow_syntax_errors": {
+      "type": "boolean",
+      "description": "Write even when a file would gain syntax errors."
+    }
+  },
+  "required": [
+    "operations"
   ]
 }
 ```

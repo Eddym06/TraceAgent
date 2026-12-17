@@ -3535,6 +3535,21 @@ export interface Config {
 
 Source: [`packages/lsp/tool-lsp/src/index.ts:104`](../packages/lsp/tool-lsp/src/index.ts)
 
+<a id="eddym06traceagent-tool-multi-file-edit"></a>
+
+## `@eddym06/traceagent-tool-multi-file-edit`
+
+Requires: `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation`
+
+```ts config-catalog
+export interface Config {
+  /** Most diff lines a `patch` result shows; the rest is summarized in one line. */
+  patchDiffLines?: number
+}
+```
+
+Source: [`packages/fs/tool-multi-file-edit/src/index.ts:35`](../packages/fs/tool-multi-file-edit/src/index.ts)
+
 <a id="eddym06traceagent-tool-present"></a>
 
 ## `@eddym06/traceagent-tool-present`
@@ -4334,7 +4349,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))
 - `@eddym06/traceagent-tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
 - `@eddym06/traceagent-tool-extras` — requires `tools` · `subprocess` · `fs` ([`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts))
-- `@eddym06/traceagent-tool-multi-file-edit` — requires `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation` ([`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts))
 - `@eddym06/traceagent-tool-next-actions` — requires `tools` ([`packages/interaction/tool-next-actions/src/index.ts`](../packages/interaction/tool-next-actions/src/index.ts))
 - `@eddym06/traceagent-tool-subagent-control` — requires `tools` · `subagents` · `agents` ([`packages/subagent/tool-subagent-control/src/index.ts`](../packages/subagent/tool-subagent-control/src/index.ts))
 - `@eddym06/traceagent-user-questions` ([`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts))

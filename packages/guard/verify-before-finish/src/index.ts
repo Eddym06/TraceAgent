@@ -55,7 +55,7 @@ export interface Config {
   checkMarkers?: string[]
 }
 
-const DEFAULT_MUTATING_TOOLS = ['write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'ast_replace', 'move_file', 'copy_file']
+const DEFAULT_MUTATING_TOOLS = ['write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch', 'ast_replace', 'move_file', 'copy_file']
 
 const DEFAULT_VERIFICATION_TOOLS = ['run_tests']
 
@@ -193,7 +193,8 @@ function stringProperty(args: unknown, key: string): string | undefined {
 
 /**
  * The paths a successful mutating call changed, read from the argument shapes of
- * the file tools: `file_path`, `to` (the destination of `move_file` and `copy_file`), `edits[].file_path` and `paths[]`.
+ * the file tools: `file_path`, `to` (the destination of `move_file` and `copy_file`), `edits[].file_path`,
+ * `operations[].file_path` and `paths[]`.
  * @param args - parsed tool arguments.
  * @returns the named paths; empty when the arguments name none.
  */
@@ -204,8 +205,10 @@ function mutatedPaths(args: unknown): string[] {
   if (destination !== undefined) return [destination]
   const record = args as Record<string, unknown>
   const found: string[] = []
-  if (Array.isArray(record['edits'])) {
-    for (const edit of record['edits']) {
+  for (const key of ['edits', 'operations']) {
+    const list = record[key]
+    if (!Array.isArray(list)) continue
+    for (const edit of list) {
       const path = stringProperty(edit, 'file_path')
       if (path !== undefined) found.push(path)
     }
@@ -216,7 +219,7 @@ function mutatedPaths(args: unknown): string[] {
   return found
 }
 
-/** Whether a call only previews its change: `multi_file_edit` and `ast_replace` accept `preview: true`. */
+/** Whether a call only previews its change: `multi_file_edit`, `patch`, and `ast_replace` accept `preview: true`. */
 function isPreview(args: unknown): boolean {
   return (args as Record<string, unknown>)['preview'] === true
 }

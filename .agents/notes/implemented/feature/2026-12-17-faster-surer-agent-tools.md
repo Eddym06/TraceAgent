@@ -24,6 +24,12 @@ The `ctx.lsp` vocabulary grows from six operations to eight. `findWorkspaceSymbo
 
 `symbol` reads one declaration by name (`Outer.inner` for a nested one) through the optional `lsp` service's `getFileOutline`. Without a server, a session workspace, or a match, the call fails with a message that says so and, when nothing matched, lists the file's top-level symbols. When several declarations share the name, the first is returned and one line after the footer lists where the others start.
 
+### One edit call for many changes: `patch`
+
+A new `patch` tool in `tool-multi-file-edit` takes up to 100 operations, works them all out in memory in order, and writes nothing unless every one succeeds. `replace` matches exactly, then whole lines ignoring trailing whitespace, then ignoring indentation (re-indenting the new text); an ambiguous match is an error unless `replace_all` is set, and a miss points at the line where the first line of `old_string` appears. `replace_symbol` and `insert` locate a declaration through the `lsp` outline, with the outline helpers now shared from `@eddym06/traceagent-lsp` (`findDocumentSymbols`, `symbolLineSpan`) so `read` by symbol and `patch` agree on what a name means; comments and decorators right above a declaration move with it. `create` and `delete` add or remove files, and `diff` accepts a unified diff or a `*** Begin Patch` envelope, placing hunks by anchor and context so stale line numbers still apply; renames are rejected. Every changed file is parsed with `syntaxIssues` from `edit-diagnostics`, and a change that adds parse errors is refused unless `allow_syntax_errors` is set. Warnings come from the `fs/write-intent` observation policy (not read, or changed since read) and from loose matches; they are reported, not enforced. Writes go through one `executionSafety` transaction with `editValidation`, `preview` rolls the transaction back, and the result is a diff cut at `patchDiffLines`. The guards that track edits (`edit-diagnostics`, `verify-before-finish`, the stepwise permission preset, the checkpoint catalog) now know `patch`; the checkpoint catalog also gains `lsp_rename`, which was missing.
+
+The five earlier edit tools (`edit`, `replace_lines`, `write`, `str_replace_editor`, `multi_file_edit`) stay registered with unchanged schemas. Their tests, snapshots, presets, and deployments name them, and a model already fluent in `edit` loses nothing; the prompt steers multi-spot and declaration-level changes to `patch`.
+
 ## Alternatives considered
 
 **Leave the per-edit check to the end of the turn.** The end-of-turn steer already catches the same errors, but only after the agent has built on top of them; the per-call notice costs nothing on a clean edit and saves the rework on a dirty one.
@@ -38,8 +44,14 @@ The `ctx.lsp` vocabulary grows from six operations to eight. `findWorkspaceSymbo
 
 **Cache file contents instead of what the model saw.** That saves disk reads, which are cheap, but not tokens, which are what the agent pays for; a content cache would also have to be invalidated on every write by any route.
 
+**Turn the old edit tools into aliases of `patch`, or retire them.** Aliases would change every old schema the model and the snapshots know for no token gain, and retiring them would break deployments that name them in `tools:` lists. Keeping them costs a few schema tokens per request.
+
+**Apply `patch` hunks by line number only.** That is what `git apply` does, and it fails as soon as an earlier hunk or edit moved the text. Anchoring by context with the header line as a hint keeps model-written diffs usable.
+
 ## Consequences
 
 The agent learns about a broken edit one step later at most, and renames become one atomic call that the server resolves. Each watched call can now cost up to `afterEditBudgetMs` of extra wall time when a language server is slow; a check that runs out of budget reports what it found so far, and the end-of-turn check still runs. `lsp_rename` inherits the server's notion of the symbol: a server without `renameProvider` answers `LSP_UNSUPPORTED_OPERATION`, and a rename the server cannot see (a dynamic property access, a string key) is not made.
 
 A repeated read now costs one short line, but only while the earlier result is still in context; after compaction the full text comes back once. A model that wants the text again for any reason can pass `fresh: true`. Reading by symbol depends on the language server's outline: a server that reports no symbols for a file, or none mounted, leaves `offset` and `limit` as the way in.
+
+`patch` makes the larger edits one round trip instead of several, and its refusal of syntax-breaking changes moves that failure before the write. Tolerant matching can apply text to a spot the model did not mean when two blocks differ only in indentation; that case is reported as ambiguous rather than guessed. Declaration operations need a language server for the file; without one they fail and `replace` or `diff` remain.

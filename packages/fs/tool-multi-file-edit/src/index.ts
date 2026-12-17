@@ -2,27 +2,44 @@
  * Model-facing atomic literal editing across several existing UTF-8 files. Paths are
  * resolved, contained, and validated through `ctx.fs`, every write is guarded by the
  * observed version, and one `ctx.executionSafety` transaction restores all of them when
- * any file fails. Structural transformation belongs to a separate tool; this one
- * deliberately requires explicit files and exact literal matches.
+ * any file fails. `multi_file_edit` requires explicit files and exact literal matches; the `patch`
+ * tool adds tolerant matching, edits by declaration name, new and removed files, and diffs.
  * @module @eddym06/traceagent-tool-multi-file-edit
  */
 
 import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
 import { createUserMessage } from '@eddym06/traceagent-llm'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { FsTarget, FsVersion } from '@eddym06/traceagent-fs'
 import { rollbackAndRethrow } from '@eddym06/traceagent-execution-safety'
 import { formatValidationFailure } from '@eddym06/traceagent-edit-validation'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
-import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
 import { autoCheckpoint, lineDelta, registerCheckpointTools } from './checkpoint.ts'
+import { registerPatchTool } from './patch.ts'
+import { workspaceTarget } from './workspace.ts'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
+
+export { workspaceTarget } from './workspace.ts'
+export { patchPaths } from './patch-text.ts'
 
 export const name = 'tool-multi-file-edit'
 export const inject = ['tools', 'fs', 'executionSafety', 'systemPrompt', 'editValidation']
 
 /** Largest number of files one call may touch. */
 export const MAX_FILES = 100
+
+/** Most diff lines a `patch` result shows by default. */
+export const PATCH_DIFF_LINES = 120
+
+export interface Config {
+  /** Most diff lines a `patch` result shows; the rest is summarized in one line. */
+  patchDiffLines?: number
+}
+
+export const Config: z<Config> = z.object({
+  patchDiffLines: z.number().min(1).default(PATCH_DIFF_LINES),
+})
 
 interface FileEdit {
   readonly file_path: string
@@ -119,29 +136,6 @@ export function countMatches(before: string, oldString: string, replaceAll: bool
   }
 }
 
-/* jscpd:ignore-start -- ta-tool-ast-grep keeps the same workspace bound; the two tools ship independently and share no package. */
-/**
- * The workspace root that bounds one call: the session's own cwd when it has one,
- * otherwise the filesystem provider's default workspace. A session running in an
- * isolated branch view is bounded by that view's directory, so a relative path
- * resolves where the session actually writes and the sandbox policy sees one root.
- * No `process.cwd()` guess is involved, so containment always follows the mounted provider.
- * @param ctx - the plugin context carrying `ctx.fs`.
- * @param exec - the tool-execution context supplying the session and cancellation.
- * @returns the canonical workspace root target.
- */
-export async function workspaceTarget(ctx: Context, exec: ToolExecution): Promise<FsTarget> {
-  const sessionCwd = exec.agent?.session.header.cwd
-  const sessionId = exec.agent?.session.id
-  const isolated = sessionId === undefined
-    ? undefined
-    : await resolveBranchWorkspaceRoot(ctx.get('workspaceBranchViews'), sessionId, sessionCwd)
-  return await ctx.fs.resolve(
-    isolated ?? (sessionCwd === undefined || sessionCwd.length === 0 ? '.' : sessionCwd),
-    { signal: exec.signal },
-  )
-}
-/* jscpd:ignore-end */
 
 /**
  * Resolve every edited path against the workspace, rejecting anything outside it or
@@ -191,8 +185,12 @@ export function formatResult(value: MultiFileEditValue): string {
   return `${header}\n${lines.join('\n')}`
 }
 
-/** Register the atomic multi-file literal edit tool. */
-export function apply(ctx: Context): void {
+/**
+ * Register the atomic multi-file literal edit tool, the `patch` tool, and the checkpoint tools.
+ * @param ctx - the plugin context.
+ * @param config - the plugin's config.
+ */
+export function apply(ctx: Context, config: Config = {}): void {
   // Checkpoint tree: per-session snapshots under the harness home.
   const storeFor = (exec: ToolExecution): { dir: string } | undefined => {
     const id = exec.agent?.session.id
@@ -363,4 +361,7 @@ export function apply(ctx: Context): void {
       }
     },
   }))
+
+  // schemastery (Config) has already filled the default.
+  registerPatchTool(ctx, { diffLines: (config as Required<Config>).patchDiffLines })
 }
