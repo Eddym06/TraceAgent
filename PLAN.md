@@ -141,3 +141,36 @@ El procedimiento, ejecutado sobre WSL Ubuntu: instalar Node 24 Linux; traer el r
 - Un PTY puede detectar espera de entrada, pero no puede inferir de forma segura la respuesta correcta a todo prompt; la política debe pedir aprobación o usar flags explícitas.
 - MarkItDown convierte formatos documentales; no es un decompilador universal.
 - Las capacidades remotas deben implementar el mismo servicio detrás del seam, no acceder al disco del host.
+
+## Pendiente al pausar (2026-12-18)
+
+Trabajo detenido a petición de Niko para cuidar su cuota. Estado de la rama
+`fix/web-e2e-drift` (PR #35, borrador, sin fusionar):
+
+### Pruebas web (Playwright) que siguen en rojo
+- Ya corregidas en la rama, sin confirmar aún en CI: panel derecho
+  (`sidebar-right`), ronda PTC (`ptc-round`, golden restaurado), historial con
+  carga automática (`chat-scroll-contract`), espacio de la respuesta bajo un
+  Turn plegado (`turn-tail-actions`, `seeded-history`) y cierre del diálogo de
+  Settings antes de reabrirlo (`settings-chrome`, `steering`, `models-settings`,
+  `agent-preset-selection`, `onboarding-deepseek-config`).
+- Sin revisar todavía: `lifecycle-chrome` (posición del menú de barra, opción
+  Plan, observeTurn), `queue-actions` (botón Edit queued message, todo-panel),
+  `seeded-history` (botones Context injection), `skill-tool-row`,
+  `workflow-run`, `steering`, `startup-auto-selection`, `skill-user-invoke`,
+  `schedule-after`, `replay-round-trip`, `present`, `plugin-config`,
+  `onboarding-*`, `models-settings-recovery`, `markdown-wide-table` (el panel
+  Overview abierto estrecha la columna a 1100px), `chat-long-interactions`,
+  `background-job-list`, `preview-boot`, `message-actions`.
+- `produced-files.e2e.ts` prueba una función retirada: decidir si se borra la
+  prueba o se recupera la función, sin saltarla en silencio.
+- Antes de fusionar: borrar `.github/workflows/tmp-web-refresh.yml` y aplicar
+  solo la parte útil de los parches de refresco de goldens.
+
+### Pulido de la UI (rama pausada)
+- Probar los 8 arreglos ya hechos, revisar el resto de la interfaz y abrir su PR
+  cuando el #35 quede en verde.
+
+### Benchmark
+- Los checks de benchmark siguen fallando; falta investigar la causa (ver el
+  comentario en el PR #35).

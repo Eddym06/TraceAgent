@@ -20,7 +20,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, expandOwningTurnProcess, flowGapAbove, newEnglishPage, saveFailureShot } from './support.ts'
+import { closeSettings, connectFreshWorkspace, expandOwningTurnProcess, flowGapAbove, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/turn-tail-actions', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -257,7 +257,7 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     const dialog = page.getByRole('dialog', { name: 'Settings' })
     await dialog.getByRole('button', { name: 'Compact', exact: true }).and(page.locator('[aria-haspopup="menu"]')).click()
     await page.getByRole('menuitem', { name: 'Normal', exact: true }).click()
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
 
     await expect.poll(() => process.count(), { timeout: 10_000 }).toBe(0)
     await tool.waitFor({ state: 'visible', timeout: 10_000 })
@@ -268,7 +268,7 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     const restored = page.getByRole('dialog', { name: 'Settings' })
     await restored.getByRole('button', { name: 'Normal', exact: true }).and(page.locator('[aria-haspopup="menu"]')).click()
     await page.getByRole('menuitem', { name: 'Compact', exact: true }).click()
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     await process.waitFor({ timeout: 10_000 })
     expect(await process.getAttribute('aria-expanded')).toBe('false')
     expect(await tool.isVisible()).toBe(false)

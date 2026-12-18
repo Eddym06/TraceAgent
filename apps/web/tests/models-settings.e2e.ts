@@ -23,7 +23,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { EN_BROWSER_LOCALE, saveFailureShot } from './support.ts'
+import { closeSettings, EN_BROWSER_LOCALE, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/models-settings', import.meta.url))
 const EMPTY_EXPECTED = join(SNAPSHOT_DIR, 'empty.expected.md')
@@ -320,7 +320,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
       async () => page.getByRole('dialog', { name: 'Delete minimax-cn?' }).count(),
       { timeout: 10_000 },
     ).toBe(0)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 

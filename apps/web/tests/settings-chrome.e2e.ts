@@ -19,7 +19,7 @@ import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { EN_BROWSER_LOCALE, saveFailureShot } from './support.ts'
+import { closeSettings, EN_BROWSER_LOCALE, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/settings-chrome', import.meta.url))
 const DIALOG_EXPECTED = join(SNAPSHOT_DIR, 'dialog.expected.md')
@@ -218,7 +218,7 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(confirmedDocument).toContain('defaultPreset: danger-full-access')
     const confirmed = scaffold.ctx.sessions.create(SessionId('settings-permission-confirmed'))
     expect(confirmed.snapshotEvents().map(event => [event.type, event.data])).toEqual(SANDBOX_START)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
@@ -252,7 +252,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(() => darkCube.getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true')
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/ui-theme:\n\s+preference: dark/)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
 
     // Hold the real application batch so the shell-owned loading page remains observable.
     const pluginPattern = /\/plugins\/\?\?.+\/client\.js,.+\/client\.js&rev=[a-f\d]{12}$/
@@ -302,7 +302,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(() => page.evaluate(() => document.body.hasAttribute('data-ds-dark-theme')), {
       timeout: 5_000,
     }).toBe(false)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
@@ -357,7 +357,7 @@ describe('web e2e: settings modal and General preferences', () => {
     expectThemeColorSynchronized(dark)
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/ui-theme:\n\s+preference: dark/)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
 
     // Reload: the preference survives the background Host read + presenter update.
     const warningStart = tripwire.warnings.length
@@ -407,7 +407,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await selectTheme(page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Light' }), 'light')
     await expect.poll(async () => (await readState()).attr, { timeout: 5_000 }).toBe(false)
     expectThemeColorSynchronized(await readState())
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
@@ -463,7 +463,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(readSecondaryFontSize, { timeout: 5_000 }).toBe('13px')
     await stepFontSize(increase, 16)
     await expect.poll(readSecondaryFontSize, { timeout: 5_000 }).toBe('14px')
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
 
     // Reload: the boot script embeds the durable size and ThemeRuntime seeds
     // its initial snapshot from the boot-written body variable, so activation
@@ -483,7 +483,7 @@ describe('web e2e: settings modal and General preferences', () => {
     const decrease = restored.getByRole('button', { name: 'Decrease font size' })
     await stepFontSize(decrease, 15)
     await stepFontSize(decrease, 14)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
@@ -498,7 +498,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await dialog.getByRole('button', { name: 'Normal', exact: true }).and(page.locator('[aria-haspopup="menu"]')).waitFor({ timeout: 10_000 })
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/ui-chat:\n\s+transcriptView: normal/)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
 
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
@@ -513,7 +513,7 @@ describe('web e2e: settings modal and General preferences', () => {
     await reloaded.getByRole('button', { name: 'Compact', exact: true }).and(page.locator('[aria-haspopup="menu"]')).waitFor({ timeout: 10_000 })
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/ui-chat:\n\s+transcriptView: compact/)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
@@ -528,7 +528,7 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(await page.evaluate(() => localStorage.getItem('ta.conversation.busyEnter'))).toBeNull()
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/ui-conversation:\n\s+busyEnter: steer/)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
 
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
@@ -562,7 +562,7 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(await page.evaluate(() => localStorage.getItem('ta.conversation.busyEnter'))).toBeNull()
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/ui-conversation:\n\s+busyEnter: queue/)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 
@@ -630,7 +630,7 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(await page.evaluate(() => localStorage.getItem('ta.locale'))).toBeNull()
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/locale:\n\s+preference: en/)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)
 

@@ -103,6 +103,19 @@ export async function flowGapAbove(target: Locator): Promise<number | undefined>
   })
 }
 
+/**
+ * Close the Settings dialog with Escape and wait until it has left the page.
+ * The panel shrinks back into its trigger before it unmounts, and until then
+ * its mask covers the page and swallows the next click, so a following step
+ * that reopens Settings or clicks the page would otherwise race it.
+ * @param page - page with the Settings dialog open.
+ * @param name - the dialog's accessible name in the current language.
+ */
+export async function closeSettings(page: Page, name = 'Settings'): Promise<void> {
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog', { name, exact: true }).waitFor({ state: 'detached', timeout: 5_000 })
+}
+
 /** Fail loud on a stale checkout instead of testing yesterday's bundle. */
 export function requireDist(): void {
   if (!existsSync(DIST_INDEX)) {
