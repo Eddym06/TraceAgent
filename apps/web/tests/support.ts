@@ -62,6 +62,22 @@ export async function expandOwningTurnProcess(page: Page, target: Locator): Prom
   const turn = await target.evaluate(element => element.closest<HTMLElement>('[data-chat-turn]')?.dataset.chatTurn)
   if (turn === undefined || await target.isVisible()) return
   const control = page.locator(`[data-turn-process="${turn}"]`)
+  if (!await control.isVisible()) {
+    // A running Turn keeps its header hidden until turn/end. Its steps open
+    // from the segment pill that hangs right after the segment's last step.
+    const pillId = await target.evaluate((element) => {
+      let seat = element.closest('[data-chat-flow-key]')?.nextElementSibling ?? null
+      while (seat !== null && !(seat instanceof HTMLElement && seat.dataset.segmentPill !== undefined)) {
+        seat = seat.nextElementSibling
+      }
+      return seat instanceof HTMLElement ? seat.dataset.segmentPill : undefined
+    })
+    if (pillId !== undefined) {
+      const pill = page.locator(`[data-segment-pill="${pillId}"] [data-turn-segment]`)
+      if (await pill.getAttribute('aria-expanded') !== 'true') await pill.click()
+      return
+    }
+  }
   await control.waitFor({ state: 'visible', timeout: 10_000 })
   if (await control.getAttribute('aria-expanded') !== 'true') await control.click()
 }
