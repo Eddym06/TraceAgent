@@ -288,7 +288,7 @@ describe('web e2e: shipped right Sidebar', () => {
         source: { kind: 'user' },
       }), { surfaceOp: 'append' })
       agent.session.append('step/start', { turn: 1, step: 1 })
-      // A successful mutation is what makes the turn tail offer a produced-file
+      // A successful mutation is what lets the closing prose name a produced-file
       // chip â€” the product's own way into the Sidebar. The file is written for
       // real because the preview reads it through the workspace endpoint.
       //
@@ -320,7 +320,7 @@ describe('web e2e: shipped right Sidebar', () => {
         step: 1,
         message: createMessage({
           role: 'assistant',
-          content: [{ type: 'text', text: 'Ready.' }],
+          content: [{ type: 'text', text: `Ready. Wrote \`${SAMPLE_NAME}\`.` }],
           source: { kind: 'model', provider: 'fixture', model: 'fixture' },
         }),
       }, { surfaceOp: 'append' })
@@ -387,14 +387,14 @@ describe('web e2e: shipped right Sidebar', () => {
       const panelWidth = await width(column)
       expect(panelWidth).toBeGreaterThan(0)
       expect(await width(conversation)).toBe(centerBefore - panelWidth)
-      await expect.poll(async () => await expand.count()).toBe(0)
-      // The corner seat collapses with its button, so the utilities' right edge
-      // moves out toward the conversation's own.
+      // The header button stays as a pressed toggle that collapses the panel
+      // again, so its corner seat keeps the utilities where they were.
+      await expect.poll(async () => await expand.getAttribute('aria-pressed')).toBe('true')
       const utilitiesAfter = await utilities.boundingBox()
       const conversationAfter = await conversation.boundingBox()
       if (utilitiesAfter === null || conversationAfter === null) throw new Error('header is not rendered')
       const gapAfter = (conversationAfter.x + conversationAfter.width) - (utilitiesAfter.x + utilitiesAfter.width)
-      expect(gapAfter).toBeLessThan(gapBefore)
+      expect(Math.abs(gapAfter - gapBefore)).toBeLessThanOrEqual(1)
 
       // The panel is in the column, not over it, and carries the seeded tab â€”
       // whose body arrives through the Files type's keyed registration, not from
@@ -466,7 +466,8 @@ describe('web e2e: shipped right Sidebar', () => {
       const viewport = page.viewportSize()
       if (viewport === null) throw new Error('expected a fixed viewport')
       await expect.poll(async () => await panel.boundingBox()).toEqual({ x: 0, y: 0, ...viewport })
-      expect(await expandOf(page).count()).toBe(0)
+      // The header toggle stays mounted, pressed, under the fullscreen panel.
+      expect(await expandOf(page).getAttribute('aria-pressed')).toBe('true')
       expect(await frame.locator('[data-side="rightbar"]').count()).toBe(0)
       await shot(page, '03-fullscreen-panel')
 
@@ -751,10 +752,10 @@ describe('web e2e: shipped right Sidebar', () => {
         if (request.url().includes('workspaceFiles')) wire.sent += 1
       })
 
-      // The product's own entry point: the turn tail's produced-file chip. It
+      // The product's own entry point: the closing prose names the produced file as a button. It
       // reaches the Sidebar through openFile â†’ ctx.sidebarRight.openResource, and the
       // text type claims the address.
-      const chip = page.getByRole('button', { name: `Open ${SAMPLE_NAME}` })
+      const chip = page.getByRole('button', { name: `Open ${SAMPLE_NAME} in sidebar` })
       await chip.click()
       await expect.poll(async () => await tabTitles(column)).toEqual(['Files', SAMPLE_NAME])
 
@@ -839,7 +840,7 @@ describe('web e2e: shipped right Sidebar', () => {
         const column = fx.locator('[data-rightbar-col]')
         await ensureExpanded(fx, column)
         await width(column)
-        await fx.getByRole('button', { name: `Open ${SAMPLE_NAME}` }).click()
+        await fx.getByRole('button', { name: `Open ${SAMPLE_NAME} in sidebar` }).click()
         await column.locator('[data-textpreview-state="text"]').waitFor({ timeout: 15_000 })
         const wrap = column.locator('[data-textpreview-tool="wrap"]')
         expect(await wrap.getAttribute('aria-pressed')).toBe('true')
@@ -890,7 +891,7 @@ describe('web e2e: shipped right Sidebar', () => {
       //    leave it standing, since a pane emptied by a move is dropped.
       const first = panes.first()
       const strip = first.locator('[data-dockkit-strip]')
-      await page.getByRole('button', { name: `Open ${SAMPLE_NAME}` }).click()
+      await page.getByRole('button', { name: `Open ${SAMPLE_NAME} in sidebar` }).click()
       await expect.poll(async () => await tabTitles(first)).toEqual(['Files', SAMPLE_NAME])
       const order = await tabTitles(first)
       // The insertion index is measured against chip midpoints, not strip width.
@@ -968,7 +969,7 @@ describe('web e2e: shipped right Sidebar', () => {
       const column = await resetSidebar(page)
       const panes = column.locator('[data-dockkit-pane]')
       expect(await column.locator('[data-dockkit-tab-close]').count()).toBe(1)
-      await page.getByRole('button', { name: `Open ${SAMPLE_NAME}` }).click()
+      await page.getByRole('button', { name: `Open ${SAMPLE_NAME} in sidebar` }).click()
       await expect.poll(async () => await tabTitles(panes.first())).toEqual(['Files', SAMPLE_NAME])
       await panes.first().locator('[data-dockkit-split-button]').click()
       await expect.poll(async () => await panes.count()).toBe(2)
@@ -1004,7 +1005,7 @@ describe('web e2e: shipped right Sidebar', () => {
       // sample file, close the guide (an ordinary close with two tabs), then
       // close the file: the column collapses in the same gesture, and the
       // settle rule reseeds the current default, so reopening shows Files.
-      await page.getByRole('button', { name: `Open ${SAMPLE_NAME}` }).click()
+      await page.getByRole('button', { name: `Open ${SAMPLE_NAME} in sidebar` }).click()
       await expect.poll(async () => await tabTitles(column)).toEqual(['Start', SAMPLE_NAME])
       await column.locator('[data-dockkit-tab]').first().hover()
       await column.locator('[data-dockkit-tab-close]').first().click()
