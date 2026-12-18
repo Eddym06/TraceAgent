@@ -70,6 +70,13 @@ const TABLE_NAMES = ['fill', 'wide', 'long-cell']
  */
 const WIDTHS = [1680, 1100, 640]
 
+/**
+ * The app root with the presentation pinned to desktop (`?view=desktop`).
+ * @param baseUrl - the scaffold's origin.
+ * @returns the URL to open after the sign-in redirect.
+ */
+const DESKTOP_URL = (baseUrl: string): string => new URL('/?view=desktop', baseUrl).href
+
 /** A sentence long enough that three of them cannot sit unwrapped in the 748px column. */
 const SENTENCE = 'This cell carries one full sentence so the unwrapped table is far wider than the message column.'
 /** Unbroken path-like token (no scheme, so GFM does not autolink it and no anchor joins the tab order). */
@@ -261,6 +268,10 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    // The 640px stop is at or under the mobile breakpoint, where the frame
+    // drops its column grid for the one-column phone layout. These relations
+    // are about the desktop columns, so pin the desktop presentation.
+    await page.goto(DESKTOP_URL(scaffold.baseUrl), { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     const groupRow = page.locator('[role="treeitem"]').first()
     await groupRow.waitFor({ timeout: 15_000 })
@@ -419,6 +430,7 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
     try {
       onTestFailed(() => saveFailureShot(hidpiPage, 'web-e2e-markdown-wide-table-hidpi'))
       await hidpiPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+      await hidpiPage.goto(DESKTOP_URL(scaffold.baseUrl), { waitUntil: 'load' })
       await hidpiPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
       const groupRow = hidpiPage.locator('[role="treeitem"]').first()
       await groupRow.waitFor({ timeout: 15_000 })
