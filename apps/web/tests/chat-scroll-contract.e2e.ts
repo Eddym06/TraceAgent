@@ -5,7 +5,7 @@
 import { access, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Browser, Page } from 'playwright'
+import type { Browser, Page, Route } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { StreamChunk } from '@eddym06/traceagent-llm'
@@ -326,13 +326,57 @@ async function flingTranscript(page: Page, deltaY: number): Promise<void> {
   await nextPaint(page)
 }
 
-async function wheelToHistoryStart(page: Page): Promise<void> {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    if ((await scrollGeometry(page)).scrollTop <= 1) break
+/** The paging row's button in either of its states. */
+function pagingButton(page: Page) {
+  return page.getByRole('button', { name: /^(Load earlier|Loading…)$/ })
+}
+
+/**
+ * Wheel to the top of the transcript. The paging row loads the earlier page
+ * by itself when it comes into view, and each landed page pushes the top away
+ * again, so the wheel keeps going until the top holds with no page in flight,
+ * or, given until, until the top holds once that condition is met.
+ */
+async function wheelToHistoryStart(page: Page, until?: () => boolean): Promise<void> {
+  const loading = page.getByRole('button', { name: 'Loading…', exact: true })
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (until?.() === true && (await scrollGeometry(page)).scrollTop <= 1) break
+    if (until === undefined && (await scrollGeometry(page)).scrollTop <= 1 && await loading.count() === 0) break
     await wheelTranscript(page, -2_400)
   }
   await expect.poll(async () => (await scrollGeometry(page)).scrollTop, { timeout: 10_000 })
     .toBeLessThanOrEqual(1)
+}
+
+/**
+ * Hold the next earlier-history page request until the returned release runs,
+ * so a test can read the transcript while the paging row is already in view.
+ * @returns whether the request has been seen, and its release.
+ */
+async function holdNextHistoryPage(page: Page): Promise<{ held: () => boolean; release: () => Promise<void> }> {
+  let held = false
+  let open = (): void => {}
+  const gate = new Promise<void>((resolve) => { open = resolve })
+  const handler = async (route: Route): Promise<void> => {
+    const request = route.request().postDataJSON() as {
+      method?: string
+      payload?: { args?: { request?: { beforeSeq?: number } } }
+    }
+    if (!held && request.method === 'session/page'
+      && request.payload?.args?.request?.beforeSeq !== undefined) {
+      held = true
+      await gate
+    }
+    await route.continue()
+  }
+  await page.route('**/api/session/page', handler)
+  return {
+    held: () => held,
+    release: async () => {
+      open()
+      await page.unroute('**/api/session/page', handler)
+    },
+  }
 }
 
 async function wheelUntilMounted(page: Page, selector: string, deltaY: number): Promise<void> {
@@ -435,23 +479,35 @@ async function expectMarkerAboveComposer(page: Page, marker: string): Promise<vo
   expect(geometry.rowBottom).toBeLessThanOrEqual(geometry.composerTop + GEOMETRY_TOLERANCE)
 }
 
-async function loadEarlierWithAnchor(page: Page): Promise<void> {
-  await wheelToHistoryStart(page)
-  const older = page.getByRole('button', { name: 'Load earlier', exact: true })
+/**
+ * Load one earlier page the way a reader does: scroll up until the paging row
+ * comes into view and loads it. The page is held while the reader's anchor is
+ * read, then must land without moving that anchor.
+ * @returns false when no earlier page remains.
+ */
+async function loadEarlierWithAnchor(page: Page): Promise<boolean> {
+  if (await pagingButton(page).count() === 0) return false
   const loading = page.getByRole('button', { name: 'Loading…', exact: true })
-  await older.waitFor({ timeout: 10_000 })
-  const anchor = await visibleFlowAnchor(page)
-  const before = await loadedFlowRows(page)
-  await older.click()
-  await expect.poll(async () => (
-    await loadedFlowRows(page) > before && await loading.count() === 0
-  ), { timeout: 30_000 }).toBe(true)
-  await nextPaint(page)
-  if (await page.getByRole('button', { name: 'Load earlier', exact: true }).count() === 0) {
-    expect(await page.locator('[data-turn-process][aria-expanded="false"]').count()).toBeGreaterThan(0)
-    return
+  const hold = await holdNextHistoryPage(page)
+  try {
+    const before = await loadedFlowRows(page)
+    await wheelToHistoryStart(page, hold.held)
+    await expect.poll(hold.held, { timeout: 10_000 }).toBe(true)
+    const anchor = await visibleFlowAnchor(page)
+    await hold.release()
+    await expect.poll(async () => (
+      await loadedFlowRows(page) > before && await loading.count() === 0
+    ), { timeout: 30_000 }).toBe(true)
+    await nextPaint(page)
+    if (await pagingButton(page).count() === 0) {
+      expect(await page.locator('[data-turn-process][aria-expanded="false"]').count()).toBeGreaterThan(0)
+      return true
+    }
+    await expectSameFlowTop(page, anchor)
+    return true
+  } finally {
+    await hold.release()
   }
-  await expectSameFlowTop(page, anchor)
 }
 
 async function fileExists(path: string): Promise<boolean> {
@@ -543,9 +599,10 @@ describe('web e2e: long Chat scroll contract', () => {
         await composer.fill(LIVE_TEXT_PROMPT)
         await world.page.getByRole('button', { name: 'Send message', exact: true }).click()
         await world.page.getByText(LIVE_TEXT_FIRST, { exact: false }).last().waitFor({ timeout: 15_000 })
-        await wheelToHistoryStart(world.page)
         const beforeRows = await loadedFlowRows(world.page)
-        await world.page.getByRole('button', { name: 'Load earlier', exact: true }).click()
+        // Reaching the paging row starts the earlier page by itself; the route
+        // above holds it while the reply keeps streaming.
+        await wheelToHistoryStart(world.page, () => held)
         await expect.poll(() => held, { timeout: 10_000 }).toBe(true)
 
         await wheelTranscript(world.page, 420)
@@ -570,19 +627,14 @@ describe('web e2e: long Chat scroll contract', () => {
       await world.page.unroute('**/api/session/page')
 
       let additionalPages = 0
-      while (additionalPages < 8) {
-        await wheelToHistoryStart(world.page)
-        if (await world.page.getByRole('button', { name: 'Load earlier', exact: true }).count() === 0) break
-        await loadEarlierWithAnchor(world.page)
-        additionalPages += 1
-      }
+      while (additionalPages < 8 && await loadEarlierWithAnchor(world.page)) additionalPages += 1
       expect(additionalPages).toBeGreaterThan(0)
       // The whole log is loaded: turn 1's unique marker renders in the
       // transcript (scoped: the sidebar search row also carries it) and no
       // page remains.
       expect(await world.page.locator('[data-conversation-scroll]')
         .getByText(HISTORY_FIXTURE.markers.user(1), { exact: false }).count()).toBe(1)
-      expect(await world.page.getByRole('button', { name: 'Load earlier', exact: true }).count()).toBe(0)
+      expect(await pagingButton(world.page).count()).toBe(0)
       assertClean(world)
     })
   }, 180_000)
