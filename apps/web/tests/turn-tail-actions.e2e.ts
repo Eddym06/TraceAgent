@@ -135,7 +135,9 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     // The marker IS the synchronization: the second call is provably parked,
     // so the first step's message and tool result are already durable.
     await expect.poll(() => existsSync(marker), { timeout: 20_000 }).toBe(true)
-    expect(await page.locator('[data-turn-process]').count()).toBe(0)
+    // The Turn's header is mounted but held hidden while it runs: the live
+    // activity pill is the status, so the header shows only at turn/end.
+    expect(await page.locator('[data-turn-process]').isVisible()).toBe(false)
     await expect.poll(
       () => page.getByRole('status').filter({ hasText: 'Deep diving...' }).isVisible(),
       { timeout: 10_000 },
@@ -221,7 +223,9 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     const process = page.locator('[data-turn-process]')
     await expect.poll(() => process.count(), { timeout: 10_000 }).toBe(1)
     expect(await process.getAttribute('aria-expanded')).toBe('false')
-    expect(await process.evaluate(element => getComputedStyle(element).borderBottomWidth)).toBe('1px')
+    // The header is a borderless pill now; its answer follows it by the
+    // compact 8px flow gap rather than across a rule.
+    expect(await process.evaluate(element => getComputedStyle(element).borderBottomWidth)).toBe('0px')
     const processBottom = await process.evaluate(element =>
       element.closest<HTMLElement>('[data-chat-flow-kind="turn-process"]')?.getBoundingClientRect().bottom)
     const answerTop = await page.getByText('DONE', { exact: true }).evaluate(element =>
@@ -273,6 +277,11 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-turn-tail-actions-focused'))
     const { settled } = await sendPrompt()
     const tool = page.getByRole('button', { name: 'Bash Print alpha to stdout' })
+    // A running Turn folds its steps under its segment pill, so the reader
+    // opens it to reach the tool row while the Turn still runs.
+    const segmentPill = page.locator('[data-turn-segment]').first()
+    await segmentPill.waitFor({ timeout: 30_000 })
+    if (await segmentPill.getAttribute('aria-expanded') !== 'true') await segmentPill.click()
     await tool.waitFor({ timeout: 30_000 })
     await tool.focus()
     expect(await tool.evaluate(element => element.ownerDocument.activeElement === element)).toBe(true)
