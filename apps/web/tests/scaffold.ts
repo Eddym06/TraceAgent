@@ -1416,6 +1416,9 @@ function normalizeAria(snapshot: string, workspaceCwd: string, age: boolean): st
       duration => duration.startsWith('~') ? duration : '{{duration}}',
     )
     .replace(/\b\d[\d,]*(?:\.\d+)? ms\b/g, '{{duration}}')
+    // The composer's Total time chip counts wall-clock seconds while the turn
+    // runs, so a replay that settles a second sooner or later reads differently.
+    .replace(/(Total time: )\d+(?::\d{2})+("'?: )\d+(?::\d{2})+/g, '$1{{elapsed}}$2{{elapsed}}')
     .replace(/\d+(?:\.\d+)?(?= tok\/s(?!\w))/g, '{{throughput}}')
     // Seeded compaction prices realized file paths, whose length differs
     // between local worktrees and CI scratch directories.

@@ -50,7 +50,7 @@
     - img
   - button "Dictate"
   - button "Send message" [disabled]
-  - 'button "Total time: 0:00"': 0:00
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - button "1 turn 1 step · {{throughput}} tok/s":
     - img
     - text: 1 turn 1 step{{throughput}} tok/s

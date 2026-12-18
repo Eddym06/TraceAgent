@@ -147,7 +147,7 @@
     - img
   - button "Dictate"
   - button "Send message" [disabled]
-  - 'button "Total time: 0:05"': 0:05
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - button "2 turns 12 steps · {{throughput}} tok/s":
     - img
     - text: 2 turns 12 steps{{throughput}} tok/s

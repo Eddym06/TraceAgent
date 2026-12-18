@@ -582,7 +582,7 @@
     - img
   - button "Dictate"
   - button "Send message" [disabled]
-  - 'button "Total time: 0:00"': 0:00
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - button "28 turns 28 steps":
     - img
     - text: 28 turns 28 steps

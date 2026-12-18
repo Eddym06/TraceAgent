@@ -38,7 +38,7 @@
     - img
   - button "Dictate"
   - button "Stop generating"
-  - 'button "Total time: 0:00"': 0:00
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - img
   - text: In place · undoable
   - complementary "Overview":
