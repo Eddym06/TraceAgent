@@ -22,6 +22,7 @@ import * as vm from '../../src/node/builtin_modules/mock/vm.ts'
 import * as workerThreads from '../../src/node/builtin_modules/mock/worker_threads.ts'
 import * as nodePty from '../../src/node/external_packages/node-pty.ts'
 import * as piAi from '../../src/node/external_packages/pi-ai.ts'
+import * as playwrightCore from '../../src/node/external_packages/playwright-core.ts'
 import * as ripgrep from '../../src/node/external_packages/ripgrep.ts'
 import * as ws from '../../src/node/external_packages/ws.ts'
 import { REPLACED_EXTERNAL_PACKAGES } from '../../src/node/external_packages/replaced-externals.ts'
@@ -121,6 +122,12 @@ describe('replaced external packages', () => {
     expect(REPLACED_EXTERNAL_PACKAGES).not.toContain('@eddym06/node-addon-system')
     expect(REPLACED_EXTERNAL_PACKAGES).not.toContain('@eddym06/node-addon-system/landlock-run')
     expect(REPLACED_EXTERNAL_PACKAGES).toContain('ws')
+    expect(REPLACED_EXTERNAL_PACKAGES).toContain('playwright-core')
+  })
+
+  it('lets the browser tool import playwright-core and refuses a browser launch', () => {
+    expect(() => playwrightCore.chromium.launch()).toThrow(/chromium.launch cannot run in the browser worker/)
+    expect(() => playwrightCore.chromium.launchPersistentContext()).toThrow(/launchPersistentContext cannot run/)
   })
 
   it('answers the values callers read without invoking anything', () => {
@@ -143,6 +150,31 @@ describe('node:net address predicates', () => {
     expect(() => socket.end()).toThrow(/Socket.end is not available/)
     // Disposal paths run against sockets that were never connected.
     expect(() => { socket.destroy() }).not.toThrow()
+  })
+})
+
+describe('node:net BlockList', () => {
+  it('matches subnets, ranges and single addresses within their own family', () => {
+    const list = new net.BlockList()
+    list.addSubnet('10.0.0.0', 8, 'ipv4')
+    list.addSubnet('fc00::', 7, 'ipv6')
+    list.addSubnet('::ffff:0:0', 96, 'ipv6')
+    list.addRange('192.0.2.10', '192.0.2.20', 'ipv4')
+    list.addAddress('::1', 'ipv6')
+    expect([list.check('10.255.0.1', 'ipv4'), list.check('11.0.0.1', 'ipv4')]).toEqual([true, false])
+    expect([list.check('fd12:3456::1', 'ipv6'), list.check('2001:db8::1', 'ipv6')]).toEqual([true, false])
+    expect(list.check('::ffff:8.8.8.8', 'ipv6')).toBe(true)
+    expect([list.check('192.0.2.15', 'ipv4'), list.check('192.0.2.21', 'ipv4')]).toEqual([true, false])
+    expect([list.check('::1', 'ipv6'), list.check('::2', 'ipv6')]).toEqual([true, false])
+    // A rule never matches the other family, and a non-literal matches nothing.
+    expect(list.check('10.0.0.1', 'ipv6')).toBe(false)
+    expect(list.check('example.com', 'ipv4')).toBe(false)
+  })
+
+  it('rejects a malformed subnet', () => {
+    const list = new net.BlockList()
+    expect(() => { list.addSubnet('10.0.0.0', 33, 'ipv4') }).toThrow(TypeError)
+    expect(() => { list.addSubnet('nope', 8, 'ipv4') }).toThrow(TypeError)
   })
 })
 
@@ -171,5 +203,13 @@ describe('node:perf_hooks', () => {
   it("hands over the worker's own clock", () => {
     expect(perfHooks.performance).toBe(globalThis.performance)
     expect(perfHooks.performance.now()).toBeGreaterThan(0)
+  })
+
+  it('answers an always-empty event-loop delay histogram', () => {
+    const loop = perfHooks.monitorEventLoopDelay()
+    loop.enable()
+    expect([loop.count, loop.percentile(), loop.max]).toEqual([0, 0, 0])
+    loop.reset()
+    loop.disable()
   })
 })
