@@ -18,12 +18,19 @@ export const PerformanceObserver: typeof import('node:perf_hooks').PerformanceOb
  * resource governor reads as "no measured lag".
  */
 export class EventLoopDelayHistogram {
+  /** Number of recorded samples: always 0. */
   readonly count = 0
+  /** Smallest recorded delay in nanoseconds: 0 with no samples. */
   readonly min = 0
+  /** Largest recorded delay in nanoseconds: 0 with no samples. */
   readonly max = 0
+  /** Mean recorded delay in nanoseconds: 0 with no samples. */
   readonly mean = 0
+  /** Standard deviation of the recorded delays: 0 with no samples. */
   readonly stddev = 0
+  /** Samples above the histogram's range: always 0. */
   readonly exceeds = 0
+  /** Percentile to delay map: empty with no samples. */
   readonly percentiles = new Map<number, number>()
 
   /**
