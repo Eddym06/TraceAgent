@@ -289,7 +289,7 @@ describe('web e2e: shipped right Sidebar', () => {
       }), { surfaceOp: 'append' })
       agent.session.append('step/start', { turn: 1, step: 1 })
       // A successful mutation is what lets the closing prose name a produced-file
-      // chip â€” the product's own way into the Sidebar. The file is written for
+      // chip, the product's own way into the Sidebar. The file is written for
       // real because the preview reads it through the workspace endpoint.
       //
       // It goes in the SESSION's cwd, not the scaffold's: the endpoint resolves
@@ -371,10 +371,6 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(Math.round(expandBox.y + expandBox.height / 2)).toBe(Math.round(rowBox.y + rowBox.height / 2))
       // Its own corner seat, past the utilities' right edge â€” not a utility.
       expect(expandBox.x).toBeGreaterThan(rowBox.x + rowBox.width)
-      const conversationBoxBefore = await conversation.boundingBox()
-      if (conversationBoxBefore === null) throw new Error('conversation is not rendered')
-      // How far the utilities' right edge sits from the conversation's own.
-      const gapBefore = (conversationBoxBefore.x + conversationBoxBefore.width) - (rowBox.x + rowBox.width)
       const centerBefore = await width(conversation)
       await shot(page, '02a-collapsed-header-button')
 
@@ -390,11 +386,11 @@ describe('web e2e: shipped right Sidebar', () => {
       // The header button stays as a pressed toggle that collapses the panel
       // again, so its corner seat keeps the utilities where they were.
       await expect.poll(async () => await expand.getAttribute('aria-pressed')).toBe('true')
+      // The header row spans the frame, not the squeezed conversation, so the
+      // utilities' right edge does not move when the panel opens.
       const utilitiesAfter = await utilities.boundingBox()
-      const conversationAfter = await conversation.boundingBox()
-      if (utilitiesAfter === null || conversationAfter === null) throw new Error('header is not rendered')
-      const gapAfter = (conversationAfter.x + conversationAfter.width) - (utilitiesAfter.x + utilitiesAfter.width)
-      expect(Math.abs(gapAfter - gapBefore)).toBeLessThanOrEqual(1)
+      if (utilitiesAfter === null) throw new Error('header is not rendered')
+      expect(Math.abs((utilitiesAfter.x + utilitiesAfter.width) - (rowBox.x + rowBox.width))).toBeLessThanOrEqual(1)
 
       // The panel is in the column, not over it, and carries the seeded tab â€”
       // whose body arrives through the Files type's keyed registration, not from
@@ -608,7 +604,9 @@ describe('web e2e: shipped right Sidebar', () => {
         await expect.poll(async () => await width(panel)).toBe(767)
         await expect.poll(() => frame.getAttribute('data-rightbar-fullscreen')).toBe('true')
         expect(await frame.locator('[data-side="rightbar"]').count()).toBe(0)
-        await column.locator('[data-sidebar-right-mode="push"]').click()
+        // At 767px the page is in the mobile presentation, where the sheet hides
+        // its fullscreen control and the collapse control is the way back.
+        await column.locator('[data-sidebar-right-toggle]').click()
         await expect.poll(async () => await column.locator('[data-sidebar-right-open]').count()).toBe(0)
         await page.setViewportSize(viewport)
         await expect.poll(async () => await width(sidebar)).toBe(420)
