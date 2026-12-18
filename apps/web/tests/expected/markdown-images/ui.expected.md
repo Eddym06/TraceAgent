@@ -1,55 +1,79 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Markdown image policy" [disabled]
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- text: Show the Markdown image policy. {{clock}}
-- button "Copy":
-  - img
-- button "Edit message" [disabled]:
-  - img
-- button "Re-run this turn" [disabled]:
-  - img
-- heading "Markdown images" [level=2]
-- paragraph:
-  - img "Remote test image"
-- paragraph: Local test image
-- paragraph:
-  - img "Workspace test image"
-- paragraph: Oversized image
-- paragraph:
-  - img "Outside workspace image"
-- paragraph: Missing image
-- paragraph: {{cwd}}/corrupt.png
-- paragraph: REMOTE_IMAGE_DONE
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Full access"': Full access
-- switch "Sandbox"
-- button "InterAgent":
-  - img
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Send message" [disabled]
-- button "1 turn 1 step":
-  - img
-  - text: 1 turn 1 step
+  - text: Show the Markdown image policy. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message" [disabled]:
+    - img
+  - button "Re-run this turn" [disabled]:
+    - img
+  - heading "Markdown images" [level=2]
+  - paragraph:
+    - img "Remote test image"
+  - paragraph: Local test image
+  - paragraph:
+    - img "Workspace test image"
+  - paragraph: Oversized image
+  - paragraph:
+    - img "Outside workspace image"
+  - paragraph: Missing image
+  - paragraph: {{cwd}}/corrupt.png
+  - paragraph: REMOTE_IMAGE_DONE
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 1 step":
+    - img
+    - text: 1 turn 1 step
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

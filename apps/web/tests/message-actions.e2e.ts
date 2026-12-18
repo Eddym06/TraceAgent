@@ -181,10 +181,9 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
     await sessionRow.click()
     await expect.poll(() => page.getByText(MID_TURN_TEXT, { exact: true }).count(), { timeout: 15_000 }).toBe(1)
     await expect.poll(() => page.getByText('DONE', { exact: true }).count(), { timeout: 15_000 }).toBe(1)
-    await expect.poll(
-      () => page.getByRole('button', { name: 'System prompt', exact: true }).count(),
-      { timeout: 10_000 },
-    ).toBe(2)
+    // Chat draws no system prompt row: the prompt stays in the session log and
+    // the Trajectory view (SystemPromptNodeView renders nothing).
+    expect(await page.getByRole('button', { name: 'System prompt', exact: true }).count()).toBe(0)
 
     // Focus-reveal the footers (hover:hover keeps them opacity-hidden until
     // hover/focus-within). Branch renders only under assistant answers — user
@@ -201,7 +200,12 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
     await branchButtons.first().focus()
     await expect.poll(() => page.getByRole('tooltip').textContent(), { timeout: 5_000 })
       .toBe('Available only on the last message of a completed turn')
-    await expect.poll(() => page.getByRole('button', { name: 'Edit' }).count(), { timeout: 5_000 }).toBe(0)
+    // User bubbles now carry Edit (with Retry); on this seeded history both
+    // stay present but unavailable.
+    const editButtons = page.getByRole('button', { name: 'Edit', exact: true })
+    await expect.poll(() => editButtons.count(), { timeout: 5_000 }).toBe(2)
+    expect(await editButtons.evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-disabled'))))
+      .toEqual(['true', 'true'])
   }, 60_000)
 
   it.skipIf(MODE === 'record')('matches the conversation aria golden with IconActions and clocks', async () => {

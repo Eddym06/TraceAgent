@@ -12,6 +12,65 @@ export const performance = globalThis.performance
 export const PerformanceObserver: typeof import('node:perf_hooks').PerformanceObserver
   = notImplementedFail(MODULE, 'PerformanceObserver')
 
+/**
+ * Event-loop delay histogram. A worker has no libuv loop to sample, so the
+ * histogram stays empty: `count` is 0 and every percentile reads 0, which the
+ * resource governor reads as "no measured lag".
+ */
+export class EventLoopDelayHistogram {
+  /** Number of recorded samples: always 0. */
+  readonly count = 0
+  /** Smallest recorded delay in nanoseconds: 0 with no samples. */
+  readonly min = 0
+  /** Largest recorded delay in nanoseconds: 0 with no samples. */
+  readonly max = 0
+  /** Mean recorded delay in nanoseconds: 0 with no samples. */
+  readonly mean = 0
+  /** Standard deviation of the recorded delays: 0 with no samples. */
+  readonly stddev = 0
+  /** Samples above the histogram's range: always 0. */
+  readonly exceeds = 0
+  /** Percentile to delay map: empty with no samples. */
+  readonly percentiles = new Map<number, number>()
+
+  /**
+   * Starts sampling (nothing to sample in a worker).
+   * @returns false, as Node does when the histogram was already enabled.
+   */
+  enable(): boolean {
+    return false
+  }
+
+  /**
+   * Stops sampling.
+   * @returns false, as Node does when the histogram was not sampling.
+   */
+  disable(): boolean {
+    return false
+  }
+
+  /** Clears samples; there are none. */
+  reset(): void {
+    // Nothing was recorded.
+  }
+
+  /**
+   * A percentile of the recorded delays.
+   * @returns 0: no delay is ever recorded.
+   */
+  percentile(): number {
+    return 0
+  }
+}
+
+/**
+ * `monitorEventLoopDelay` for the worker: an always-empty histogram.
+ * @returns a histogram that records nothing.
+ */
+export function monitorEventLoopDelay(): EventLoopDelayHistogram {
+  return new EventLoopDelayHistogram()
+}
+
 /** CommonJS interop marker: the worker loader hands `default` to default imports (see ./builtins.ts). */
 export const __esModule = true
 
@@ -21,7 +80,7 @@ export const __esModule = true
  * `timerify`, and event-loop utilization, none of which a browser `Performance`
  * object carries.
  */
-type NodeFace = Partial<Omit<typeof import('node:perf_hooks'), 'performance'>> & Record<'performance', unknown>
+type NodeFace = Partial<Omit<typeof import('node:perf_hooks'), 'performance' | 'monitorEventLoopDelay'>> & Record<'performance' | 'monitorEventLoopDelay', unknown>
 
 /** CommonJS default export: the members `require()` hands a caller of this module. */
-export default { performance, PerformanceObserver } satisfies NodeFace
+export default { performance, PerformanceObserver, monitorEventLoopDelay } satisfies NodeFace

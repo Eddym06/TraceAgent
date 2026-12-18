@@ -15,7 +15,7 @@ import {
   compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, readPersistedEvents, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, useCompactModelMenu } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/feedback-release', import.meta.url))
 // Both routes borrow the same settled turn; this manifest references its owner.
@@ -78,12 +78,15 @@ describe.each(MODE === 'record' ? ['deepseek-official'] : ['deepseek-official', 
 
   async function selectModel(name: string): Promise<void> {
     const trigger = page.getByRole('button', { name: /^Select model, current/ })
+    // A wide desktop viewport opens the model inspector; the menu path is the compact one.
+    const restoreViewport = await useCompactModelMenu(page)
     await trigger.click()
     await page.getByRole('menuitem', { name: /^Model\b/ }).click()
     await page.getByRole('menuitemradio', { name, exact: true }).click()
     await expect.poll(() => trigger.getAttribute('aria-label')).toContain(name)
     // The durable projection can update the label before the selection reply closes the menu.
     await expect.poll(() => trigger.getAttribute('aria-expanded'), { timeout: 10_000 }).toBe('false')
+    await restoreViewport()
   }
 
   beforeAll(async () => {

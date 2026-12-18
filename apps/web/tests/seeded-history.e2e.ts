@@ -27,7 +27,7 @@ import {
   launchWebScaffold, parseSeedFixture, realizeSeedFixture, recordFixture, renderSeedFixture, seedSession, watchConsole,
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
+import { expandOwningTurnProcess, flowGapAbove, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/seeded-history', import.meta.url))
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
@@ -282,11 +282,12 @@ describe('web e2e: seeded history renders through cold resume', () => {
     const process = page.locator('[data-turn-process="1"]')
     await process.waitFor({ state: 'visible', timeout: 10_000 })
     expect(await process.getAttribute('aria-expanded')).toBe('false')
+    // A collapsed Turn keeps its segment pill shown under the header, so the
+    // answer follows the row right above it by the compact 8px flow gap.
+    const answer = page.getByText('DONE', { exact: true })
     const processBottom = await process.evaluate(element => element.getBoundingClientRect().bottom)
-    const answerTop = await page.getByText('DONE', { exact: true }).evaluate(element =>
-      element.getBoundingClientRect().top)
-    // Collapsed control row keeps its own 8px margin plus the 8px flow gap.
-    expect(answerTop).toBe(processBottom + 16)
+    expect(await answer.evaluate(element => element.getBoundingClientRect().top)).toBeGreaterThan(processBottom)
+    expect(await flowGapAbove(answer)).toBe(8)
     expect(await page.getByText('Context compacted', { exact: true }).count()).toBe(0)
     // Tool cards render from logged tool/call + tool/result alone (views are
     // host-recomputed per page; the generic card is the documented default).

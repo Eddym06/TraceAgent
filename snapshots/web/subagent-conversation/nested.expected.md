@@ -1,24 +1,48 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Ask a research subagent to"
     - text: /
     - 'button "Switch subagent: event-sourcing researcher"': event-sourcing researcher
     - text: /
     - 'button "Switch subagent: example editor"': example editor
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- text: Give one concrete event sourcing example. {{clock}}
-- button "Copy":
-  - img
-- button "Edit message" [disabled]:
-  - img
-- button "Re-run this turn" [disabled]:
-  - img
-- status:
-  - strong: This subagent is read-only for now
-  - text: The parent session is offline; reopen it to continue sending messages.
+  - text: Give one concrete event sourcing example. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message" [disabled]:
+    - img
+  - button "Re-run this turn" [disabled]:
+    - img
+  - status:
+    - strong: This subagent is read-only for now
+    - text: The parent session is offline; reopen it to continue sending messages.
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

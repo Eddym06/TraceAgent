@@ -15,7 +15,7 @@ import {
   WELCOME_NOTICE_ACK_FIELD, WELCOME_NOTICE_COPY, WELCOME_NOTICE_SETTINGS_NAMESPACE,
   WELCOME_NOTICE_VERSION,
 } from './scaffold.ts'
-import { EN_BROWSER_LOCALE, connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { closeSettings, connectFreshWorkspace, EN_BROWSER_LOCALE, saveFailureShot, useCompactModelMenu } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/onboarding-deepseek-config', import.meta.url))
 const WELCOME_EXPECTED = join(SNAPSHOT_DIR, 'welcome.expected.md')
@@ -253,17 +253,20 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     expect(document).toContain('maxTokens: 64000')
     expect(document).not.toContain('id: deepseek-flash')
 
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     // A connected Workspace is what puts a live composer — and its model
     // trigger — on the page; the scaffold boots without one.
     await connectFreshWorkspace(page, scaffold.workspaceCwd, 'model-fallback-e2e')
 
     const modelTrigger = page.getByRole('button', { name: /^Select model/ })
     await modelTrigger.waitFor({ timeout: 10_000 })
+    const restoreViewport = await useCompactModelMenu(page)
     await modelTrigger.click()
     await page.getByRole('menuitem', { name: /Model/ }).click()
     expect(await page.getByText('Configured Flash', { exact: true }).count()).toBe(0)
     await page.getByRole('menuitemradio', { name: 'Private Preview' }).waitFor({ timeout: 10_000 })
+    await page.keyboard.press('Escape')
+    await restoreViewport()
     expect(tripwire.warnings).toEqual([])
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)

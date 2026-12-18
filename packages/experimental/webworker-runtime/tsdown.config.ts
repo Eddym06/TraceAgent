@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'tsdown'
 import { MODULE_PROXIES, MODULE_PROXY_PREFIXES } from './src/module-proxies.ts'
@@ -36,17 +36,34 @@ const shellParserOnlyPlugin = {
  * replaced external the worker graph imports lands on its `./node/` proxy,
  * so `lib/worker.js` is one self-contained ES module a deployment serves and
  * loads with `new Worker(url, { type: 'module' })`.
+ *
+ * A proxy that wraps the npm package of the same name (`string_decoder` over the
+ * userland `string_decoder`) imports that specifier itself; redirecting its own
+ * import back onto the proxy would make it a self-import, which bundles to
+ * `const StringDecoder = StringDecoder` and throws at worker start. The proxy's
+ * own imports therefore resolve normally.
  */
 const moduleProxyPlugin = {
   name: 'ta-module-proxies',
-  resolveId(source: string): string | null {
-    const exact = MODULE_PROXIES[source]
-    if (exact !== undefined) return here(`./src/${exact.replace('./', '')}`)
-    for (const [prefix, replacement] of Object.entries(MODULE_PROXY_PREFIXES)) {
-      if (source.startsWith(prefix)) return here(`./src/${replacement.replace('./', '')}`)
-    }
-    return null
+  resolveId(source: string, importer?: string): string | null {
+    const target = proxyTarget(source)
+    if (target === null || (importer !== undefined && resolve(importer) === target)) return null
+    return target
   },
+}
+
+/**
+ * Map a specifier onto its proxy file.
+ * @param source - the imported specifier.
+ * @returns the absolute proxy path, or `null` when the specifier has no proxy.
+ */
+function proxyTarget(source: string): string | null {
+  const exact = MODULE_PROXIES[source]
+  if (exact !== undefined) return here(`./src/${exact.replace('./', '')}`)
+  for (const [prefix, replacement] of Object.entries(MODULE_PROXY_PREFIXES)) {
+    if (source.startsWith(prefix)) return here(`./src/${replacement.replace('./', '')}`)
+  }
+  return null
 }
 
 /**

@@ -1,43 +1,67 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Reply with a one-sentence description" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - paragraph: partial
+  - status: Deep diving...
+  - list:
+    - listitem:
+      - text: Queue item to remove
+      - status: Sending…
+      - button "Edit queued message" [disabled]:
+        - img
+      - button "Remove queued message" [disabled]:
+        - img
+      - button "Steer queued message" [disabled]:
+        - img
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Stop generating"
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - img
-  - img
-  - text: System prompt
-- text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
-- button "Copy":
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- paragraph: partial
-- status: Deep diving...
-- list:
-  - listitem:
-    - text: Queue item to remove
-    - status: Sending…
-    - button "Edit queued message" [disabled]:
+  - text: In place · undoable
+  - complementary "Overview":
+    - button "Overview" [expanded]:
       - img
-    - button "Remove queued message" [disabled]:
+      - text: Overview
       - img
-    - button "Steer queued message" [disabled]:
+    - menuitem "Review":
       - img
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Stop generating"
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

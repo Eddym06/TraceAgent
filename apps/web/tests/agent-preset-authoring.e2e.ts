@@ -114,11 +114,11 @@ describe('web e2e: agent-preset authoring is a host-side copy', () => {
     await viewer.waitFor({ state: 'detached', timeout: 10_000 })
   }, 60_000)
 
-  it('copies Ask whole under a new id and lands in its files', async () => {
+  it('copies Manual whole under a new id and lands in its files', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-preset-authoring-copy'))
     const dialog = settingsDialog()
-    await dialog.getByRole('button', { name: 'Duplicate: Ask' }).click()
-    const copyDialog = page.getByRole('dialog', { name: 'Duplicate preset · Copied from Ask' })
+    await dialog.getByRole('button', { name: 'Duplicate: Manual' }).click()
+    const copyDialog = page.getByRole('dialog', { name: 'Duplicate preset · Copied from Manual' })
     await copyDialog.waitFor({ timeout: 10_000 })
 
     const dialogSnapshot = await captureStableAria(
@@ -153,10 +153,10 @@ describe('web e2e: agent-preset authoring is a host-side copy', () => {
     // description rides along for the user to edit in place, and neither the
     // source's name nor its roster order survives into the copy.
     const composition = await readFile(join(userRoot, 'my-agent', 'agent.cordis.yml'), 'utf8')
-    expect(composition).toBe(await readFile(join(SHIPPED_PRESETS, 'ask', 'agent.cordis.yml'), 'utf8'))
+    expect(composition).toBe(await readFile(join(SHIPPED_PRESETS, 'manual', 'agent.cordis.yml'), 'utf8'))
     const metadata = await readFile(join(userRoot, 'my-agent', 'preset.yml'), 'utf8')
     expect(metadata).toContain('name: My Mode')
-    expect(metadata).toContain('description: Read-only answers and explanations. Investigates the code and the web without changing anything.')
+    expect(metadata).toContain('description: Step-by-step agent that works alongside you and asks permission before edits or commands.')
     expect(metadata).not.toContain('order:')
   }, 60_000)
 
@@ -219,8 +219,8 @@ describe('web e2e: agent-preset authoring is a host-side copy', () => {
     await expect.poll(async () => dialog.getByText('Ghost preset').count(), { timeout: 10_000 }).toBe(0)
     expect(existsSync(join(userRoot, 'ghost'))).toBe(false)
 
-    await dialog.getByRole('button', { name: 'Duplicate: Ask' }).click()
-    const copyDialog = page.getByRole('dialog', { name: 'Duplicate preset · Copied from Ask' })
+    await dialog.getByRole('button', { name: 'Duplicate: Manual' }).click()
+    const copyDialog = page.getByRole('dialog', { name: 'Duplicate preset · Copied from Manual' })
     await copyDialog.waitFor({ timeout: 10_000 })
     await copyDialog.getByPlaceholder('my-agent').fill('ghost')
     await copyDialog.getByRole('button', { name: 'Create' }).click()

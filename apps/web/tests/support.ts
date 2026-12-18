@@ -62,8 +62,58 @@ export async function expandOwningTurnProcess(page: Page, target: Locator): Prom
   const turn = await target.evaluate(element => element.closest<HTMLElement>('[data-chat-turn]')?.dataset.chatTurn)
   if (turn === undefined || await target.isVisible()) return
   const control = page.locator(`[data-turn-process="${turn}"]`)
+  if (!await control.isVisible()) {
+    // A running Turn keeps its header hidden until turn/end. Its steps open
+    // from the segment pill that hangs right after the segment's last step.
+    const pillId = await target.evaluate((element) => {
+      let seat = element.closest('[data-chat-flow-key]')?.nextElementSibling ?? null
+      while (seat !== null && !(seat instanceof HTMLElement && seat.dataset.segmentPill !== undefined)) {
+        seat = seat.nextElementSibling
+      }
+      return seat instanceof HTMLElement ? seat.dataset.segmentPill : undefined
+    })
+    if (pillId !== undefined) {
+      const pill = page.locator(`[data-segment-pill="${pillId}"] [data-turn-segment]`)
+      if (await pill.getAttribute('aria-expanded') !== 'true') await pill.click()
+      return
+    }
+  }
   await control.waitFor({ state: 'visible', timeout: 10_000 })
   if (await control.getAttribute('aria-expanded') !== 'true') await control.click()
+}
+
+/**
+ * Measure the flow gap above the Chat seat that holds `target`: the distance
+ * from the bottom of the nearest shown seat before it. A collapsed Turn keeps
+ * its segment pills and narration between the header and the answer, so the
+ * answer's gap is measured against whatever row sits right above it.
+ * @param target - element inside the seat to measure.
+ * @returns the gap in CSS pixels, or undefined when no shown seat precedes it.
+ */
+export async function flowGapAbove(target: Locator): Promise<number | undefined> {
+  return await target.evaluate((element) => {
+    const seat = element.closest<HTMLElement>('[data-chat-flow-key]')
+    if (seat === null) return undefined
+    let previous = seat.previousElementSibling
+    while (previous !== null && (previous.hasAttribute('hidden') || previous.getBoundingClientRect().height === 0)) {
+      previous = previous.previousElementSibling
+    }
+    if (previous === null) return undefined
+    return seat.getBoundingClientRect().top - previous.getBoundingClientRect().bottom
+  })
+}
+
+/**
+ * Close the Settings dialog with Escape and wait until it has left the page.
+ * The panel shrinks back into its trigger before it unmounts, and until then
+ * its mask covers the page and swallows the next click, so a following step
+ * that reopens Settings or clicks the page would otherwise race it.
+ * @param page - page with the Settings dialog open.
+ * @param name - the dialog's accessible name in the current language.
+ */
+export async function closeSettings(page: Page, name = 'Settings'): Promise<void> {
+  await page.keyboard.press('Escape')
+  await page.getByRole('dialog', { name, exact: true }).waitFor({ state: 'detached', timeout: 5_000 })
 }
 
 /** Fail loud on a stale checkout instead of testing yesterday's bundle. */
@@ -120,6 +170,19 @@ export async function connectFreshWorkspace(page: Page, root: string, name = 'wo
   // replaces the locked placeholder and enables.
   await page.locator('[data-composer-input][contenteditable="true"][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
     .waitFor({ timeout: 15_000 })
+}
+
+/**
+ * Narrow the page so the composer model seat opens its compact menu. Windows
+ * 900 px and wider with a fine pointer open the model inspector instead; the
+ * Model and Effort menu panes are what narrower and touch windows get.
+ * @param page - the page under test.
+ * @returns a function that puts the previous viewport back.
+ */
+export async function useCompactModelMenu(page: Page): Promise<() => Promise<void>> {
+  const original = page.viewportSize() ?? { width: 1680, height: 1000 }
+  await page.setViewportSize({ width: 880, height: original.height })
+  return async () => { await page.setViewportSize(original) }
 }
 
 /**
