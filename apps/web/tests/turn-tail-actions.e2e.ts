@@ -20,7 +20,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, expandOwningTurnProcess, flowGapAbove, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/turn-tail-actions', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -226,11 +226,15 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     // The header is a borderless pill now; its answer follows it by the
     // compact 8px flow gap rather than across a rule.
     expect(await process.evaluate(element => getComputedStyle(element).borderBottomWidth)).toBe('0px')
-    const processBottom = await process.evaluate(element =>
-      element.closest<HTMLElement>('[data-chat-flow-kind="turn-process"]')?.getBoundingClientRect().bottom)
-    const answerTop = await page.getByText('DONE', { exact: true }).evaluate(element =>
-      element.closest<HTMLElement>('[data-chat-flow-kind="assistant-step"]')?.getBoundingClientRect().top)
-    expect(answerTop).toBe((processBottom ?? 0) + 8)
+    // The narration and its segment pill stay shown under the header, so the
+    // answer's 8px gap is to the row right above it, not to the header.
+    const answer = page.getByText('DONE', { exact: true })
+    expect(await answer.evaluate(element =>
+      element.closest('[data-chat-flow-key]')?.hasAttribute('data-turn-process-answer'))).toBe(true)
+    const processBottom = await process.evaluate(element => element.getBoundingClientRect().bottom)
+    const answerTop = await answer.evaluate(element => element.getBoundingClientRect().top)
+    expect(answerTop).toBeGreaterThan(processBottom)
+    expect(await flowGapAbove(answer)).toBe(8)
     await process.focus()
     const completed = await captureStableAria(page, '[class*="centerCol"]', scaffold!.workspaceCwd)
     await compareOrRefreshGolden(COMPLETED_EXPECTED, completed, MODE)
@@ -279,9 +283,16 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     const tool = page.getByRole('button', { name: 'Bash Print alpha to stdout' })
     // A running Turn folds its steps under its segment pill, so the reader
     // opens it to reach the tool row while the Turn still runs.
-    const segmentPill = page.locator('[data-turn-segment]').first()
-    await segmentPill.waitFor({ timeout: 30_000 })
-    if (await segmentPill.getAttribute('aria-expanded') !== 'true') await segmentPill.click()
+    // The pill that owns the tool hangs after the tool's own segment, which
+    // may not be the first pill the Turn shows.
+    const toolSeat = page.locator('[data-chat-flow-kind="tool-call"]').first()
+    await toolSeat.waitFor({ state: 'attached', timeout: 30_000 })
+    await expect.poll(() => toolSeat.evaluate((element) => {
+      let seat = element.nextElementSibling
+      while (seat !== null && !(seat instanceof HTMLElement && seat.dataset.segmentPill !== undefined)) seat = seat.nextElementSibling
+      return seat !== null
+    }), { timeout: 30_000 }).toBe(true)
+    await expandOwningTurnProcess(page, toolSeat)
     await tool.waitFor({ timeout: 30_000 })
     await tool.focus()
     expect(await tool.evaluate(element => element.ownerDocument.activeElement === element)).toBe(true)

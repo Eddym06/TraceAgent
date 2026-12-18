@@ -82,6 +82,27 @@ export async function expandOwningTurnProcess(page: Page, target: Locator): Prom
   if (await control.getAttribute('aria-expanded') !== 'true') await control.click()
 }
 
+/**
+ * Measure the flow gap above the Chat seat that holds `target`: the distance
+ * from the bottom of the nearest shown seat before it. A collapsed Turn keeps
+ * its segment pills and narration between the header and the answer, so the
+ * answer's gap is measured against whatever row sits right above it.
+ * @param target - element inside the seat to measure.
+ * @returns the gap in CSS pixels, or undefined when no shown seat precedes it.
+ */
+export async function flowGapAbove(target: Locator): Promise<number | undefined> {
+  return await target.evaluate((element) => {
+    const seat = element.closest<HTMLElement>('[data-chat-flow-key]')
+    if (seat === null) return undefined
+    let previous = seat.previousElementSibling
+    while (previous !== null && (previous.hasAttribute('hidden') || previous.getBoundingClientRect().height === 0)) {
+      previous = previous.previousElementSibling
+    }
+    if (previous === null) return undefined
+    return seat.getBoundingClientRect().top - previous.getBoundingClientRect().bottom
+  })
+}
+
 /** Fail loud on a stale checkout instead of testing yesterday's bundle. */
 export function requireDist(): void {
   if (!existsSync(DIST_INDEX)) {
