@@ -193,6 +193,11 @@ describe('node:os', () => {
     expect(os.availableParallelism()).toBeGreaterThanOrEqual(1)
   })
 
+  it('reports memory with no pressure, since a worker cannot read free memory', () => {
+    expect(os.totalmem()).toBeGreaterThan(0)
+    expect(os.freemem()).toBe(os.totalmem())
+  })
+
   it('maps the terminal signal names its consumer reads', () => {
     expect(os.constants.signals.SIGTERM).toBe(15)
     expect(os.constants.signals.SIGKILL).toBe(9)
