@@ -67,13 +67,14 @@ export function recorderInitScript(options: RecorderOptions = {}): string {
       recordCrossOriginIframes: true,
       inlineStylesheet: true,
       collectFonts: false,
+      recordCanvas: true,
       checkoutEveryNms: 20000,
       blockClass: 'rr-block',
       blockSelector: '.ta-private',
       maskInputOptions: { password: true },
       maskAllInputs: ${mask},
       slimDOMOptions: { script: true, comment: true, headFavicon: true, headWhitespace: true, headMetaSocial: true, headMetaRobots: true, headMetaHttpEquiv: true, headMetaAuthorship: true, headMetaVerification: true },
-      sampling: { mousemove: false, mouseInteraction: true, scroll: 120, media: 800, input: 'last' },
+      sampling: { mousemove: false, mouseInteraction: true, scroll: 120, media: 800, input: 'last', canvas: 2 },
     })
     window.addEventListener('pagehide', flush)
   }

@@ -400,7 +400,11 @@ const SCRIPT = String.raw`
     $('#zoom-value').textContent = Math.round(k * 100) + '%'
     if (st.picked && st.picked.rect) drawPickBox(st.picked.rect, k)
   }
-  new ResizeObserver(fit).observe(stageWrap)
+  var fitRaf = 0
+  new ResizeObserver(function () {
+    if (fitRaf) return
+    fitRaf = requestAnimationFrame(function () { fitRaf = 0; fit() })
+  }).observe(stageWrap)
 
   function destroyPlayer() {
     if (st.raf) cancelAnimationFrame(st.raf)
@@ -412,7 +416,19 @@ const SCRIPT = String.raw`
   }
   function newPlayer(events, live) {
     destroyPlayer()
-    var p = new rrweb.Replayer(events, { root: stageEl, liveMode: !!live, mouseTail: false, showWarning: false, showDebug: false, skipInactive: false, useVirtualDom: false, speed: st.speed })
+    var p = new rrweb.Replayer(events, {
+      root: stageEl,
+      liveMode: !!live,
+      // Keep CSS @keyframes running in live mode; rrweb defaults to pauseAnimation: true, which leaves opacity:0 reveal animations blank.
+      pauseAnimation: !live,
+      UNSAFE_replayCanvas: true,
+      mouseTail: false,
+      showWarning: false,
+      showDebug: false,
+      skipInactive: false,
+      useVirtualDom: false,
+      speed: st.speed,
+    })
     p.on('resize', function (d) { if (d && d.width) { st.vp = { width: d.width, height: d.height }; fit() } })
     st.player = p
     if (live) p.startLive()
@@ -690,6 +706,7 @@ const SCRIPT = String.raw`
         st.player.addEvent(e)
       } catch (err) {
         // One event that cannot be applied must not freeze the view: drop the player and ask for a fresh snapshot.
+        console.error('live replay event failed', err)
         st.lost = true
         destroyPlayer()
         emptyEl.hidden = false
@@ -700,6 +717,7 @@ const SCRIPT = String.raw`
   var pollAbort = null
   function poll() {
     if (pollAbort) pollAbort.abort()
+    st.lastSync = Date.now()
     var ctl = new AbortController()
     pollAbort = ctl
     ;(function loop() {
