@@ -15,6 +15,17 @@ Types shared by PTY backends, `ctx.terminals`, and the model-facing consumer. Th
 type TerminalWaitReason = 'stdin_read' | 'inferred_idle' | 'timeout' | 'session_exit'
 ```
 
+On `stdin_read`, a backend that can tell sets `TerminalSendResult.inputOwner`: `shell` when the session's shell is back at its prompt, `program` when another foreground process group waits for input. `inputRequestOf` turns a `program` result into one bounded prompt line, and the model-facing tools render it as an `[input requested]` notice.
+
+```ts type-equiv
+/**
+ * Who reads terminal input when a send settles on `stdin_read`: `shell` is the
+ * session's own shell back at its prompt; `program` is another foreground process
+ * group, such as a confirmation, password, or REPL prompt.
+ */
+type TerminalInputOwner = 'shell' | 'program'
+```
+
 ```ts type-equiv
 /** Top-level PTY process status, independent of a send's wait reason. */
 type TerminalSessionStatus =
@@ -79,6 +90,8 @@ interface TerminalSendResult {
   viewport: string
   /** Why the wait returned; this does not imply arbitrary child-process exit. */
   waitReason: TerminalWaitReason
+  /** On `stdin_read`, who reads the input, when the backend can tell; absent otherwise. */
+  inputOwner?: TerminalInputOwner
   /** Top-level session status observed at settlement. */
   sessionStatus: TerminalSessionStatus
   /** Whether output was dropped from the operation or retained scrollback. */

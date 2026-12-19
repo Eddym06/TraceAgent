@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
-import type { TerminalReadResult, TerminalSessionId } from '@eddym06/traceagent-terminal'
+import { inputRequestOf, renderInputRequest } from '@eddym06/traceagent-terminal'
+import type { TerminalInputRequest, TerminalReadResult, TerminalSessionId } from '@eddym06/traceagent-terminal'
 import { deadline, timeoutOf } from '@eddym06/traceagent-timeout'
 import { defineTool } from '@eddym06/traceagent-tools'
 
@@ -19,10 +20,13 @@ const SHELL_RESET_MESSAGE = 'The persistent bash shell was reset; the next bash 
 // commands append `[Command finished with exit code N]` instead (see renderCaptured).
 const TIMEOUT_STATUS_MARKER = '[Command timed out or OOM]'
 const TIMEOUT_CODE = 'PERSISTENT_BASH_TIMEOUT'
+const INPUT_NEXT_STEP = 'This bash tool cannot answer prompts, so the command was interrupted with SIGINT. Rerun it without prompting, for example with a --yes flag or with the answer piped on stdin.'
 // One page is enough to find a just-emitted completion marker; the full
 // scrollback is assembled only when a command settles or needs partial output.
 const SCROLLBACK_PAGE_LINES = 1_000
 const POLL_INTERVAL_MS = 25
+// Polls a program's pending read waits for its prompt to reach the terminal.
+const PROMPT_RENDER_POLLS = 8
 
 const DEFAULT_DESCRIPTION = 'Run commands in a persistent bash shell. State, including the current directory and exported environment variables, persists across calls for this agent.'
 
@@ -176,6 +180,19 @@ function appendStatusMarker(content: string, marker: string | undefined): string
   return content.length === 0 ? marker : `${content}\n${marker}`
 }
 
+/** Append the shared notice for a command interrupted at an input prompt. */
+function withInputNotice(content: string, request: TerminalInputRequest | undefined): string {
+  return appendStatusMarker(content, request === undefined ? undefined : renderInputRequest(request, INPUT_NEXT_STEP))
+}
+
+/**
+ * The command's own output for naming a pending prompt: the given text without the
+ * echoed wrapper and marker lines, which are this tool's plumbing, not the program's.
+ */
+function withoutMarkerLines(text: string, marker: CommandMarkers): string {
+  return text.split('\n').filter(line => !line.includes(marker.start) && !line.includes(marker.end)).join('\n')
+}
+
 function renderShellExitStatus(
   content: string,
   exitCode: number | null,
@@ -308,6 +325,10 @@ async function executeCommand(
   let first = true
   let fallback = ''
   let fallbackTruncated = false
+  // Every output delta of this command, kept to name a pending prompt.
+  let seen = ''
+  // Set once a foreground program asked for input and was sent SIGINT.
+  let interruptedAt: TerminalInputRequest | undefined
 
   while (true) {
     // The shell may flip to exited between iterations (a fast `exit` can
@@ -334,6 +355,7 @@ async function executeCommand(
       throw error
     }
     const incremental = operation.readOutput()
+    seen += incremental.delta
     fallback = incremental.delta.length > 0 ? fallback + incremental.delta : result.viewport
     fallbackTruncated ||= incremental.truncated || result.truncated
     const latest = ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES })
@@ -348,7 +370,7 @@ async function executeCommand(
       return [
         // TODO: Report a timeout only; this signal does not establish an OOM.
         `Your command timed out after ${Math.round(timedOut.timeoutMs / 1000)} seconds or experienced an OOM error. Below is partial output:`,
-        appendStatusMarker(partial, TIMEOUT_STATUS_MARKER),
+        withInputNotice(appendStatusMarker(partial, TIMEOUT_STATUS_MARKER), interruptedAt),
         SHELL_RESET_MESSAGE,
       ].join('\n')
     }
@@ -358,7 +380,7 @@ async function executeCommand(
     }
     if (latest.text.includes(marker.end)) {
       const complete = commandOutput(retainedScrollback(ctx, owner, id, latest), marker)
-      if (complete !== undefined) return renderCaptured(complete, config.maxOutputChars)
+      if (complete !== undefined) return withInputNotice(renderCaptured(complete, config.maxOutputChars), interruptedAt)
     }
     if (result.sessionStatus.kind === 'exited') {
       return await respondToSessionExit(
@@ -370,11 +392,36 @@ async function executeCommand(
     // or an interactive child. Return what was captured instead of spinning
     // until the command deadline.
     if (result.waitReason === 'stdin_read') {
-      const snapshot = retainedScrollback(ctx, owner, id, latest)
-      return renderCaptured(
-        partialOutput(snapshot, marker, fallback, fallbackTruncated),
-        config.maxOutputChars,
-      )
+      let partial = partialOutput(retainedScrollback(ctx, owner, id, latest), marker, fallback, fallbackTruncated)
+      // The output deltas hold the prompt even while retained scrollback trails it.
+      const output = withoutMarkerLines(seen, marker)
+      let request = inputRequestOf(result, output.trim().length > 0 ? output : withoutMarkerLines(partial.text, marker))
+      // A program can be reading before its prompt reaches the terminal. Another
+      // send would not settle on the same read, so watch the scrollback instead.
+      for (let poll = 0; request?.line === '' && interruptedAt === undefined && poll < PROMPT_RENDER_POLLS; poll += 1) {
+        await pause()
+        partial = partialOutput(retainedScrollback(ctx, owner, id), marker, fallback, fallbackTruncated)
+        request = inputRequestOf(result, withoutMarkerLines(partial.text, marker))
+      }
+      // A foreground program, not the shell, reads the terminal: the next bash
+      // call would be typed into it. Interrupt it once and let the shell return.
+      if (request !== undefined && interruptedAt === undefined) {
+        interruptedAt = request
+        try {
+          await ctx.terminals.signal(owner, id, 'SIGINT')
+          continue
+        } catch (_signalFailed) {
+          // Fall through to the reset below: the program still owns the terminal.
+        }
+      }
+      if (request !== undefined) {
+        await shells.reset(owner, 'persistent bash command kept waiting for input')
+        return [
+          withInputNotice(renderCaptured(partial, config.maxOutputChars), interruptedAt),
+          SHELL_RESET_MESSAGE,
+        ].join('\n')
+      }
+      return withInputNotice(renderCaptured(partial, config.maxOutputChars), interruptedAt)
     }
     await pause()
   }

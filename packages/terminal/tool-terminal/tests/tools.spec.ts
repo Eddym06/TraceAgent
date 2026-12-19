@@ -250,6 +250,7 @@ describe('tool-terminal foreground API', () => {
           kind: "foreground";
           viewport: string;
           waitReason: "stdin_read" | "inferred_idle" | "timeout" | "session_exit";
+          inputOwner?: "shell" | "program";
           sessionStatus: {
             kind: "running";
           } | {

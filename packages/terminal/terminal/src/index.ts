@@ -26,6 +26,7 @@ export type {
   TerminalBackend,
   TerminalBackendSession,
   TerminalBackendSpawnSpec,
+  TerminalInputOwner,
   TerminalReadRequest,
   TerminalReadResult,
   TerminalSendOperation,
@@ -41,6 +42,8 @@ export type {
   TerminalWaitReason,
 } from './types.ts'
 export { TerminalBackendCleanupError } from './types.ts'
+export { INPUT_REQUEST_LINE_MAX, inputRequestOf, renderInputRequest } from './input-request.ts'
+export type { TerminalInputRequest } from './input-request.ts'
 
 /** Opaque identity minted by {@link TerminalSessionService} for one live PTY session. */
 export type TerminalSessionId = TerminalSessionIdValue

@@ -25,6 +25,29 @@ describe('tool-terminal rendering', () => {
     expect(renderSendRead({ delta: 'x', truncated: false })).toBe('x')
   })
 
+  it('adds the shared input-request notice only when a program reads the terminal', () => {
+    expect(renderSend({
+      viewport: 'Continue? [y/N] ',
+      waitReason: 'stdin_read',
+      inputOwner: 'program',
+      sessionStatus: { kind: 'running' },
+      truncated: false,
+    }, 1024)).toBe([
+      'Continue? [y/N] ',
+      '[input requested] A program is waiting for terminal input. Its last line: "Continue? [y/N]". '
+        + 'Answer it with terminal_send on this session, or stop it with terminal_signal.',
+      '[wait: stdin_read]',
+      '[session: running]',
+    ].join('\n'))
+    expect(renderSend({
+      viewport: 'ta> ',
+      waitReason: 'stdin_read',
+      inputOwner: 'shell',
+      sessionStatus: { kind: 'running' },
+      truncated: false,
+    }, 1024)).toBe('ta> \n[wait: stdin_read]\n[session: running]')
+  })
+
   it('renders history and every list status shape', () => {
     expect(renderRead({ text: '', totalLines: 0, lineBegin: 0, lineEnd: 0, truncated: true }, 1024))
       .toBe('(no retained output)\n[lines: 0-0 of 0]\n[output truncated]')

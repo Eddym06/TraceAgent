@@ -1078,6 +1078,11 @@
     },
     {
       "doc": "docs/subsystems/terminal.md",
+      "symbol": "TerminalInputOwner",
+      "source": "packages/terminal/terminal/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/terminal.md",
       "symbol": "TerminalSessionStatus",
       "source": "packages/terminal/terminal/src/types.ts"
     },
