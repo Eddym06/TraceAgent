@@ -25,12 +25,19 @@ const segmentClass = css.segment
 if (segmentClass === undefined) throw new Error('segment class missing from ContextBody.module.css')
 
 type Rows = Awaited<ReturnType<ContextProps['list']>>['rows']
+type Skills = Awaited<ReturnType<ContextProps['listSkills']>>['skills']
+
+const SKILL = {
+  name: 'pdf-tools', description: 'Fills PDF forms', source: 'user-ta', path: '/s/pdf-tools/SKILL.md', managed: true,
+  modelInvocable: true, catalogTokens: 1_200,
+}
 
 async function section(
   values: Record<string, unknown>,
   rows: Rows | Error = [],
   t: ContextProps['t'] = tEn,
   opened = true,
+  skills: Skills | Error = [],
 ) {
   const props = {
     useProjection: (key: string) => values[key],
@@ -38,6 +45,7 @@ async function section(
     sessionId: 's-1',
     dismiss: () => {},
     list: () => rows instanceof Error ? Promise.reject(rows) : Promise.resolve({ path: '/p', rows }),
+    listSkills: () => skills instanceof Error ? Promise.reject(skills) : Promise.resolve({ root: '/s', skills }),
   } as unknown as ContextProps
   const view = render(<ContextSection {...props} />)
   if (opened) {
@@ -160,12 +168,13 @@ describe('ContextSection', () => {
     const props = {
       useProjection: () => undefined, t: tEn, sessionId: 's-1', dismiss: () => {},
       list: () => { reads += 1; return Promise.resolve({ path: '/p', rows: [] }) },
+      listSkills: () => { reads += 1; return Promise.resolve({ root: '/s', skills: [] }) },
     } as unknown as ContextProps
     const view = render(<ContextSection {...props} />)
     expect(reads).toBe(0)
     fireEvent.click(view.getByRole('menuitem'))
     await act(async () => { await Promise.resolve() })
-    expect(reads).toBe(1)
+    expect(reads).toBe(2)
   })
 
   it('names a server by its own name when it carries no description', async () => {
@@ -180,10 +189,32 @@ describe('ContextSection', () => {
     const props = {
       useProjection: () => undefined, t: tEn, sessionId: 's-1', dismiss: () => {},
       list: () => pending,
+      listSkills: () => pending,
     } as unknown as ContextProps
     const view = render(<ContextSection {...props} />)
     fireEvent.click(view.getByRole('menuitem'))
     view.unmount()
     await act(async () => { fail(new Error('late failure')) })
+  })
+
+  it('counts the tokens the skill catalog costs, in total and per skill, and marks a skill only the user can start', async () => {
+    const view = await section({}, [], tEn, true, [
+      SKILL,
+      { ...SKILL, name: 'notes', description: '', catalogTokens: 40 },
+      { ...SKILL, name: 'deploy', modelInvocable: false, catalogTokens: 0 },
+    ])
+    const text = view.container.querySelector('[data-context-panel]')?.textContent ?? ''
+    expect(text).toContain('Skills~1.2K tokens')
+    expect(text).toContain('pdf-tools~1.2K')
+    expect(text).toContain('notes~40')
+    expect(text).toContain('deployOnly you can start it')
+    expect(view.container.querySelector('[title="notes"]')).not.toBeNull()
+    expect(view.container.querySelector('[title="Fills PDF forms"]')).not.toBeNull()
+  })
+
+  it('says so when no skill reaches the model or the skills cannot be read', async () => {
+    expect((await section({}, [], tEn, true, [])).container.textContent).toContain('No skills the model can load.')
+    cleanup()
+    expect((await section({}, [], tEs, true, new Error('boom'))).container.textContent).toContain('No se pudieron leer las skills.')
   })
 })

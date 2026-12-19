@@ -1,5 +1,5 @@
 ---
-description: "The model-facing LSP tools: six read-only language-server operations — cursor navigation, hover, per-file diagnostics, and a document outline — plus an impact walk that reports which symbols a change reaches, with one-based UTF-16 coordinates and bounded results, for users and maintainers composing model code navigation."
+description: "The model-facing LSP tools: seven read-only language-server operations — cursor navigation, hover, per-file diagnostics, a document outline, and a project-wide symbol search — an impact walk that reports which symbols a change reaches, and an atomic rename, with one-based UTF-16 coordinates and bounded results, for users and maintainers composing model code navigation."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`ta-tool-lsp` exposes two read-only tools. The `lsp` tool has six operations: definition, references, implementations, and hover answer about a cursor; `getDiagnostics` and `getFileOutline` answer about a whole file. Cursor requests use one-based UTF-16 positions; navigation results are bounded and labeled. The `impact` tool walks references outward from a cursor and names the symbols a change reaches, nearest first. Both need a session workspace root and a provider for the file's extension; the shipped base composition mounts [ta-lsp-defaults](../lsp-defaults/README.md) for TypeScript, and a deployment can replace it with its own `ta-lsp-stdio` servers. Choose them when text search is ambiguous.
+`ta-tool-lsp` exposes three tools. `lsp` has seven read-only operations: definition, references, implementations, and hover about a cursor; `getDiagnostics` and `getFileOutline` about a file; `findWorkspaceSymbols` across the project. Positions are one-based UTF-16 and results are bounded. `impact` names the symbols a change reaches, nearest first. `lsp_rename` renames a symbol through the server and changes every file or none. All need a session workspace root and a provider for the file's extension; the base composition mounts [ta-lsp-defaults](../lsp-defaults/README.md) for TypeScript. Choose them when text search is ambiguous.
 
 ## Table of Contents
 
@@ -29,7 +29,7 @@ An agent uses `lsp` when textual matches are ambiguous, before a change that nee
 
 ### The tool
 
-`lsp` takes `operation` and `file_path`, plus `line` and `character` for the four cursor operations. `line` and `character` are positive one-based UTF-16 cursor coordinates; an off-symbol position may return no results.
+`lsp` takes `operation` and `file_path`, plus `line` and `character` for the four cursor operations and `query` for `findWorkspaceSymbols`. `line` and `character` are positive one-based UTF-16 cursor coordinates; an off-symbol position may return no results.
 
 | Operation | Takes a cursor | Answers with |
 |---|---|---|
@@ -37,10 +37,19 @@ An agent uses `lsp` when textual matches are ambiguous, before a change that nee
 | `hover` | yes | normalized hover text, or a no-hover notice |
 | `getDiagnostics` | no | one line per problem: position, severity, message, and `[source(code)]` |
 | `getFileOutline` | no | the symbol tree as an indented list of kind, name, position, and detail |
+| `findWorkspaceSymbols` | no; takes `query` | one line per matching declaration: `path:line:character kind name`, with its container; `file_path` only picks the language server |
 
 `findReferences` always includes the declaration, so impact analysis never misses the defining site. Provider choice, language id, workspace root, limits, timeout, and executable stay outside model input.
 
 The two document operations exist because a text search cannot answer either question. `getDiagnostics` is the cheapest check that a change compiles and type-checks once a language server is configured, and `getFileOutline` reads a file's structure at a fraction of the tokens a full read costs.
+
+`findWorkspaceSymbols` exists because the agent often knows a name but not the file. A text search returns every mention; the server returns declarations only, ranked by its own fuzzy match.
+
+### The rename tool
+
+`lsp_rename` takes `file_path`, `line`, and `character` on the symbol's name, plus `new_name`, and an optional `preview`. It asks the server for a rename edit (`textDocument/rename`), applies it to every file inside one `executionSafety` transaction, runs edit validation, and rolls everything back if any file fails. The answer names each file and how many edits it received; `preview: true` reports the same list without writing.
+
+The tool exists because renaming by hand is the edit an agent gets wrong most often: a text search misses re-exports and shadowed names and catches strings and comments, while the server resolves the symbol itself. It registers only where `fs`, `executionSafety`, and `editValidation` exist, so a read-only deployment keeps the query tools alone. A file outside the workspace, a non-`file:` document, a file over `maxRenameFileBytes`, a rename spanning more than `maxRenameFiles` files, or a server edit that creates, renames, or deletes files fails before anything is written.
 
 ### The impact tool
 
@@ -71,6 +80,8 @@ Results are capped by `maxLocations`, `maxSymbols`, or `maxImpactSymbols` first 
 | `maxSymbols` | `200` | Largest number of rendered outline symbols before an omission marker |
 | `maxImpactSymbols` | `100` | Largest number of symbols an impact walk collects before it reports the answer as truncated |
 | `maxResultChars` | `16000` | Largest complete rendered result, including truncation metadata |
+| `maxRenameFiles` | `200` | Largest number of files one rename may change before it is refused unwritten |
+| `maxRenameFileBytes` | `4194304` | Largest file a rename reads and rewrites |
 | `timeoutMs` | `60000` | Tool-call timeout budget enforced by `ta-tool-call-timeout-policy`; covers the complete queued open/query/close lifecycle and is not model-configurable |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-lsp) is the exhaustive source for every accepted field.
@@ -96,7 +107,7 @@ This section explains the design decisions behind the tool and where the code re
 
 ### Design notes
 
-- **Consumer-only.** The tools runtime-inject only `tools`, `lsp`, and `systemPrompt`, import no provider, and pass only `exec.signal` to the seam.
+- **Consumer-only.** The query tools runtime-inject only `tools`, `lsp`, and `systemPrompt`, import no provider, and pass only `exec.signal` to the seam. `lsp_rename` additionally injects `fs`, `executionSafety`, and `editValidation` and writes only through them; the server's own `workspace/applyEdit` requests stay rejected by the provider.
 - **Coordinate conversion.** `parseLspArgs` validates that `line` and `character` are positive integers and converts them to the seam's zero-based positions; rendered locations convert back to one-based form.
 - **Canonical result passthrough.** The tool returns the seam's closed union (`{ kind: 'locations', locations, resolvedWorkspaceUri }` or `{ kind: 'hover', hover }`) so native renderers can inspect every acquired location and zero-based range directly.
 - **Execution-world URI rendering.** `renderUri` resolves a `file:` URI against the provider's canonical workspace URI — workspace-relative inside it, URI-derived absolute outside it, verbatim when malformed or not `file:` — never applying host-platform path rules to the session cwd.
@@ -112,6 +123,7 @@ This section explains the design decisions behind the tool and where the code re
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: config schema, tool registration, system-prompt section, execution |
 | [`src/render.ts`](src/render.ts) | Pure formatting, coordinate conversion, URI resolution, result caps, UI presentation |
+| [`src/rename.ts`](src/rename.ts) | The rename: argument parsing, UTF-16 position mapping, edit application, and the transactional write |
 | [`src/impact.ts`](src/impact.ts) | The impact walk: symbol enclosure, the bounded breadth-first traversal, and its real LSP-backed graph |
 | [`src/session-cwd.ts`](src/session-cwd.ts) | Workspace root from the session `header.cwd` |
 | — | No runtime invariant companion is published; this stateless adapter contributes tools and prompt sections, while query lifecycle and result relations remain owned by the tool and LSP seams it composes. |
@@ -140,12 +152,18 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-One system-prompt section (first-party order 2200) positions LSP as a precision aid with the following text:
+One system-prompt section (first-party order 2200) positions LSP as a precision aid with the following text, and a second (order 2210) appears only where `lsp_rename` is registered:
 
 ##### Verbatim guidance
 
 ```markdown
-Use search/read for ordinary navigation. Use lsp when textual matches are ambiguous or before a change requires precise definitions, implementations, or references. Positions are one-based line and character (UTF-16) at the cursor; an off-symbol position may return no results. findReferences always includes the declaration. getDiagnostics and getFileOutline take no cursor: they report a whole file, which is how to check a change for new problems or read a file's structure without opening it. Use impact before changing a symbol that may be used widely: it walks references outward and names the symbols a change reaches, nearest first, so a change the model expected to be local does not turn out to be repo-wide.
+Use search/read for ordinary navigation. Use lsp when textual matches are ambiguous or before a change requires precise definitions, implementations, or references. Positions are one-based line and character (UTF-16) at the cursor; an off-symbol position may return no results. findReferences always includes the declaration. getDiagnostics and getFileOutline take no cursor: they report a whole file, which is how to check a change for new problems or read a file's structure without opening it. findWorkspaceSymbols takes a query instead of a cursor and finds declarations by name across the whole project; file_path is any source file of that language. Use impact before changing a symbol that may be used widely: it walks references outward and names the symbols a change reaches, nearest first, so a change the model expected to be local does not turn out to be repo-wide.
+```
+
+##### Rename guidance
+
+```markdown
+To rename a symbol, use lsp_rename rather than editing each occurrence: the language server finds every reference, including ones a text search would miss or get wrong, and every file changes together or none does.
 ```
 
 #### Token effect
@@ -160,7 +178,7 @@ Prefix-stable while the plugin scope and guidance text are unchanged; activation
 
 #### What the model sees
 
-The model sees the generated [`lsp` schema](../../../docs/tool-catalog.md#eddym06traceagent-tool-lsp) and the generated `impact` schema.
+The model sees the generated [`lsp` schema](../../../docs/tool-catalog.md#eddym06traceagent-tool-lsp) the generated `impact` schema, and the generated `lsp_rename` schema.
 
 #### Token effect
 

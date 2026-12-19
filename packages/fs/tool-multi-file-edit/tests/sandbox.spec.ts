@@ -223,3 +223,20 @@ describe('checkpoint_restore under a confining filesystem', () => {
     await expect(readFile(file, 'utf8')).resolves.toBe('two\n')
   })
 })
+
+describe('patch under a confining filesystem', () => {
+  it('writes a workspace outside the deployment root under the session policy', async () => {
+    await boot()
+    const file = join(workspace, 'a.ts')
+    await writeFile(file, 'const value = 1\n')
+    const result = await run(session(workspace, 'workspace-write'), 'patch', {
+      operations: [
+        { op: 'replace', file_path: 'a.ts', old_string: 'value = 1', new_string: 'value = 2' },
+        { op: 'create', file_path: 'b.ts', content: 'export {}\n' },
+      ],
+    })
+    expect(result.isError, failure(result)).toBe(false)
+    await expect(readFile(file, 'utf8')).resolves.toBe('const value = 2\n')
+    await expect(readFile(join(workspace, 'b.ts'), 'utf8')).resolves.toBe('export {}\n')
+  })
+})

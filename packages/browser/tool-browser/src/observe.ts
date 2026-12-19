@@ -335,6 +335,29 @@ export interface Memory {
   readonly url: string
   readonly fingerprints: ReadonlyMap<string, number>
   readonly texts: ReadonlyMap<string, number>
+  /** State of each element whose fingerprint occurs once, keyed by fingerprint. */
+  readonly states: ReadonlyMap<string, string>
+}
+
+/**
+ * The parts of an element that an action can change while the element stays the same one.
+ * @param e - the element.
+ * @returns a comparable state key.
+ */
+export function stateOf(e: Elem): string {
+  return [
+    e.value ?? '',
+    e.checked === true ? 'checked' : '',
+    e.expanded === undefined ? '' : e.expanded ? 'expanded' : 'collapsed',
+    e.selected === true ? 'selected' : '',
+    e.disabled === true ? 'disabled' : '',
+  ].join('|')
+}
+
+function uniqueStates(elems: Iterable<Elem>, counts: ReadonlyMap<string, number>): Map<string, string> {
+  const states = new Map<string, string>()
+  for (const e of elems) if (counts.get(e.fingerprint) === 1) states.set(e.fingerprint, stateOf(e))
+  return states
 }
 
 function countMap(values: Iterable<string>): Map<string, number> {
@@ -351,13 +374,15 @@ function countMap(values: Iterable<string>): Map<string, number> {
 export function remember(obs: Observation): Memory {
   const fingerprints = countMap([...obs.elems.values()].map(e => e.fingerprint))
   const texts = countMap(obs.items.flatMap(item => item.k === 't' || item.k === 'h' ? [item.text] : []))
-  return { url: obs.url, fingerprints, texts }
+  return { url: obs.url, fingerprints, texts, states: uniqueStates(obs.elems.values(), fingerprints) }
 }
 
 /** The difference between two views of one page. */
 export interface Delta {
   readonly freshIds: ReadonlySet<number>
   readonly added: readonly Elem[]
+  /** Elements present before and now whose value, checked, expanded, selected or disabled state changed. */
+  readonly changed: readonly Elem[]
   readonly newText: readonly string[]
   readonly goneNames: readonly string[]
   readonly goneCount: number
@@ -373,7 +398,7 @@ export interface Delta {
  */
 export function diff(obs: Observation, prev: Memory | undefined): Delta {
   if (prev === undefined || prev.url !== obs.url) {
-    return { freshIds: new Set(), added: [], newText: [], goneNames: [], goneCount: 0, major: true }
+    return { freshIds: new Set(), added: [], changed: [], newText: [], goneNames: [], goneCount: 0, major: true }
   }
   const seen = new Map<string, number>()
   const freshIds = new Set<number>()
@@ -398,8 +423,14 @@ export function diff(obs: Observation, prev: Memory | undefined): Delta {
     const missing = count - (now.get(fp) ?? 0)
     if (missing > 0) { goneCount += missing; const name = fp.split('|')[1]; if (name !== undefined && name !== '' && goneNames.length < 4) goneNames.push(name) }
   }
+  const changed: Elem[] = []
+  for (const elem of obs.elems.values()) {
+    if (now.get(elem.fingerprint) !== 1) continue
+    const before = prev.states.get(elem.fingerprint)
+    if (before !== undefined && before !== stateOf(elem)) changed.push(elem)
+  }
   const total = Math.max(1, obs.elems.size)
-  return { freshIds, added, newText, goneNames, goneCount, major: added.length / total > 0.5 && total > 6 }
+  return { freshIds, added, changed, newText, goneNames, goneCount, major: added.length / total > 0.5 && total > 6 }
 }
 
 /**
@@ -417,6 +448,11 @@ export function renderDelta(delta: Delta): string {
     if (visibleAdded.length > 25) out.push(`  … and ${String(visibleAdded.length - 25)} more`)
   }
   if (offscreenAdded > 0) out.push(`${String(offscreenAdded)} new elements off screen.`)
+  if (delta.changed.length > 0) {
+    out.push(`Changed (${String(delta.changed.length)}):`)
+    for (const e of delta.changed.slice(0, 15)) out.push(`  ${elemLine(e)}`)
+    if (delta.changed.length > 15) out.push(`  … and ${String(delta.changed.length - 15)} more`)
+  }
   if (delta.newText.length > 0) {
     out.push('New text:')
     for (const t of delta.newText.slice(0, 10)) out.push(`  ${t.length > 200 ? `${t.slice(0, 199)}…` : t}`)

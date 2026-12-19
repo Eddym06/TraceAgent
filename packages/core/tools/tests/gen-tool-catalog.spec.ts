@@ -26,23 +26,23 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     const catalog = await collectToolCatalog()
     const names = catalog.flatMap(entry => entry.schemas.map(s => s.name)).sort()
     expect(names).toEqual([
-      'agent_delete', 'agent_restrict', 'agent_status', 'ask_user_question', 'ast_replace', 'ast_search', 'bash', 'bash',
-      'browser_cdp', 'browser_click', 'browser_close', 'browser_console', 'browser_dialog', 'browser_drag', 'browser_eval', 'browser_extract',
+      'agent_delete', 'agent_restrict', 'agent_status', 'api_lookup', 'ask_user_question', 'ast_replace', 'ast_search', 'bash', 'bash',
+      'bisect', 'browser_cdp', 'browser_click', 'browser_close', 'browser_console', 'browser_dialog', 'browser_drag', 'browser_eval', 'browser_extract', 'browser_fill_form',
       'browser_navigate', 'browser_network', 'browser_observe', 'browser_perf', 'browser_press', 'browser_screenshot', 'browser_scroll',
       'browser_select', 'browser_tabs', 'browser_type', 'browser_upload', 'browser_wait',
-      'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'copy_file', 'cordis_define', 'cordis_inspect_list',
+      'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'ci_doctor', 'codemod', 'copy_file', 'cordis_define', 'cordis_inspect_list',
       'cordis_inspect_query', 'cordis_inspect_self', 'cordis_run', 'cordis_stop',
-      'cordis_undefine', 'create_goal', 'delete', 'edit', 'exit_plan_mode', 'file_info', 'get_goal', 'glob', 'grep',
+      'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'env_doctor', 'exit_plan_mode', 'file_info', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
-      'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'move_file',
-      'multi_file_edit', 'ports', 'ports', 'present', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
-      'read', 'read_document', 'read_document', 'read_image', 'replace_lines', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
-      'schedule_list', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
-      'session_event_trace', 'session_search', 'session_trace', 'show_widget', 'skill', 'spawn_teammate',
+      'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'migrate_check', 'move_file',
+      'multi_file_edit', 'patch', 'perf_profile', 'ports', 'ports', 'present', 'probe', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
+      'read', 'read_document', 'read_document', 'read_image', 'replace_lines', 'run_chain', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
+      'schedule_list', 'scout', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
+      'session_event_trace', 'session_search', 'session_trace', 'show_widget', 'skill', 'snapshot_review', 'spawn_teammate',
       'str_replace_editor', 'subagent', 'team_task_create',
       'team_task_get', 'team_task_list', 'team_task_update', 'terminal_close', 'terminal_list',
-      'terminal_open', 'terminal_read', 'terminal_send', 'terminal_signal', 'todo_write',
-      'trace_prepare', 'trace_prepare', 'trace_report', 'trace_report', 'update_goal', 'wait_agent', 'web_fetch', 'web_search', 'workflow', 'write',
+      'terminal_open', 'terminal_read', 'terminal_send', 'terminal_signal', 'test_impact', 'todo_write',
+      'trace_prepare', 'trace_prepare', 'trace_report', 'trace_report', 'trace_resolve', 'update_goal', 'wait_agent', 'web_fetch', 'web_search', 'workflow', 'write',
     ])
     // Every tool carries a JSON-Schema `parameters` object (what the model sees).
     for (const entry of catalog) {

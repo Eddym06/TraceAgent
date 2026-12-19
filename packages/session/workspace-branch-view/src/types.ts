@@ -94,6 +94,21 @@ export async function resolveBranchWorkspaceRoot(
   return view.physicalRoot
 }
 
+/**
+ * The directory a session's tools work in: its isolated branch view when it has one, else its cwd, else `.`.
+ * @param registry - registry to read.
+ * @param session - the session the call is about, or undefined for a call outside a session.
+ * @returns a path to resolve against the filesystem.
+ */
+export async function sessionWorkspacePath(
+  registry: BranchViewRegistry | undefined,
+  session: { readonly id: string; readonly header: { readonly cwd?: string | undefined } } | undefined,
+): Promise<string> {
+  const cwd = session?.header.cwd
+  const isolated = session === undefined ? undefined : await resolveBranchWorkspaceRoot(registry, session.id, cwd)
+  return isolated ?? (cwd === undefined || cwd.length === 0 ? '.' : cwd)
+}
+
 declare module '@eddym06/cordis' {
   interface Context {
     /** Optional registry for isolated per-session workspace roots. */

@@ -55,7 +55,7 @@ export interface Config {
   checkMarkers?: string[]
 }
 
-const DEFAULT_MUTATING_TOOLS = ['write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'ast_replace', 'move_file', 'copy_file']
+const DEFAULT_MUTATING_TOOLS = ['write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch', 'ast_replace', 'codemod', 'move_file', 'copy_file']
 
 const DEFAULT_VERIFICATION_TOOLS = ['run_tests']
 
@@ -193,7 +193,8 @@ function stringProperty(args: unknown, key: string): string | undefined {
 
 /**
  * The paths a successful mutating call changed, read from the argument shapes of
- * the file tools: `file_path`, `to` (the destination of `move_file` and `copy_file`), `edits[].file_path` and `paths[]`.
+ * the file tools: `file_path`, `to` (the destination of `move_file` and `copy_file`), `edits[].file_path`,
+ * `operations[].file_path` and `paths[]`.
  * @param args - parsed tool arguments.
  * @returns the named paths; empty when the arguments name none.
  */
@@ -204,8 +205,10 @@ function mutatedPaths(args: unknown): string[] {
   if (destination !== undefined) return [destination]
   const record = args as Record<string, unknown>
   const found: string[] = []
-  if (Array.isArray(record['edits'])) {
-    for (const edit of record['edits']) {
+  for (const key of ['edits', 'operations']) {
+    const list = record[key]
+    if (!Array.isArray(list)) continue
+    for (const edit of list) {
       const path = stringProperty(edit, 'file_path')
       if (path !== undefined) found.push(path)
     }
@@ -216,9 +219,13 @@ function mutatedPaths(args: unknown): string[] {
   return found
 }
 
-/** Whether a call only previews its change: `multi_file_edit` and `ast_replace` accept `preview: true`. */
-function isPreview(args: unknown): boolean {
-  return (args as Record<string, unknown>)['preview'] === true
+/**
+ * Whether a call only previews its change: `multi_file_edit`, `patch`, and `ast_replace` accept
+ * `preview: true`, and `codemod` previews whenever it has no `apply` id.
+ */
+function isPreview(name: string, args: unknown): boolean {
+  const record = args as Record<string, unknown>
+  return record['preview'] === true || (name === 'codemod' && record['apply'] === undefined)
 }
 
 /** Concatenated text of a result's text blocks. */
@@ -287,8 +294,8 @@ export function apply(ctx: Context, config: Config): void {
   }
 
   /** Record the files a successful mutating call changed. */
-  function recordMutation(agent: Agent, args: unknown): void {
-    if (isPreview(args)) return
+  function recordMutation(agent: Agent, name: string, args: unknown): void {
+    if (isPreview(name, args)) return
     const named = mutatedPaths(args)
     const relevant = (named.length === 0 ? [UNKNOWN_PATH] : named).filter(path => !ignoredPaths.some(pattern => pattern.test(path)))
     if (relevant.length === 0) return
@@ -310,7 +317,7 @@ export function apply(ctx: Context, config: Config): void {
     const agent = exec.agent
     if (agent === undefined) return decision
     if (mutatingTools.has(exec.name)) {
-      if (!result.isError) recordMutation(agent, exec.arguments)
+      if (!result.isError) recordMutation(agent, exec.name, exec.arguments)
     } else if (shellTools.has(exec.name)) {
       // A failing check still ran; only a denied or blocked call (an error with no exit code) did not.
       const ran = !result.isError || /\[exit code: -?\d+\]/.test(resultText(result.content))

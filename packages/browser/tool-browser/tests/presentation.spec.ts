@@ -20,6 +20,7 @@ describe('presentBrowserCall', () => {
     ['browser_press', { key: 'Enter' }, 'Press Enter', 'other'],
     ['browser_scroll', { direction: 'down' }, 'Scroll down', 'other'],
     ['browser_select', { id: 5, value: 'Chile' }, 'Select in [5]', 'other'],
+    ['browser_fill_form', { fields: [{ id: 5, value: 'Chile' }, { id: 6, value: 'true' }] }, 'Fill 2 field(s)', 'other'],
     ['browser_extract', {}, 'Read the page text', 'read'],
     ['browser_extract', { id: 9 }, 'Read [9]', 'read'],
     ['browser_tabs', { action: 'list' }, 'Tabs: list', 'other'],

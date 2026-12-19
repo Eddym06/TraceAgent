@@ -1,13 +1,14 @@
 /**
  * The Context row of the Overview rail: a row that opens downward, like Background Tasks, onto the context
- * occupancy and the MCP tokens, without opening a tab or a window. The MCP rows are read once each time it opens.
+ * occupancy, the MCP tokens and the skill tokens, without opening a tab or a window. The MCP rows and the skills
+ * are read once each time it opens.
  */
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import { IconChevronDownOutline14 } from '@eddym06/traceagent-client-ui-primitives'
 import { contextOccupancy } from './context-occupancy.ts'
-import { McpTokens, Occupancy, type ContextProps } from './ContextBody.tsx'
+import { McpTokens, Occupancy, SkillTokens, type ContextProps } from './ContextBody.tsx'
 import css from './ContextBody.module.css'
 
 /**
@@ -51,10 +52,10 @@ function DynamicGaugeIcon({ percent }: { readonly percent: number }) {
 
 /**
  * Render the Context row and, while it is open, what it holds.
- * @param props - the Overview seat's runtime currency, the MCP reader, and copy.
+ * @param props - the Overview seat's runtime currency, the MCP and skill readers, and copy.
  * @returns the row and its opened content.
  */
-export function ContextSection({ useProjection, list, t }: ContextProps): ReactNode {
+export function ContextSection({ useProjection, list, listSkills, t }: ContextProps): ReactNode {
   const [open, setOpen] = useState(false)
   const occupancy = contextOccupancy(useProjection('contextPressure'))
   return (
@@ -77,6 +78,8 @@ export function ContextSection({ useProjection, list, t }: ContextProps): ReactN
           <Occupancy useProjection={useProjection} t={t} />
           <h3 className={css.heading}>{t('mcp.title')}</h3>
           <McpTokens list={list} t={t} />
+          <h3 className={css.heading}>{t('skills.title')}</h3>
+          <SkillTokens listSkills={listSkills} t={t} />
         </div>
       )}
     </section>

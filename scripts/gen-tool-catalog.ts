@@ -48,6 +48,7 @@ import * as ToolBash from '@eddym06/traceagent-tool-bash'
 import * as ToolPwsh from '@eddym06/traceagent-tool-pwsh'
 import * as ToolBashPersistent from '@eddym06/traceagent-tool-bash-persistent'
 import * as ToolPwshPersistent from '@eddym06/traceagent-tool-pwsh-persistent'
+import * as ToolRunChain from '@eddym06/traceagent-tool-run-chain'
 import CordisHostRunner from '@eddym06/traceagent-cordis-host-runner'
 import * as ToolCordis from '@eddym06/traceagent-tool-cordis'
 import * as ToolPresent from '@eddym06/traceagent-tool-present'
@@ -78,6 +79,19 @@ import * as ToolMultiFileEdit from '@eddym06/traceagent-tool-multi-file-edit'
 import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
+import * as ToolEnvDoctor from '@eddym06/traceagent-tool-env-doctor'
+import * as ToolSnapshotReview from '@eddym06/traceagent-tool-snapshot-review'
+import * as ToolTestImpact from '@eddym06/traceagent-tool-test-impact'
+import * as ToolMigrateCheck from '@eddym06/traceagent-tool-migrate-check'
+import * as ToolCodemod from '@eddym06/traceagent-tool-codemod'
+import * as ToolPerfProfile from '@eddym06/traceagent-tool-perf-profile'
+import * as ToolProbe from '@eddym06/traceagent-tool-probe'
+import * as ToolCiDoctor from '@eddym06/traceagent-tool-ci-doctor'
+import * as ToolBisect from '@eddym06/traceagent-tool-bisect'
+import * as ToolDataPeek from '@eddym06/traceagent-tool-data-peek'
+import * as ToolTraceResolve from '@eddym06/traceagent-tool-trace-resolve'
+import * as ToolApiLookup from '@eddym06/traceagent-tool-api-lookup'
+import * as ToolScout from '@eddym06/traceagent-tool-scout'
 import { githubSlug } from './verify-md-links.ts'
 
 /** Attachment seam marker that makes the attachments-conditional `read_image` schema harvestable. */
@@ -307,6 +321,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
       'The pwsh tool is the PowerShell-dialect consumer of the bash executor seam for Windows compositions (a PowerShell executor such as `@eddym06/traceagent-pwsh-local` backs `ctx.shell`); it mirrors the bash tool call-for-call minus sandbox controls — `run_in_background` runs register with the generic `ctx.jobs` runtime and are collected/stopped through the `job_*` tools, and the managed `TA_*` environment comes from `@eddym06/traceagent-shell-env`. Each call runs in a fresh process (no persistent PTY session), with native `C:\\...` paths and `$env:NAME` variables.',
   },
   {
+    pkg: '@eddym06/traceagent-tool-run-chain',
+    dir: 'tool-run-chain',
+    source: 'packages/shell/tool-run-chain/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool at call time', 'ctx.fs at call time for the verify recipe'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolRunChain)
+    },
+    note:
+      'Each step is a nested call of the bash tool (pwsh where bash is not registered), dispatched through `ctx.tools.execute` with the chain call as its parent, so the sandbox, approvals, hooks, and checkpoints apply to every step as they do to a direct shell call. Permission presets ask once for the whole chain and read every step for the confirm-before rules.',
+  },
+  {
     pkg: '@eddym06/traceagent-tool-cordis',
     dir: 'tool-cordis',
     source: 'packages/extensions/tool-cordis/src/index.ts',
@@ -465,15 +491,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@eddym06/traceagent-tool-lsp',
     dir: 'tool-lsp',
     source: 'packages/lsp/tool-lsp/src/index.ts',
-    requires: ['ctx.tools', 'ctx.lsp', 'ctx.systemPrompt'],
-    writes: ['tool/call', 'tool/result'],
+    requires: ['ctx.tools', 'ctx.lsp', 'ctx.systemPrompt', 'ctx.fs (lsp_rename)', 'ctx.executionSafety (lsp_rename)', 'ctx.editValidation (lsp_rename)'],
+    writes: ['tool/call', 'fs/observed after a successful lsp_rename', 'tool/result'],
     async mount(ctx) {
-      // The tool registers from the seam alone; the schema does not depend on any provider.
+      // The lsp tool registers from the seam alone; the schema does not depend on any provider.
+      // lsp_rename writes files, so it waits for the fs, execution-safety, and edit-validation seams.
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ExecutionSafety)
+      await ctx.plugin(EditValidation)
       await ctx.plugin(Lsp)
       await ctx.plugin(ToolLsp)
     },
     note:
-      'The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema.',
+      'The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing.',
   },
   {
     pkg: '@eddym06/traceagent-tool-ralph',
@@ -707,6 +738,177 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'ast_search reads code by syntax structure through the packaged ast-grep binary, so comments, strings, and same-named identifiers cannot produce false matches. ast_replace rewrites matched nodes from the same pattern vocabulary inside an execution-safety transaction, applying every file or none, and `preview` rolls a validated plan back instead of publishing it.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-scout',
+    dir: 'tool-scout',
+    source: 'packages/fs/tool-scout/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolScout)
+    },
+    note:
+      'scout walks the workspace (or one folder in it) through ctx.fs within a depth and entry budget, passing over dependency, build, cache, and hidden folders, reads only manifest files, and returns one map. The map is kept per session and folder until `refresh: true`; nothing is written.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-api-lookup',
+    dir: 'tool-api-lookup',
+    source: 'packages/fs/tool-api-lookup/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolApiLookup)
+    },
+    note:
+      'api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-trace-resolve',
+    dir: 'tool-trace-resolve',
+    source: 'packages/fs/tool-trace-resolve/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolTraceResolve)
+    },
+    note:
+      'trace_resolve parses the frames of a Node, browser, Python, or test-runner stack trace, finds each file through ctx.fs (trying shorter tails of a path from another machine), follows its sourceMappingURL or sibling .map to the original source, and returns the code around each frame. Frames in node_modules and runtime internals are hidden unless asked for. Nothing is written and nothing is fetched from the network.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-data-peek',
+    dir: 'tool-data-peek',
+    source: 'packages/fs/tool-data-peek/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolDataPeek)
+    },
+    note:
+      'data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-bisect',
+    dir: 'tool-bisect',
+    source: 'packages/shell/tool-bisect/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool at call time'],
+    writes: ['tool/call', 'a nested bash or pwsh tool call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolBisect)
+    },
+    note:
+      'bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository\'s git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user\'s working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-ci-doctor',
+    dir: 'tool-ci-doctor',
+    source: 'packages/shell/tool-ci-doctor/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool and a signed-in gh at call time'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolCiDoctor)
+    },
+    note:
+      'Reads the newest commit\'s failed GitHub Actions jobs with gh, through nested shell calls, and marks each error new, already failing on the default branch, also failing on other branches, or likely flaky.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-probe',
+    dir: 'tool-probe',
+    source: 'packages/shell/tool-probe/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.subprocess', 'ctx.sandboxPolicy', 'ctx.sandbox when the access mode confines', 'node, python, or the compiler on PATH at call time'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls for compiled languages', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalSubprocessRuntime)
+      ctx.provide('sandboxPolicy', {
+        resolve: () => ({ mode: 'danger-full-access', workspaceRoot: process.cwd(), sessionId: 'tool-catalog' }),
+      } as never)
+      await ctx.plugin(ToolProbe)
+    },
+    note:
+      'probe keeps one Node (also TypeScript) and one Python process per session, started under the session\'s access mode through the sandbox and closed at session end, after a quiet spell, on reset, or when the access mode changes. C, C++, Go, Rust, and Java snippets are built into a temporary folder and run once through one nested call of the bash tool (pwsh where bash is not registered), so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-perf-profile',
+    dir: 'tool-perf-profile',
+    source: 'packages/shell/tool-perf-profile/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the bash or pwsh tool and node or python on PATH at call time'],
+    writes: ['tool/call', 'a nested bash or pwsh tool call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolPerfProfile)
+    },
+    note:
+      'perf_profile runs the command as written in one nested call of the bash tool (pwsh where bash is not registered), with NODE_OPTIONS=--cpu-prof or a cProfile start-up file on PYTHONPATH so every Node or Python process it starts writes a profile into a temporary folder. The same call sums the profiles into the top functions by self or total time and removes the folder, so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-codemod',
+    dir: 'tool-codemod',
+    source: 'packages/fs/tool-codemod/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.subprocess', 'ctx.fs', 'ctx.executionSafety', 'ctx.editValidation'],
+    writes: ['tool/call', 'fs/observed after an applied codemod', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ExecutionSafety)
+      await ctx.plugin(EditValidation)
+      await ctx.plugin(ToolCodemod)
+    },
+    note:
+      'codemod runs a sequence of ast-grep rewrites and JavaScript regex replacements, in order, over the files ripgrep lists under the given paths and globs (so git-ignored files are skipped); regex steps run in a worker thread with a time limit. A call without `apply` writes nothing and returns the diff with a preview id hashed from the arguments and every changed file; a call whose `apply` matches that id publishes every file through one execution-safety transaction after edit-validation, and a stale id returns a new preview instead.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-migrate-check',
+    dir: 'tool-migrate-check',
+    source: 'packages/fs/tool-migrate-check/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolMigrateCheck)
+    },
+    note:
+      'migrate_check finds an installed package the way api_lookup does, reads the changelog shipped with it through ctx.fs, keeps the notes after `from` up to the installed version, and searches the workspace code files that import the package for the names its breaking notes mention. Nothing is written and nothing is fetched from the network.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-test-impact',
+    dir: 'tool-test-impact',
+    source: 'packages/shell/tool-test-impact/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs', 'the bash or pwsh tool and git on PATH at call time'],
+    writes: ['tool/call', 'nested bash or pwsh tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolTestImpact)
+    },
+    note:
+      'test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project\'s runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-snapshot-review',
+    dir: 'tool-snapshot-review',
+    source: 'packages/fs/tool-snapshot-review',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolSnapshotReview)
+    },
+    note:
+      'snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-env-doctor',
+    dir: 'tool-env-doctor',
+    source: 'packages/shell/tool-env-doctor',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'the pwsh or bash tool at call time'],
+    writes: ['tool/call', 'nested pwsh or bash tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolEnvDoctor)
+    },
+    note:
+      'env_doctor runs one read-only script through the session\'s pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell\'s execution policy, git\'s line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

@@ -43,7 +43,7 @@ The policy plugin is optional: without it the tools run against the bare provide
 
 | Tool | Arguments | Behavior |
 |---|---|---|
-| `read` | `file_path`, `offset?`, `limit?` | Line-numbered UTF-8 content with a pagination footer; `offset` is 1-based and `limit` defaults to and caps at the configured `readLimit` |
+| `read` | `file_path`, `offset?`, `limit?`, `symbol?`, `fresh?` | Line-numbered UTF-8 content with a pagination footer; `offset` is 1-based and `limit` defaults to and caps at the configured `readLimit`. `symbol` reads one declaration through the optional `lsp` service's outline; a repeated read of an unchanged window returns a short note unless `fresh` is true |
 | `read_image` | `file_path` | Reads and persists a PNG/JPEG/WebP/GIF source; an extension-less path (normalized attachment object paths included) is identified from its file signature; normalization can downscale it before the next model request, so the model need not create a thumbnail first |
 | `write` | `file_path`, `content` | Creates or fully replaces a file; with the policy plugin, overwriting requires a prior `read` at the unchanged version, creating does not |
 | `edit` | `file_path`, `old_string`, `new_string`, `replace_all?` | Literal replacement requiring a unique match unless `replace_all` is true; with the policy plugin, requires a prior `read` and an unchanged file |
@@ -68,6 +68,8 @@ All keys are optional; the defaults are the shipped read caps.
 | `readMaxLineLength` | `2000` | Characters kept per line before truncation |
 | `readMaxBytes` | `51200` | Byte cap on one `read` call's selected lines; overflow ends the window with a capped footer |
 | `readStreamMinSize` | `10485760` | Files at or above this size (or of unknown size) stream instead of loading whole into memory |
+| `readCache` | `true` | Answer a repeated `read` of an unchanged window with a short note instead of the text again; `false` also drops the `fresh` argument |
+| `readSharedCacheBytes` | `33554432` | Byte budget of the whole-file texts a session shares with its subagents: a file one of them already read at the same version is not read again from the backend. `0` turns sharing off. The unchanged-window note stays per session |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-fs) is the exhaustive source for every accepted field and its JSDoc.
 
@@ -110,7 +112,10 @@ The tools are the executor; policy is an event gate. The tools inject no policy 
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: `Config`, tool composition, `read_image` attachments gate |
-| [`src/read.ts`](src/read.ts) | `read` executor: one stat, streaming decision, window build, observation |
+| [`src/read.ts`](src/read.ts) | `read` executor: one stat, symbol window, unchanged-window answer, streaming decision, window build, observation |
+| [`src/read-cache.ts`](src/read-cache.ts) | Per-session memory of read windows confirmed in the session log, forgotten on compaction or pruning |
+| [`src/read-shared.ts`](src/read-shared.ts) | File texts shared by a session tree (a root session and its subagents), keyed by target and version, bounded least recently used by bytes |
+| [`src/read-symbol.ts`](src/read-symbol.ts) | Declaration name to line window through the optional `lsp` outline |
 | [`src/read-image.ts`](src/read-image.ts) | `read_image` executor: route and media-type gates, bounded bytes, attachment save |
 | [`src/write.ts`](src/write.ts) | `write` executor: intent waterfall, atomic write, observation |
 | [`src/edit.ts`](src/edit.ts) | `edit` executor: intent waterfall, literal edit, observation |
@@ -158,12 +163,12 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-At assembly time, each guidance section checks `ctx.tools.get(name, scope)` and renders only while its tool is visible to that agent. The write and replace_lines paragraphs recommend edit only while edit is visible. The text below is unchanged when all five tools are available; restrictions, their removal, and tool registration changes take effect on the next assembly. The same check works for direct agent restrictions and subagent `toolFilter`, including PTC capabilities behind `run_code`. The read-before-mutation sentences in write/edit describe the observation policy, not a requirement to invoke the tool named `read`. They remain when `read` is hidden: the policy still guards mutations, and another observing operation, such as `str_replace_editor` with `command: view`, can establish the same file observation. Tool visibility does not disable that precondition. When validation checks are configured, the write, edit, replace_lines, and delete paragraphs each append one sentence naming the checks and stating that a reported success already passed them.
+At assembly time, each guidance section checks `ctx.tools.get(name, scope)` and renders only while its tool is visible to that agent. The write and replace_lines paragraphs recommend edit only while edit is visible. The text below is unchanged when all five tools are available; restrictions, their removal, and tool registration changes take effect on the next assembly. The same check works for direct agent restrictions and subagent `toolFilter`, including PTC capabilities behind `run_code`. The read-before-mutation sentences in write/edit describe the observation policy, not a requirement to invoke the tool named `read`. They remain when `read` is hidden: the policy still guards mutations, and another observing operation, such as `str_replace_editor` with `command: view`, can establish the same file observation. Tool visibility does not disable that precondition. When validation checks are configured, the write, edit, replace_lines, and delete paragraphs each append one sentence naming the checks and stating that a reported success already passed them. The read paragraph's last sentence is present only while `readCache` is on.
 
 ##### Read guidance
 
 ```markdown
-Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files.
+Use the read tool — not shell commands like cat — to inspect text files. Results include line numbers. Use offset and limit to continue reading large files, or symbol to read one function, class, or method by name. Reading the same lines again while the file is unchanged returns a short note instead of the text, because the earlier result is still in the conversation.
 ```
 
 ##### Write guidance
@@ -216,7 +221,7 @@ Prefix-stable while the visible tool definitions and order are unchanged. Regist
 
 #### What the model sees
 
-A successful read is exactly `<path><displayPath></path>`, newline, `<type>file</type>`, newline, `<content>`, numbered lines as `<lineNumber>: <text>`, a blank line, one footer, and `</content>`. The footer is exactly `(Output capped. Showing lines <start>-<end>. Use offset=<next> to continue.)`, `(Showing lines <start>-<end> of <total>. Use offset=<next> to continue.)`, or `(End of file - total <total> lines)`. A long line ends exactly `... (line truncated to <max> chars)`. A missing read still returns `FS_NOT_FOUND`, but it records confirmed absence for the calling session; after an externally deleted file is re-read, a retried `write` can safely recreate it through the provider's no-replace guard.
+A successful read is exactly `<path><displayPath></path>`, newline, `<type>file</type>`, newline, `<content>`, numbered lines as `<lineNumber>: <text>`, a blank line, one footer, and `</content>`. The footer is exactly `(Output capped. Showing lines <start>-<end>. Use offset=<next> to continue.)`, `(Showing lines <start>-<end> of <total>. Use offset=<next> to continue.)`, or `(End of file - total <total> lines)`. A long line ends exactly `... (line truncated to <max> chars)`. When `symbol` names a declaration that also exists elsewhere in the file, one line after the footer lists where the others start. A repeated read of a window the model was already shown, at the same file version and in the same session, is exactly `<path><displayPath></path>`, newline, `<type>file</type>`, newline, `<unchanged>`, newline, one sentence saying which lines are unchanged and that `fresh: true` shows them again, newline, `</unchanged>`. A window counts as shown only once its result is logged with exactly the text the read produced, and any compaction or pruning forgets the session; reads made from inside `run_code` neither use nor feed this memory. Subagents do not share this memory, because they never saw the parent's results; they share only the file texts behind `readSharedCacheBytes`, which change how often the backend is read, not what the model sees. A missing read still returns `FS_NOT_FOUND`, but it records confirmed absence for the calling session; after an externally deleted file is re-read, a retried `write` can safely recreate it through the provider's no-replace guard.
 
 #### Token effect
 

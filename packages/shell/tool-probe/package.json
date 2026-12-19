@@ -1,0 +1,56 @@
+{
+  "name": "@eddym06/traceagent-tool-probe",
+  "description": "Model-facing probe tool: a Node, TypeScript, or Python process per session that keeps its state between calls, under the shell's access mode, and one-off builds of C, C++, Go, Rust, and Java snippets",
+  "version": "0.1.9",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/shell/tool-probe"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^"
+  },
+  "dependencies": {
+    "@eddym06/schemastery": "workspace:^",
+    "@eddym06/traceagent-tool-run-chain": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-sandbox": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
+    "@eddym06/traceagent-session-projection": "workspace:^",
+    "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-subprocess-local": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-agent-loop-testkit": "workspace:^"
+  }
+}

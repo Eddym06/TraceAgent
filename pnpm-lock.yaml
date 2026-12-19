@@ -1391,6 +1391,9 @@ importers:
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../util/unified-patch
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
@@ -1767,15 +1770,33 @@ importers:
       '@eddym06/traceagent-token-meter':
         specifier: workspace:^
         version: link:../../llm/token-meter
+      '@eddym06/traceagent-tool-api-lookup':
+        specifier: workspace:^
+        version: link:../../fs/tool-api-lookup
       '@eddym06/traceagent-tool-ast-grep':
         specifier: workspace:^
         version: link:../../fs/tool-ast-grep
       '@eddym06/traceagent-tool-bash':
         specifier: workspace:^
         version: link:../../shell/tool-bash
+      '@eddym06/traceagent-tool-bisect':
+        specifier: workspace:^
+        version: link:../../shell/tool-bisect
       '@eddym06/traceagent-tool-call-timeout-policy':
         specifier: workspace:^
         version: link:../../guard/timeout-policy
+      '@eddym06/traceagent-tool-ci-doctor':
+        specifier: workspace:^
+        version: link:../../shell/tool-ci-doctor
+      '@eddym06/traceagent-tool-codemod':
+        specifier: workspace:^
+        version: link:../../fs/tool-codemod
+      '@eddym06/traceagent-tool-data-peek':
+        specifier: workspace:^
+        version: link:../../fs/tool-data-peek
+      '@eddym06/traceagent-tool-env-doctor':
+        specifier: workspace:^
+        version: link:../../shell/tool-env-doctor
       '@eddym06/traceagent-tool-extras':
         specifier: workspace:^
         version: link:../../fs/tool-extras
@@ -1794,30 +1815,54 @@ importers:
       '@eddym06/traceagent-tool-lsp':
         specifier: workspace:^
         version: link:../../lsp/tool-lsp
+      '@eddym06/traceagent-tool-migrate-check':
+        specifier: workspace:^
+        version: link:../../fs/tool-migrate-check
       '@eddym06/traceagent-tool-multi-file-edit':
         specifier: workspace:^
         version: link:../../fs/tool-multi-file-edit
+      '@eddym06/traceagent-tool-perf-profile':
+        specifier: workspace:^
+        version: link:../../shell/tool-perf-profile
       '@eddym06/traceagent-tool-present':
         specifier: workspace:^
         version: link:../../fs/tool-present
+      '@eddym06/traceagent-tool-probe':
+        specifier: workspace:^
+        version: link:../../shell/tool-probe
       '@eddym06/traceagent-tool-pwsh':
         specifier: workspace:^
         version: link:../../shell/tool-pwsh
       '@eddym06/traceagent-tool-ralph':
         specifier: workspace:^
         version: link:../../workflow/tool-ralph
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../../shell/tool-run-chain
+      '@eddym06/traceagent-tool-scout':
+        specifier: workspace:^
+        version: link:../../fs/tool-scout
       '@eddym06/traceagent-tool-skill':
         specifier: workspace:^
         version: link:../../skill/tool-skill
+      '@eddym06/traceagent-tool-snapshot-review':
+        specifier: workspace:^
+        version: link:../../fs/tool-snapshot-review
       '@eddym06/traceagent-tool-subagent':
         specifier: workspace:^
         version: link:../../subagent/tool-subagent
       '@eddym06/traceagent-tool-subagent-control':
         specifier: workspace:^
         version: link:../../subagent/tool-subagent-control
+      '@eddym06/traceagent-tool-test-impact':
+        specifier: workspace:^
+        version: link:../../shell/tool-test-impact
       '@eddym06/traceagent-tool-todo':
         specifier: workspace:^
         version: link:../../todo/tool-todo
+      '@eddym06/traceagent-tool-trace-resolve':
+        specifier: workspace:^
+        version: link:../../fs/tool-trace-resolve
       '@eddym06/traceagent-tool-web':
         specifier: workspace:^
         version: link:../../web/tool-web
@@ -6890,6 +6935,34 @@ importers:
         specifier: workspace:^
         version: link:../../session/session-projection
 
+  packages/fs/tool-api-lookup:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
   packages/fs/tool-ast-grep:
     dependencies:
       '@ast-grep/cli':
@@ -6941,6 +7014,86 @@ importers:
       '@eddym06/traceagent-timeout':
         specifier: workspace:^
         version: link:../../util/timeout
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../util/unified-patch
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
+  packages/fs/tool-codemod:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-ast-grep':
+        specifier: workspace:^
+        version: link:../tool-ast-grep
+      '@eddym06/traceagent-tool-fs-search':
+        specifier: workspace:^
+        version: link:../tool-fs-search
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-edit-validation':
+        specifier: workspace:^
+        version: link:../../guard/edit-validation
+      '@eddym06/traceagent-execution-safety':
+        specifier: workspace:^
+        version: link:../../guard/execution-safety
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../util/unified-patch
+
+  packages/fs/tool-data-peek:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
@@ -7029,6 +7182,9 @@ importers:
       '@eddym06/traceagent-llm-deepseek':
         specifier: workspace:^
         version: link:../../llm/llm-deepseek
+      '@eddym06/traceagent-lsp':
+        specifier: workspace:^
+        version: link:../../lsp/lsp
       '@eddym06/traceagent-sandbox':
         specifier: workspace:^
         version: link:../../sandbox/sandbox
@@ -7115,8 +7271,42 @@ importers:
         specifier: workspace:^
         version: link:../../interaction/user-approval
 
+  packages/fs/tool-migrate-check:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-api-lookup':
+        specifier: workspace:^
+        version: link:../tool-api-lookup
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
   packages/fs/tool-multi-file-edit:
     dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
       '@eddym06/traceagent-home-paths':
         specifier: workspace:^
         version: link:../../util/home-paths
@@ -7127,6 +7317,9 @@ importers:
       '@eddym06/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@eddym06/traceagent-edit-diagnostics':
+        specifier: workspace:^
+        version: link:../../guard/edit-diagnostics
       '@eddym06/traceagent-edit-validation':
         specifier: workspace:^
         version: link:../../guard/edit-validation
@@ -7142,6 +7335,9 @@ importers:
       '@eddym06/traceagent-fs-sandbox':
         specifier: workspace:^
         version: link:../fs-sandbox
+      '@eddym06/traceagent-lsp':
+        specifier: workspace:^
+        version: link:../../lsp/lsp
       '@eddym06/traceagent-sandbox':
         specifier: workspace:^
         version: link:../../sandbox/sandbox
@@ -7163,6 +7359,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../util/unified-patch
       '@eddym06/traceagent-workspace-branch-view':
         specifier: workspace:^
         version: link:../../session/workspace-branch-view
@@ -7209,6 +7408,65 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/fs/tool-scout:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
+  packages/fs/tool-snapshot-review:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      sharp:
+        specifier: ^0.35.3
+        version: 0.35.3(@types/node@22.20.0)
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/fs/tool-str-replace-editor:
     dependencies:
@@ -7258,6 +7516,34 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/fs/tool-trace-resolve:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../fs-local
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/goal/command-goal:
     devDependencies:
@@ -8804,6 +9090,15 @@ importers:
       '@eddym06/traceagent-agent':
         specifier: workspace:^
         version: link:../../core/agent
+      '@eddym06/traceagent-edit-validation':
+        specifier: workspace:^
+        version: link:../../guard/edit-validation
+      '@eddym06/traceagent-execution-safety':
+        specifier: workspace:^
+        version: link:../../guard/execution-safety
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../../fs/fs-local
@@ -10414,6 +10709,203 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/shell/tool-bisect:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../bash-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../shell
+      '@eddym06/traceagent-shell-env':
+        specifier: workspace:^
+        version: link:../shell-env
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../tool-bash
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
+  packages/shell/tool-ci-doctor:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../bash-local
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../shell
+      '@eddym06/traceagent-shell-env':
+        specifier: workspace:^
+        version: link:../shell-env
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../tool-bash
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
+  packages/shell/tool-env-doctor:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
+  packages/shell/tool-perf-profile:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../bash-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../shell
+      '@eddym06/traceagent-shell-env':
+        specifier: workspace:^
+        version: link:../shell-env
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../tool-bash
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
+  packages/shell/tool-probe:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-loop-testkit':
+        specifier: workspace:^
+        version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
   packages/shell/tool-pwsh:
     dependencies:
       '@eddym06/schemastery':
@@ -10538,6 +11030,86 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/shell/tool-run-chain:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../bash-local
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../shell
+      '@eddym06/traceagent-shell-env':
+        specifier: workspace:^
+        version: link:../shell-env
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../tool-bash
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
+
+  packages/shell/tool-test-impact:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../tool-run-chain
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../../session/workspace-branch-view
 
   packages/skill/skill:
     dependencies:
@@ -12048,6 +12620,12 @@ importers:
         specifier: workspace:^
         version: link:../../../vendor/cordis
 
+  packages/util/unified-patch:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+
   packages/util/values:
     devDependencies:
       '@eddym06/cordis':
@@ -12901,6 +13479,9 @@ importers:
       '@eddym06/traceagent-token-meter':
         specifier: workspace:^
         version: link:../../packages/llm/token-meter
+      '@eddym06/traceagent-tool-api-lookup':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-api-lookup
       '@eddym06/traceagent-tool-ask-user':
         specifier: workspace:^
         version: link:../../packages/interaction/tool-ask-user
@@ -12913,15 +13494,30 @@ importers:
       '@eddym06/traceagent-tool-bash-persistent':
         specifier: workspace:^
         version: link:../../packages/shell/tool-bash-persistent
+      '@eddym06/traceagent-tool-bisect':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-bisect
       '@eddym06/traceagent-tool-browser':
         specifier: workspace:^
         version: link:../../packages/browser/tool-browser
       '@eddym06/traceagent-tool-call-timeout-policy':
         specifier: workspace:^
         version: link:../../packages/guard/timeout-policy
+      '@eddym06/traceagent-tool-ci-doctor':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-ci-doctor
+      '@eddym06/traceagent-tool-codemod':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-codemod
       '@eddym06/traceagent-tool-cordis':
         specifier: workspace:^
         version: link:../../packages/extensions/tool-cordis
+      '@eddym06/traceagent-tool-data-peek':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-data-peek
+      '@eddym06/traceagent-tool-env-doctor':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-env-doctor
       '@eddym06/traceagent-tool-extras':
         specifier: workspace:^
         version: link:../../packages/fs/tool-extras
@@ -12940,15 +13536,24 @@ importers:
       '@eddym06/traceagent-tool-lsp':
         specifier: workspace:^
         version: link:../../packages/lsp/tool-lsp
+      '@eddym06/traceagent-tool-migrate-check':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-migrate-check
       '@eddym06/traceagent-tool-multi-file-edit':
         specifier: workspace:^
         version: link:../../packages/fs/tool-multi-file-edit
       '@eddym06/traceagent-tool-next-actions':
         specifier: workspace:^
         version: link:../../packages/interaction/tool-next-actions
+      '@eddym06/traceagent-tool-perf-profile':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-perf-profile
       '@eddym06/traceagent-tool-present':
         specifier: workspace:^
         version: link:../../packages/fs/tool-present
+      '@eddym06/traceagent-tool-probe':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-probe
       '@eddym06/traceagent-tool-pwsh':
         specifier: workspace:^
         version: link:../../packages/shell/tool-pwsh
@@ -12958,12 +13563,21 @@ importers:
       '@eddym06/traceagent-tool-ralph':
         specifier: workspace:^
         version: link:../../packages/workflow/tool-ralph
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-run-chain
+      '@eddym06/traceagent-tool-scout':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-scout
       '@eddym06/traceagent-tool-show-widget':
         specifier: workspace:^
         version: link:../../packages/interaction/tool-show-widget
       '@eddym06/traceagent-tool-skill':
         specifier: workspace:^
         version: link:../../packages/skill/tool-skill
+      '@eddym06/traceagent-tool-snapshot-review':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-snapshot-review
       '@eddym06/traceagent-tool-str-replace-editor':
         specifier: workspace:^
         version: link:../../packages/fs/tool-str-replace-editor
@@ -12973,9 +13587,15 @@ importers:
       '@eddym06/traceagent-tool-subagent-control':
         specifier: workspace:^
         version: link:../../packages/subagent/tool-subagent-control
+      '@eddym06/traceagent-tool-test-impact':
+        specifier: workspace:^
+        version: link:../../packages/shell/tool-test-impact
       '@eddym06/traceagent-tool-todo':
         specifier: workspace:^
         version: link:../../packages/todo/tool-todo
+      '@eddym06/traceagent-tool-trace-resolve':
+        specifier: workspace:^
+        version: link:../../packages/fs/tool-trace-resolve
       '@eddym06/traceagent-tool-web':
         specifier: workspace:^
         version: link:../../packages/web/tool-web
@@ -13000,6 +13620,9 @@ importers:
       '@eddym06/traceagent-util-time':
         specifier: workspace:^
         version: link:../../packages/util/time
+      '@eddym06/traceagent-util-unified-patch':
+        specifier: workspace:^
+        version: link:../../packages/util/unified-patch
       '@eddym06/traceagent-util-values':
         specifier: workspace:^
         version: link:../../packages/util/values

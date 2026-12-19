@@ -367,4 +367,185 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     expect(agentless.isError).toBe(false)
     offApproval()
   })
+  it('asks once for a whole run_chain and reads every step for the confirm rules', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(CommandRuntime)
+    ctx.provide('shell', {
+      sandboxMode: 'workspace-write',
+      resolve() { throw new Error('unused') },
+      run() { throw new Error('unused') },
+      start() { throw new Error('unused') },
+    })
+    await ctx.plugin(ApprovalService)
+    await ctx.plugin(SandboxPolicyService, { mode: 'workspace-write', workspaceRoot: '/ws' })
+    await ctx.plugin(PermissionPresetService, {})
+
+    const ran: string[] = []
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bash', description: 'bash', parameters: { command: { type: 'string', required: true } },
+      execute: async (args) => {
+        ran.push(args.command)
+        return [{ type: 'text', text: 'ok' }]
+      },
+    }))
+    ctx.tools.register(defineContentToolFixture({
+      name: 'run_chain',
+      description: 'chain',
+      parameters: { steps: { type: 'array', items: { type: 'object', additionalProperties: true } }, recipe: { type: 'string' } },
+      execute: async (args, exec) => {
+        for (const [index, step] of ((args.steps ?? []) as Array<{ command: string }>).entries()) {
+          await ctx.tools.execute({
+            callId: ToolCallId(`${exec.callId}:${String(index)}`), rootCallId: exec.rootCallId, name: 'bash',
+            arguments: { command: step.command },
+            ...exec.agent === undefined ? {} : { agent: exec.agent },
+            parent: exec.token,
+            signal: exec.signal,
+          })
+        }
+        return [{ type: 'text', text: 'chain done' }]
+      },
+    }))
+
+    ctx.tools.register(defineContentToolFixture({
+      name: 'bisect',
+      description: 'bisect',
+      parameters: { command: { type: 'string', required: true }, setup: { type: 'string' }, good: { type: 'string', required: true } },
+      execute: async (_args, exec) => {
+        await ctx.tools.execute({
+          callId: ToolCallId(`${exec.callId}:bisect`), rootCallId: exec.rootCallId, name: 'bash',
+          arguments: { command: 'bisect script' },
+          ...exec.agent === undefined ? {} : { agent: exec.agent },
+          parent: exec.token,
+          signal: exec.signal,
+        })
+        return [{ type: 'text', text: 'bisect done' }]
+      },
+    }))
+
+    ctx.tools.register(defineContentToolFixture({
+      name: 'ci_doctor',
+      description: 'ci_doctor',
+      parameters: { branch: { type: 'string' } },
+      execute: async (_args, exec) => {
+        for (const command of ['gh run list', 'gh run view 1 --log-failed']) {
+          await ctx.tools.execute({
+            callId: ToolCallId(`${exec.callId}:${command}`), rootCallId: exec.rootCallId, name: 'bash',
+            arguments: { command },
+            ...exec.agent === undefined ? {} : { agent: exec.agent },
+            parent: exec.token,
+            signal: exec.signal,
+          })
+        }
+        return [{ type: 'text', text: 'ci read' }]
+      },
+    }))
+
+    ctx.tools.register(defineContentToolFixture({
+      name: 'probe',
+      description: 'probe',
+      parameters: { language: { type: 'string' }, code: { type: 'string' } },
+      execute: async (_args, exec) => {
+        await ctx.tools.execute({
+          callId: ToolCallId(`${exec.callId}:probe`), rootCallId: exec.rootCallId, name: 'bash',
+          arguments: { command: 'build and run' },
+          ...exec.agent === undefined ? {} : { agent: exec.agent },
+          parent: exec.token,
+          signal: exec.signal,
+        })
+        return [{ type: 'text', text: 'probed' }]
+      },
+    }))
+
+    ctx.tools.register(defineContentToolFixture({
+      name: 'perf_profile',
+      description: 'perf_profile',
+      parameters: { command: { type: 'string', required: true } },
+      execute: async (_args, exec) => {
+        await ctx.tools.execute({
+          callId: ToolCallId(`${exec.callId}:perf`), rootCallId: exec.rootCallId, name: 'bash',
+          arguments: { command: 'profile script' },
+          ...exec.agent === undefined ? {} : { agent: exec.agent },
+          parent: exec.token,
+          signal: exec.signal,
+        })
+        return [{ type: 'text', text: 'profiled' }]
+      },
+    }))
+
+    const session = ctx.sessions.create(SessionId('chain-exec'))
+    session.append('turn/start', { turn: 1 })
+    const { agent } = await agentFor(ctx, session)
+    const asked: string[] = []
+    let outcome: ApprovalOutcome = 'allowed-once'
+    const offApproval = ctx.on('approval/request', (request: { toolName?: string }) => {
+      asked.push(String(request.toolName))
+      return Promise.resolve(outcome)
+    })
+    const call = async (id: string, name: string, args: unknown) => await ctx.tools.execute({
+      callId: ToolCallId(id), name, arguments: args, agent, signal: new AbortController().signal,
+    })
+
+    // Guided: a push hidden in the middle of a chain asks before anything runs.
+    outcome = 'rejected'
+    const pushed = await call('c1', 'run_chain', { steps: [{ command: 'git add .' }, { command: 'git push' }] })
+    expect(pushed.isError).toBe(true)
+    expect(ran).toEqual([])
+    expect(asked).toHaveLength(1)
+
+    // A recipe has no steps to read and runs without a confirm ask.
+    expect((await call('c2', 'run_chain', { recipe: 'git_status' })).isError).toBe(false)
+    expect(asked).toHaveLength(1)
+
+    // Stepwise: the chain asks once, then its steps run without asking again.
+    await ctx.commands.execute(agent, '/autonomy stepwise', [], new AbortController().signal)
+    outcome = 'allowed-once'
+    const chain = await call('c3', 'run_chain', { steps: [{ command: 'make build' }, { command: 'make test' }] })
+    expect(chain.isError).toBe(false)
+    expect(ran).toEqual(['make build', 'make test'])
+    expect(asked).toHaveLength(2)
+
+    // Once the chain is over, a call naming it as its root asks like any other shell call.
+    const late = await ctx.tools.execute({
+      callId: ToolCallId('late'), rootCallId: ToolCallId('c3'), name: 'bash', arguments: { command: 'echo late' },
+      agent, parent: 'token' as never, signal: new AbortController().signal,
+    })
+    expect(late.isError).toBe(false)
+    expect(asked).toHaveLength(3)
+
+    // bisect is asked about once too, and a push in its setup asks before it starts.
+    await ctx.commands.execute(agent, '/autonomy guided', [], new AbortController().signal)
+    outcome = 'rejected'
+    const pushedSetup = await call('b1', 'bisect', { command: 'make test', setup: 'git push', good: 'v1' })
+    expect(pushedSetup.isError).toBe(true)
+    expect(asked).toHaveLength(4)
+    await ctx.commands.execute(agent, '/autonomy stepwise', [], new AbortController().signal)
+    outcome = 'allowed-once'
+    ran.length = 0
+    expect((await call('b2', 'bisect', { command: 'make test', good: 'v1' })).isError).toBe(false)
+    expect(ran).toEqual(['bisect script'])
+    expect(asked).toHaveLength(5)
+
+    // ci_doctor is asked about once under stepwise, and its gh commands run without asking again.
+    ran.length = 0
+    expect((await call('d1', 'ci_doctor', { branch: 'main' })).isError).toBe(false)
+    expect(ran).toEqual(['gh run list', 'gh run view 1 --log-failed'])
+    expect(asked).toHaveLength(6)
+
+    // probe is asked about once under stepwise, and the shell call that builds a compiled snippet does not ask again.
+    ran.length = 0
+    expect((await call('p1', 'probe', { language: 'c', code: 'int main(void) { return 0; }' })).isError).toBe(false)
+    expect(ran).toEqual(['build and run'])
+    expect(asked).toHaveLength(7)
+
+    // perf_profile is asked about once under stepwise, and the shell call that runs the profiler does not ask again.
+    ran.length = 0
+    expect((await call('f1', 'perf_profile', { command: 'node bench.js' })).isError).toBe(false)
+    expect(ran).toEqual(['profile script'])
+    expect(asked).toHaveLength(8)
+    offApproval()
+  })
 })

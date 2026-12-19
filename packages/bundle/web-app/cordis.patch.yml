@@ -446,6 +446,9 @@
 - id: tool-pwsh
   disabled: true
 
+- id: tool-run-chain
+  disabled: true
+
 # The background-job REGISTRY stays on the host plane; only the model-facing
 # `job_*` controls move. Its producers — `tool-bash` here, `tool-terminal` and a
 # non-continuable `tool-subagent` elsewhere — are preset rows that resolve it
@@ -474,6 +477,45 @@
   disabled: true
 
 - id: tool-multi-file-edit
+  disabled: true
+
+- id: tool-scout
+  disabled: true
+
+- id: tool-api-lookup
+  disabled: true
+
+- id: tool-trace-resolve
+  disabled: true
+
+- id: tool-data-peek
+  disabled: true
+
+- id: tool-bisect
+  disabled: true
+
+- id: tool-ci-doctor
+  disabled: true
+
+- id: tool-probe
+  disabled: true
+
+- id: tool-perf-profile
+  disabled: true
+
+- id: tool-codemod
+  disabled: true
+
+- id: tool-migrate-check
+  disabled: true
+
+- id: tool-test-impact
+  disabled: true
+
+- id: tool-snapshot-review
+  disabled: true
+
+- id: tool-env-doctor
   disabled: true
 
 # The `skill` REGISTRY stays in the host plane. It is host+per-scope layered

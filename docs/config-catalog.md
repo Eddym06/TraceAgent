@@ -615,6 +615,15 @@ export interface ToolResultPruneConfig {
   headChars?: number
   /** Maximum trailing Unicode code points retained. Defaults to `1024`. */
   tailChars?: number
+  /**
+   * Tool-name prefixes whose results describe a state that a later result of the same kind replaces,
+   * such as a browser page view. Defaults to `['browser_']`; an empty list turns the rule off.
+   */
+  supersededPrefixes?: string[]
+  /** How many of the most recent such results stay whole. Defaults to `2`. */
+  keepRecentSuperseded?: number
+  /** Leading Unicode code points kept from an older such result; its images are dropped. Defaults to `400`. */
+  supersededHeadChars?: number
 }
 ```
 
@@ -703,10 +712,14 @@ export interface Config {
   maxScanFiles?: number
   /** Total time the importer search of one check may take, in milliseconds. */
   scanBudgetMs?: number
+  /** Also check the files of each watched call right after it returns, and attach new errors to its result. */
+  afterEachEdit?: boolean
+  /** Total time the check after one call may take, in milliseconds. */
+  afterEditBudgetMs?: number
 }
 ```
 
-Source: [`packages/guard/edit-diagnostics/src/index.ts:48`](../packages/guard/edit-diagnostics/src/index.ts)
+Source: [`packages/guard/edit-diagnostics/src/index.ts:49`](../packages/guard/edit-diagnostics/src/index.ts)
 
 <a id="eddym06traceagent-edit-validation"></a>
 
@@ -1814,7 +1827,7 @@ export interface LspLocalServerConfig {
 }
 ```
 
-Source: [`packages/lsp/lsp-stdio/src/index.ts:94`](../packages/lsp/lsp-stdio/src/index.ts)
+Source: [`packages/lsp/lsp-stdio/src/index.ts:96`](../packages/lsp/lsp-stdio/src/index.ts)
 
 <a id="eddym06traceagent-mcp-client"></a>
 
@@ -1971,7 +1984,7 @@ export type PresetAsks = 'all' | 'risky' | 'rules'
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:325`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:346`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -3159,7 +3172,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:247`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:261`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3258,6 +3271,32 @@ export type TokenMeterConfig = Record<string, never>
 
 Source: [`packages/llm/token-meter/src/types.ts:13`](../packages/llm/token-meter/src/types.ts)
 
+<a id="eddym06traceagent-tool-api-lookup"></a>
+
+## `@eddym06/traceagent-tool-api-lookup`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `api_lookup`. */
+export interface Config {
+  /** Most exports listed; the rest are counted. */
+  maxExports?: number
+  /** Most files read while following re-exports from the entry. */
+  maxFiles?: number
+  /** Most characters in one listed signature. */
+  maxSignatureChars?: number
+  /** Most lines of one declaration shown when a symbol is asked for. */
+  maxSymbolLines?: number
+  /** Largest file read, in bytes; larger declaration files are passed over. */
+  maxFileBytes?: number
+  /** Folder names, at the workspace root or the start folder, that hold Python virtual environments. */
+  pythonEnvFolders?: string[]
+}
+```
+
+Source: [`packages/fs/tool-api-lookup/src/index.ts:40`](../packages/fs/tool-api-lookup/src/index.ts)
+
 <a id="eddym06traceagent-tool-ast-grep"></a>
 
 ## `@eddym06/traceagent-tool-ast-grep`
@@ -3280,7 +3319,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-ast-grep/src/index.ts:66`](../packages/fs/tool-ast-grep/src/index.ts)
+Source: [`packages/fs/tool-ast-grep/src/index.ts:67`](../packages/fs/tool-ast-grep/src/index.ts)
 
 <a id="eddym06traceagent-tool-bash"></a>
 
@@ -3329,6 +3368,36 @@ export interface Config {
 ```
 
 Source: [`packages/shell/tool-bash-persistent/src/index.ts:482`](../packages/shell/tool-bash-persistent/src/index.ts)
+
+<a id="eddym06traceagent-tool-bisect"></a>
+
+## `@eddym06/traceagent-tool-bisect`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `bisect`. */
+export interface Config {
+  /** The shell tool the bisect runs through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /**
+   * Time limit for a bisect that sets none, in milliseconds. Keep it at or under the shell tool's
+   * move-to-background wait so the result comes back in the same call.
+   */
+  timeoutMs?: number
+  /** The longest time limit a call may ask for, in milliseconds. */
+  maxTimeoutMs?: number
+  /** Most lines of the first bad commit's diff in the result. */
+  diffLines?: number
+  /** Most lines of the command's output in the result. */
+  outputLines?: number
+}
+
+/** The shell a script is written for. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-bisect/src/index.ts:31`](../packages/shell/tool-bisect/src/index.ts)
 
 <a id="eddym06traceagent-tool-browser"></a>
 
@@ -3392,6 +3461,131 @@ export interface TurnLimitModelPrice {
 
 Source: [`packages/guard/timeout-policy/src/index.ts:71`](../packages/guard/timeout-policy/src/index.ts)
 
+<a id="eddym06traceagent-tool-ci-doctor"></a>
+
+## `@eddym06/traceagent-tool-ci-doctor`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `ci_doctor`. */
+export interface Config {
+  /** The shell tool the `gh` commands run through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** Time limit of each `gh` command, in milliseconds. */
+  timeoutMs?: number
+  /** How many of the branch's latest runs are read to find the newest commit's runs. */
+  listRuns?: number
+  /** Most failed runs read in one call. */
+  maxRuns?: number
+  /** Most failed runs of the same workflow on other branches compared with, when it has not run on the default branch. */
+  baselineRuns?: number
+  /** Most errors shown per job. */
+  maxErrorsPerJob?: number
+  /** Most explaining lines shown under an error. */
+  detailLines?: number
+  /** Lines shown from the end of a job whose log names no error. */
+  tailLines?: number
+  /** Largest log, in bytes, read in full from the shell's spill file. */
+  maxLogBytes?: number
+}
+```
+
+Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
+
+Source: [`packages/shell/tool-ci-doctor/src/index.ts:28`](../packages/shell/tool-ci-doctor/src/index.ts)
+
+<a id="eddym06traceagent-tool-codemod"></a>
+
+## `@eddym06/traceagent-tool-codemod`
+
+Requires: `tools` · `systemPrompt` · `subprocess` · `fs` · `executionSafety` · `editValidation`
+
+```ts config-catalog
+/** Configuration for `codemod`. */
+export interface Config {
+  /** Most files the paths and globs may select; a larger set fails and asks for narrower paths. */
+  maxFiles?: number
+  /** Most files one codemod may change; a larger plan fails instead of applying part of it. */
+  maxChangedFiles?: number
+  /** Files larger than this many bytes are skipped and counted in the result. */
+  maxFileBytes?: number
+  /** Most stdout bytes kept from one ast-grep or ripgrep run. */
+  maxOutputBytes?: number
+  /** How long one regex step may run over all files, in milliseconds. */
+  regexTimeoutMs?: number
+  /** Time limit of one call, in milliseconds. */
+  timeoutMs?: number
+  /** Grace before a stopped ast-grep or ripgrep process is killed, in milliseconds. */
+  graceMs?: number
+  /** Most diff lines a preview shows. */
+  diffLines?: number
+}
+```
+
+Source: [`packages/fs/tool-codemod/src/index.ts:47`](../packages/fs/tool-codemod/src/index.ts)
+
+<a id="eddym06traceagent-tool-data-peek"></a>
+
+## `@eddym06/traceagent-tool-data-peek`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `data_peek`. */
+export interface Config {
+  /** Sample rows shown unless the call asks for another number. */
+  sampleRows?: number
+  /** Most sample rows a call may ask for. */
+  maxRows?: number
+  /** Most lines of structure shown; the rest are counted. */
+  maxLines?: number
+  /** Levels of nesting followed in JSON and YAML. */
+  maxDepth?: number
+  /** Most distinct keys listed for one object; an object with more is shown as a map. */
+  maxKeys?: number
+  /** Most characters of an example value or a table cell. */
+  exampleChars?: number
+  /** Most characters of one sample row. */
+  sampleChars?: number
+  /** Largest JSON or YAML file parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts at any size. */
+  maxParseBytes?: number
+  /** Most columns described for a CSV file or a table. */
+  maxColumns?: number
+  /** Most tables described for a database. */
+  maxTables?: number
+  /** Most database pages read in one call, which bounds the time spent counting rows. */
+  maxPageReads?: number
+}
+```
+
+Source: [`packages/fs/tool-data-peek/src/index.ts:32`](../packages/fs/tool-data-peek/src/index.ts)
+
+<a id="eddym06traceagent-tool-env-doctor"></a>
+
+## `@eddym06/traceagent-tool-env-doctor`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `env_doctor`. */
+export interface Config {
+  /** The shell tool the check runs in; `auto` takes `pwsh` when it is registered, otherwise `bash`. */
+  shell?: 'auto' | ShellKind
+  /** The programs looked for, with the first line of their version. */
+  tools?: string[]
+  /** Time limit for the check, in milliseconds. */
+  timeoutMs?: number
+  /** Most files listed for each line ending problem. */
+  eolFiles?: number
+}
+
+/** The shell a script is written for. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-env-doctor/src/index.ts:32`](../packages/shell/tool-env-doctor/src/index.ts)
+
 <a id="eddym06traceagent-tool-fs"></a>
 
 ## `@eddym06/traceagent-tool-fs`
@@ -3409,6 +3603,13 @@ export interface Config {
   readMaxBytes?: number
   /** Files at or above this size stream instead of loading whole into memory. */
   readStreamMinSize?: number
+  /** Answer a repeated `read` of an unchanged window with a short note instead of the text again. */
+  readCache?: boolean
+  /**
+   * Byte budget of the whole-file texts a session shares with its subagents, so a file read at the
+   * same version is not read again from the backend; 0 turns sharing off.
+   */
+  readSharedCacheBytes?: number
   /** Largest single file `move_file` and `copy_file` read into memory, in bytes. */
   pathOpsMaxFileBytes?: number
   /** Largest number of files plus directories one `move_file` or `copy_file` tree operation may touch. */
@@ -3527,10 +3728,96 @@ export interface Config {
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
   timeoutMs?: number
+  /** Largest number of files one `lsp_rename` may change before it fails instead (default 200). */
+  maxRenameFiles?: number
+  /** Largest size, in bytes, of each file `lsp_rename` reads (default 4 MiB). */
+  maxRenameFileBytes?: number
 }
 ```
 
-Source: [`packages/lsp/tool-lsp/src/index.ts:75`](../packages/lsp/tool-lsp/src/index.ts)
+Source: [`packages/lsp/tool-lsp/src/index.ts:104`](../packages/lsp/tool-lsp/src/index.ts)
+
+<a id="eddym06traceagent-tool-migrate-check"></a>
+
+## `@eddym06/traceagent-tool-migrate-check`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for the `migrate_check` tool. */
+export interface Config {
+  /** Most code files read while looking for imports of the dependency. */
+  maxFiles?: number
+  /** Code files larger than this, in bytes, are skipped. */
+  maxFileBytes?: number
+  /** A changelog larger than this, in bytes, is not read. */
+  maxChangelogBytes?: number
+  /** Most notes listed in one result. */
+  maxNotes?: number
+  /** Most places in the code listed in one result. */
+  maxPlaces?: number
+  /** Longest note, in characters, before it is cut. */
+  maxNoteChars?: number
+  /** Longest line of code, in characters, before it is cut. */
+  maxCodeChars?: number
+  /** Folder names never searched for code, besides folders whose names start with a dot. */
+  skipFolders?: string[]
+  /** Folders, relative to the workspace, that may hold a Python virtual environment. */
+  pythonEnvFolders?: string[]
+}
+```
+
+Source: [`packages/fs/tool-migrate-check/src/index.ts:39`](../packages/fs/tool-migrate-check/src/index.ts)
+
+<a id="eddym06traceagent-tool-multi-file-edit"></a>
+
+## `@eddym06/traceagent-tool-multi-file-edit`
+
+Requires: `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation`
+
+```ts config-catalog
+/** The package's Config: tunables for `patch` results. */
+export interface Config {
+  /** Most diff lines a `patch` result shows; the rest is summarized in one line. */
+  patchDiffLines?: number
+}
+```
+
+Source: [`packages/fs/tool-multi-file-edit/src/index.ts:38`](../packages/fs/tool-multi-file-edit/src/index.ts)
+
+<a id="eddym06traceagent-tool-perf-profile"></a>
+
+## `@eddym06/traceagent-tool-perf-profile`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `perf_profile`. */
+export interface Config {
+  /** The shell tool the run goes through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** The Node executable that reads Node profiles. */
+  node?: string
+  /** The Python executable that reads Python profiles; `python` on Windows and `python3` elsewhere by default. */
+  python?: string
+  /**
+   * Time limit for a run that sets none, in milliseconds. Keep it at or under the shell tool's
+   * move-to-background wait so the result comes back in the same call.
+   */
+  timeoutMs?: number
+  /** The longest time limit a call may ask for, in milliseconds. */
+  maxTimeoutMs?: number
+  /** Rows shown when a call sets none. */
+  top?: number
+  /** Most lines of the command's output in the result. */
+  outputLines?: number
+}
+
+/** The shell a script is written for. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-perf-profile/src/index.ts:37`](../packages/shell/tool-perf-profile/src/index.ts)
 
 <a id="eddym06traceagent-tool-present"></a>
 
@@ -3547,6 +3834,51 @@ export interface Config {
 ```
 
 Source: [`packages/fs/tool-present/src/index.ts:15`](../packages/fs/tool-present/src/index.ts)
+
+<a id="eddym06traceagent-tool-probe"></a>
+
+## `@eddym06/traceagent-tool-probe`
+
+Requires: `tools` · `systemPrompt` · `subprocess` · `sandboxPolicy`
+
+```ts config-catalog
+/** Configuration for `probe`. */
+export interface Config {
+  /** The Node executable for `node` and `typescript`. */
+  node?: string
+  /** The Python executable; `python` on Windows and `python3` elsewhere by default. */
+  python?: string
+  /** Default time limit of one call, in milliseconds. */
+  timeoutMs?: number
+  /** Largest `timeoutMs` a call may ask for. */
+  maxTimeoutMs?: number
+  /** A live process with no call for this long is closed, in milliseconds. */
+  idleMs?: number
+  /** Most characters shown per output stream; the middle of a longer one is cut. */
+  maxOutputChars?: number
+  /** The shell tool that builds and runs compiled languages; `auto` takes `bash` when registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** How each compiled language is built and run, field by field over the defaults; placeholders `{src}`, `{bin}`, `{dir}`. */
+  compiled?: Partial<Record<CompiledLanguageName, Partial<CompiledLanguage>>>
+}
+
+/** A language built and run once. */
+export type CompiledLanguageName = typeof COMPILED_LANGUAGES[number]
+
+/** How one compiled language is built and run. */
+export interface CompiledLanguage {
+  /** The source file's name, such as `main.c` or `Main.java`. */
+  readonly file: string
+  /** The build command; `{src}`, `{bin}`, and `{dir}` stand for the source, the program, and the folder. */
+  readonly compile: string
+  /** The run command, with the same placeholders. */
+  readonly run: string
+}
+```
+
+Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
+
+Source: [`packages/shell/tool-probe/src/index.ts:66`](../packages/shell/tool-probe/src/index.ts)
 
 <a id="eddym06traceagent-tool-pwsh"></a>
 
@@ -3618,6 +3950,62 @@ export interface Config {
 
 Source: [`packages/workflow/tool-ralph/src/index.ts:21`](../packages/workflow/tool-ralph/src/index.ts)
 
+<a id="eddym06traceagent-tool-run-chain"></a>
+
+## `@eddym06/traceagent-tool-run-chain`
+
+Requires: `tools` · `systemPrompt`
+
+```ts config-catalog
+/** Configuration for `run_chain`. */
+export interface Config {
+  /** The shell tool each step runs through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /** The most steps one call may hold. */
+  maxSteps?: number
+  /**
+   * Time limit for a step that sets none, in milliseconds. Keep it at or under the shell tool's
+   * move-to-background wait so a step never turns into a background job.
+   */
+  stepTimeoutMs?: number
+  /** Most output lines shown for a step that passed. */
+  passedOutputLines?: number
+  /** Most output lines shown for a step that failed. */
+  failedOutputLines?: number
+  /** Most paths listed per group in a `git_status` report. */
+  maxListedPaths?: number
+}
+
+/** The shell a chain runs its steps through. */
+export type ShellKind = 'bash' | 'pwsh'
+```
+
+Source: [`packages/shell/tool-run-chain/src/index.ts:37`](../packages/shell/tool-run-chain/src/index.ts)
+
+<a id="eddym06traceagent-tool-scout"></a>
+
+## `@eddym06/traceagent-tool-scout`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `scout`. */
+export interface Config {
+  /** Deepest folder level walked below the mapped folder. */
+  walkDepth?: number
+  /** Most files and folders looked at in one walk before it stops. */
+  maxEntries?: number
+  /** Most child folders listed under one folder in the tree. */
+  maxChildren?: number
+  /** Most packages listed. */
+  maxPackages?: number
+  /** Largest manifest read, in bytes; larger ones are named but not read. */
+  maxManifestBytes?: number
+}
+```
+
+Source: [`packages/fs/tool-scout/src/index.ts:29`](../packages/fs/tool-scout/src/index.ts)
+
 <a id="eddym06traceagent-tool-session-query"></a>
 
 ## `@eddym06/traceagent-tool-session-query`
@@ -3667,6 +4055,38 @@ export interface Config {
 ```
 
 Source: [`packages/skill/tool-skill/src/index.ts:61`](../packages/skill/tool-skill/src/index.ts)
+
+<a id="eddym06traceagent-tool-snapshot-review"></a>
+
+## `@eddym06/traceagent-tool-snapshot-review`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `snapshot_review`. */
+export interface Config {
+  /** A pixel changed when one of its channels moved by more than this, out of 255. */
+  threshold?: number
+  /** Changed pixels closer than this, in pixels, belong to one region. */
+  mergeDistance?: number
+  /** A region with at most this many changed pixels is a speck of rendering noise. */
+  noisePixels?: number
+  /** Most regions shown for each snapshot. */
+  maxRegions?: number
+  /** Most snapshots compared in one call. */
+  maxSnapshots?: number
+  /** Most files looked at while searching for snapshots. */
+  maxFiles?: number
+  /** Images larger than this, in bytes, are not read. */
+  maxImageBytes?: number
+  /** Images with more pixels than this are not decoded. */
+  maxPixels?: number
+  /** Folder names never searched. */
+  skipFolders?: string[]
+}
+```
+
+Source: [`packages/fs/tool-snapshot-review/src/index.ts:27`](../packages/fs/tool-snapshot-review/src/index.ts)
 
 <a id="eddym06traceagent-tool-str-replace-editor"></a>
 
@@ -3774,6 +4194,43 @@ export interface Config {
 
 Source: [`packages/terminal/tool-terminal/src/index.ts:35`](../packages/terminal/tool-terminal/src/index.ts)
 
+<a id="eddym06traceagent-tool-test-impact"></a>
+
+## `@eddym06/traceagent-tool-test-impact`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `test_impact`. */
+export interface Config {
+  /** The shell tool the runs go through; `auto` takes `bash` when it is registered, otherwise `pwsh`. */
+  shell?: 'auto' | ShellKind
+  /**
+   * The command that runs Node test files, given the files after it; `auto` picks vitest, jest,
+   * or mocha from the root package.json, else `node --test`.
+   */
+  nodeCommand?: string
+  /** The command that runs Python test files, given the files after it. */
+  pythonCommand?: string
+  /** Most code files read to build the import graph. */
+  maxFiles?: number
+  /** Code files larger than this, in bytes, are not read. */
+  maxFileBytes?: number
+  /** Most test files run in one call; more are listed and not run. */
+  maxTests?: number
+  /** Time limit for a test run that sets none, in milliseconds. */
+  timeoutMs?: number
+  /** The longest time limit a call may ask for, in milliseconds. */
+  maxTimeoutMs?: number
+  /** Most lines of a run's output in the result. */
+  outputLines?: number
+}
+```
+
+Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
+
+Source: [`packages/shell/tool-test-impact/src/index.ts:31`](../packages/shell/tool-test-impact/src/index.ts)
+
 <a id="eddym06traceagent-tool-todo"></a>
 
 ## `@eddym06/traceagent-tool-todo`
@@ -3807,6 +4264,32 @@ export interface Config {
 
 Source: [`packages/todo/tool-todo/src/index.ts:38`](../packages/todo/tool-todo/src/index.ts)
 
+<a id="eddym06traceagent-tool-trace-resolve"></a>
+
+## `@eddym06/traceagent-tool-trace-resolve`
+
+Requires: `tools` · `systemPrompt` · `fs`
+
+```ts config-catalog
+/** Configuration for `trace_resolve`. */
+export interface Config {
+  /** Lines of code shown above and below each frame's line unless the call asks for another number. */
+  contextLines?: number
+  /** Most lines of code a call may ask for on each side. */
+  maxContextLines?: number
+  /** Most frames shown; the rest are counted. */
+  maxFrames?: number
+  /** Most characters of one code line; longer lines (minified bundles) are cut. */
+  maxLineChars?: number
+  /** Largest file read, in bytes: a bigger source or map is passed over. */
+  maxFileBytes?: number
+  /** Most leading folders dropped from a path that is not in the workspace (a CI runner's or another machine's path). */
+  maxPathTrim?: number
+}
+```
+
+Source: [`packages/fs/tool-trace-resolve/src/index.ts:28`](../packages/fs/tool-trace-resolve/src/index.ts)
+
 <a id="eddym06traceagent-tool-web"></a>
 
 ## `@eddym06/traceagent-tool-web`
@@ -3830,6 +4313,10 @@ export interface Config {
   searchTimeoutMs?: number
   /** Cap on source characters converted and complete `web_fetch` output characters. Defaults to 200000. */
   fetchMaxOutputChars?: number
+  /** How long (ms) a successful `web_fetch` answers repeats of the same URL in a session; 0 turns the cache off. Defaults to 300000. */
+  fetchCacheTtlMs?: number
+  /** Most URLs the `web_fetch` session cache keeps. Defaults to 64. */
+  fetchCacheMaxEntries?: number
 }
 ```
 
@@ -4331,7 +4818,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))
 - `@eddym06/traceagent-tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
 - `@eddym06/traceagent-tool-extras` — requires `tools` · `subprocess` · `fs` ([`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts))
-- `@eddym06/traceagent-tool-multi-file-edit` — requires `tools` · `fs` · `executionSafety` · `systemPrompt` · `editValidation` ([`packages/fs/tool-multi-file-edit/src/index.ts`](../packages/fs/tool-multi-file-edit/src/index.ts))
 - `@eddym06/traceagent-tool-next-actions` — requires `tools` ([`packages/interaction/tool-next-actions/src/index.ts`](../packages/interaction/tool-next-actions/src/index.ts))
 - `@eddym06/traceagent-tool-subagent-control` — requires `tools` · `subagents` · `agents` ([`packages/subagent/tool-subagent-control/src/index.ts`](../packages/subagent/tool-subagent-control/src/index.ts))
 - `@eddym06/traceagent-user-questions` ([`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts))
@@ -4412,6 +4898,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@eddym06/traceagent-typert-registry` ([`packages/typert/registry/src/index.ts`](../packages/typert/registry/src/index.ts))
 - `@eddym06/traceagent-util-crypto` ([`packages/util/crypto/src/index.ts`](../packages/util/crypto/src/index.ts))
 - `@eddym06/traceagent-util-time` ([`packages/util/time/src/index.ts`](../packages/util/time/src/index.ts))
+- `@eddym06/traceagent-util-unified-patch` ([`packages/util/unified-patch/src/index.ts`](../packages/util/unified-patch/src/index.ts))
 - `@eddym06/traceagent-util-values` ([`packages/util/values/src/index.ts`](../packages/util/values/src/index.ts))
 - `@eddym06/traceagent-util-workspace-path` ([`packages/util/workspace-path/src/index.ts`](../packages/util/workspace-path/src/index.ts))
 - `@eddym06/traceagent-win32-process` ([`packages/subprocess/win32-process/src/index.ts`](../packages/subprocess/win32-process/src/index.ts))

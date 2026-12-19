@@ -7,15 +7,17 @@
 import type { Issue, LineRegion } from './types.ts'
 
 /**
- * File paths named by a file-editing tool call: `file_path`, or `edits[].file_path`.
+ * File paths named by a file-editing tool call: `file_path`, `edits[].file_path`, or `operations[].file_path`.
  * @param args - the call's raw arguments.
  * @returns the paths, in call order, without duplicates.
  */
 export function collectPaths(args: unknown): string[] {
   const value = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
   const names: unknown[] = [value.file_path]
-  if (Array.isArray(value.edits) && value.preview !== true) {
-    names.push(...value.edits.map(entry => (entry as { file_path?: unknown } | null)?.file_path))
+  for (const list of [value.edits, value.operations]) {
+    if (Array.isArray(list) && value.preview !== true) {
+      names.push(...list.map(entry => (entry as { file_path?: unknown } | null)?.file_path))
+    }
   }
   return [...new Set(names.filter((name): name is string => typeof name === 'string' && name.length > 0))]
 }
@@ -52,15 +54,19 @@ export function inRegion(region: LineRegion, line: number, margin: number): bool
   return line >= region.from - margin && line <= Math.max(region.from, region.to) + margin
 }
 
+/** First line of the end-of-turn steer message. */
+const END_OF_TURN_HEADING = 'Your edits introduced errors that were not in these files before. Fix them before finishing:'
+
 /**
  * Render issues as the steer message the model receives.
  * @param issues - new errors, grouped by file in the order given.
  * @param limit - most issues quoted; the rest are counted.
+ * @param heading - the first line; defaults to the end-of-turn wording.
  * @returns the message text.
  */
-export function formatReport(issues: readonly Issue[], limit: number): string {
+export function formatReport(issues: readonly Issue[], limit: number, heading = END_OF_TURN_HEADING): string {
   const shown = issues.slice(0, limit)
-  const lines = ['Your edits introduced errors that were not in these files before. Fix them before finishing:']
+  const lines = [heading]
   let current = ''
   for (const issue of shown) {
     if (issue.path !== current) {

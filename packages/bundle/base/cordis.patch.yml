@@ -295,6 +295,9 @@
       name: '@eddym06/traceagent-tool-pwsh'
       disabled: !!js process.platform !== 'win32'
 
+    - id: tool-run-chain
+      name: '@eddym06/traceagent-tool-run-chain'
+
     - id: tool-jobs
       name: '@eddym06/traceagent-tool-jobs'
 
@@ -314,6 +317,45 @@
 
     - id: tool-ast-grep
       name: '@eddym06/traceagent-tool-ast-grep'
+
+    - id: tool-scout
+      name: '@eddym06/traceagent-tool-scout'
+
+    - id: tool-api-lookup
+      name: '@eddym06/traceagent-tool-api-lookup'
+
+    - id: tool-trace-resolve
+      name: '@eddym06/traceagent-tool-trace-resolve'
+
+    - id: tool-data-peek
+      name: '@eddym06/traceagent-tool-data-peek'
+
+    - id: tool-bisect
+      name: '@eddym06/traceagent-tool-bisect'
+
+    - id: tool-ci-doctor
+      name: '@eddym06/traceagent-tool-ci-doctor'
+
+    - id: tool-probe
+      name: '@eddym06/traceagent-tool-probe'
+
+    - id: tool-perf-profile
+      name: '@eddym06/traceagent-tool-perf-profile'
+
+    - id: tool-codemod
+      name: '@eddym06/traceagent-tool-codemod'
+
+    - id: tool-migrate-check
+      name: '@eddym06/traceagent-tool-migrate-check'
+
+    - id: tool-test-impact
+      name: '@eddym06/traceagent-tool-test-impact'
+
+    - id: tool-snapshot-review
+      name: '@eddym06/traceagent-tool-snapshot-review'
+
+    - id: tool-env-doctor
+      name: '@eddym06/traceagent-tool-env-doctor'
 
     - id: agent-instructions
       name: '@eddym06/traceagent-agent-instructions'

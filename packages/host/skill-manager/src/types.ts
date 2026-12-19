@@ -14,6 +14,8 @@ export interface SkillRow {
   managed: boolean
   /** Whether the model may load the skill. */
   modelInvocable: boolean
+  /** Estimated tokens the skill's line in the model's skill catalog costs; 0 when the model cannot load it. */
+  catalogTokens: number
 }
 
 /** Point-in-time skill list. */

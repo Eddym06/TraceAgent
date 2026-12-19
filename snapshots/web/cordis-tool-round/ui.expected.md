@@ -19,8 +19,8 @@
     - img
   - button "Re-run this turn":
     - img
-  - button "12/17 · {{clock}}" [expanded]:
-    - text: 12/17 · {{clock}}
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
     - img
   - button "Think I will inspect the current Session's dynamic Cordis Plugins before defining the snapshot Package.":
     - img
@@ -90,8 +90,8 @@
     - img
   - button "Re-run this turn":
     - img
-  - button "12/17 · {{clock}}" [expanded]:
-    - text: 12/17 · {{clock}}
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
     - img
   - img
   - text: Stop Cordis Plugin snap-1

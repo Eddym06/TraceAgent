@@ -15,6 +15,8 @@ import type { RecordedEvent, ReplayPull } from './contract.ts'
 /** rrweb event type numbers used here. */
 const FULL_SNAPSHOT = 2
 const CUSTOM = 5
+/** How long after its last pull a live view still counts as open; the viewer polls well inside this. */
+const WATCH_WINDOW_MS = 15_000
 
 /** Binding name the page calls with a JSON batch of rrweb events. */
 export const RECORD_BINDING = '__taRec'
@@ -65,13 +67,14 @@ export function recorderInitScript(options: RecorderOptions = {}): string {
       recordCrossOriginIframes: true,
       inlineStylesheet: true,
       collectFonts: false,
+      recordCanvas: true,
       checkoutEveryNms: 20000,
       blockClass: 'rr-block',
       blockSelector: '.ta-private',
       maskInputOptions: { password: true },
       maskAllInputs: ${mask},
       slimDOMOptions: { script: true, comment: true, headFavicon: true, headWhitespace: true, headMetaSocial: true, headMetaRobots: true, headMetaHttpEquiv: true, headMetaAuthorship: true, headMetaVerification: true },
-      sampling: { mousemove: false, mouseInteraction: true, scroll: 120, media: 800, input: 'last' },
+      sampling: { mousemove: false, mouseInteraction: true, scroll: 120, media: 800, input: 'last', canvas: 2 },
     })
     window.addEventListener('pagehide', flush)
   }
@@ -92,6 +95,7 @@ export class TabLog {
   private file: WriteStream | undefined
   private fileBytes = 0
   private bytes = 0
+  private lastRead = Number.NEGATIVE_INFINITY
 
   constructor(
     readonly tabId: string,
@@ -116,6 +120,16 @@ export class TabLog {
       try { log.events.push(JSON.parse(line) as RecordedEvent) } catch { /* a partial last line */ }
     }
     return log.events.length === 0 ? undefined : log
+  }
+
+  /**
+   * Whether someone is watching this tab live: a pull is waiting now, or one came in the last few seconds.
+   * The agent cursor only slows actions down for a viewer, so it moves at full speed when nobody looks.
+   * @param now - the current time in milliseconds, for tests.
+   * @returns `true` while a live view is open on the tab.
+   */
+  watched(now: number = Date.now()): boolean {
+    return this.waiters.size > 0 || now - this.lastRead < WATCH_WINDOW_MS
   }
 
   /** Sequence number the next event will get. */
@@ -154,6 +168,7 @@ export class TabLog {
    * @returns the events, the next cursor, and whether the client must reset its player.
    */
   async pull(since: number, waitMs: number, signal?: AbortSignal): Promise<ReplayPull> {
+    this.lastRead = Date.now()
     if (since === this.next && waitMs > 0) {
       await new Promise<void>((resolve) => {
         const finish = (): void => { clearTimeout(timer); this.waiters.delete(waiter); signal?.removeEventListener('abort', finish); resolve() }
@@ -179,6 +194,7 @@ export class TabLog {
    * @returns the events and a cursor that continues a live pull.
    */
   history(): ReplayPull {
+    this.lastRead = Date.now()
     const events = this.events.slice(0, 60_000)
     return { tabId: this.tabId, events, next: this.base + events.length, reset: true }
   }

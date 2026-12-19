@@ -1,0 +1,22 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../../vendor/cosmokit" },
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../../subprocess/subprocess" },
+    { "path": "../fs" },
+    { "path": "../tool-ast-grep" },
+    { "path": "../tool-fs-search" },
+    { "path": "../../guard/execution-safety" },
+    { "path": "../../guard/edit-validation" },
+    { "path": "../../core/system-prompt" },
+    { "path": "../../core/tools" },
+    { "path": "../../util/unified-patch" }
+  ]
+}

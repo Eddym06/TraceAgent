@@ -17,6 +17,7 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { FsTarget } from '@eddym06/traceagent-fs'
 import { resolveBranchWorkspaceRoot } from '@eddym06/traceagent-workspace-branch-view'
+import { patchPaths } from './patch-text.ts'
 
 /** Largest file one checkpoint will capture. */
 export const MAX_CHECKPOINT_FILE_BYTES = 8 * 1024 * 1024
@@ -223,6 +224,7 @@ async function captureCheckpoint(
 export function editedPaths(name: string, args: unknown): string[] {
   const value = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
   if (name === 'edit' || name === 'write' || name === 'replace_lines' || name === 'delete') return typeof value.file_path === 'string' ? [value.file_path] : []
+  if (name === 'patch') return patchPaths(args)
   if (name === 'multi_file_edit' && Array.isArray(value.edits) && value.preview !== true) {
     return value.edits.flatMap(entry => (typeof (entry as { file_path?: unknown }).file_path === 'string' ? [(entry as { file_path: string }).file_path] : []))
   }

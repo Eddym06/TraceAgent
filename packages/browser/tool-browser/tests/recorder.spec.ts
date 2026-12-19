@@ -18,6 +18,8 @@ describe('recorder init script', () => {
     expect(script.startsWith(rrwebBundle())).toBe(true)
     expect(script).toContain('maskInputOptions: { password: true }')
     expect(script).toContain('maskAllInputs: false')
+    expect(script).toContain('recordCanvas: true')
+    expect(script).toContain('canvas: 2')
     expect(script).toContain(`window.${RECORD_BINDING}`)
     expect(script).toContain("blockSelector: '.ta-private'")
   })
@@ -43,6 +45,16 @@ describe('TabLog', () => {
     expect(log.next).toBe(0)
     log.push([ev(META), ev(FULL), ev(INCR)])
     expect(log.next).toBe(3)
+  })
+
+  it('counts as watched only while a live view polls', async () => {
+    const log = new TabLog('t1', undefined, 1e6, 1e6)
+    expect(log.watched()).toBe(false)
+    const waiting = log.pull(0, 50)
+    expect(log.watched()).toBe(true)
+    await waiting
+    expect(log.watched()).toBe(true)
+    expect(log.watched(Date.now() + 60_000)).toBe(false)
   })
 
   it('annotates the stream with a custom event', () => {

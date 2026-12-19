@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-tool-lsp",
-  "description": "Model-facing lsp tool over the TraceAgent LSP capability seam (ctx.lsp) — one read-only tool with goToDefinition/findReferences/goToImplementation/hover operations, one-based UTF-16 cursor coordinates, bounded location rendering, and hover normalization",
+  "description": "Model-facing lsp tool over the TraceAgent LSP capability seam (ctx.lsp) \u2014 one read-only tool with goToDefinition/findReferences/goToImplementation/hover operations, one-based UTF-16 cursor coordinates, bounded location rendering, and hover normalization",
   "version": "0.1.9",
   "publishConfig": {
     "access": "public"
@@ -28,6 +28,9 @@
   "license": "MIT",
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-edit-validation": "workspace:^",
+    "@eddym06/traceagent-execution-safety": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-lsp": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
@@ -41,6 +44,9 @@
   "devDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-edit-validation": "workspace:^",
+    "@eddym06/traceagent-execution-safety": "workspace:^",
+    "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-fs-local": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-lsp": "workspace:^",

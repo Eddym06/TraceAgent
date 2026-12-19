@@ -18,7 +18,7 @@ interface Recorded {
   id?: string
   order?: number
   locale?: string
-  inject?: () => { list: () => Promise<unknown> }
+  inject?: () => { list: () => Promise<unknown>; listSkills: () => Promise<unknown> }
   component?: unknown
 }
 
@@ -27,6 +27,7 @@ function boot() {
   const registered: Recorded[] = []
   const dictionaries = new Map<string, unknown>()
   const listServers = vi.fn()
+  const listSkills = vi.fn()
 
   const slots = {
     inject: (_name: string, register: () => unknown) => {
@@ -55,7 +56,7 @@ function boot() {
     },
     locale,
     slots,
-    remote: { mcpManager: { listServers } },
+    remote: { mcpManager: { listServers }, skillManager: { listSkills } },
   } as unknown as ClientContext
 
   apply(ctx)
@@ -64,7 +65,7 @@ function boot() {
   const dispose = (): void => {
     for (const disposer of [...disposers].reverse()) disposer()
   }
-  return { registered, dictionaries, listServers, dispose }
+  return { registered, dictionaries, listServers, listSkills, dispose }
 }
 
 describe('ui-sidebar-context apply', () => {
@@ -72,9 +73,9 @@ describe('ui-sidebar-context apply', () => {
     expect(hostApply).not.toThrow()
   })
 
-  it('injects the seats and the MCP Remote, and registers the row under the Overview seat', () => {
+  it('injects the seats and the MCP and skill Remotes, and registers the row under the Overview seat', () => {
     const { registered, dictionaries } = boot()
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.mcpManager'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.mcpManager', 'remote.skillManager'])
     expect(dictionaries.get(NS)).toEqual({ es, en })
     expect(registered.map(entry => [entry.name, entry.id, entry.order, entry.locale, entry.component])).toEqual([
       ['sidebar.right.overview.more', 'context', 10, NS, ContextSection],
@@ -92,6 +93,19 @@ describe('ui-sidebar-context apply', () => {
 
     listServers.mockResolvedValueOnce({ ok: false, error: { code: 'remote/failed', message: 'no host' } })
     await expect(source.list()).rejects.toThrow('mcpManager.listServers failed: remote/failed: no host')
+  })
+
+  it('asks the skill manager for the installed skills and reports a refused call by code', async () => {
+    const { registered, listSkills } = boot()
+    const source = registered[0]?.inject?.()
+    if (source === undefined) throw new Error('expected the row to inject its source')
+
+    listSkills.mockResolvedValueOnce({ ok: true, value: { root: '/s', skills: [] } })
+    await expect(source.listSkills()).resolves.toEqual({ root: '/s', skills: [] })
+    expect(listSkills).toHaveBeenCalledOnce()
+
+    listSkills.mockResolvedValueOnce({ ok: false, error: { code: 'remote/failed', message: 'no host' } })
+    await expect(source.listSkills()).rejects.toThrow('skillManager.listSkills failed: remote/failed: no host')
   })
 
   it('removes both registrations when the effects dispose', () => {

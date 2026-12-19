@@ -11,11 +11,15 @@ import type { ImageAttachmentRef } from '@eddym06/traceagent-attachment'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type { BrowserManager, BrowserSession, Tab } from './session.ts'
+import type { NavigationExpectation, NavigationWatch } from './navigation.ts'
+import type { Request } from 'playwright-core'
 import { UNTRUSTED_CLOSE, UNTRUSTED_OPEN, makeGrid, pointIn, regionOf, sleep } from './session.ts'
 import { cdpAllowed, cdpRefusal, checkUrl, normalizeUrl } from './policy.ts'
 import { presentBrowserCall, presentBrowserResult } from './presentation.ts'
 import { cellName } from './grid.ts'
-import { CHALLENGE_NOTE, looksLikeChallenge } from './challenge.ts'
+import { CHALLENGE_NOTE, looksLikeChallenge, observedText } from './challenge.ts'
+import { MAX_FORM_FIELDS, planField } from './fill-form.ts'
+import type { FormField } from './fill-form.ts'
 import { elemLine, remember, renderHeader } from './observe.ts'
 import type { Scope } from './observe.ts'
 import { formatConsole, formatNetwork, readBody, redactHeaders } from './traffic.ts'
@@ -192,10 +196,14 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
   /** A note telling the model to hand a CAPTCHA or bot check to the user, or nothing when the page is ordinary. */
   async function challengeNote(tab: Tab): Promise<string | undefined> {
     try {
-      const text = await Promise.race([
-        tab.page.evaluate(() => document.body.innerText.slice(0, 1200)),
-        new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 1500).unref() }),
-      ])
+      // The action just observed the page, so its text is already at hand unless the page has moved since.
+      const obs = tab.lastObservation
+      const text = obs !== undefined && obs.url === tab.page.url()
+        ? observedText(obs.items)
+        : await Promise.race([
+          tab.page.evaluate(() => document.body.innerText.slice(0, 1200)),
+          new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 1500).unref() }),
+        ])
       const title = await Promise.race([tab.page.title(), new Promise<string>((resolve) => { setTimeout(() => { resolve('') }, 500).unref() })])
       return looksLikeChallenge(tab.page.url(), title, text) ? CHALLENGE_NOTE : undefined
     } catch {
@@ -247,29 +255,36 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     }
   }
 
-  function trackNavigation(tab: Tab): { navigated: () => boolean; stop: () => void } {
-    let flag = false
-    const onNav = (frame: unknown): void => { if (frame === tab.main) flag = true }
+  function trackNavigation(tab: Tab): NavigationWatch & { stop: () => void } {
+    let committed = false
+    let requested = false
+    const onNav = (frame: unknown): void => { if (frame === tab.main) committed = true }
+    const onRequest = (request: Request): void => { if (request.isNavigationRequest() && request.frame() === tab.main) requested = true }
     tab.page.on('framenavigated', onNav)
-    return { navigated: () => flag, stop: () => { tab.page.off('framenavigated', onNav) } }
+    tab.page.on('request', onRequest)
+    return {
+      navigated: () => committed,
+      started: () => requested,
+      stop: () => { tab.page.off('framenavigated', onNav); tab.page.off('request', onRequest) },
+    }
   }
 
   async function afterAction(
     session: BrowserSession,
     tab: Tab,
     exec: ToolExecution,
-    expectNavigation: boolean,
-    nav: { navigated: () => boolean; stop: () => void },
+    expectNavigation: NavigationExpectation,
+    nav: NavigationWatch & { stop: () => void },
   ): Promise<ToolValue> {
     session.syncPages()
     const active = session.active ?? tab
     if (active !== tab) {
       nav.stop()
-      await active.settle(exec.signal, false, () => false)
+      await active.settle(exec.signal, 'none', { navigated: () => false })
       return pageOutcome(await active.afterAction(session.tabCounts(), MAX_CHARS_DEFAULT))
     }
     try {
-      await tab.settle(exec.signal, expectNavigation, nav.navigated)
+      await tab.settle(exec.signal, expectNavigation, nav)
     } finally {
       nav.stop()
     }
@@ -289,11 +304,16 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     return elem === undefined ? `[${String(id)}]` : `[${String(id)}] ${elem.role}${elem.name === '' ? '' : ` "${elem.name.slice(0, 40)}"`}`
   }
 
-  const willNavigate = (tab: Tab, id: number): boolean => {
+  /**
+   * How likely a click on an element is to load another document: a real link
+   * or a form's submit button usually does, any other button only sometimes.
+   */
+  const willNavigate = (tab: Tab, id: number): NavigationExpectation => {
     const elem = tab.elems.get(id)
-    if (elem === undefined) return false
-    if (elem.role === 'link' && elem.href !== undefined && !elem.href.startsWith('#') && elem.href !== 'js') return true
-    return elem.role === 'button' && (elem.type === 'submit' || elem.tag === 'button')
+    if (elem === undefined) return 'none'
+    if (elem.role === 'link' && elem.href !== undefined && !elem.href.startsWith('#') && elem.href !== 'js') return 'likely'
+    if (elem.role === 'button' && elem.type === 'submit') return 'likely'
+    return elem.role === 'button' && elem.tag === 'button' ? 'possible' : 'none'
   }
 
   /** The point an element number or grid cell stands for, scrolling an element into view first. */
@@ -332,7 +352,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
             if (await racePageAction(tab, navigation)) return dialogResult(tab)
             const response = await navigation
             tab.memory = undefined
-            await tab.settle(exec.signal, false, () => true)
+            await tab.settle(exec.signal, 'none', { navigated: () => true })
             const status = response?.status()
             const view = await tab.fullView('viewport', MAX_CHARS_DEFAULT, session.tabCounts())
             return { text: status !== undefined && status >= 400 ? `HTTP ${String(status)}\n${view}` : view }
@@ -346,7 +366,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           }
           else throw new Error('Give a url, or an action of back, forward or reload.')
           tab.memory = undefined
-          await tab.settle(exec.signal, false, () => true)
+          await tab.settle(exec.signal, 'none', { navigated: () => true })
           return { text: await tab.fullView('viewport', MAX_CHARS_DEFAULT, session.tabCounts()) }
         } finally {
           nav.stop()
@@ -368,7 +388,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     output: OUTPUT,
     async execute(args: { scope?: Scope; max_chars?: number; query?: string }, exec) {
       return await act('browser_observe', exec, args.query === undefined ? args.scope ?? 'viewport' : 'find page elements', async (session, tab) => {
-        await tab.settle(exec.signal, false, () => false)
+        await tab.settle(exec.signal, 'none', { navigated: () => false })
         const full = await tab.fullView(args.scope ?? 'viewport', Math.max(2000, Math.floor(args.max_chars ?? MAX_CHARS_DEFAULT)), session.tabCounts())
         if (args.query === undefined || args.query.trim() === '') return { text: full }
         const obs = tab.lastObservation
@@ -399,7 +419,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         if (!(await imageCapable(exec))) {
           throw new Error('The current model does not accept images. Use browser_observe for a text view instead.')
         }
-        await tab.settle(exec.signal, false, () => false)
+        await tab.settle(exec.signal, 'none', { navigated: () => false })
         const obs = await tab.observe()
         if (obs === undefined) throw new Error('The page has nothing to capture yet. Use browser_navigate first.')
         tab.memory = remember(obs)
@@ -464,12 +484,12 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
       }, async (session, tab) => {
         if ((args.id === undefined) === (args.cell === undefined)) throw new Error('Give exactly one of id or cell.')
         const nav = trackNavigation(tab)
-        let expect = false
+        let expect: NavigationExpectation = 'none'
         try {
           if (args.id !== undefined) {
             const { handle, elem } = await tab.element(args.id)
             const opensPopup = await handle.evaluate(node => node instanceof HTMLAnchorElement && node.target === '_blank')
-            expect = willNavigate(tab, args.id) && !opensPopup
+            expect = opensPopup ? 'none' : willNavigate(tab, args.id)
             const popup = opensPopup && args.hover !== true ? tab.page.waitForEvent('popup', { timeout: 5000 }) : undefined
             await handle.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => undefined)
             const box = await handle.boundingBox()
@@ -552,7 +572,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           nav.stop()
           throw error
         }
-        return await afterAction(session, tab, exec, args.submit === true, nav)
+        return await afterAction(session, tab, exec, args.submit === true ? 'likely' : 'none', nav)
       })
     },
   }))
@@ -577,7 +597,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           nav.stop()
           throw error
         }
-        return await afterAction(session, tab, exec, args.key === 'Enter', nav)
+        return await afterAction(session, tab, exec, args.key === 'Enter' ? 'likely' : 'none', nav)
       })
     },
   }))
@@ -608,7 +628,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         await tab.showPointer(box === undefined ? vw / 2 : box.x + box.w / 2, box === undefined ? vh / 2 : box.y + box.h / 2, undefined, `scroll ${args.direction}`, Math.min(paceMs, 160), exec.signal)
         await frame.evaluate(`window.__ta.scrollBy(${String(uid)},${String(Math.round(dx))},${String(Math.round(dy))})`)
         await sleep(120, exec.signal)
-        await tab.settle(exec.signal, false, () => false)
+        await tab.settle(exec.signal, 'none', { navigated: () => false })
         return { text: await tab.fullView('viewport', MAX_CHARS_DEFAULT, session.tabCounts()) }
       })
     },
@@ -636,7 +656,70 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           nav.stop()
           throw error
         }
-        return await afterAction(session, tab, exec, false, nav)
+        return await afterAction(session, tab, exec, 'none', nav)
+      })
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'browser_fill_form',
+    presentCall: args => presentBrowserCall('browser_fill_form', args),
+    presentResult: (args, result) => presentBrowserResult('browser_fill_form', args, result),
+    description: `Fill several fields of a form in one call, in the order given, instead of one browser_type or browser_select per field. Each field is its number from the latest listing and a value: text for text boxes, the option text or value for select lists, "true" or "false" for checkboxes and switches, "true" for the radio button to pick. It never submits: click the submit button afterwards. A field that cannot be set is reported and the rest are still filled. At most ${String(MAX_FORM_FIELDS)} fields. Returns what changed on the page.`,
+    parameters: {
+      fields: {
+        type: 'array',
+        required: true,
+        description: 'The fields to set, in order.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            id: { type: 'number', required: true, description: 'Field number from the latest listing.' },
+            value: { type: 'string', required: true, description: 'Text, option, or "true"/"false" for a checkbox.' },
+          },
+        },
+      },
+    },
+    output: OUTPUT,
+    async execute(args: { fields: FormField[] }, exec) {
+      return await act('browser_fill_form', exec, `Fill ${String(args.fields.length)} field(s)`, async (session, tab) => {
+        if (args.fields.length === 0) throw new Error('Give at least one field.')
+        if (args.fields.length > MAX_FORM_FIELDS) throw new Error(`At most ${String(MAX_FORM_FIELDS)} fields per call; split the form into two calls.`)
+        const problems: string[] = []
+        const nav = trackNavigation(tab)
+        try {
+          for (const field of args.fields) {
+            let found: Awaited<ReturnType<Tab['element']>>
+            try { found = await tab.element(field.id) } catch (error) { problems.push(friendly(error)); continue }
+            const { handle, elem } = found
+            const step = planField(elem, field.value)
+            if ('error' in step) { problems.push(step.error); continue }
+            await handle.scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => undefined)
+            const box = await handle.boundingBox()
+            if (box !== null) await tab.showPointer(box.x + box.width / 2, box.y + box.height / 2, { x: box.x, y: box.y, w: box.width, h: box.height }, `fill ${targetLabel(tab, field.id)}`, Math.min(paceMs, 160), exec.signal)
+            const operation = step.kind === 'fill'
+              ? handle.fill(step.text, { timeout: 5000 })
+              : step.kind === 'check'
+                ? handle.setChecked(step.on, { timeout: 5000 })
+                : handle.selectOption({ label: step.option }, { timeout: 3000 })
+                  .catch(async () => handle.selectOption({ value: step.option }, { timeout: 3000 }))
+            try {
+              if (await racePageAction(tab, operation)) return dialogResult(tab)
+            } catch (error) {
+              problems.push(`[${String(field.id)}]: ${friendly(error)}`)
+            }
+          }
+        } catch (error) {
+          nav.stop()
+          throw error
+        }
+        const outcome = await afterAction(session, tab, exec, 'none', nav)
+        const filled = args.fields.length - problems.length
+        const summary = problems.length === 0
+          ? `Filled ${String(filled)} field(s).`
+          : `Filled ${String(filled)} of ${String(args.fields.length)} field(s). Not set:\n${problems.map(p => `- ${p}`).join('\n')}`
+        return { ...outcome, text: `${summary}\n${outcome.text}` }
       })
     },
   }))
@@ -654,7 +737,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
     output: OUTPUT,
     async execute(args: { id?: number; full?: boolean; max_chars?: number }, exec) {
       return await act('browser_extract', exec, args.id === undefined ? 'extract page' : `extract #${String(args.id)}`, async (_session, tab) => {
-        await tab.settle(exec.signal, false, () => false)
+        await tab.settle(exec.signal, 'none', { navigated: () => false })
         let frame = tab.main
         let uid = 0
         if (args.id !== undefined) { const found = tab.elems.get(args.id); if (found === undefined) throw new Error(`There is no element [${String(args.id)}] in the latest view.`); frame = found.frame; uid = found.uid }
@@ -796,7 +879,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
             const navigation = fresh.page.goto(url, { waitUntil: 'domcontentloaded' })
             if (await racePageAction(fresh, navigation)) return dialogResult(fresh)
             await navigation
-            await fresh.settle(exec.signal, false, () => true)
+            await fresh.settle(exec.signal, 'none', { navigated: () => true })
             return { text: await fresh.fullView('viewport', MAX_CHARS_DEFAULT, session.tabCounts()) }
           }
           return { text: `Opened a blank tab.\n${list()}` }
@@ -868,7 +951,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           if (error instanceof Error && /Timeout/i.test(error.message)) throw new Error(`Timed out after ${String(timeout)}ms waiting for the condition. The page is still available; observe it and choose the next step.`)
           throw error
         }
-        const result = await afterAction(session, tab, exec, false, nav)
+        const result = await afterAction(session, tab, exec, 'none', nav)
         return { ...result, state: 'done' }
       })
     },
@@ -903,7 +986,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           nav.stop()
           throw error
         }
-        return await afterAction(session, tab, exec, false, nav)
+        return await afterAction(session, tab, exec, 'none', nav)
       })
     },
   }))
@@ -934,7 +1017,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
           nav.stop()
           throw error
         }
-        return await afterAction(session, tab, exec, false, nav)
+        return await afterAction(session, tab, exec, 'none', nav)
       })
     },
   }))
@@ -1011,7 +1094,7 @@ export function registerBrowserTools(ctx: Context, manager: BrowserManager, opti
         await target.resolveDialog(args.action, args.prompt)
         target.pendingAction = undefined
         if (pending !== undefined) session.finishAction(pending.seq, 'done', Date.now() - pending.started, target)
-        const result = await afterAction(session, target, exec, false, nav)
+        const result = await afterAction(session, target, exec, 'none', nav)
         return { text: `Resolved the ${dialog.type()} dialog.\n${result.text}`, state: 'done' }
       })
     },

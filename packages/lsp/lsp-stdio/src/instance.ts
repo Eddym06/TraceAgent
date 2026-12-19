@@ -27,6 +27,8 @@ import {
   normalizeDocumentSymbols,
   normalizeHover,
   normalizeLocations,
+  normalizeWorkspaceEdit,
+  normalizeWorkspaceSymbols,
   requestMethod,
   supportsOperation,
   supportsTransientOpen,
@@ -45,6 +47,21 @@ function requirePosition(position: LspPosition | undefined, operation: LspOperat
     throw new LspError(`${operation} requires a position`, 'LSP_INVALID_QUERY')
   }
   return position
+}
+
+/**
+ * Read the non-empty text an operation must carry (a rename's new name, a symbol search's query).
+ * @param value - the request field.
+ * @param operation - the operation, for the error message.
+ * @param what - what the field is, for the error message.
+ * @returns the text.
+ * @throws {LspError} `LSP_INVALID_QUERY` when the field is absent or blank.
+ */
+function requireText(value: string | undefined, operation: LspOperation, what: string): string {
+  if (value === undefined || value.trim().length === 0) {
+    throw new LspError(`${operation} requires ${what}`, 'LSP_INVALID_QUERY')
+  }
+  return value
 }
 
 /** Everything an instance needs beyond the connection spec. */
@@ -201,7 +218,7 @@ export class LspInstance {
         const diagnostics = await abortable(published.result, signal)
         return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(diagnostics) }
       }
-      const payload = await this.sendRequest(request.operation, uri, request.position, signal)
+      const payload = await this.sendRequest(request, uri, signal)
       return this.normalize(request.operation, payload)
     } finally {
       published?.dispose()
@@ -221,23 +238,26 @@ export class LspInstance {
   }
 
   private async sendRequest(
-    operation: LspOperation,
+    request: LspProviderQuery,
     uri: string,
-    position: LspProviderQuery['position'],
     signal?: AbortSignal,
   ): Promise<unknown> {
+    const operation = request.operation
     // The two families send different params: a cursor query names a position, a document query
     // names only the file. A positional operation without a cursor would answer about an invented
     // node, so it fails here rather than sending a fabricated `{ line: 0, character: 0 }`.
-    const params = isPositionalOperation(operation)
-      ? {
-        textDocument: { uri },
-        position: requirePosition(position, operation),
-        // findReferences always includes declarations: the caller gets no flag and impact analysis
-        // never omits the defining site.
-        ...(operation === 'findReferences' ? { context: { includeDeclaration: true } } : {}),
-      }
-      : { textDocument: { uri } }
+    const params = operation === 'findWorkspaceSymbols'
+      ? { query: requireText(request.query, 'findWorkspaceSymbols', 'a query') }
+      : isPositionalOperation(operation)
+        ? {
+          textDocument: { uri },
+          position: requirePosition(request.position, operation),
+          // findReferences always includes declarations: the caller gets no flag and impact analysis
+          // never omits the defining site.
+          ...(operation === 'findReferences' ? { context: { includeDeclaration: true } } : {}),
+          ...(operation === 'rename' ? { newName: requireText(request.newName, 'rename', 'a new name') } : {}),
+        }
+        : { textDocument: { uri } }
     const requestId = this.connection.peekNextId()
     const send = this.connection.request(requestMethod(operation), params)
     if (signal === undefined) return send
@@ -283,6 +303,10 @@ export class LspInstance {
       return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(payload) }
     case 'getFileOutline':
       return { kind: 'symbols', symbols: normalizeDocumentSymbols(payload) }
+    case 'findWorkspaceSymbols':
+      return { kind: 'workspaceSymbols', symbols: normalizeWorkspaceSymbols(payload), resolvedWorkspaceUri: this.spec.workspaceUri }
+    case 'rename':
+      return { kind: 'workspaceEdit', changes: normalizeWorkspaceEdit(payload), resolvedWorkspaceUri: this.spec.workspaceUri }
     default:
       // The filesystem provider owns URI syntax for the execution platform, which may differ from the
       // harness host. Preserve that coordinate through rendering instead of reparsing `spec.cwd` there.
@@ -385,7 +409,13 @@ function markSettled(): boolean {
  */
 const CLIENT_CAPABILITIES = {
   general: { positionEncodings: ['utf-16'] },
-  workspace: { workspaceFolders: true, configuration: true },
+  // The host applies a rename's edits itself, so it asks for plain text edits and no file operations.
+  workspace: {
+    workspaceFolders: true,
+    configuration: true,
+    symbol: { dynamicRegistration: false },
+    workspaceEdit: { documentChanges: true, resourceOperations: [] },
+  },
   textDocument: {
     synchronization: { dynamicRegistration: false },
     hover: { contentFormat: ['markdown', 'plaintext'] },
@@ -393,5 +423,6 @@ const CLIENT_CAPABILITIES = {
     definition: { linkSupport: true },
     implementation: { linkSupport: true },
     references: {},
+    rename: { dynamicRegistration: false, prepareSupport: false },
   },
 } as const

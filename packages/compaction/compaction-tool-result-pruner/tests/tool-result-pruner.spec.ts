@@ -16,6 +16,7 @@ import ToolResultPruner, {
   DEFAULTS,
   PRUNE_MARKER,
   resolveConfig,
+  SUPERSEDED_MARKER,
 } from '@eddym06/traceagent-compaction-tool-result-pruner'
 import type { ToolResultPruneConfig } from '@eddym06/traceagent-compaction-tool-result-pruner'
 
@@ -46,6 +47,7 @@ function appendToolStep(
   call: string,
   content: ContentBlock[],
   extra: Record<string, unknown> = {},
+  name = 'bash',
 ): number {
   const callId = ToolCallId(call)
   session.append('turn/start', {
@@ -58,14 +60,14 @@ function appendToolStep(
     step: 1,
     message: createMessage({
       role: 'assistant',
-      content: [{ type: 'tool-call', id: callId, name: 'bash', arguments: '{}' }],
+      content: [{ type: 'tool-call', id: callId, name, arguments: '{}' }],
       source: {
         kind: 'model',
         ...{ provider: MODEL, model: MODEL },
       },
     }),
   }, { surfaceOp: 'append' })
-  session.append('tool/call', { turn, step: 1, callId, name: 'bash', arguments: '{}' })
+  session.append('tool/call', { turn, step: 1, callId, name, arguments: '{}' })
   const result = session.append('tool/result', {
     turn,
     step: 1,
@@ -82,9 +84,15 @@ describe('tool-result pruning configuration', () => {
     const raw = { thresholdChars: 100, headChars: 20, tailChars: 10 }
     const resolved = resolveConfig(raw)
     raw.headChars = 1
-    expect(resolved).toEqual({ thresholdChars: 100, headChars: 20, tailChars: 10 })
+    expect(resolved).toEqual({
+      thresholdChars: 100, headChars: 20, tailChars: 10,
+      supersededPrefixes: ['browser_'], keepRecentSuperseded: 2, supersededHeadChars: 400,
+    })
     expect(Object.isFrozen(resolved)).toBe(true)
-    expect(DEFAULTS).toEqual({ thresholdChars: 8192, headChars: 4096, tailChars: 1024 })
+    expect(DEFAULTS).toEqual({
+      thresholdChars: 8192, headChars: 4096, tailChars: 1024,
+      supersededPrefixes: ['browser_'], keepRecentSuperseded: 2, supersededHeadChars: 400,
+    })
     expect(Object.isFrozen(DEFAULTS)).toBe(true)
   })
 
@@ -95,6 +103,8 @@ describe('tool-result pruning configuration', () => {
       [{ tailChars: 1.5 }, /tailChars .* non-negative integer/],
       [{ thresholdChars: 50, headChars: 20, tailChars: 20 }, /headChars \+ marker \+ tailChars/],
       [{ threshold: 10 }, /unknown key "threshold"/],
+      [{ keepRecentSuperseded: -1 }, /keepRecentSuperseded .* non-negative integer/],
+      [{ supersededPrefixes: [''] }, /supersededPrefixes must hold non-empty strings/],
     ] as Array<[unknown, RegExp]>
     for (const [config, pattern] of bad) {
       expect(() => resolveConfig(config as ToolResultPruneConfig)).toThrow(pattern)
@@ -149,6 +159,15 @@ describe('ToolResultPruner content transform', () => {
       { type: 'text', text: 'CCC' },
     ])
     expect(prune.measureContent(result!)).toBeLessThanOrEqual(50)
+  })
+
+  it('drops the images of an older view and says how many', () => {
+    const prune = service({ ...SMALL, supersededHeadChars: 5 })
+    const image = { type: 'image', attachment: { id: 'shot' } } as unknown as ContentBlock
+    expect(prune.collapseContent([{ type: 'text', text: 'Title: Shop' }, image])).toEqual([
+      { type: 'text', text: `Title${SUPERSEDED_MARKER}[1 older image(s) removed]\n` },
+    ])
+    expect(prune.collapseContent([{ type: 'text', text: 'short' }])).toBeNull()
   })
 
   it('supports zero-sized head and tail while still shrinking', () => {
@@ -247,6 +266,34 @@ describe('ToolResultPruner session transaction', () => {
       first.pruned.reduce((sum, entry) => sum + entry.charsBefore - entry.charsAfter, 0),
     )
     expect(second).toEqual({ pruned: [], charsRemoved: 0 })
+  })
+
+  it('collapses older browser views to their head, keeps the latest ones whole, and converges', () => {
+    const session = Session.create(SessionId('superseded'))
+    const view = (label: string): ContentBlock[] => [{ type: 'text', text: `URL: https://shop.test/${label}\n${'listing line\n'.repeat(10)}` }]
+    appendToolStep(session, 1, 'nav', view('a'), {}, 'browser_navigate')
+    appendToolStep(session, 2, 'other', [{ type: 'text', text: 'ok' }])
+    appendToolStep(session, 3, 'click', view('b'), {}, 'browser_click')
+    appendToolStep(session, 4, 'observe', view('c'), {}, 'browser_observe')
+    session.append('turn/start', { turn: 5 })
+    const prune = service({ thresholdChars: 500, headChars: 100, tailChars: 50, keepRecentSuperseded: 1, supersededHeadChars: 22 })
+    const first = prune.pruneSession(session)
+    expect(first.pruned.map(entry => entry.callId)).toEqual([ToolCallId('nav'), ToolCallId('click')])
+    const texts = session.deriveMessages().flatMap(message => message.content)
+      .flatMap(block => block.type === 'tool-result' ? block.content : [])
+      .map(block => (block.type === 'text' ? block.text : ''))
+    expect(texts[0]).toBe(`URL: https://shop.test${SUPERSEDED_MARKER}`)
+    expect(texts.at(-1)).toContain('URL: https://shop.test/c')
+    expect(texts.at(-1)).not.toContain(SUPERSEDED_MARKER)
+    expect(prune.pruneSession(session)).toEqual({ pruned: [], charsRemoved: 0 })
+  })
+
+  it('leaves browser views alone when the prefix list is empty', () => {
+    const session = Session.create(SessionId('superseded-off'))
+    appendToolStep(session, 1, 'nav', [{ type: 'text', text: 'listing line\n'.repeat(3) }], {}, 'browser_navigate')
+    appendToolStep(session, 2, 'obs', [{ type: 'text', text: 'listing line\n'.repeat(3) }], {}, 'browser_observe')
+    session.append('turn/start', { turn: 3 })
+    expect(service({ ...SMALL, supersededPrefixes: [], keepRecentSuperseded: 0 }).pruneSession(session).pruned).toEqual([])
   })
 
   it('replays to the identical pruned model messages', () => {

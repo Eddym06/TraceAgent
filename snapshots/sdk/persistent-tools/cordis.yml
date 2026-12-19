@@ -124,6 +124,62 @@
   name: '@eddym06/traceagent-tool-web'
   disabled: true
 
+- id: tool-run-chain
+  name: '@eddym06/traceagent-tool-run-chain'
+  disabled: true
+
+- id: tool-scout
+  name: '@eddym06/traceagent-tool-scout'
+  disabled: true
+
+- id: tool-api-lookup
+  name: '@eddym06/traceagent-tool-api-lookup'
+  disabled: true
+
+- id: tool-trace-resolve
+  name: '@eddym06/traceagent-tool-trace-resolve'
+  disabled: true
+
+- id: tool-data-peek
+  name: '@eddym06/traceagent-tool-data-peek'
+  disabled: true
+
+- id: tool-bisect
+  name: '@eddym06/traceagent-tool-bisect'
+  disabled: true
+
+- id: tool-ci-doctor
+  name: '@eddym06/traceagent-tool-ci-doctor'
+  disabled: true
+
+- id: tool-probe
+  name: '@eddym06/traceagent-tool-probe'
+  disabled: true
+
+- id: tool-perf-profile
+  name: '@eddym06/traceagent-tool-perf-profile'
+  disabled: true
+
+- id: tool-codemod
+  name: '@eddym06/traceagent-tool-codemod'
+  disabled: true
+
+- id: tool-migrate-check
+  name: '@eddym06/traceagent-tool-migrate-check'
+  disabled: true
+
+- id: tool-test-impact
+  name: '@eddym06/traceagent-tool-test-impact'
+  disabled: true
+
+- id: tool-snapshot-review
+  name: '@eddym06/traceagent-tool-snapshot-review'
+  disabled: true
+
+- id: tool-env-doctor
+  name: '@eddym06/traceagent-tool-env-doctor'
+  disabled: true
+
 - id: plan-mode
   name: '@eddym06/traceagent-plan-mode'
   disabled: true

@@ -40,7 +40,7 @@ Both tools ship the platform-specific executable, so no system installation is r
 - `pattern`: the ast-grep pattern whose matched nodes are replaced.
 - `rewrite`: the replacement template, reusing the pattern's metavariables — `fetch($URL)` with `request($URL)` binds `$URL` from the match.
 - `lang`, `paths`: as for `ast_search`.
-- `preview`: when true, plan and validate every rewrite, then roll the transaction back and report the plan without changing a file.
+- `preview`: when true, plan and validate every rewrite, then roll the transaction back and report the plan, plus a unified diff of every changed file bounded to 200 lines, without changing a file.
 
 ast-grep is asked for rewrites but never told to apply them: the command runs without `--update-all`, so matches and replacement text come back as data. Rewrites are spliced by the exact byte range ast-grep reports, from the highest offset down, so every offset still refers to the original content. Overlapping ranges are refused rather than resolved. Publication uses raw-byte writes, because a byte range is exact and line-ending normalization would invalidate it.
 
@@ -121,11 +121,11 @@ Append-only; newly visible content follows the reusable request prefix and does 
 
 #### What the model sees
 
-A rewrite renders as `would rewrite <n> matches in <m> files: <pattern> → <rewrite>` in preview mode or `rewrote …` when applied, then one line per file as `<path>: <n> rewrites (<delta> lines)`. A preview ends with `Preview only: no file was changed.` A pattern that matched nothing renders exactly `No structural matches for <pattern>; nothing to rewrite.` A plan over `maxRewrites`, a rewrite that reproduces its match, and any write the provider rejects fail the whole call with the per-file reasons joined by `; `.
+A rewrite renders as `would rewrite <n> matches in <m> files: <pattern> → <rewrite>` in preview mode or `rewrote …` when applied, then one line per file as `<path>: <n> rewrites (<delta> lines)`. A preview then prints `Preview only: no file was changed.`, a blank line, and a unified diff of every changed file with workspace-relative headers, cut to 200 whole lines with a closing `… <n> more diff lines omitted.` line when longer. A pattern that matched nothing renders exactly `No structural matches for <pattern>; nothing to rewrite.` A plan over `maxRewrites`, a rewrite that reproduces its match, and any write the provider rejects fail the whole call with the per-file reasons joined by `; `.
 
 #### Token effect
 
-Bounded by `maxRewrites`; the retained call and result are resent until compaction.
+Bounded by `maxRewrites`, and a preview's diff by its 200-line budget; the retained call and result are resent until compaction.
 
 #### KV Cache effect
 

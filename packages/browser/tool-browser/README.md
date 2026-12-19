@@ -48,6 +48,7 @@ The service needs `webServer` for the viewer routes. The tools need `tools`, `br
 | `browser_press` | Press a key or chord |
 | `browser_scroll` | Scroll the page or a scrollable area |
 | `browser_select` | Choose an option of a select list |
+| `browser_fill_form` | Set several fields in one call (text, select options, checkboxes, radio buttons) without submitting; fields it cannot set are listed and the rest are still filled |
 | `browser_extract` | Main content as compact Markdown: headings, lists, tables, links |
 | `browser_tabs` | List, open, switch, or close tabs; popups become the active tab |
 | `browser_wait` | Wait for a delay, text to appear/disappear, a URL fragment, or an observed element to become visible/hidden |
@@ -61,7 +62,7 @@ The service needs `webServer` for the viewer routes. The tools need `tools`, `br
 | `browser_cdp` | One read-only DevTools protocol method (Performance, DOM, CSS, Network body, layout metrics); registered only with `allowCdp`, always asks for approval |
 | `browser_close` | Close the session's browser and forget its tabs and cookies |
 
-Actions that change the page return a delta: the elements and text that appeared, and a count of what disappeared. When more than half of a page's elements are new, or the URL changed, the full listing is returned instead. A result line distinguishes an updated page from no visible change; the model can then wait for a condition or choose another action. If a numbered element was replaced, the tool refreshes it only when one element with the same role, name, and context remains in the same frame; otherwise it returns an error and asks for a new observation.
+Actions that change the page return a delta: the elements and text that appeared, the elements whose state changed (value, checked, expanded, selected, disabled), and a count of what disappeared. When more than half of a page's elements are new, or the URL changed, the full listing is returned instead. A result line distinguishes an updated page from no visible change; the model can then wait for a condition or choose another action. If a numbered element was replaced, the tool refreshes it only when one element with the same role, name, and context remains in the same frame; otherwise it returns an error and asks for a new observation. After a click the tool waits for a new document only as long as the target suggests one: up to 1.5 s for a real link or a submit button, 300 ms for any other button, none for other elements, and longer only once a navigation request has actually started.
 
 ### Configuration
 
@@ -76,7 +77,7 @@ The tool plugin takes two keys; the service takes the rest. All keys are optiona
 | `tool-browser/service` | `executablePath` | auto | Chrome, Chromium, or Edge executable; `TRACEAGENT_BROWSER_EXECUTABLE` is read when unset |
 | `tool-browser/service` | `viewportWidth`, `viewportHeight` | `1280`, `800` | Viewport in CSS pixels; both must be set |
 | `tool-browser/service` | `idleMinutes` | `10` | Close a session's browser after this long without a call |
-| `tool-browser/service` | `paceMs` | `260` | How long the visible cursor glides before a click |
+| `tool-browser/service` | `paceMs` | `260` | How long the visible cursor glides before a click; the action waits for it only while a live view is open on the tab |
 | `tool-browser/service` | `maskAllInputs` | `false` | Blank every typed character in the recording; passwords are always blanked |
 | `tool-browser/service` | `allowedHosts`, `blockedHosts` | empty | Host allow list (with subdomains) and extra refused hosts |
 | `tool-browser/service` | `allowFileUrls` | `false` | Allow `file:` URLs |
@@ -174,7 +175,7 @@ Append-only; each result follows the reusable request prefix and does not invali
 
 #### What the model sees
 
-After an action, the model sees whether the page changed and a delta: `New on screen (2):` with starred lines, `New text:`, and `Gone: 3 elements ("Email")`, or an explicit no-change result. If a JavaScript dialog appears, the action returns its untrusted message without dismissing it; the model chooses `browser_dialog` with `accept`, `dismiss`, or a prompt answer before continuing. `browser_wait` can wait on text, URL, or an observed element instead of guessing a fixed delay. The viewer timeline reports working, waiting for a decision, done, unchanged, and failed states.
+After an action, the model sees whether the page changed and a delta: `New on screen (2):` with starred lines, `Changed (1):` with the new state of elements already listed (`[4] checkbox "Accept terms" [checked]`), `New text:`, and `Gone: 3 elements ("Email")`, or an explicit no-change result. A state change is reported only for an element whose role, name and context occur once on the page, so a list of identical rows never floods it. If a JavaScript dialog appears, the action returns its untrusted message without dismissing it; the model chooses `browser_dialog` with `accept`, `dismiss`, or a prompt answer before continuing. `browser_wait` can wait on text, URL, or an observed element instead of guessing a fixed delay. The viewer timeline reports working, waiting for a decision, done, unchanged, and failed states.
 
 #### Token effect
 
