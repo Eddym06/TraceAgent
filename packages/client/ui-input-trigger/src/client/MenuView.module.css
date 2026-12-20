@@ -338,6 +338,7 @@
 }
 
 .menu[data-launched] .itemName {
+  flex: 0 1 auto;
   max-width: none;
   min-width: 0;
 }

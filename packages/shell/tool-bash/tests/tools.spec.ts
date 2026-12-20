@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it, vi } from 'vitest'
@@ -1059,7 +1059,7 @@ describe('session-cwd routing (per-session workdir)', () => {
       : undefined } as never)
     const result = await call(ctx, 'bash', { command: 'pwd', description: 'pwd' }, agent)
     expect(result.isError).toBe(false)
-    expect(text(result).trim()).toBe(isolated)
+    expect(text(result).trim()).toBe(realpathSync(isolated))
     rmSync(isolated, { recursive: true, force: true })
     rmSync(logical, { recursive: true, force: true })
   })

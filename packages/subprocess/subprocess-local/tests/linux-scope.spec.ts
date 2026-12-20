@@ -213,6 +213,7 @@ describe('Linux native capability selection', () => {
 
 describe('Linux scope establishment and quiescence', () => {
   it.each(['abort', 'terminate'] as const)('settles and cleans a managed handle after early %s', async (action) => {
+    denyProcessGroups()
     const { child, result, requestPath } = launch(async () => missingUnit())
     const controller = new AbortController()
     const handle = bindManagedProcess({ ...spec(), signal: controller.signal }, result)
@@ -240,6 +241,7 @@ describe('Linux scope establishment and quiescence', () => {
   })
 
   it('does not mistake pre-establishment unit absence for quiescence and settles an empty range after cancellation', async () => {
+    denyProcessGroups()
     const { child, result, requestPath, spawnSync } = launch(async () => missingUnit())
     const waiting = result.owner.waitForExit()
     result.owner.signal('SIGTERM')

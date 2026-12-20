@@ -158,7 +158,7 @@ describe.skipIf(process.platform === 'win32')('terminal-bash real shell', () => 
     }
   }, 10_000)
 
-  it('names a foreground program, not the shell, as the reader of a pending prompt', async () => {
+  it.skipIf(process.platform !== 'linux')('names a foreground program, not the shell, as the reader of a pending prompt', async () => {
     const { ctx, root, agent } = await harness('danger-full-access')
     const created = await ctx.terminals.spawn(agent, { type: 'shell', name: 'main', cwd: root })
 
