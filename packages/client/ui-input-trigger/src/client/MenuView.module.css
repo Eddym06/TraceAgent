@@ -47,17 +47,11 @@
   }
 }
 
-/* The hint covers content, not the scrollbar rail, and disappears once the
-   viewport reaches the final row. */
-.menu[data-overflow-below]::after {
-  content: '';
-  position: absolute;
-  right: 14px;
-  bottom: 4px;
-  left: 4px;
-  height: 16px;
-  background: linear-gradient(to bottom, transparent, var(--ta-layer-3));
-  pointer-events: none;
+/* Fade the bottom edge of the scrolling list itself so no opaque inner strip
+   sits over the translucent glass surface. */
+.menu[data-overflow-below] .viewport {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent 100%);
 }
 
 .viewport {
@@ -301,24 +295,42 @@
   color: var(--ta-ink-4);
 }
 
-/* Opened from the composer's + button: a narrow card that rises from the
-   button's corner, one line per action. The typed `/` menu keeps the full width. */
+/* Opened from the composer's + button: a compact, refined card rising from
+   the button's corner, sized so all built-in rows fit cleanly without clipping.
+   The typed `/` menu keeps the full width. */
 .menu[data-launched] {
   right: auto;
-  width: min(300px, 100%);
+  width: min(296px, 100%);
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
   transform-origin: bottom left;
   animation: ta-menu-from-button var(--ta-dur-slow, 280ms) var(--ta-ease-enter, ease-out);
 }
 
+.menu[data-launched] .sectionTitle {
+  min-height: 22px;
+  padding: 4px 10px 2px;
+  letter-spacing: 0.02em;
+}
+
+.menu[data-launched] .sectionTitle:not(:first-child) {
+  margin-top: 6px;
+  padding-top: 4px;
+}
+
 .menu[data-launched] .item {
-  min-height: 32px;
-  padding-block: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 8px;
   font-size: var(--ta-text-sm);
-  transition: transform var(--ta-dur-fast, 100ms) var(--ta-ease-out, ease-out);
+  line-height: 20px;
+  transition: background var(--ta-dur-fast, 100ms) var(--ta-ease-out, ease-out),
+    transform var(--ta-dur-fast, 100ms) var(--ta-ease-out, ease-out);
 }
 
 .menu[data-launched] .item:active {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 .menu[data-launched] .itemName {
@@ -329,9 +341,10 @@
 .itemCommand {
   flex: none;
   margin-left: auto;
-  padding-left: 8px;
+  padding-left: 10px;
   color: var(--ta-ink-4);
-  font-size: var(--ta-text-xs);
+  font-family: var(--ta-font-mono);
+  font-size: var(--ta-text-2xs);
 }
 
 @keyframes ta-menu-from-button {
