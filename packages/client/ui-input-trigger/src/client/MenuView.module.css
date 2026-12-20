@@ -59,6 +59,10 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 .item {

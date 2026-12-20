@@ -147,10 +147,12 @@ samp {
 }
 
 /* Floating layers (menus, popups, dialogs) become glass on browsers that
-   support backdrop-filter; others keep the opaque layer-3 fill. */
+   support backdrop-filter; others keep the opaque layer-3 fill. Listboxes
+   nested inside another floating container stay transparent so they do not
+   draw a second glass card inside it. */
 @supports (backdrop-filter: blur(1px)) {
   [role='menu'],
-  [role='listbox'],
+  [role='listbox']:not([data-trigger-menu] [role='listbox'], [role='menu'] [role='listbox'], [role='dialog'] [role='listbox'], [data-popup] [role='listbox']),
   [role='dialog'][data-floating],
   [data-popup] {
     background: var(--ta-glass-bg);
