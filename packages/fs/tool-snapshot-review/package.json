@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-snapshot-review",
   "description": "Model-facing snapshot_review tool: failed visual snapshots compared pixel by pixel, the changed regions of each, split into the changes the agent meant to make, odd ones, and rendering noise",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

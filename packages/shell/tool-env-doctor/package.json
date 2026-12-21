@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-env-doctor",
   "description": "Model-facing env_doctor tool: checks the machine's development setup through the shell tool, with a focus on Windows (tool versions and copies on PATH, PATH entries, shells, PowerShell's execution policy, line endings, and long paths)",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

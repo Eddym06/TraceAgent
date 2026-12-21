@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-run-chain",
   "description": "Model-facing run_chain tool: several shell commands per call with run rules, parallel steps, recipes, and one trimmed report",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

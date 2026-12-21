@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-perf-profile",
   "description": "Model-facing perf_profile tool: runs a command under the Node.js CPU profiler or Python cProfile through the shell tool and returns a short table of the most expensive functions",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

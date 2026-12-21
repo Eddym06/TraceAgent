@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-skill-filesystem",
   "description": "Local filesystem skill provider for the TraceAgent",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },
