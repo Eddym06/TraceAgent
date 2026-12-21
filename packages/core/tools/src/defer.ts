@@ -81,7 +81,6 @@ export function createEnableToolsTool(registry: ToolRuntime): ToolDefinition {
         if (result.alreadyActive.length > 0) {
           parts.push(`Already enabled: ${result.alreadyActive.join(', ')}.`)
         }
-        if (parts.length === 0) parts.push('No tools enabled.')
         return [{ type: 'text', text: parts.join(' ') }]
       },
     },
