@@ -298,22 +298,25 @@ export function CodeBlock({
   const [previewing, setPreviewing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [editedCode, setEditedCode] = useState<string | null>(null)
   // A fence that is still streaming is not a page yet; only settled HTML can run.
   const previewable = htmlPreview !== undefined && streaming !== true && isHtmlSource(lang, trimmed)
   const running = previewable && previewing
   const runnableTerminal = terminalRun !== undefined && streaming !== true && isTerminalCommandLang(lang) && trimmed.trim() !== ''
+  const activeCode = runnableTerminal && editedCode !== null ? editedCode : trimmed
 
   const onCopy = useCallback(() => {
     if (copied) return
-    /* v8 ignore next -- both arms always mount a <pre>; trimmed is the
+    /* v8 ignore next -- both arms always mount a <pre>; activeCode is the
        typed fallback if the DOM shape ever diverges. */
-    const text = rootRef.current?.querySelector('pre')?.textContent ?? trimmed
+    const text = runnableTerminal ? activeCode : (rootRef.current?.querySelector('pre')?.textContent ?? trimmed)
     void writeClipboard(text).then((ok) => {
       if (!ok) return
       setCopied(true)
       window.setTimeout(() => { setCopied(false) }, 1000)
     })
-  }, [copied, trimmed])
+  }, [copied, trimmed, runnableTerminal, activeCode])
 
   // shiki's HTML output is a static span tree it generated from `code` (no
   // user HTML passes through), the sanctioned innerHTML consumption path per
@@ -403,7 +406,7 @@ export function CodeBlock({
                 data-code-block-run
                 aria-label={terminalRun.runLabel}
                 title={terminalRun.runLabel}
-                onClick={() => { terminalRun.onRun(trimmed) }}
+                onClick={() => { terminalRun.onRun(activeCode) }}
               >
                 <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
                   <path d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5z" fill="currentColor" />
@@ -417,10 +420,51 @@ export function CodeBlock({
           </div>
         </div>
       </div>
-      <div ref={contentRef} className={css.content} data-code-block-content>
+      <div
+        ref={contentRef}
+        className={css.content}
+        data-code-block-content
+        data-code-block-editable={runnableTerminal || undefined}
+        onClick={() => { if (runnableTerminal && !editing) setEditing(true) }}
+      >
         {running
           ? <HtmlPreview html={trimmed} title={htmlPreview.title} reloadKey={reloadKey} expanded={expanded} />
-          : body}
+          : runnableTerminal && editing
+            ? (
+              <textarea
+                data-code-block-editor
+                autoFocus
+                spellCheck={false}
+                value={activeCode}
+                rows={Math.max(1, activeCode.split('\n').length)}
+                aria-label={lang ?? terminalRun.badgeLabel ?? 'command'}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  margin: 0,
+                  padding: '10px 14px',
+                  border: 0,
+                  outline: 'none',
+                  resize: 'vertical',
+                  background: 'transparent',
+                  color: 'inherit',
+                  fontFamily: 'inherit',
+                  fontSize: 'inherit',
+                  lineHeight: 'inherit',
+                }}
+                onChange={(event) => { setEditedCode(event.currentTarget.value) }}
+                onBlur={() => { setEditing(false) }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    setEditing(false)
+                  }
+                }}
+              />
+            )
+            : runnableTerminal && editedCode !== null
+              ? <pre className={css.plain}><code>{editedCode}</code></pre>
+              : body}
       </div>
     </div>
   )

@@ -498,6 +498,25 @@ const SCRIPT = String.raw`
   $('#nav-back').addEventListener('click', function () { navCmd('back') })
   $('#nav-fwd').addEventListener('click', function () { navCmd('forward') })
   $('#nav-reload').addEventListener('click', function () { navCmd('reload') })
+  var soundMuted = false
+  var soundBtn = $('#nav-sound')
+  if (soundBtn) {
+    soundBtn.addEventListener('click', function () {
+      soundMuted = !soundMuted
+      soundBtn.setAttribute('aria-pressed', String(soundMuted))
+      soundBtn.title = soundMuted ? (t.soundOff || 'Unmute browser audio') : (t.soundOn || 'Mute browser audio')
+      soundBtn.setAttribute('aria-label', soundBtn.title)
+      var onIcon = soundBtn.querySelector('.ico-sound-on')
+      var offIcon = soundBtn.querySelector('.ico-sound-off')
+      if (onIcon) onIcon.style.display = soundMuted ? 'none' : ''
+      if (offIcon) offIcon.style.display = soundMuted ? '' : 'none'
+      try {
+        window.parent.postMessage({ type: 'ta-sound', muted: soundMuted }, window.location.origin)
+      } catch (err) {
+        console.error('sound toggle message failed', err)
+      }
+    })
+  }
   $('#copy-url').addEventListener('click', function () {
     if (!st.url) return
     var done = function () { toast(V.t.copied) }
@@ -877,7 +896,10 @@ const SCRIPT = String.raw`
 export function viewerPage(config: ViewerConfig): string {
   const t = VIEWER_STRINGS[config.lang ?? 'en']
   const e = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-  const cfg = JSON.stringify({ ...config, t }).replace(/</g, '\\u003c')
+  const soundLabels = config.lang === 'es'
+    ? { on: 'Silenciar audio del navegador', off: 'Activar audio del navegador' }
+    : { on: 'Mute browser audio', off: 'Unmute browser audio' }
+  const cfg = JSON.stringify({ ...config, t: { ...t, soundOn: soundLabels.on, soundOff: soundLabels.off } }).replace(/</g, '\\u003c')
   return `<!doctype html>
 <html lang="${config.lang ?? 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent browser</title>
@@ -895,6 +917,7 @@ export function viewerPage(config: ViewerConfig): string {
       <button class="nav-btn" id="nav-back" type="button" title="${e(t.back)}" aria-label="${e(t.back)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
       <button class="nav-btn" id="nav-fwd" type="button" title="${e(t.forward)}" aria-label="${e(t.forward)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
       <button class="nav-btn" id="nav-reload" type="button" title="${e(t.reload)}" aria-label="${e(t.reload)}"><svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="nav-btn" id="nav-sound" type="button" aria-pressed="false" title="${e(soundLabels.on)}" aria-label="${e(soundLabels.on)}"><svg class="ico-sound-on" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><svg class="ico-sound-off" style="display:none" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></button>
     </div>
     <div class="url-pill">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>

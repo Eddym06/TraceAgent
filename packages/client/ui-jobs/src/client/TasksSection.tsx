@@ -38,6 +38,17 @@ function isLive(job: JobView): boolean {
   return job.status === 'running' || job.status === 'stopping'
 }
 
+const SERVER_LABEL_PATTERN = new RegExp(
+  '\\b(server|serve|uvicorn|gunicorn|flask|django|vite|next|nuxt|webpack'
+  + '|esbuild|nodemon|http\\.server|dev\\b|localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|:\\d{2,5})\\b',
+  'i',
+)
+
+/** Whether a background job represents a long-running server (Python, Node, dev server, etc.). */
+function isServerJob(job: JobView): boolean {
+  return job.kind === 'service' || SERVER_LABEL_PATTERN.test(job.label)
+}
+
 /** Closed-union exhaustiveness fence for the wire status set. */
 /* v8 ignore next 3 -- closed-union backstop; only reached if a status is forged */
 function assertNever(value: never): never {
@@ -120,62 +131,90 @@ export function TasksSection({ sessionId, useSessions, dismiss, openOutput, t }:
   const jobs = useSessions(state => state.jobsBySession[sessionId]) ?? NO_TASKS
   const [now, setNow] = useState(() => Date.now())
   const [open, setOpen] = useState(false)
+  const [serversOpen, setServersOpen] = useState(false)
 
-  const rows = useMemo(() => ordered(jobs), [jobs])
-  const liveCount = useMemo(() => jobs.filter(isLive).length, [jobs])
+  const serverRows = useMemo(() => ordered(jobs.filter(isServerJob)), [jobs])
+  const taskRows = useMemo(() => ordered(jobs.filter(job => !isServerJob(job))), [jobs])
+  const liveServers = useMemo(() => serverRows.filter(isLive).length, [serverRows])
+  const liveTasks = useMemo(() => taskRows.filter(isLive).length, [taskRows])
 
-  // The clock only runs while the list is open and showing something that moves.
+  // The clock only runs while an open list is showing something that moves.
+  const tick = (serversOpen && liveServers > 0) || (open && liveTasks > 0)
   useEffect(() => {
-    if (!open || liveCount === 0) return
+    if (!tick) return
     setNow(Date.now())
     const timer = setInterval(() => { setNow(Date.now()) }, 1_000)
     return () => { clearInterval(timer) }
-  }, [open, liveCount])
+  }, [tick])
+
+  const renderJobList = (list: readonly JobView[]): ReactNode => (
+    <ul className={css.list} aria-label={t('list.aria')}>
+      {list.map((job) => {
+        const live = isLive(job)
+        const elapsed = live ? now - job.startedAt : (job.finishedAt ?? job.startedAt) - job.startedAt
+        const duration = formatDuration(elapsed, t)
+        return (
+          <li key={job.id} className={live ? css.row : `${css.row} ${css.rowSettled}`} data-job-status={job.status}>
+            <button
+              type="button"
+              className={css.rowButton}
+              onClick={() => { openOutput(sessionId, job.id); dismiss() }}
+            >
+              <Glyph job={job} />
+              <span className={css.label} title={job.label}>{job.label}</span>
+              <span className={css.srOnly}>{statusLabel(job.status, t)}</span>
+              <span className={css.duration} title={t(live ? 'duration.title.live' : 'duration.title.done', { duration })}>
+                {duration}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
 
   return (
-    <section className={css.section} data-overview-section="tasks">
-      <button
-        type="button"
-        role="menuitem"
-        data-overview-row
-        data-overview-row-id="tasks"
-        aria-expanded={open}
-        onClick={() => { setNow(Date.now()); setOpen(current => !current) }}
-      >
-        <IconListPenOutline16 />
-        <span className={css.rowTitle}>{t('tasks.heading')}</span>
-        {liveCount > 0 && <StateDot state="ongoing" className={css.liveDot} />}
-        <span className={css.count} title={t(liveCount === 1 ? 'count.live.one' : 'count.live.other', { count: liveCount })}>
-          {jobs.length}
-        </span>
-        <IconChevronDownOutline14 className={open ? css.chevronOpen : css.chevron} />
-      </button>
-      {open && jobs.length === 0 && <p className={css.none}>{t('tasks.none')}</p>}
-      {open && jobs.length > 0 && (
-        <ul className={css.list} aria-label={t('list.aria')}>
-          {rows.map((job) => {
-            const live = isLive(job)
-            const elapsed = live ? now - job.startedAt : (job.finishedAt ?? job.startedAt) - job.startedAt
-            const duration = formatDuration(elapsed, t)
-            return (
-              <li key={job.id} className={live ? css.row : `${css.row} ${css.rowSettled}`} data-job-status={job.status}>
-                <button
-                  type="button"
-                  className={css.rowButton}
-                  onClick={() => { openOutput(sessionId, job.id); dismiss() }}
-                >
-                  <Glyph job={job} />
-                  <span className={css.label} title={job.label}>{job.label}</span>
-                  <span className={css.srOnly}>{statusLabel(job.status, t)}</span>
-                  <span className={css.duration} title={t(live ? 'duration.title.live' : 'duration.title.done', { duration })}>
-                    {duration}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </section>
+    <>
+      <section className={css.section} data-overview-section="servers">
+        <button
+          type="button"
+          role="menuitem"
+          data-overview-row
+          data-overview-row-id="servers"
+          aria-expanded={serversOpen}
+          onClick={() => { setNow(Date.now()); setServersOpen(current => !current) }}
+        >
+          <IconTerminalOutline16 />
+          <span className={css.rowTitle}>{t('servers.heading')}</span>
+          {liveServers > 0 && <StateDot state="ongoing" className={css.liveDot} />}
+          <span className={css.count} title={t(liveServers === 1 ? 'count.live.one' : 'count.live.other', { count: liveServers })}>
+            {serverRows.length}
+          </span>
+          <IconChevronDownOutline14 className={serversOpen ? css.chevronOpen : css.chevron} />
+        </button>
+        {serversOpen && serverRows.length === 0 && <p className={css.none}>{t('servers.none')}</p>}
+        {serversOpen && serverRows.length > 0 && renderJobList(serverRows)}
+      </section>
+      <section className={css.section} data-overview-section="tasks">
+        <button
+          type="button"
+          role="menuitem"
+          data-overview-row
+          data-overview-row-id="tasks"
+          aria-expanded={open}
+          onClick={() => { setNow(Date.now()); setOpen(current => !current) }}
+        >
+          <IconListPenOutline16 />
+          <span className={css.rowTitle}>{t('tasks.heading')}</span>
+          {liveTasks > 0 && <StateDot state="ongoing" className={css.liveDot} />}
+          <span className={css.count} title={t(liveTasks === 1 ? 'count.live.one' : 'count.live.other', { count: liveTasks })}>
+            {taskRows.length}
+          </span>
+          <IconChevronDownOutline14 className={open ? css.chevronOpen : css.chevron} />
+        </button>
+        {open && taskRows.length === 0 && <p className={css.none}>{t('tasks.none')}</p>}
+        {open && taskRows.length > 0 && renderJobList(taskRows)}
+      </section>
+    </>
   )
 }

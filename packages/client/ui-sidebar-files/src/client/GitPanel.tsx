@@ -384,9 +384,13 @@ function Section({ title, count, action, busy, data, children }: {
       <div className={css.changeScroll} data-git-change-scroll tabIndex={0} aria-label={title}
         onScroll={(event) => { setScrollTop(event.currentTarget.scrollTop) }}>
         <ul className={css.level}>
-          {start > 0 && <li aria-hidden="true" style={{ height: start * rowHeight }} />}
-          {children.slice(start, end)}
-          {end < count && <li aria-hidden="true" style={{ height: (count - end) * rowHeight }} />}
+          {count <= 60 ? children : (
+            <>
+              {start > 0 && <li aria-hidden="true" style={{ height: start * rowHeight }} />}
+              {children.slice(start, end)}
+              {end < count && <li aria-hidden="true" style={{ height: (count - end) * rowHeight }} />}
+            </>
+          )}
         </ul>
       </div>
     </section>

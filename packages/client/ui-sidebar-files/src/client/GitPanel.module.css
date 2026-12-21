@@ -286,10 +286,12 @@
    appear on hover, and the status letter always shows. */
 .rowLine {
   box-sizing: border-box;
-  height: 28px;
+  min-height: 28px;
   display: flex;
   align-items: center;
+  gap: 4px;
   padding: 0 4px 0 8px;
+  overflow: hidden;
   border-radius: 6px;
 }
 
@@ -335,7 +337,7 @@
 
 .rowActions {
   display: flex;
-  flex: none;
+  flex: 0 0 auto;
   gap: 2px;
   align-items: center;
 }
@@ -430,7 +432,7 @@
 .titleIcon { flex: none; }
 
 .changeCounter { display: flex; justify-content: space-between; gap: 8px; color: var(--ta-ink-3); font-size: var(--ta-text-2xs); font-variant-numeric: tabular-nums; }
-.changeScroll { max-height: 304px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.changeScroll { max-height: 304px; overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; position: relative; }
 .fold { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 6px; padding: 6px 8px; color: var(--ta-ink-2); background: transparent; border: 0; border-top: 0.5px solid var(--ta-line-2); font: inherit; font-size: var(--ta-text-2xs); cursor: pointer; }
 .fold .sectionCount { margin-left: auto; }
 .foldArrow { font-size: 16px; transition: transform 160ms ease; }

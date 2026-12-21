@@ -75,6 +75,9 @@ export function createBrowserBody(
     const sendTheme = useCallback(() => {
       frame.current?.contentWindow?.postMessage({ type: 'ta-theme', theme: scheme }, window.location.origin)
     }, [scheme])
+    useEffect(() => {
+      window.dispatchEvent(new CustomEvent('traceagent:sidebar-left:collapse'))
+    }, [sessionId])
     useEffect(() => theme.subscribe(setScheme), [])
     useEffect(sendTheme, [sendTheme])
     // Hand a waiting address to the viewer once its page can listen, and each new one after that.

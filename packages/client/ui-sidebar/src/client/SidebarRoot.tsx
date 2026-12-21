@@ -91,6 +91,13 @@ export function SidebarRoot({
   // .collapsed .wide), unmounts at settle, and remounts right away on expand.
   const [settled, setSettled] = useState(collapsed)
   useEffect(() => {
+    const onCollapse = (): void => {
+      if (!collapsed) toggleSidebar()
+    }
+    window.addEventListener('traceagent:sidebar-left:collapse', onCollapse)
+    return () => { window.removeEventListener('traceagent:sidebar-left:collapse', onCollapse) }
+  }, [collapsed, toggleSidebar])
+  useEffect(() => {
     if (!collapsed) { setSettled(false); return }
     const timer = window.setTimeout(() => { setSettled(true) }, COLLAPSE_SETTLE_MS)
     return () => { window.clearTimeout(timer) }
