@@ -21,3 +21,23 @@ Keep every plugin mounted in the Host and reuse `ToolRegistry`'s scoped visibili
 ## Rollout
 
 Wait until PR #35 stabilizes `node 24 / snapshots and artifacts` before changing `packages/bundle/base/cordis.patch.yml`. Then implement the `ctx.tools` deferral mechanism and its session event in one focused PR (updating both TypeScript and Python SDK expected outputs and recorded-session snapshots together), defer the 14 PR #29 specialized tools first (~2,000 description tokens saved per turn), and evaluate deferring or consolidating the less-frequently-used `tool-browser` actions (~2,060 tokens across 21 tools) next.
+
+## Acceptance criteria
+
+- Deferred tools remain registered in `ToolRegistry` but are omitted from `schemas(scope)` and rejected by `resolveExecution()` until activated for that session scope.
+- Calling `enable_tools` emits an ignorable session event (for example `tool.enabled`), and replaying the session log restores the exact active tool set so `Model-visible ⟺ logged` holds.
+- Core tool schemas stay in a fixed prefix across turns; newly activated deferred tools are appended after it without reordering the core list.
+- Measured fixed description token count in the default `base` preset drops by ~1,900+ tokens per turn once the 14 PR #29 specialized tools are deferred.
+- TypeScript and Python SDK expected outputs and recorded-session snapshots are updated in the same PR.
+
+## Risks
+
+- **Extra round-trip on first use:** the model spends one additional turn activating a deferred tool before calling it; mitigating this requires clear one-line summaries in `enable_tools`.
+- **Snapshot and SDK churn:** changing `packages/bundle/base/cordis.patch.yml` and `SessionEventMap` affects session snapshots and both SDKs, so landing after PR #35 prevents unnecessary merge conflicts.
+- **Hidden tool confusion:** if a model hallucinates a deferred tool name without calling `enable_tools`, `resolveExecution()` rejects it as unknown unless the error message points the model to activate it first.
+
+## Alternatives considered
+
+- **Move executable tools into skills:** rejected because skills deliver Markdown instructions and context, whereas typed tool calls, permission checks, and UI presentation require registered `ToolDefinition` entries in `ToolRegistry`.
+- **Trim prose descriptions only:** rejected as the primary fix because the 14 PR #29 tools are already compact (54 to 294 description tokens each, ~143 average), so copy editing alone recovers only a small fraction of the fixed overhead.
+- **Split specialized tools into optional `cordis.yml` presets only:** rejected as the sole solution because users in the default preset would lose access to those tools unless they manually switch modes.
