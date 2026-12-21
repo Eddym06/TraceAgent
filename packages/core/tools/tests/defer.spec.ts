@@ -204,4 +204,40 @@ describe('deferred tool loading', () => {
       text: expect.stringContaining('available deferred tools: extra_a'),
     })
   })
+
+  it('replays persisted tool/activated events once when a session resumes', async () => {
+    const ctx = await mount(['extra_a', 'extra_b'])
+    ctx.tools.register(makeTool('core_read', 'Read a file.'))
+    ctx.tools.register(makeTool('extra_a', 'Analyze a binary file.'))
+    ctx.tools.register(makeTool('extra_b', 'Run a CI diagnosis.'))
+
+    const snapshotEvents = vi.fn(() => [
+      { type: 'message/user', data: {} },
+      { type: 'tool/activated', data: { names: ['extra_b', 'not_deferred', 42] } },
+      { type: 'tool/activated', data: null },
+    ])
+    const resumed = {
+      id: 'resumed' as SessionId,
+      session: {
+        append: vi.fn(),
+        snapshotEvents,
+      },
+    } as unknown as Agent
+    await ctx.plugin(Object.assign((inner: Context) => {
+      createScope(inner, resumed)
+    }, { inject: ['tools', 'systemPrompt'] }))
+
+    expect(ctx.tools.schemas(resumed).map(s => s.name)).toEqual([
+      'core_read',
+      'extra_b',
+      ENABLE_TOOLS_NAME,
+    ])
+    // Second read uses the hydrated WeakSet without rescanning session events.
+    expect(ctx.tools.schemas(resumed).map(s => s.name)).toEqual([
+      'core_read',
+      'extra_b',
+      ENABLE_TOOLS_NAME,
+    ])
+    expect(snapshotEvents).toHaveBeenCalledTimes(1)
+  })
 })

@@ -822,6 +822,8 @@ export class ToolRuntime extends Service {
   private readonly deferredNames: ReadonlySet<string>
   /** Per-scope activated deferred tool names; WeakMap releases entries with the scope. */
   private readonly activatedByScope = new WeakMap<ScopeKey, Set<string>>()
+  /** Scopes whose persisted `tool/activated` events have already been replayed. */
+  private readonly hydratedScopes = new WeakSet<ScopeKey>()
   /**
    * Reserved presentation transport, kept outside the filterable registration
    * layers. Built on first need rather than at construction: which agents run
@@ -1179,6 +1181,7 @@ export class ToolRuntime extends Service {
     const visible = new Map<string, ToolDefinition>()
     const deferred = new Map<string, ToolDefinition>()
     const activatedDeferred: Array<[string, ToolDefinition]> = []
+    if (scope !== undefined && this.deferredNames.size > 0) this.hydrateActivated(scope)
     const activatedNames = scope === undefined ? undefined : this.activatedByScope.get(scope)
     const knownNames = new Set<string>()
     const restrictableNames = new Set<string>()
@@ -1257,6 +1260,31 @@ export class ToolRuntime extends Service {
     if (tool === undefined) return undefined
     if (this.collapses(name, scope, nested)) return undefined
     return tool
+  }
+
+  /**
+   * Replay persisted `tool/activated` events once per scope so resumed and
+   * forked sessions restore the exact tool visibility logged before resume.
+   */
+  private hydrateActivated(scope: ScopeKey): void {
+    if (this.hydratedScopes.has(scope)) return
+    this.hydratedScopes.add(scope)
+    const session = (scope as { session?: { snapshotEvents?: () => readonly { type: string; data?: unknown }[] } }).session
+    if (typeof session?.snapshotEvents !== 'function') return
+    let active = this.activatedByScope.get(scope)
+    for (const event of session.snapshotEvents()) {
+      if (event.type !== 'tool/activated') continue
+      const names = (event.data as { names?: unknown } | undefined)?.names
+      if (!Array.isArray(names)) continue
+      for (const name of names) {
+        if (typeof name !== 'string' || !this.deferredNames.has(name)) continue
+        if (active === undefined) {
+          active = new Set<string>()
+          this.activatedByScope.set(scope, active)
+        }
+        active.add(name)
+      }
+    }
   }
 
   /**
