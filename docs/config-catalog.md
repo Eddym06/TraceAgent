@@ -3735,7 +3735,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/lsp/tool-lsp/src/index.ts:108`](../packages/lsp/tool-lsp/src/index.ts)
+Source: [`packages/lsp/tool-lsp/src/index.ts:109`](../packages/lsp/tool-lsp/src/index.ts)
 
 <a id="eddym06traceagent-tool-migrate-check"></a>
 
