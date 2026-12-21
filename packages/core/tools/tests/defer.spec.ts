@@ -240,4 +240,31 @@ describe('deferred tool loading', () => {
     ])
     expect(snapshotEvents).toHaveBeenCalledTimes(1)
   })
+
+  it('defers preset/scope-local tools listed in Config.defer and activates them after core', async () => {
+    const ctx = await mount(['browser_cdp'])
+    ctx.tools.register(makeTool('core_read', 'Read a file.'))
+    const alice = await mintAgent(ctx, 'alice')
+    alice.ctx.tools.register(makeTool('browser_navigate', 'Open a URL.'))
+    alice.ctx.tools.register(makeTool('browser_cdp', 'Send raw CDP command.'))
+
+    expect(ctx.tools.schemas(alice.agent).map(s => s.name)).toEqual([
+      'core_read',
+      'browser_navigate',
+      ENABLE_TOOLS_NAME,
+    ])
+    const res = await ctx.tools.execute({
+      signal,
+      callId: ToolCallId('c-cdp'),
+      name: ENABLE_TOOLS_NAME,
+      arguments: { names: ['browser_cdp'] },
+      agent: alice.agent,
+    })
+    expect(res.isError).toBe(false)
+    expect(ctx.tools.schemas(alice.agent).map(s => s.name)).toEqual([
+      'core_read',
+      'browser_navigate',
+      'browser_cdp',
+    ])
+  })
 })

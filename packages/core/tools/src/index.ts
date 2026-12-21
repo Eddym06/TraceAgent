@@ -1200,12 +1200,20 @@ export class ToolRuntime extends Service {
       }
     }
     // The scope's own registrations last, shadowing an inherited name and
-    // outside the filter above.
+    // outside the filter above (still honoring `Config.defer` so preset-level
+    // tools such as `tool-browser` can be deferred cleanly).
     if (own !== undefined) {
       for (const [name, definition] of own.tools.entries()) {
         knownNames.add(name)
-        deferred.delete(name)
-        visible.set(name, definition)
+        if (this.deferredNames.has(name) && !(activatedNames?.has(name) ?? false)) {
+          deferred.set(name, definition)
+        } else if (this.deferredNames.has(name)) {
+          deferred.delete(name)
+          activatedDeferred.push([name, definition])
+        } else {
+          deferred.delete(name)
+          visible.set(name, definition)
+        }
       }
     }
     // Keep activated deferred tools after the core prefix so enabling one
