@@ -26,6 +26,7 @@
     "@eddym06/traceagent-attachment": "workspace:^",
     "@eddym06/traceagent-audio": "workspace:^",
     "@eddym06/traceagent-audio-local": "workspace:^",
+    "@eddym06/traceagent-audio-remote": "workspace:^",
     "@eddym06/traceagent-authorization": "workspace:^",
     "@eddym06/traceagent-base": "workspace:^",
     "@eddym06/traceagent-bash-local": "workspace:^",

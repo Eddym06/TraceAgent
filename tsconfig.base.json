@@ -324,6 +324,7 @@
       "@eddym06/traceagent-attachment-local": ["./packages/attachment/attachment-local/src"],
       "@eddym06/traceagent-audio": ["./packages/audio/audio/src"],
       "@eddym06/traceagent-audio-local": ["./packages/audio/audio-local/src"],
+      "@eddym06/traceagent-audio-remote": ["./packages/audio/audio-remote/src"],
       "@eddym06/traceagent-authorization": ["./packages/credentials/authorization/src"],
       "@eddym06/traceagent-authorization/invariant": ["./packages/credentials/authorization/src/invariant.ts"],
       "@eddym06/traceagent-base": ["./packages/bundle/base/src"],

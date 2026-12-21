@@ -120,6 +120,8 @@ flowchart LR
   cfg --> plugin_ta_base_audio
   plugin_ta_base_audio_local["audio-local<br/>@eddym06/traceagent-audio-local"]
   cfg --> plugin_ta_base_audio_local
+  plugin_ta_base_audio_remote["audio-remote<br/>@eddym06/traceagent-audio-remote"]
+  cfg --> plugin_ta_base_audio_remote
   plugin_ta_base_tool_audio["tool-audio<br/>@eddym06/traceagent-tool-audio"]
   cfg --> plugin_ta_base_tool_audio
   plugin_ta_base_tool_bisect["tool-bisect<br/>@eddym06/traceagent-tool-bisect"]
@@ -288,6 +290,7 @@ flowchart LR
 | `tool-data-peek` | `@eddym06/traceagent-tool-data-peek` |
 | `audio` | `@eddym06/traceagent-audio` |
 | `audio-local` | `@eddym06/traceagent-audio-local` |
+| `audio-remote` | `@eddym06/traceagent-audio-remote` |
 | `tool-audio` | `@eddym06/traceagent-tool-audio` |
 | `tool-bisect` | `@eddym06/traceagent-tool-bisect` |
 | `tool-ci-doctor` | `@eddym06/traceagent-tool-ci-doctor` |

@@ -267,8 +267,7 @@ export function listenText(
   if (capture.suspended > 0) {
     lines.push(`${String(capture.suspended)} audio context${capture.suspended === 1 ? ' is' : 's are'} suspended (autoplay policy): the page has not resumed it, usually because no click or key press has reached the page. Interact with the page, then listen again.`)
   }
-  if (capture.lateTap) lines.push('The page loaded before the audio tap was installed, so Web Audio it set up earlier was not heard; reload the page and listen again if this matters.')
-  if (capture.contexts === 0 && capture.media === 0 && !capture.lateTap) lines.push('The page has not connected any Web Audio node to its output and has no playing media element.')
+  if (capture.contexts === 0 && capture.media === 0) lines.push('The page has not connected any Web Audio node to its output and has no playing media element.')
   return [...lines, ...extra].join('\n')
 }
 
@@ -383,7 +382,6 @@ export function apply(ctx: Context, config: Config = {}): void {
           running: capture.running,
           suspended: capture.suspended,
           media: capture.media,
-          lateTap: capture.lateTap,
           inspection,
           events,
           ...transcript === undefined ? {} : { transcript },

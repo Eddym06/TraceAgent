@@ -16,9 +16,13 @@ The agent cannot hear. When it builds a game, a player, an alarm, or a voice fea
 
 `@eddym06/traceagent-audio-local` decodes WAV (integer PCM 8/16/24/32, float 32/64, `WAVE_FORMAT_EXTENSIBLE`) in TypeScript and hands every other format, and other WAV codecs, to ffmpeg through `ctx.subprocess` in a private temporary folder. Metrics are computed over the mono mix (clipping per channel): RMS and peak in dBFS, leading and trailing silence and the silent share by frame, clipping runs, the parabolic-interpolated dominant frequency of the summed Hann-windowed spectrum of the non-silent frames, and energy share in four bands. Event segments come from a frame classifier (silence, one strong peak as a tone, flat spectrum as noise, voice-band energy with syllable-rate level changes as speech, the rest as sound) whose thresholds are `Config` fields; neighbouring frames merge, and tones split by note. Transcription runs whisper.cpp's command-line program on a 16 kHz mono WAV the provider writes, and is available only when `whisperModel` names a model file, so nothing is downloaded.
 
+### Remote transcription
+
+`@eddym06/traceagent-audio-remote` registers the transcription provider `remote`, which posts the audio to an OpenAI-compatible `/audio/transcriptions` endpoint with `verbose_json` and segment timestamps and maps each segment's average log probability to a confidence. It is usable only with a key (`apiKey`, else `OPENAI_API_KEY` from the launch environment), sends the key only to the configured endpoint, and its base-bundle row ships disabled so audio never leaves the machine unless the profile enables it.
+
 ### Hearing the browser
 
-`tool-browser` adds one idle init script to every browser session. It wraps `AudioNode.prototype.connect` and `disconnect` so every node that feeds an `AudioDestinationNode` also feeds a silent `ScriptProcessorNode` tap in the same context, and it marks media elements the page routes into Web Audio. `window.__taAudio.capture(ms)` records the taps, plus `captureStream()` of playing, unmuted media elements the page did not route, for exactly `ms`, and returns one mono mix and how many contexts were running or suspended. The tap sits after the page's own gain, so a page that mutes itself is silent to it. `audio_browser_listen` calls the capture with a bounded `durationMs`, evaluates the tap into a page that loaded before it existed (and says that earlier Web Audio was not heard), analyses the clip through `ctx.audio`, and explains silence: a suspended context (autoplay policy), a late tap, or a page with no audio output. A saved clip goes to a temporary folder removed with the plugin scope.
+`tool-browser` adds one idle init script to every browser session. It wraps `AudioNode.prototype.connect` and `disconnect` so every node that feeds an `AudioDestinationNode` also feeds a silent `ScriptProcessorNode` tap in the same context, and it marks media elements the page routes into Web Audio. `window.__taAudio.capture(ms)` records the taps, plus `captureStream()` of playing, unmuted media elements the page did not route, for exactly `ms`, and returns one mono mix and how many contexts were running or suspended. The tap sits after the page's own gain, so a page that mutes itself is silent to it. `audio_browser_listen` calls the capture with a bounded `durationMs`, analyses the clip through `ctx.audio`, and explains silence: a suspended context (autoplay policy) or a page with no audio output. It only calls the tap, so `tool-audio` has no runtime import from `tool-browser` and loads in compositions without a browser. A saved clip goes to a temporary folder removed with the plugin scope.
 
 ### Tools
 
@@ -33,7 +37,7 @@ The agent cannot hear. When it builds a game, a player, an alarm, or a voice fea
 
 ## Consequences
 
-- Phase C's remote provider (`audio-remote`, an OpenAI-compatible transcription endpoint) and Phase D's Web card are not in this change; `docs/audio-engine-PROGRESS.md` tracks them.
+- Phase D's Web card is not in this change; `docs/audio-engine-PROGRESS.md` tracks it.
 - The tap script is covered by a Node test over a simulated Web Audio graph; a Chromium test that plays an `OscillatorNode` and then mutes it is pending, because the container that wrote this change has no Chromium.
 - The audio tools are deferred, so sessions that never enable them pay only the `enable_tools` summary lines and the guidance section.
 - Only the main frame is captured; audio played inside an iframe is not heard.

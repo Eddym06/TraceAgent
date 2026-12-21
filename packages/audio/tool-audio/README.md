@@ -85,7 +85,7 @@ Prefix-stable while the enabled set remains unchanged.
 
 #### What the model sees
 
-Plain text, one fact per line, with a JSON copy of the structured result in the value for presenters; raw audio never reaches the model. When nothing sounds, the result says so and names the likely cause: a suspended `AudioContext` (the autoplay policy, until a click or key press reaches the page), a page that loaded before the tap, or a page with no audio output at all. A listen to a page that plays a tone reads like this.
+Plain text, one fact per line, with a JSON copy of the structured result in the value for presenters; raw audio never reaches the model. When nothing sounds, the result says so and names the likely cause: a suspended `AudioContext` (the autoplay policy, until a click or key press reaches the page) or a page with no audio output at all. A listen to a page that plays a tone reads like this.
 
 ##### audio_browser_listen result
 

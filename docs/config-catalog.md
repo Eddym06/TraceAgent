@@ -449,6 +449,30 @@ export interface Config {
 
 Source: [`packages/audio/audio-local/src/index.ts:49`](../packages/audio/audio-local/src/index.ts)
 
+<a id="eddym06traceagent-audio-remote"></a>
+
+## `@eddym06/traceagent-audio-remote`
+
+Requires: `audio`
+
+```ts config-catalog
+/** Configuration of the remote provider. */
+export interface Config {
+  /** API key; falls back to `OPENAI_API_KEY` in the launch environment. Empty leaves the provider unavailable. */
+  apiKey?: string
+  /** Endpoint base; `/audio/transcriptions` is appended. */
+  baseUrl?: string
+  /** Transcription model name. */
+  model?: string
+  /** Largest upload, in bytes; the OpenAI endpoint refuses files over 25 MB. */
+  maxUploadBytes?: number
+  /** Longest request, in milliseconds. */
+  requestTimeoutMs?: number
+}
+```
+
+Source: [`packages/audio/audio-remote/src/index.ts:21`](../packages/audio/audio-remote/src/index.ts)
+
 <a id="eddym06traceagent-bash-local"></a>
 
 ## `@eddym06/traceagent-bash-local`

@@ -1467,6 +1467,25 @@ importers:
         specifier: workspace:^
         version: link:../../subprocess/subprocess-local
 
+  packages/audio/audio-remote:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-audio':
+        specifier: workspace:^
+        version: link:../audio
+      '@eddym06/traceagent-launch-environment':
+        specifier: workspace:^
+        version: link:../../util/launch-environment
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+
   packages/audio/tool-audio:
     dependencies:
       '@eddym06/schemastery':
@@ -1674,6 +1693,9 @@ importers:
       '@eddym06/traceagent-audio-local':
         specifier: workspace:^
         version: link:../../audio/audio-local
+      '@eddym06/traceagent-audio-remote':
+        specifier: workspace:^
+        version: link:../../audio/audio-remote
       '@eddym06/traceagent-bash-sandbox':
         specifier: workspace:^
         version: link:../../shell/bash-sandbox
@@ -13305,6 +13327,9 @@ importers:
       '@eddym06/traceagent-audio-local':
         specifier: workspace:^
         version: link:../../packages/audio/audio-local
+      '@eddym06/traceagent-audio-remote':
+        specifier: workspace:^
+        version: link:../../packages/audio/audio-remote
       '@eddym06/traceagent-authorization':
         specifier: workspace:^
         version: link:../../packages/credentials/authorization

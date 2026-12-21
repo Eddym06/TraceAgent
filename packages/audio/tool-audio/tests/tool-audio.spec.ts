@@ -238,7 +238,6 @@ function fakePage(answers: unknown[], url = 'http://localhost:5173/'): AudioPage
     },
     evaluate(expression: string) {
       scripts.push(expression)
-      if (expression.startsWith('(() =>')) return Promise.resolve(undefined)
       return answers.length === 0 ? new Promise(() => undefined) : Promise.resolve(answers.shift())
     },
   }
@@ -276,24 +275,24 @@ describe('audio_browser_listen', () => {
     expect(lines[1]).toBe('Sound: yes, RMS -16.0 dBFS, peak -12.0 dBFS, from 100 ms to 500 ms.')
     expect(result.text).toMatch(/100 ms–500 ms tone 88\d\.\d Hz/)
     expect(page.scripts[0]).toBe('window.__taAudio ? window.__taAudio.capture(500) : null')
-    expect(JSON.parse(result.value?.json ?? '{}')).toMatchObject({ url: 'http://localhost:5173/', durationMs: 500, contexts: 2, lateTap: false })
+    expect(JSON.parse(result.value?.json ?? '{}')).toMatchObject({ url: 'http://localhost:5173/', durationMs: 500, contexts: 2 })
   })
 
   it('says when nothing sounded and why', async () => {
-    const page = fakePage([null, capture(new Float32Array(RATE / 2), { contexts: 1, running: 0, suspended: 1 })])
+    const page = fakePage([capture(new Float32Array(RATE / 2), { contexts: 1, running: 0, suspended: 1 })])
     const ctx = await setup(await project({}), {}, browserWith(page))
     const result = await call(ctx, 'audio_browser_listen', { durationMs: 500 })
     expect(result.text.split('\n')).toEqual([
       'Listened to http://localhost:5173/ for 500 ms (1 audio context, 0 playing media elements).',
       'Sound: none; every frame stayed under -60 dBFS.',
       '1 audio context is suspended (autoplay policy): the page has not resumed it, usually because no click or key press has reached the page. Interact with the page, then listen again.',
-      'The page loaded before the audio tap was installed, so Web Audio it set up earlier was not heard; reload the page and listen again if this matters.',
     ])
-    expect(page.scripts[1]).toContain('window.__taAudio = { capture }')
+    const untapped = await setup(await project({}), {}, browserWith(fakePage([null])))
+    expect((await call(untapped, 'audio_browser_listen', { durationMs: 100 })).text).toContain('this page has no audio tap')
   })
 
   it('says when the page has no audio at all, and words plural suspended contexts', () => {
-    const silent: PageCapture = { pcm: mono(new Float32Array(10)), contexts: 0, running: 0, suspended: 0, media: 0, lateTap: false }
+    const silent: PageCapture = { pcm: mono(new Float32Array(10)), contexts: 0, running: 0, suspended: 0, media: 0 }
     const metrics = {
       rmsDb: -Infinity, peakDb: -Infinity, leadingSilenceMs: 0, trailingSilenceMs: 0, silentShare: 1,
       clipping: { runs: 0, samples: 0, spans: [] }, bands: { subBass: 0, lowMid: 0, highMid: 0, high: 0 },
@@ -343,7 +342,7 @@ describe('ClipStore', () => {
   it('disposes an unused store', async () => {
     const store = new ClipStore(2)
     await store.dispose()
-    const file = await store.save({ pcm: mono(new Float32Array(4)), contexts: 0, running: 0, suspended: 0, media: 0, lateTap: false })
+    const file = await store.save({ pcm: mono(new Float32Array(4)), contexts: 0, running: 0, suspended: 0, media: 0 })
     expect(file).toMatch(/listen-1\.wav$/)
     await store.dispose()
     await expect(stat(file)).rejects.toThrow()

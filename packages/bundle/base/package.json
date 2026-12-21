@@ -45,6 +45,7 @@
     "@eddym06/traceagent-attachment-local": "workspace:^",
     "@eddym06/traceagent-audio": "workspace:^",
     "@eddym06/traceagent-audio-local": "workspace:^",
+    "@eddym06/traceagent-audio-remote": "workspace:^",
     "@eddym06/traceagent-bash-sandbox": "workspace:^",
     "@eddym06/traceagent-command-compact": "workspace:^",
     "@eddym06/traceagent-command-feedback": "workspace:^",

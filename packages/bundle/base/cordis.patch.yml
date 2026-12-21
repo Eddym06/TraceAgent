@@ -340,6 +340,13 @@
     - id: audio-local
       name: '@eddym06/traceagent-audio-local'
 
+    # Remote transcription through an OpenAI-compatible endpoint. Off by default
+    # so no audio leaves the machine unless the profile enables this row; it
+    # reads OPENAI_API_KEY from the launch environment when apiKey is unset.
+    - id: audio-remote
+      name: '@eddym06/traceagent-audio-remote'
+      disabled: true
+
     - id: tool-audio
       name: '@eddym06/traceagent-tool-audio'
 

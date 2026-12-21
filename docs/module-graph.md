@@ -140,6 +140,7 @@ flowchart TD
   subgraph group_audio["packages/audio"]
     pkg_audio["audio"]
     pkg_audio_local["audio-local"]
+    pkg_audio_remote["audio-remote"]
     pkg_tool_audio["tool-audio"]
   end
   subgraph group_boot["packages/boot"]
@@ -490,6 +491,8 @@ flowchart TD
   pkg_attachment_local --> pkg_home_paths
   pkg_audio_local --> pkg_audio
   pkg_audio_local --> pkg_subprocess
+  pkg_audio_remote --> pkg_audio
+  pkg_audio_remote --> pkg_launch_environment
   pkg_client_file_upload --> pkg_scope
   pkg_authorization --> pkg_credentials
   pkg_authorization --> pkg_invariants
@@ -1602,6 +1605,7 @@ flowchart TD
 | [`api-remotes`](../packages/api/remotes) | `api` | [`scope`](../packages/core/scope) |
 | [`attachment-local`](../packages/attachment/attachment-local) | `attachment` | [`attachment`](../packages/attachment/attachment), [`home-paths`](../packages/util/home-paths) |
 | [`audio-local`](../packages/audio/audio-local) | `audio` | [`audio`](../packages/audio/audio), [`subprocess`](../packages/subprocess/subprocess) |
+| [`audio-remote`](../packages/audio/audio-remote) | `audio` | [`audio`](../packages/audio/audio), [`launch-environment`](../packages/util/launch-environment) |
 | [`client-file-upload`](../packages/client/file-upload) | `client` | [`scope`](../packages/core/scope) |
 | [`authorization`](../packages/credentials/authorization) | `credentials` | [`credentials`](../packages/credentials/credentials), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm) |
 | [`credentials-local`](../packages/credentials/credentials-local) | `credentials` | [`atomic-write`](../packages/util/atomic-write), [`credentials`](../packages/credentials/credentials), [`home-paths`](../packages/util/home-paths), [`launch-environment`](../packages/util/launch-environment) |

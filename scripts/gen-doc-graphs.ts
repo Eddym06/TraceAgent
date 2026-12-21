@@ -639,7 +639,7 @@ const SERVICE_ROLES: ServiceRole[] = [
     pkg: 'audio',
     title: 'Audio analysis and transcription provider registry',
     mode: 'seam',
-    implementations: ['audio-local'],
+    implementations: ['audio-local', 'audio-remote'],
     consumers: ['tool-audio'],
     note: 'Analysis and transcription providers register into one ctx.audio seam; tool-audio owns the model-facing names and reads files through ctx.fs.',
   },

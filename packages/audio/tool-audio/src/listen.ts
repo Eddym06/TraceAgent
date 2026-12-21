@@ -1,10 +1,10 @@
 /**
  * Bounded capture of what the agent browser's active page plays, through the audio tap that `tool-browser`
- * installs in every frame (`window.__taAudio`).
+ * installs in every frame of its browser context before page code runs (`window.__taAudio`). This module only
+ * calls the tap, so the tool package needs no runtime import from `tool-browser`.
  * @module @eddym06/traceagent-tool-audio/listen
  */
 
-import { AUDIO_TAP_SCRIPT } from '@eddym06/traceagent-tool-browser'
 import type { PcmAudio } from '@eddym06/traceagent-audio'
 
 /** The part of a Playwright page this module uses. */
@@ -38,36 +38,28 @@ export interface PageCapture {
   readonly suspended: number
   /** Playing `<audio>` or `<video>` elements recorded through `captureStream()`. */
   readonly media: number
-  /** True when the tap was installed during this call, so Web Audio built earlier was not heard. */
-  readonly lateTap: boolean
 }
 
 /**
- * Record `ms` milliseconds of the page's audio. When the page has no tap (it loaded before the browser installed
- * one), the tap is evaluated into it first and the result says so.
+ * Record `ms` milliseconds of the page's audio.
  * @param page - the active page.
  * @param ms - the recording length.
  * @param graceMs - time allowed beyond `ms` before the capture counts as failed.
  * @returns the capture.
- * @throws Error when the page does not answer within `ms + graceMs` or answers with something else.
+ * @throws Error when the page has no tap, does not answer within `ms + graceMs`, or answers with something else.
  */
 export async function capturePage(page: AudioPage, ms: number, graceMs: number): Promise<PageCapture> {
-  const expression = `window.__taAudio ? window.__taAudio.capture(${String(ms)}) : null`
-  let lateTap = false
-  let raw = await withDeadline(page.evaluate(expression), ms + graceMs)
+  const raw = await withDeadline(page.evaluate(`window.__taAudio ? window.__taAudio.capture(${String(ms)}) : null`), ms + graceMs)
   if (raw === null) {
-    lateTap = true
-    await page.evaluate(AUDIO_TAP_SCRIPT)
-    raw = await withDeadline(page.evaluate(expression), ms + graceMs)
+    throw new Error('this page has no audio tap: it has no Web Audio support, or it was opened by a browser that does not install the tap. Reload it with browser_navigate and listen again.')
   }
-  if (!isTapCapture(raw)) throw new Error('the page did not return an audio capture; it may not support Web Audio')
+  if (!isTapCapture(raw)) throw new Error('the page did not return an audio capture')
   return {
     pcm: { sampleRate: raw.sampleRate, channels: [decodeFloat32(raw.data)] },
     contexts: raw.contexts,
     running: raw.running,
     suspended: raw.suspended,
     media: raw.media,
-    lateTap,
   }
 }
 

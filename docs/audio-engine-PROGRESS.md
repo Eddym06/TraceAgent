@@ -57,15 +57,18 @@ The capture lives with `tool-browser`, which owns Chromium. `tool-browser` adds 
 | Design (this page) | `1cd8f9f` |
 | Seam `ctx.audio` (`packages/audio/audio`) and the `local` provider (`packages/audio/audio-local`): WAV decoder, metrics, event segments, ffmpeg decoding, whisper.cpp transcription, 100% coverage, real-ffmpeg FLAC test when ffmpeg is installed | `a2eabed` |
 | Phase B: audio tap in `tool-browser` (`src/page/audio-tap.ts`, added to every browser session) with a Node test over a simulated Web Audio graph; `tool-audio` with `audio_inspect`, `audio_events`, `audio_transcribe`, `audio_browser_listen`, limit tests, 100% coverage | `7611853` |
-| Wiring: `audio`, `audio-local`, `tool-audio` rows in the base bundle and the four agent presets (disabled in the web-app plane), the four tools in `tools.defer`, catalogs, subsystem page `docs/subsystems/audio.md`, persona line, checkpoint policy, Agent Note | this commit |
+| Wiring: `audio`, `audio-local`, `tool-audio` rows in the base bundle and the four agent presets (disabled in the web-app plane), the four tools in `tools.defer`, catalogs, subsystem page `docs/subsystems/audio.md`, persona line, checkpoint policy, Agent Note | `29ef86d` |
+| Phase C remote: `audio-remote` (OpenAI-compatible `/audio/transcriptions`, base-bundle row disabled), `tool-audio` no longer imports `tool-browser` at runtime, headless session snapshots refreshed for the audio section and schemas | this commit |
 
 ## In progress
 
 Nothing yet.
 
+## Snapshot lanes
+
+The headless session snapshots pass with this branch (109 of 133 pass locally; the rest are below). The ACP scenarios and the TypeScript SDK scenarios that still fail compare against headers from before tools were deferred (#40) and print the local-only `config_option_update` line; their diffs show tools that the SDK profile defers and the headless expected files list (such as `api_lookup`), and `bash-tool` over the SDK fails with no audio line in its diff at all. Refreshing them is `ROADMAP-FUTURO.md` step 0, a separate PR, so this branch commits only the audio additions to the shared `system-prompt.expected.md` and `tool-schemas.expected.json` files.
+
 ## Pending, in this order
 
-1. Refresh the session and SDK snapshots for the new guidance section and the `enable_tools` summary lines.
-2. Phase C remote: `audio-remote`.
-3. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain); this container has no Chromium, so it runs where the browser suite runs.
-4. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
+1. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain); this container has no Chromium, so it runs where the browser suite runs.
+2. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
