@@ -387,10 +387,10 @@ function levelSpread(frames: readonly Frame[]): number {
   return Math.sqrt(levels.reduce((sum, value) => sum + (value - mean) ** 2, 0) / levels.length)
 }
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 1 ? sorted[middle] as number : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2
+/** Median of a non-empty list: the mean of its two middle values, which are the same value for an odd count. */
+function median(values: readonly number[]): number {
+  const sorted = Float64Array.from(values).sort()
+  return ((sorted[(sorted.length - 1) >> 1] as number) + (sorted[sorted.length >> 1] as number)) / 2
 }
 
 /**
