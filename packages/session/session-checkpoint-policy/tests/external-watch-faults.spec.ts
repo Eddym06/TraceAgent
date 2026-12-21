@@ -220,8 +220,7 @@ describe('filesystem faults while walking', { timeout: WATCH_TEST_TIMEOUT_MS }, 
       start: false,
     })
     await rig.tracker.start()
-    await sleep(300)
-    const records = await rig.records()
+    const records = await rig.until(list => list.some(record => record.gap === 'index-incomplete' && record.reconciled === false))
     expect(records.some(record => record.gap === 'index-incomplete' && record.reconciled === false)).toBe(true)
     expect(rig.tracker.indexComplete).toBe(false)
   })

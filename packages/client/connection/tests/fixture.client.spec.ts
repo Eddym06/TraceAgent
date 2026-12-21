@@ -770,10 +770,11 @@ describe('createFixtureApi', () => {
       content: [{ type: 'text', text: 'report model' }],
     }))
     expect(prompt.result.ok).toBe(true)
-    await new Promise(resolve => setTimeout(resolve, 600))
-    const after = await api.sessions.history(req({ sessionId }))
-    if (!after.result.ok) throw new Error('history failed')
-    expect(JSON.stringify(after.result.value.records)).toContain('openai/gpt-5')
+    await vi.waitFor(async () => {
+      const after = await api.sessions.history(req({ sessionId }))
+      if (!after.result.ok) throw new Error('history failed')
+      expect(JSON.stringify(after.result.value.records)).toContain('openai/gpt-5')
+    }, { timeout: 5_000 })
   })
 
   it('serves configured DeepSeek readiness and keeps credential values write-only', async () => {
