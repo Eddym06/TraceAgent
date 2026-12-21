@@ -1080,12 +1080,19 @@ class WebFetchOutputBody2(TypedDict):
     kind: Literal["text"]
     content: str
 
+class WebFetchOutputSpill(TypedDict):
+    locator: str
+    bytes: int
+    retrievalHint: str
+    complete: bool
+
 class WebFetchOutput(TypedDict):
     url: str
     statusCode: int
     body: WebFetchOutputBody1 | WebFetchOutputBody2
     truncated: bool
     cachedAgeMs: NotRequired[int]
+    spill: NotRequired[WebFetchOutputSpill]
 
 class WebSearchArgs(TypedDict):
     # Required search queries; accepts 1–4 items and merges their results.

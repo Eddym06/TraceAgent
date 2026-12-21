@@ -27,6 +27,7 @@ export type {
   WebFetchProvider,
   WebFetchRequest,
   WebFetchResult,
+  WebFetchRetainedBody,
   WebSearchProvider,
   WebSearchRequest,
   WebSearchResult,

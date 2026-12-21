@@ -1357,6 +1357,12 @@ interface ToolOutputMap {
     };
     truncated: boolean;
     cachedAgeMs?: number;
+    spill?: {
+      locator: string;
+      bytes: number;
+      retrievalHint: string;
+      complete: boolean;
+    };
   };
   web_search: {
     content?: string;

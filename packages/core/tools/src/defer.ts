@@ -73,30 +73,29 @@ export function createEnableToolsTool(registry: ToolRuntime): ToolDefinition {
         additionalProperties: false,
       },
       render(_args, value) {
-        const result = value as { activated: string[]; alreadyActive: string[] }
         const parts: string[] = []
-        if (result.activated.length > 0) {
-          parts.push(`Enabled for this session: ${result.activated.join(', ')}.`)
+        if (value.activated.length > 0) {
+          parts.push(`Enabled for this session: ${value.activated.join(', ')}.`)
         }
-        if (result.alreadyActive.length > 0) {
-          parts.push(`Already enabled: ${result.alreadyActive.join(', ')}.`)
+        if (value.alreadyActive.length > 0) {
+          parts.push(`Already enabled: ${value.alreadyActive.join(', ')}.`)
         }
         return [{ type: 'text', text: parts.join(' ') }]
       },
     },
-    async execute(args, exec) {
+    execute(args, exec) {
       if (exec.agent === undefined) {
-        throw new Error(`${ENABLE_TOOLS_NAME} requires an agent scope`)
+        return Promise.reject(new Error(`${ENABLE_TOOLS_NAME} requires an agent scope`))
       }
       const names = args.names
       if (names.length === 0) {
-        throw new Error(`${ENABLE_TOOLS_NAME}: pass at least one deferred tool name`)
+        return Promise.reject(new Error(`${ENABLE_TOOLS_NAME}: pass at least one deferred tool name`))
       }
       const result = registry.activateFor(exec.agent, names)
       if (result.activated.length > 0) {
         exec.agent.session.append('tool/activated', { names: result.activated }, { ignorable: true })
       }
-      return result
+      return Promise.resolve(result)
     },
   })
 }

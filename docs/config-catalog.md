@@ -4511,7 +4511,7 @@ export interface WebRuntimeConfig {
 }
 ```
 
-Source: [`packages/web/web/src/index.ts:56`](../packages/web/web/src/index.ts)
+Source: [`packages/web/web/src/index.ts:57`](../packages/web/web/src/index.ts)
 
 <a id="eddym06traceagent-web-app"></a>
 

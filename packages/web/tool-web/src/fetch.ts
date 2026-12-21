@@ -9,7 +9,8 @@ import type { Context } from '@eddym06/cordis'
 import TurndownService from 'turndown'
 import { gfm } from '@joplin/turndown-plugin-gfm'
 import { defineTool } from '@eddym06/traceagent-tools'
-import type { GenericCallView, ToolResult, WebFetchResultView } from '@eddym06/traceagent-tools'
+import type { GenericCallView, ToolExecution, ToolResult, WebFetchResultView } from '@eddym06/traceagent-tools'
+import type { SpillRef } from '@eddym06/traceagent-spill'
 import type { WebFetchBody, WebFetchResult } from '@eddym06/traceagent-web'
 import { assertNever, type JsonValue } from '@eddym06/traceagent-util-values'
 import { EXTERNAL_WEB_CONTENT_NOTICE } from './trust.ts'
@@ -361,8 +362,22 @@ function renderBody(body: WebFetchBody, maxInputChars: number, full: boolean): R
   }
 }
 
-/** The truncation notice appended when the provider or the output cap cut content. */
+/** The truncation notice appended when the provider or the output cap cut content and nothing was saved. */
 const TRUNCATION_FOOTER = '\n\n(Content truncated. Fetch a more specific URL or section for the full text.)'
+
+/**
+ * The truncation notice for a fetch whose fetched source text was saved out of
+ * context.
+ *
+ * @param body - the fetched body, whose kind names the saved text.
+ * @param spill - where the source text was saved.
+ * @returns the footer naming the saved text, its size, its locator, and how to read it.
+ */
+function spillFooter(body: WebFetchBody, spill: WebFetchSpill): string {
+  const source = body.kind === 'html' ? 'HTML source' : 'text'
+  const extent = spill.complete ? `The complete fetched ${source}` : `The fetched ${source} up to the provider's size limit`
+  return `\n\n(Content truncated. ${extent} (${String(spill.bytes)} bytes) is saved at ${spill.locator}. ${spill.retrievalHint})`
+}
 
 /** A rendered fetch output: the model-facing text and its effective truncation. */
 interface RenderedFetch {
@@ -381,9 +396,26 @@ interface RenderedFetch {
  * The `web_fetch` output value: the seam's result plus, for an answer served
  * from the session cache, how old that answer is.
  */
-export type WebFetchValue = WebFetchResult & {
+export type WebFetchValue = Omit<WebFetchResult, 'retainedBody'> & {
   /** Milliseconds since the cached fetch; absent for a live fetch. */
   cachedAgeMs?: number
+  /** Where the fetched source text was saved when the returned text cuts it. */
+  spill?: WebFetchSpill
+}
+
+/**
+ * The saved copy of a fetched source text that the returned output cuts, as
+ * `ctx.spillStore` reported it.
+ */
+export interface WebFetchSpill {
+  /** The backend's model-facing locator. */
+  locator: string
+  /** Exact UTF-8 bytes saved. */
+  bytes: number
+  /** The backend's guidance for reading the locator. */
+  retrievalHint: string
+  /** False when the provider's size limit stopped the read, so the saved text is itself a prefix. */
+  complete: boolean
 }
 
 /**
@@ -443,10 +475,11 @@ function computeFetchOutput(result: WebFetchValue, maxOutputChars: number, full:
   const header = `Fetched ${result.url} (HTTP ${String(result.statusCode)}${age})${scope}\n\n${EXTERNAL_WEB_CONTENT_NOTICE}\n\n`
   const prefix = `${header}${rendered.text}`
   const truncated = result.truncated || rendered.sourceTruncated || prefix.length > maxOutputChars
-  const complete = `${prefix}${truncated ? TRUNCATION_FOOTER : ''}`
+  const footer = result.spill === undefined ? TRUNCATION_FOOTER : spillFooter(result.body, result.spill)
+  const complete = `${prefix}${truncated ? footer : ''}`
   if (complete.length <= maxOutputChars) return { text: complete, truncated }
-  if (maxOutputChars < TRUNCATION_FOOTER.length) return { text: complete.slice(0, maxOutputChars), truncated }
-  return { text: `${prefix.slice(0, maxOutputChars - TRUNCATION_FOOTER.length)}${TRUNCATION_FOOTER}`, truncated }
+  if (maxOutputChars < footer.length) return { text: complete.slice(0, maxOutputChars), truncated }
+  return { text: `${prefix.slice(0, maxOutputChars - footer.length)}${footer}`, truncated }
 }
 
 /**
@@ -559,7 +592,7 @@ export interface WebFetchCacheOptions {
 
 /** One cached fetch: the value returned and when it was fetched. */
 interface CachedFetch {
-  value: WebFetchResult
+  value: WebFetchValue
   fetchedAt: number
 }
 
@@ -585,7 +618,7 @@ class FetchCache {
   }
 
   /** Store a fetch, evicting the least recently used entries over the cap. */
-  set(key: string, value: WebFetchResult, now: number): void {
+  set(key: string, value: WebFetchValue, now: number): void {
     this.entries.delete(key)
     this.entries.set(key, { value, fetchedAt: now })
     for (const oldest of this.entries.keys()) {
@@ -593,6 +626,48 @@ class FetchCache {
       this.entries.delete(oldest)
     }
   }
+}
+
+/**
+ * Best-effort save of the fetched source text that the returned output cuts:
+ * the provider's {@link WebFetchResult.retainedBody} when the provider capped
+ * the body, otherwise the body itself when it is longer than the characters the
+ * tool converts. `spillStore` is optional and read with `ctx.get()`; a missing
+ * backend, a call with no session, or a rejected save logs a warning and leaves
+ * the fetch result as it is.
+ *
+ * @param ctx - the plugin context; `spillStore` is looked up per call.
+ * @param exec - the tool execution; supplies the owning session, tool name, and call id.
+ * @param result - the provider's fetch outcome.
+ * @param maxOutputChars - the tool's conversion and output cap.
+ * @returns where the text was saved, or `undefined` when nothing was cut or the save did not happen.
+ */
+async function saveFetchedSource(
+  ctx: Context,
+  exec: ToolExecution,
+  result: WebFetchResult,
+  maxOutputChars: number,
+): Promise<WebFetchSpill | undefined> {
+  const source = result.retainedBody
+    ?? (result.body.content.length > maxOutputChars ? { content: result.body.content, complete: !result.truncated } : undefined)
+  if (source === undefined) return undefined
+  const sessionId = exec.agent?.session.header.id
+  const spillStore = ctx.get('spillStore')
+  if (sessionId === undefined || !spillStore) return undefined
+  let ref: SpillRef
+  try {
+    ref = await spillStore.saveText({
+      owner: { sessionId },
+      source: { kind: 'tool', toolName: exec.name, callId: exec.callId, label: 'fetched source' },
+      suggestedName: result.body.kind === 'html' ? 'web_fetch.html' : 'web_fetch.txt',
+      content: source.content,
+    })
+  } catch (error: unknown) {
+    // Best-effort: a storage failure keeps the fetch result and its generic truncation notice.
+    ctx.logger.warn(`tool-web: saveText failed for web_fetch: ${String(error)}; fetched source not saved`)
+    return undefined
+  }
+  return { locator: ref.locator, bytes: ref.bytes, retrievalHint: ref.retrievalHint, complete: source.complete }
 }
 
 /** Default session cache: five minutes, 64 URLs. */
@@ -666,6 +741,16 @@ export function applyWebFetchTool(
           },
           truncated: { type: 'boolean', required: true },
           cachedAgeMs: { type: 'integer' },
+          spill: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              locator: { type: 'string', required: true },
+              bytes: { type: 'integer', required: true },
+              retrievalHint: { type: 'string', required: true },
+              complete: { type: 'boolean', required: true },
+            },
+          },
         },
       },
       render: (args, value) => [{ type: 'text', text: formatFetchOutput(value, maxOutputChars, args.full === true) }],
@@ -687,11 +772,13 @@ export function applyWebFetchTool(
         { url: input.url },
         exec.signal,
       )
-      const value: WebFetchResult = {
+      const spill = await saveFetchedSource(ctx, exec, result, maxOutputChars)
+      const value: WebFetchValue = {
         url: result.url,
         statusCode: result.statusCode,
         body: { kind: result.body.kind, content: result.body.content },
         truncated: result.truncated,
+        ...spill !== undefined ? { spill } : {},
       }
       if (cache !== undefined && key !== undefined && result.statusCode >= 200 && result.statusCode < 300) cache.set(key, value, Date.now())
       return value

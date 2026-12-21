@@ -12668,6 +12668,9 @@ importers:
       '@eddym06/traceagent-session':
         specifier: workspace:^
         version: link:../../core/session
+      '@eddym06/traceagent-spill':
+        specifier: workspace:^
+        version: link:../../spill/spill
       '@eddym06/traceagent-spill-local':
         specifier: workspace:^
         version: link:../../spill/spill-local

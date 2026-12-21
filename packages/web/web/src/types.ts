@@ -80,6 +80,21 @@ export interface WebFetchResult {
   readonly body: WebFetchBody
   /** True when the provider capped the decoded body. */
   readonly truncated: boolean
+  /**
+   * Every character the provider decoded, present only when `body.content`
+   * keeps a prefix of it. A consumer may persist it out of context (for example
+   * through `ctx.spillStore`) and must not copy it into a model request or a
+   * session event.
+   */
+  readonly retainedBody?: WebFetchRetainedBody
+}
+
+/** The decoded text a provider read beyond the {@link WebFetchResult.body} it returned. */
+export interface WebFetchRetainedBody {
+  /** Every decoded character the provider read. */
+  readonly content: string
+  /** False when the provider's byte cap also stopped the read, so `content` is a prefix of the resource. */
+  readonly complete: boolean
 }
 
 /**
