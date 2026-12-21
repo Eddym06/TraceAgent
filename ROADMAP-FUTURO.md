@@ -93,3 +93,57 @@ Siguiendo `docs/architecture.md`, no se añade lógica al `agent-loop`; se const
    - Skills curadas de fábrica (`debug-ci`, `refactor-safe`, `ui-qa`, `migrate-deps`) que indiquen en qué orden activar y encadenar herramientas diferidas.
 7. **Arnés de métricas y evals agénticas (Fase 5 de `PLAN.md`)**
    - Suite pequeña de tareas reproducibles para medir por versión: tasa de éxito, tokens por turno, latencia y tasa de rollback.
+
+---
+
+## 5. Guía de ejecución para agente en la nube (Claude Code Duet)
+
+Esta sección resume todo lo necesario para ejecutar el roadmap desde un entorno Linux en la nube **sin depender de contexto previo ni romper CI**.
+
+### Reglas y seguridad
+- Leer `AGENTS.md`, `docs/architecture.md` y `docs/defensive-patterns.md` antes de editar `packages/`.
+- Trabajar en un **PR / rama independiente por bloque** (nunca un PR gigante mezclando audio, UI y snapshots).
+- **No tocar** `UPDATE*.md` ni ramas/tags protegidos (`rescue/*`, `safe-before-*`, `recovery/*`, `rebrand/*`).
+- No usar comandos destructivos (`git reset --hard`, `git checkout -- .`, `git restore .`, `git clean -fd`).
+- **Idioma:** código/JSDoc/PR en inglés; copias de UI en `en` y `es` (`verify-client-ui-i18n`); **nunca** crear ni editar chino (`*.zh.md`, `*.i18n.yaml`).
+
+### Generadores obligatorios según lo que cambies
+- Cambios en `ToolRuntime`, servicios o `Config` → `pnpm exec tsx scripts/gen-cordis-catalog.ts` y `pnpm exec tsx scripts/gen-config-catalog.ts`.
+- Cambios en `SessionEventMap` → `pnpm exec tsx scripts/gen-persistence-catalog.ts`.
+- Cambios en eventos emitidos/escuchados → `pnpm exec tsx scripts/gen-doc-graphs.ts`.
+- Cambios en `packages/client/ui-theme/src/styles/traceagent-tokens.css` → `node docs/design/scripts/gen-tokens-doc.mjs` y `node docs/design/scripts/export-dtcg.mjs`.
+- Cambios en paquetes/dependencias → `pnpm install && pnpm run typecheck && pnpm run verify:workspace`.
+
+### Ventaja del entorno Linux en la nube (Paso 0)
+Los **76 snapshots de sesión** y la suite e2e web (`node 24 / snapshots and artifacts`) **sí corren en Linux**. Ejecutar **Paso 0 primero** deja CI en verde real antes de abrir los PRs de features:
+1. Refrescar `snapshots/session/*/tool-schemas.expected.json` tras `#40` y `6355c90` (`defer` de las 14 herramientas de `#29` y las 11 avanzadas de `tool-browser`).
+2. Refrescar los goldens de e2e web (`snapshots/web/*/session.v3.jsonl` y `apps/web/tests/*.e2e.ts`) desfasados desde `#20`, revisando que cada diff sea un cambio intencional y no un bug oculto.
+
+### Orden de ejecución y carriles paralelos
+
+| Paso | Bloque | Depende de | PR sugerido |
+| --- | --- | --- | --- |
+| **0** | Refresh de snapshots de sesión (`#40`, `6355c90`) y e2e web (`#20`) | Ninguno | `test(snapshots): refresh session schemas and web e2e goldens` |
+| **1A** | `ctx.audio` Fase A (`packages/audio/audio`, `audio-local`, `audio_inspect`) | Paso 0 | `feat(audio): add ctx.audio seam and local signal analyzer` |
+| **1B** | `EmptyHero` con estado real del workspace + estados de error en updater | Paso 0 | `feat(ui): show workspace readiness in EmptyHero and updater errors` |
+| **1C** | Limpieza CSS/GPU P1 (`body, body *`, `corner-shape`, `glass-lens.ts`) | Paso 0 | `perf(ui-theme): scope universal selectors and trim glass-lens overhead` |
+| **1D** | Virtualización de turnos cerrados en `ChatView` | Paso 0 | `perf(ui-chat): virtualize closed turns in long sessions` |
+| **2A** | `ctx.audio` Fase B (`audio_browser_listen` integrado con `tool-browser`) | 1A | `feat(audio,browser): capture bounded browser tab audio` |
+| **2B** | `ctx.audio` Fase C (`audio_transcribe` local opcional + remoto) | 1A | `feat(audio): add timestamped transcription providers` |
+| **3** | Timeline unificada (`workspace-checkpoint-store` + diffs + `rrweb`) | 1D | `feat(ui): unify checkpoints, diffs, and browser replay per turn` |
+| **4** | Modo Review/Verificador, búsqueda en `enable_tools`, skills de flujo y evals Fase 5 | Paso 0 | Un PR por ítem |
+
+### Qué NO hacer (decisiones ya tomadas)
+- **No mover herramientas ejecutables a skills:** las skills son solo guías de flujo de trabajo; las herramientas con contrato tipado y permisos viven en `ctx.tools`.
+- **No modificar `agent-loop` para audio:** usar el seam `ctx.audio` y registrar `tool-audio` como diferido en `Config.defer`.
+- **No añadir dependencias nativas pesadas al core:** `audio-local` base (métricas WAV/PCM, RMS, silencio, clipping, pico, frecuencia dominante) debe funcionar sin API key ni binarios externos; Whisper/remoto son opcionales.
+- **No habilitar grabación continua oculta en el navegador:** toda captura usa `durationMs` acotado y explícito, limpia temporales y respeta `tools/pre-execute`.
+- **No subir código con menos de 100% de cobertura por archivo:** CI exige 100% Stmts/Branch/Funcs/Lines en `packages/*/*/src` (evitar ramas muertas o documentar con `/* v8 ignore next -- razón */`).
+
+### Checklist de PR antes de pedir merge
+- [ ] Tests focalizados en verde + `--coverage` **100%** en cada archivo nuevo o modificado.
+- [ ] Catálogos/grafos/token docs regenerados si aplica.
+- [ ] `pnpm run typecheck:contracts-ready && pnpm run verify:workspace` en verde.
+- [ ] `oxlint` limpio en los archivos tocados (`0` errores).
+- [ ] Agent Note en `.agents/notes/implemented/` si es un cambio no trivial (sin secciones faltantes: `Problem`, `Decision`, `Alternatives considered`, `Consequences`).
+- [ ] Si cambia UI visible en web/Electron, adjuntar captura o GIF real.
