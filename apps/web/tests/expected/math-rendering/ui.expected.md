@@ -1,64 +1,88 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Math rendering" [disabled]
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- text: Render this mathematical proof. {{clock}}
-- button "Copy":
-  - img
-- button "Edit message" [disabled]:
-  - img
-- button "Re-run this turn" [disabled]:
-  - img
-- heading "Math rendering" [level=2]
-- paragraph:
-  - text: Inline dollar
-  - math: θ
-  - text: and backslash
-  - math: 1 5
-  - text: .
-- math: π 4 < θ < π 2
-- math: θ ∈ ( π 4 , π 2 ) . (1)
-- table:
-  - rowgroup:
-    - row "Symbol Value":
-      - columnheader "Symbol"
-      - columnheader "Value"
-  - rowgroup:
-    - row:
-      - cell:
-        - math: θ
-      - cell:
-        - math: 1 5
-- paragraph: MATH_RENDERING_DONE
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Full access"': Full access
-- switch "Sandbox"
-- button "InterAgent":
-  - img
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Send message" [disabled]
-- button "1 turn 1 step":
-  - img
-  - text: 1 turn 1 step
+  - text: Render this mathematical proof. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message" [disabled]:
+    - img
+  - button "Re-run this turn" [disabled]:
+    - img
+  - heading "Math rendering" [level=2]
+  - paragraph:
+    - text: Inline dollar
+    - math: θ
+    - text: and backslash
+    - math: 1 5
+    - text: .
+  - math: π 4 < θ < π 2
+  - math: θ ∈ ( π 4 , π 2 ) . (1)
+  - table:
+    - rowgroup:
+      - row "Symbol Value":
+        - columnheader "Symbol"
+        - columnheader "Value"
+    - rowgroup:
+      - row:
+        - cell:
+          - math: θ
+        - cell:
+          - math: 1 5
+  - paragraph: MATH_RENDERING_DONE
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 1 step":
+    - img
+    - text: 1 turn 1 step
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

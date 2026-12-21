@@ -290,7 +290,7 @@ describe('web e2e: continuous conversation grown through the composer', () => {
       expect(finalAssistants).toHaveLength(1)
       expect(assistants).toHaveLength(spec.callId === undefined ? 1 : 2)
       expect(turnEnds).toHaveLength(1)
-      expect(turnEnds[0]?.data).toEqual({ turn: spec.index, reason: { kind: 'completed' } })
+      expect(turnEnds[0]?.data).toMatchObject({ turn: spec.index, reason: { kind: 'completed' } })
       expect(chunks).toHaveLength(spec.deltas.length + (spec.callId === undefined ? 4 : 9))
 
       const assistantRow = page.locator(`[data-chat-anchor-key="${assistantKey(finalAssistants[0]!)}"]`)
@@ -339,7 +339,9 @@ describe('web e2e: continuous conversation grown through the composer', () => {
     ))).toHaveLength(TURN_COUNT)
     expect(sessionEvents.flatMap(event =>
       event.type === 'request/header' ? [event.data.reason] : [])).toEqual(['initial'])
-    expect(await page.getByRole('button', { name: 'System prompt' }).count()).toBe(1)
+    // Chat draws no system prompt row: the prompt stays in the session log and
+    // the Trajectory view (SystemPromptNodeView renders nothing).
+    expect(await page.getByRole('button', { name: 'System prompt' }).count()).toBe(0)
     expect(await page.locator(
       '[data-chat-flow-kind="system-prompt"][hidden="until-found"]',
     ).count()).toBe(0)

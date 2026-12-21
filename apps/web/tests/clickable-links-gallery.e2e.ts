@@ -34,7 +34,7 @@ import {
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { expandTurnProcesses, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/clickable-links-gallery', import.meta.url))
 const UI_EXPECTED = fileURLToPath(new URL('./expected/clickable-links-gallery/ui.expected.md', import.meta.url))
@@ -343,13 +343,13 @@ describe('web e2e: clickable links gallery', () => {
     expect(await markdown.locator(`img[src="${imageUrl}"]`).count()).toBe(1)
 
     // Produced files: one unique-basename mention links; the shared basename
-    // and the unwritten file stay inert code. Seven produced paths overflow
-    // the chip row; the failed write joins neither surface.
+    // and the unwritten file stay inert code. The turn's activity summary
+    // counts the six creates; the failed write is not among them and opens
+    // nothing.
     const mentions = markdown.locator('code button')
     expect(await mentions.count()).toBe(1)
     expect(await mentions.first().getAttribute('title')).toBe('site/report.html')
-    expect(await page.getByText('Files changed', { exact: true }).count()).toBe(1)
-    expect(await page.locator('[class*="centerCol"] button[aria-label^="Open "]').count()).toBeGreaterThanOrEqual(5)
+    expect(await page.getByText(/(^| · )created 6 files( · |$)/).count()).toBe(1)
     expect(await page.locator('button[aria-label="Open c/broken.css"]').count()).toBe(0)
 
     // Tool rows: five writes, the edit, and the read carry the dotted file
@@ -358,11 +358,11 @@ describe('web e2e: clickable links gallery', () => {
     // no openable path even though its create still joins the produced chips.
     expect(await page.locator('button[class*="fileLink"]').count()).toBe(7)
 
-    // Expanded cards. The turn-process group collapses a multi-call turn, so
-    // it opens first. Rows expand via a right-edge click: the row center can
-    // land on the nested fileLink button, which would hand the path to the
-    // Host's opener.
-    await page.getByRole('button', { name: `${String(CALLS.length)} tool calls` }).click()
+    // Expanded cards. The turn-process group collapses a multi-call turn (its
+    // summary names each kind of call, not a total), so it opens first. Rows
+    // expand via a right-edge click: the row center can land on the nested
+    // fileLink button, which would hand the path to the Host's opener.
+    await expandTurnProcesses(page)
     for (const row of [
       /^Search clickable link styles/,
       /^Fetch /,

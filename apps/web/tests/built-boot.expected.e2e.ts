@@ -65,7 +65,8 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
     expect(document.querySelector('svg[viewBox="26 0 156 24"]')).not.toBeNull()
     expect(screen.queryByText('TraceAgent')).toBeNull()
   } else {
-    expect(document.querySelector('svg[viewBox="0 0 130 90"]')).not.toBeNull()
+    // The local-build mark is the square TraceGlyph.
+    expect(document.querySelector('svg[viewBox="135.5 102.5 1000 1000"][data-glyph-variant]')).not.toBeNull()
     screen.getByText('TraceAgent')
   }
   // The compact layout dropped group session counts; the fixture workspace
@@ -78,7 +79,7 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
   // The resident fixture has both a question and an approval; composer routing
   // exposes the question first, and the assembled workspace plugin mirrors that
   // actionable wait instead of the underlying running state.
-  const waitingTitle = await within(tree).findByText('Fixture 历史会话')
+  const waitingTitle = await within(tree).findByText('Fixture history session')
   const waitingRow = waitingTitle.closest<HTMLElement>('[role="treeitem"]')
   if (waitingRow === null) throw new Error('fixture Session title must belong to a tree row')
   expect(waitingRow.querySelector('[data-state="warning"]')).not.toBeNull()
@@ -98,12 +99,16 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
   }
   fireEvent.click(await screen.findByRole('button', { name: 'Allow once' }))
 
-  // The fixture mirrors all three token-meter projections, so the assembled
-  // ContextMeter reaches its composition panel instead of only the occupancy
-  // fallback path.
-  const contextTrigger = await screen.findByRole('button', { name: /of context used/ })
-  fireEvent.click(contextTrigger)
-  const contextPanel = await screen.findByRole('dialog', { name: 'of context used' })
+  // The fixture mirrors all three token-meter projections, so the Context row
+  // of the right Sidebar's Overview rail reaches its composition breakdown
+  // instead of only the occupancy fallback path.
+  fireEvent.click(await screen.findByRole('menuitem', { name: /^Context/ }))
+  const contextPanel = await waitFor(() => {
+    const panel = document.querySelector<HTMLElement>('[data-context-panel]')
+    if (panel === null) throw new Error('the Context row did not open its panel')
+    return panel
+  })
+  await within(contextPanel).findByRole('img', { name: /of context used/ })
   within(contextPanel).getByText('System prompt')
   within(contextPanel).getByText('Tool definitions')
   within(contextPanel).getByText('Messages')
@@ -160,7 +165,7 @@ it('boots without ui-chat and does not select another conversation view implicit
   const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
   const boot = Reflect.get(window, '__TA_BOOT__') as { entries: Array<{ id: string }> } | undefined
   expect(boot?.entries.some(entry => entry.id === '@eddym06/traceagent-client-ui-chat')).toBe(false)
-  const sessionTitle = await within(tree).findByText('Fixture 历史会话')
+  const sessionTitle = await within(tree).findByText('Fixture history session')
   fireEvent.click(sessionTitle)
   await waitFor(() => {
     expect(document.querySelector('[data-slot="conversation.session"]')).not.toBeNull()

@@ -90,17 +90,24 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     expect(snapshot).not.toContain('text: Skills')
     expect(snapshot).not.toContain('text: Subagents')
     const launchedBox = await menu.boundingBox()
+    // The hero composer moves once it holds a draft, so the two menus are
+    // compared where they sit against the composer, not against the page.
+    const launchedInput = await input.boundingBox()
     await page.locator('[data-composer-input]').first().press('Escape')
     await expect.poll(() => menu.count()).toBe(0)
     await writeComposerDraft(page, input, '/')
     await menu.getByRole('option').first().waitFor({ timeout: 10_000 })
     await menu.getByRole('status').waitFor({ state: 'hidden', timeout: 10_000 })
     const typedBox = await menu.boundingBox()
+    const typedInput = await input.boundingBox()
     expect(launchedBox).not.toBeNull()
     expect(typedBox).not.toBeNull()
-    expect(Math.abs(launchedBox!.x - typedBox!.x)).toBeLessThan(1)
+    expect(launchedInput).not.toBeNull()
+    expect(typedInput).not.toBeNull()
+    expect(Math.abs((launchedBox!.x - launchedInput!.x) - (typedBox!.x - typedInput!.x))).toBeLessThan(1)
     expect(Math.abs(
-      launchedBox!.y + launchedBox!.height - typedBox!.y - typedBox!.height,
+      (launchedBox!.y + launchedBox!.height - launchedInput!.y)
+        - (typedBox!.y + typedBox!.height - typedInput!.y),
     )).toBeLessThan(1)
     await writeComposerDraft(page, input, '/cpt')
     await expect.poll(() => menu.getByRole('option').allTextContents()).toEqual([
@@ -205,7 +212,8 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       await activePage.getByRole('button', { name: 'Add files or run commands' }).click()
       const menu = activePage.getByRole('listbox', { name: 'Trigger suggestions' })
       await menu.waitFor({ timeout: 10_000 })
-      await menu.getByRole('option', { name: 'Plan Enter or leave plan mode' }).click()
+      // The plus launcher lists each row by its slash command, not its description.
+      await menu.getByRole('option', { name: 'Plan /plan' }).click()
       await expect.poll(() => input.textContent()).toBe('/plan ')
       await input.press('Enter')
       const planButton = activePage.getByRole('button', { name: 'Plan mode on, press to turn off' })
@@ -288,6 +296,11 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       try {
         await input.press('Enter')
         if (MODE !== 'record') {
+          // A running Turn folds its steps under the live segment pill, so
+          // the reasoning row is only laid out once the reader opens it.
+          const livePill = page.locator('[data-turn-segment][data-live="true"]').first()
+          await livePill.waitFor({ timeout: 10_000 })
+          if (await livePill.getAttribute('aria-expanded') !== 'true') await livePill.click()
           const liveTail = page.locator('[data-variant="think"][data-state="running"] [data-follow-end]')
           await expect.poll(async () => {
             if (await liveTail.count() !== 1) return false
@@ -464,7 +477,7 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       await compareOrRefreshGolden(CONNECTION_ERROR_EXPECTED, snapshot, MODE)
       const style = await indicator.evaluate((element) => {
         const probe = document.createElement('span')
-        probe.style.color = 'var(--ta-warn-label)'
+        probe.style.color = 'var(--ta-state-waiting-text)'
         probe.style.backgroundColor = 'var(--ta-warn-soft)'
         document.body.append(probe)
         const actual = getComputedStyle(element)

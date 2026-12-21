@@ -1,51 +1,75 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - 'button "Run two shell commands: wait" [disabled]'
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: "Run two shell commands: wait for cancellation, then write skipped.txt. {{clock}}"
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
+    - img
+  - 'button "Failed Bash Error: tool call aborted" [expanded]':
+    - img
+    - text: "Failed Bash Error: tool call aborted"
+  - list "Files changed by this command":
+    - listitem:
+      - text: New
+      - button "started.txt"
+  - text: "IN { \"command\": \"node -e \\\"const fs=require('node:fs'); fs.writeFileSync('started.tmp', 'started'); fs.renameSync('started.tmp', 'started.txt'); setInterval(() => {}, 1000)\\\"\", \"description\": \"Wait until cancellation\" } OUT [files changed by this command: created started.txt] Error: tool call aborted"
+  - button "Inspect"
+  - 'button "Failed Bash Error: tool call aborted before dispatch"':
+    - img
+    - text: "Failed Bash Error: tool call aborted before dispatch"
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 1 step":
+    - img
+    - text: 1 turn 1 step
   - img
-  - img
-  - text: System prompt
-- text: "Run two shell commands: wait for cancellation, then write skipped.txt. {{clock}}"
-- button "Copy":
-  - img
-- button "Edit message" [disabled]:
-  - img
-- button "Re-run this turn" [disabled]:
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- 'button "Failed Bash Error: tool call aborted" [expanded]':
-  - img
-  - text: "Failed Bash Error: tool call aborted"
-- text: "IN { \"command\": \"node -e \\\"const fs=require('node:fs'); fs.writeFileSync('started.tmp', 'started'); fs.renameSync('started.tmp', 'started.txt'); setInterval(() => {}, 1000)\\\"\", \"description\": \"Wait until cancellation\" } OUT Error: tool call aborted"
-- button "Inspect"
-- 'button "Failed Bash Error: tool call aborted before dispatch"':
-  - img
-  - text: "Failed Bash Error: tool call aborted before dispatch"
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Full access"': Full access
-- button "InterAgent":
-  - img
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Send message" [disabled]
-- button "1 turn 1 step":
-  - img
-  - text: 1 turn 1 step
-- img
-- text: No rewind
-- button "20 tok · Cache hit 0%":
-  - img
-  - text: 20 tokCache hit 0%
+  - text: In place · partial
+  - button "20 tok · Cache hit 0%":
+    - img
+    - text: 20 tokCache hit 0%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

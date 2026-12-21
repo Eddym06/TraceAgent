@@ -30,7 +30,9 @@ describe('web e2e: PTC mode round renders nested sub-calls', () => {
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
-      agentPresets: { roots: [], default: 'ptc' },
+      // PTC is a tools mode: the retired PTC preset now resolves to Agent, which
+      // offers no run_code, so the mode is set on the tools plugin directly.
+      toolsMode: 'ptc',
       compareReplaySession: true,
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: 15 }),
     })

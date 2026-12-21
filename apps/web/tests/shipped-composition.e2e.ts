@@ -39,30 +39,96 @@ const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
  * that installs the dependency.
  */
 const EXPECTED_TOOLS = [
+  'agent_delete',
+  'agent_restrict',
+  'agent_status',
+  'api_lookup',
   'ask_user_question',
   'ast_replace',
   'ast_search',
   'bash',
+  'bisect',
+  'browser_click',
+  'browser_close',
+  'browser_console',
+  'browser_dialog',
+  'browser_drag',
+  'browser_extract',
+  'browser_fill_form',
+  'browser_navigate',
+  'browser_network',
+  'browser_observe',
+  'browser_perf',
+  'browser_press',
+  'browser_screenshot',
+  'browser_scroll',
+  'browser_select',
+  'browser_tabs',
+  'browser_type',
+  'browser_upload',
+  'browser_wait',
+  'checkpoint_diff',
+  'checkpoint_list',
+  'checkpoint_restore',
+  'ci_doctor',
+  'codemod',
+  'copy_file',
   'create_goal',
+  'data_peek',
+  'delete',
   'edit',
+  'env_doctor',
   'exit_plan_mode',
+  'file_info',
   'get_goal',
+  'impact',
   'interrupt_agent',
   'job_kill',
   'job_list',
   'job_output',
   'list_agents',
+  'lsp',
+  'lsp_rename',
+  'make_dir',
+  'mcp_list',
+  'mcp_release',
+  'mcp_use',
+  'memory_forget',
+  'memory_list',
+  'memory_remember',
+  'migrate_check',
+  'move_file',
   'multi_file_edit',
+  'patch',
+  'perf_profile',
+  'ports',
   'present',
+  'probe',
   'propose_next_actions',
   'ralph',
   'read',
+  'read_document',
   'read_image',
+  'replace_lines',
+  'run_chain',
+  'run_tests',
+  'schedule_create',
+  'schedule_delete',
+  'schedule_list',
+  'scout',
   'send_message',
+  'show_widget',
   'skill',
+  'snapshot_review',
   'subagent',
+  'subagent_explore',
   'subagent_fork',
+  'terminal_dynamics_read',
+  'test_impact',
   'todo_write',
+  'trace_prepare',
+  'trace_report',
+  'trace_resolve',
   'update_goal',
   'web_fetch',
   'web_search',
@@ -153,10 +219,13 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
   `)
   // The catalog belongs to an AGENT, not to the process: every model-facing row
   // now lives in a preset mounted under one session's scope, so the global
-  // layer holds nothing and a caller must name the agent to see anything. This
+  // layer holds only self-gating host rows and a caller must name the agent to see the rest. This
   // composes from the deployment default — what a session that names no preset
   // gets — which is the shape this test has always been about.
-  expect(ctx.tools.schemas().map(schema => schema.name)).toEqual([])
+  // The only process-global rows are host tools that gate themselves per
+  // session: the lazy MCP gate and the user-terminal reader.
+  expect(ctx.tools.schemas().map(schema => schema.name).sort())
+    .toEqual(['mcp_list', 'mcp_release', 'mcp_use', 'terminal_dynamics_read'])
   const handle = await ctx.agents.create({
     sessionId: SessionId('shipped-composition'),
     setup: agentCtx => ctx.agentPresets.mount(agentCtx).then(() => undefined),
@@ -202,21 +271,30 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
   }
 }, 120_000)
 
-it('ships PTC with run_code but without the general workflow SDK binding', async () => {
+it('opens a session recorded under the retired PTC preset in the Agent mode', async () => {
+  // PTC is no longer shipped: the roster resolves its id to the mode that
+  // replaced it (see the agent-presets shipped-root spec), so a session that
+  // still names it composes exactly the default Agent catalog.
   scaffold = await launchWebScaffold({ deepSeekMissingCredential: true })
   const ctx = scaffold.ctx
-  const handle = await ctx.agents.create({
+  expect((await ctx.agentPresets.resolve('ptc')).id).toBe('agent')
+  const retired = await ctx.agents.create({
     sessionId: SessionId('shipped-ptc-composition'),
     setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'ptc').then(() => undefined),
   })
+  const current = await ctx.agents.create({
+    sessionId: SessionId('shipped-agent-composition'),
+    setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'agent').then(() => undefined),
+  })
   try {
-    const assembly = await ctx.systemPrompt.assemble({ scope: handle.agent })
-    expect(assembly.tools.map(tool => tool.name)).toEqual([RUN_CODE_NAME])
-    const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? ''
-    expect(sdk).toContain('  ralph: {')
-    expect(sdk).not.toContain('  workflow: {')
+    const names = async (scope: typeof retired.agent): Promise<string[]> =>
+      (await ctx.systemPrompt.assemble({ scope })).tools.map(tool => tool.name).sort()
+    const retiredTools = await names(retired.agent)
+    expect(retiredTools).not.toContain(RUN_CODE_NAME)
+    expect(retiredTools).toEqual(await names(current.agent))
   } finally {
-    await handle.dispose()
+    await retired.dispose()
+    await current.dispose()
   }
 }, 120_000)
 
@@ -246,7 +324,10 @@ it('lets a preset producer reach the background-job registry', async () => {
     })
     expect({ isError: started.isError, content: started.content }).toEqual({
       isError: false,
-      content: [{ type: 'text', text: 'started background job bash-1' }],
+      content: [{
+        type: 'text',
+        text: 'started background job bash-1; it is stopped after 10 min if it has not ended (set your own timeoutMs for longer work, or service: true for a server).',
+      }],
     })
 
     // The controller reads what the producer started: same registry, one

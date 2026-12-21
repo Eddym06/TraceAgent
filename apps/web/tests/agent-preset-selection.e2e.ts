@@ -24,9 +24,7 @@ import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import {
-  connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft,
-} from './support.ts'
+import { closeSettings, connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/agent-preset-selection', import.meta.url))
 const HERO_EXPECTED = join(SNAPSHOT_DIR, 'hero.expected.md')
@@ -316,7 +314,7 @@ describe('web e2e: agent-preset selection', () => {
       expect(await group.getByRole('radio', { checked: true }).textContent()).toBe('Sandbox')
     }
     expect(await panel.getByRole('radiogroup', { name: 'Access for Creator' }).count()).toBe(0)
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
   })
 
   it('switches the blank session to Plan, and the host honors it', async () => {
