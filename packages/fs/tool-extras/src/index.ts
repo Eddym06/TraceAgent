@@ -13,6 +13,7 @@ import type {} from '@eddym06/traceagent-fs'
 import { existsSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { prepareTrace, readTrace } from './trace.ts'
+import { readNativeTrace } from './native-trace.ts'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { capture } from './capture.ts'
 import { TEXT_OUTPUT } from './text-output.ts'
@@ -25,7 +26,8 @@ export const name = 'tool-extras'
 /** Services required by this plugin. */
 export const inject = ['tools', 'subprocess', 'fs']
 
-export { parseLsof, parseNetstat } from './ports.ts'
+export { parseLsof, parseNetstat, reviewPortsCall } from './ports.ts'
+export type { PortsDecision } from './ports.ts'
 
 /** Characters of converted Markdown returned when the caller names no limit. */
 export const DEFAULT_MAX_CHARS = 60_000
@@ -108,30 +110,36 @@ export function apply(ctx: Context): void {
 
   ctx.tools.register(defineTool({
     name: 'trace_prepare',
-    description: 'Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.',
-    parameters: { command: { type: 'string', required: true, description: 'The program own command line, for example "node app.js --port 3000" or "python main.py".' } },
+    description: 'Prepare a runtime trace of a program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what really ran instead of guessing from the source. `node <script> [args]` and `python <script.py> [args]` are traced per function: which functions ran, how often, in what order, and how it ended. Any other program (a compiled binary, a shell script, a build tool) is traced natively with strace on Linux: the processes it started, the files it opened or failed to open, the network addresses it reached, the signals it got, and how each process ended.',
+    parameters: { command: { type: 'string', required: true, description: 'The program own command line, for example "node app.js --port 3000", "python main.py", or "./build/server --config dev.toml".' } },
     output: TEXT_OUTPUT,
     async execute(args: { command: string }, exec) {
       const prepared = prepareTrace(args.command, taHomePath('tools', 'trace'), await reportDir(exec))
-      return { text: `Run this with the shell tool from the workspace directory:\n\n${prepared.command}\n\nThen call trace_report with id "${prepared.id}". Only functions in your own files are traced.${prepared.language === 'node' ? ' Node reports call counts, not call order.' : ''}` }
+      const scope = prepared.language === 'native'
+        ? ' The command runs the program under strace, which must be installed on the Linux machine that runs it; the exit status is the program\'s own.'
+        : ` Only functions in your own files are traced.${prepared.language === 'node' ? ' Node reports call counts, not call order.' : ''}`
+      return { text: `Run this with the shell tool from the workspace directory:\n\n${prepared.command}\n\nThen call trace_report with id "${prepared.id}".${scope}` }
     },
   }))
 
   ctx.tools.register(defineTool({
     name: 'trace_report',
-    description: 'Read the report of a trace you prepared with trace_prepare and ran: exit code, error and stack if it failed, the first calls in order (Python), and the most called functions.',
+    description: 'Read the report of a trace you prepared with trace_prepare and ran: for Node and Python the exit code, error and stack if it failed, the first calls in order (Python), and the most called functions; for a native trace the processes, opened and failed files, network calls, signals, and how each process ended.',
     parameters: {
       id: { type: 'string', required: true, description: 'The id returned by trace_prepare.' },
-      top: { type: 'number', description: 'How many functions to list. Defaults to 25.' },
+      top: { type: 'number', description: 'How many entries to list per section. Defaults to 25.' },
     },
     output: TEXT_OUTPUT,
     async execute(args: { id: string; top?: number }, exec) {
       if (!/^[a-z0-9]+$/i.test(args.id)) throw new Error('invalid trace id')
       const dir = await reportDir(exec)
       const path = resolve(dir, `${args.id}.json`)
+      const log = resolve(dir, `${args.id}.strace`)
       if (!path.startsWith(dir + sep)) throw new Error('invalid trace id')
-      if (!existsSync(path)) throw new Error(`no report for trace ${args.id} yet: run the command from trace_prepare first (the program must run to its end)`)
-      return { text: readTrace(path, args.top === undefined ? undefined : Math.max(1, Math.floor(args.top))) }
+      const top = args.top === undefined ? undefined : Math.max(1, Math.floor(args.top))
+      if (existsSync(path)) return { text: readTrace(path, top) }
+      if (existsSync(log)) return { text: await readNativeTrace(log, top) }
+      throw new Error(`no report for trace ${args.id} yet: run the command from trace_prepare first (the program must run to its end)`)
     },
   }))
 }

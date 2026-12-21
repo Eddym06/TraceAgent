@@ -536,6 +536,15 @@ guard(guard: ToolGuard): () => void
 get(name: string, scope?: ScopeKey): ToolDefinition | undefined
 
 /**
+ * Activate deferred tools for a single scope (typically an agent session).
+ * Newly enabled tools append after the core tool prefix for that scope.
+ * @param scope - the target scope.
+ * @param names - deferred tool names to activate.
+ * @returns which names were newly activated and which were already active.
+ */
+activateFor(scope: ScopeKey, names: readonly string[]): { activated: string[]; alreadyActive: string[] }
+
+/**
  * Project visible definitions onto the allowlisted model-facing schema fields,
  * excluding execution and presentation callbacks.
  * @param scope - the viewing scope (the agent); omitted = the global view.

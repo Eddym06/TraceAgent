@@ -18,6 +18,8 @@ describe('recorder init script', () => {
     expect(script.startsWith(rrwebBundle())).toBe(true)
     expect(script).toContain('maskInputOptions: { password: true }')
     expect(script).toContain('maskAllInputs: false')
+    expect(script).toContain('recordCanvas: true')
+    expect(script).toContain('canvas: 2')
     expect(script).toContain(`window.${RECORD_BINDING}`)
     expect(script).toContain("blockSelector: '.ta-private'")
   })

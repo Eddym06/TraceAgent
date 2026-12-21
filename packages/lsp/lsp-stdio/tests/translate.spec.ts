@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  diagnosticsOnLine,
   negotiatePositionEncoding,
+  normalizeCodeActions,
   normalizeHover,
   normalizeLocations,
   normalizeWorkspaceEdit,
   normalizeWorkspaceSymbols,
   requestMethod,
+  supportsCodeActionResolve,
   supportsOperation,
   supportsTransientOpen,
 } from '@eddym06/traceagent-lsp-stdio'
@@ -21,6 +24,7 @@ describe('requestMethod', () => {
     expect(requestMethod('hover')).toBe('textDocument/hover')
     expect(requestMethod('findWorkspaceSymbols')).toBe('workspace/symbol')
     expect(requestMethod('rename')).toBe('textDocument/rename')
+    expect(requestMethod('getCodeActions')).toBe('textDocument/codeAction')
   })
 
   it('reads the workspace symbol and rename capabilities', () => {
@@ -243,5 +247,48 @@ describe('normalizeHover', () => {
   it('rejects a malformed range instead of silently dropping it', () => {
     expect(() => normalizeHover({ contents: 'x', range: { start: { line: 1 } } }))
       .toThrow(expect.objectContaining({ code: 'LSP_MALFORMED_RESPONSE' }))
+  })
+})
+
+describe('code actions', () => {
+  const edit = { range: RANGE, newText: 'x' }
+  it('normalizes actions, legacy commands, disabled actions, and lazy edits', () => {
+    expect(normalizeCodeActions(null)).toEqual([])
+    const actions = normalizeCodeActions([
+      { title: 'Fix it', kind: 'quickfix', isPreferred: true, edit: { changes: { 'file:///a.ts': [edit] } } },
+      { title: 'Run thing', command: 'thing.run' },
+      { title: 'Extract', kind: 'refactor.extract', data: { id: 1 } },
+      { title: 'Both', kind: '', edit: { changes: {} }, command: { title: 'c', command: 'x' } },
+      { title: 'Off', disabled: { reason: 'Select an expression' } },
+      { title: 'Off too', disabled: {} },
+    ]).map(entry => entry.action)
+    expect(actions).toEqual([
+      { title: 'Fix it', kind: 'quickfix', preferred: true, changes: [{ uri: 'file:///a.ts', edits: [{ range: RANGE, newText: 'x' }] }], command: false },
+      { title: 'Run thing', preferred: false, command: true },
+      { title: 'Extract', kind: 'refactor.extract', preferred: false, command: false },
+      { title: 'Both', preferred: false, changes: [], command: true },
+      { title: 'Off', preferred: false, command: false, disabled: 'Select an expression' },
+      { title: 'Off too', preferred: false, command: false, disabled: 'disabled' },
+    ])
+  })
+
+  it('rejects malformed answers and names the operation in edit errors', () => {
+    expect(() => normalizeCodeActions({})).toThrow(/not an array of actions/)
+    expect(() => normalizeCodeActions([null])).toThrow(/without a title/)
+    expect(() => normalizeCodeActions([{ title: 'x', edit: [] }])).toThrow(/getCodeActions received a result that is not a workspace edit/)
+    expect(() => normalizeCodeActions([{ title: 'x', edit: { changes: { 'file:///a': [{}] } } }])).toThrow(/getCodeActions received a text edit/)
+  })
+
+  it('reads resolve support and keeps the diagnostics on a line', () => {
+    expect(supportsCodeActionResolve({ codeActionProvider: { resolveProvider: true } })).toBe(true)
+    expect(supportsCodeActionResolve({ codeActionProvider: true })).toBe(false)
+    expect(supportsCodeActionResolve({})).toBe(false)
+    expect(supportsOperation({ codeActionProvider: true }, 'getCodeActions')).toBe(true)
+    const on = { range: { start: { line: 1, character: 0 }, end: { line: 3, character: 0 } }, message: 'a' }
+    const off = { range: { start: { line: 5, character: 0 }, end: { line: 5, character: 1 } }, message: 'b' }
+    expect(diagnosticsOnLine({ kind: 'full', items: [on, off, null, { message: 'no range' }] }, 2)).toEqual([on])
+    expect(diagnosticsOnLine([on, off], 5)).toEqual([off])
+    expect(diagnosticsOnLine({ kind: 'unchanged' }, 1)).toEqual([])
+    expect(diagnosticsOnLine(null, 1)).toEqual([])
   })
 })

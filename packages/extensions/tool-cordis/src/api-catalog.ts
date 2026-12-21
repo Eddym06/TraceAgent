@@ -1469,7 +1469,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
     key: 'lsp',
     summary: 'The LSP capability seam (`ctx.lsp`).',
-    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the eight operations and no protocol escape hatch.',
+    description: 'The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the nine operations and no protocol escape hatch.',
     methods: [
       {
         signature: 'registerProvider(provider: LspProvider): () => void',
@@ -2972,6 +2972,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Look up a tool as one scope sees it (scoped shadows global; a restricted-away global reads as absent). Presenters pass the calling agent so the rendered card matches the definition that actually executed.',
         parameters: [{ name: 'name', description: 'the tool name as registered.' }, { name: 'scope', description: 'the viewing scope (the agent); omitted = the global view.' }],
         returns: 'the definition the scope resolves, or undefined when none is visible.',
+      },
+      {
+        signature: 'activateFor(scope: ScopeKey, names: readonly string[]): { activated: string[]; alreadyActive: string[] }',
+        description: 'Activate deferred tools for a single scope (typically an agent session). Newly enabled tools append after the core tool prefix for that scope.',
+        parameters: [{ name: 'scope', description: 'the target scope.' }, { name: 'names', description: 'deferred tool names to activate.' }],
+        returns: 'which names were newly activated and which were already active.',
       },
       {
         signature: 'schemas(scope?: ScopeKey): ToolSchema[]',
@@ -5186,6 +5192,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export class LlmRuntime extends TypertRemoteService {\n    constructor(ctx: Context);\n    registerAdapter(providers: string[], adapter: LlmAdapter): AdapterRegistrationHandle;\n    @Remote\n    listProviders(): LlmProviderInfo[];\n    registerConfigurableProviders(entries: readonly LlmConfigurableProvider[]): DirectoryRegistrationHandle;\n    @Remote\n    listConfigurableProviders(): LlmConfigurableProvider[];\n    registerModelDiscovery(settingsNs: string, discover: (request: LlmModelDiscoveryRequest, signal?: AbortSignal) => Promise<readonly LlmDiscoveredModel[]>): () => void;\n    async discoverModels(settingsNs: string, request: LlmModelDiscoveryRequest, signal?: AbortSignal): Promise<LlmDiscoveredModel[]>;\n    @Remote(\'discoverModels\')\n    async remoteDiscoverModels(settingsNs: string, request: LlmModelDiscoveryRequest, signal: AbortSignal): Promise<LlmDiscoveredModel[]>;\n    providerRetryPolicy(provider: string): ResolvedRetryPolicy;\n    imageRequestPricing(provider: string, model: string): LlmImageRequestPricing | undefined;\n    fileRequestText(ref: FileAttachmentRef): string;\n    async listModels(provider: string): Promise<LlmModelInfo[]>;\n    async resolveModelInfo(provider: string, model: string, signal?: AbortSignal): Promise<LlmResolvedModelInfo>;\n    async resolveCallConfig(config: LlmCallConfig, signal?: AbortSignal): Promise<LlmCallConfig>;\n    async prepareCall(config: LlmCallConfig, signal?: AbortSignal): Promise<PreparedLlmCall>;\n    stream(options: GenerateOptions) /* …truncated — full shape in source */',
   },
   {
+    name: 'LspCodeAction',
+    declaration: 'export interface LspCodeAction {\n    readonly title: string;\n    readonly kind?: string;\n    readonly preferred: boolean;\n    readonly changes?: readonly LspFileEdit[];\n    readonly command: boolean;\n    readonly disabled?: string;\n}',
+  },
+  {
     name: 'LspDiagnostic',
     declaration: 'export interface LspDiagnostic {\n    readonly range: LspRange;\n    readonly severity: LspDiagnosticSeverity;\n    readonly message: string;\n    readonly source?: string;\n    readonly code?: string;\n}',
   },
@@ -5211,7 +5221,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspOperation',
-    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\' | \'getDiagnostics\' | \'getFileOutline\' | \'findWorkspaceSymbols\' | \'rename\';',
+    declaration: 'export type LspOperation = \'goToDefinition\' | \'findReferences\' | \'goToImplementation\' | \'hover\' | \'getDiagnostics\' | \'getFileOutline\' | \'findWorkspaceSymbols\' | \'rename\' | \'getCodeActions\';',
   },
   {
     name: 'LspPosition',
@@ -5231,11 +5241,11 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'LspQueryRequest',
-    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position?: LspPosition;\n    readonly newName?: string;\n    readonly query?: string;\n    readonly workspaceRoot: string;\n}',
+    declaration: 'export interface LspQueryRequest {\n    readonly operation: LspOperation;\n    readonly filePath: string;\n    readonly position?: LspPosition;\n    readonly newName?: string;\n    readonly query?: string;\n    readonly actionTitle?: string;\n    readonly workspaceRoot: string;\n}',
   },
   {
     name: 'LspQueryResult',
-    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n} | {\n    readonly kind: \'diagnostics\';\n    readonly diagnostics: readonly LspDiagnostic[];\n} | {\n    readonly kind: \'symbols\';\n    readonly symbols: readonly LspDocumentSymbol[];\n} | {\n    readonly kind: \'workspaceSymbols\';\n    readonly symbols: readonly LspWorkspaceSymbol[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'workspaceEdit\';\n    readonly changes: readonly LspFileEdit[];\n    readonly resolvedWorkspaceUri: string;\n};',
+    declaration: 'export type LspQueryResult = {\n    readonly kind: \'locations\';\n    readonly locations: readonly LspLocation[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'hover\';\n    readonly hover: LspHover | null;\n} | {\n    readonly kind: \'diagnostics\';\n    readonly diagnostics: readonly LspDiagnostic[];\n} | {\n    readonly kind: \'symbols\';\n    readonly symbols: readonly LspDocumentSymbol[];\n} | {\n    readonly kind: \'workspaceSymbols\';\n    readonly symbols: readonly LspWorkspaceSymbol[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'workspaceEdit\';\n    readonly changes: readonly LspFileEdit[];\n    readonly resolvedWorkspaceUri: string;\n} | {\n    readonly kind: \'codeActions\';\n    readonly actions: readonly LspCodeAction[];\n    readonly resolvedWorkspaceUri: string;\n};',
   },
   {
     name: 'LspRange',
@@ -6778,6 +6788,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface TerminalCallView {\n    card: \'terminal\';\n    title: string;\n    description?: string;\n    cwd?: string;\n}',
   },
   {
+    name: 'TerminalInputOwner',
+    declaration: 'export type TerminalInputOwner = \'shell\' | \'program\';',
+  },
+  {
     name: 'TerminalReadRequest',
     declaration: 'export interface TerminalReadRequest {\n    offset?: number;\n    count?: number;\n}',
   },
@@ -6803,7 +6817,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TerminalSendResult',
-    declaration: 'export interface TerminalSendResult {\n    viewport: string;\n    waitReason: TerminalWaitReason;\n    sessionStatus: TerminalSessionStatus;\n    truncated: boolean;\n}',
+    declaration: 'export interface TerminalSendResult {\n    viewport: string;\n    waitReason: TerminalWaitReason;\n    inputOwner?: TerminalInputOwner;\n    sessionStatus: TerminalSessionStatus;\n    truncated: boolean;\n}',
   },
   {
     name: 'TerminalSessionId',
@@ -6955,7 +6969,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'ToolRuntime',
-    declaration: 'export class ToolRuntime extends Service {\n    static inject;\n    static Config: z<Config>;\n    readonly [TOOL_RUNTIME_SCHEDULER]: ToolRuntimeScheduler;\n    constructor(ctx: Context, config: Config = {});\n    presentAs(mode: ToolPresentationMode): () => void;\n    register(definition: ToolDefinition): () => void;\n    restrict(filter: ToolRestriction): () => void;\n    guard(guard: ToolGuard): () => void;\n    get(name: string, scope?: ScopeKey): ToolDefinition | undefined;\n    schemas(scope?: ScopeKey): ToolSchema[];\n    executionMode(exec: ToolExecutionInput): ToolExecutionMode;\n    async execute(exec: ToolExecutionInput): Promise<ToolExecutionResult>;\n}',
+    declaration: 'export class ToolRuntime extends Service {\n    static inject;\n    static Config: z<Config>;\n    readonly [TOOL_RUNTIME_SCHEDULER]: ToolRuntimeScheduler;\n    constructor(ctx: Context, config: Config = {});\n    presentAs(mode: ToolPresentationMode): () => void;\n    register(definition: ToolDefinition): () => void;\n    restrict(filter: ToolRestriction): () => void;\n    guard(guard: ToolGuard): () => void;\n    get(name: string, scope?: ScopeKey): ToolDefinition | undefined;\n    activateFor(scope: ScopeKey, names: readonly string[]): {\n        activated: string[];\n        alreadyActive: string[];\n    };\n    schemas(scope?: ScopeKey): ToolSchema[];\n    executionMode(exec: ToolExecutionInput): ToolExecutionMode;\n    async execute(exec: ToolExecutionInput): Promise<ToolExecutionResult>;\n}',
   },
   {
     name: 'ToolRuntimeScheduler',
@@ -7167,11 +7181,15 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WebFetchResult',
-    declaration: 'export interface WebFetchResult {\n    readonly url: string;\n    readonly statusCode: number;\n    readonly body: WebFetchBody;\n    readonly truncated: boolean;\n}',
+    declaration: 'export interface WebFetchResult {\n    readonly url: string;\n    readonly statusCode: number;\n    readonly body: WebFetchBody;\n    readonly truncated: boolean;\n    readonly retainedBody?: WebFetchRetainedBody;\n}',
   },
   {
     name: 'WebFetchResultView',
     declaration: 'export interface WebFetchResultView {\n    card: \'web\';\n    kind: \'fetch\';\n    title?: string;\n    url: string;\n    statusCode: number;\n    truncated: boolean;\n}',
+  },
+  {
+    name: 'WebFetchRetainedBody',
+    declaration: 'export interface WebFetchRetainedBody {\n    readonly content: string;\n    readonly complete: boolean;\n}',
   },
   {
     name: 'WebhookDeliveryId',

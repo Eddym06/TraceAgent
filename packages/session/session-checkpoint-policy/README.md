@@ -131,7 +131,7 @@ Within one turn, later comparisons reuse unchanged bytes by the filesystem's ver
 
 | Classification | Reason recorded | Tools |
 |---|---|---|
-| `fs-tracked` | none | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `patch`, `ast_replace`, `lsp_rename`, `move_file`, `copy_file`, `make_dir` |
+| `fs-tracked` | none | `write`, `edit`, `replace_lines`, `delete`, `str_replace_editor`, `multi_file_edit`, `patch`, `ast_replace`, `lsp_rename`, `lsp_code_action`, `move_file`, `copy_file`, `make_dir` |
 | `read-only` | none | Readers and session-side state: `read`, `glob`, `grep`, `file_info`, `lsp`, web, todo, goals, schedules, memory, `propose_next_actions`, `show_widget`, session queries |
 | `shell-not-tracked` | `shell-not-tracked` | `bash`, `pwsh`, terminal control, `job_kill` |
 | `code-exec-not-tracked` | `code-exec-not-tracked` | `run_code`, `run_tests`, `cordis_*` execution, every `browser_*` tool |

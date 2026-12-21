@@ -17,8 +17,15 @@ describe('splitCommand', () => {
 })
 
 describe('prepareTrace', () => {
-  it('refuses unknown programs and module runs', () => {
-    expect(() => prepareTrace('ruby a.rb', work)).toThrow('no tracer')
+  it('traces any other program natively and refuses module runs', () => {
+    const prepared = prepareTrace('ruby "my app.rb" --x', join(work, 'runners'), join(work, 'out'), 'n1')
+    expect(prepared.language).toBe('native')
+    expect(prepared.report).toBe(join(work, 'out', 'n1.strace'))
+    expect(prepared.command.startsWith('sh ')).toBe(true)
+    expect(prepared.command).toContain('native-runner.sh')
+    expect(prepared.command).toContain('n1.strace')
+    expect(prepared.command.endsWith(' ruby "my app.rb" --x')).toBe(true)
+    expect(readFileSync(join(work, 'runners', 'native-runner.sh'), 'utf8')).toContain('exec strace -f -ttt -T')
     expect(() => prepareTrace('python -m pytest', work)).toThrow('python <script.py>')
     expect(() => prepareTrace('', work)).toThrow('empty')
   })

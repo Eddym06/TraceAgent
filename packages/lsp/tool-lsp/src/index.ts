@@ -44,6 +44,7 @@ import {
   parseRenameArgs,
   renameSymbol,
 } from './rename.ts'
+import { formatCodeAction, parseCodeActionArgs, runCodeAction } from './code-action.ts'
 import { collectImpact, LspImpactGraph } from './impact.ts'
 import { sessionCwd } from './session-cwd.ts'
 
@@ -69,6 +70,7 @@ export {
 export type { LspToolOperation, LspWorkspaceSymbolEntry } from './render.ts'
 export {
   applyTextEdits,
+  cursorPosition,
   decodeSource,
   DEFAULT_MAX_RENAME_FILE_BYTES,
   DEFAULT_MAX_RENAME_FILES,
@@ -76,9 +78,12 @@ export {
   lineStarts,
   offsetAt,
   parseRenameArgs,
+  planWorkspaceEdit,
   renameSymbol,
 } from './rename.ts'
-export type { RenameFileEntry, RenameLimits, RenameToolArgs, RenameToolInput, RenameValue } from './rename.ts'
+export type { EditSource, PlannedWorkspaceEdit, RenameContext, RenameFileEntry, RenameLimits, RenameToolArgs, RenameToolInput, RenameValue } from './rename.ts'
+export { blockedReason, formatCodeAction, parseCodeActionArgs, runCodeAction } from './code-action.ts'
+export type { CodeActionEntry, CodeActionToolArgs, CodeActionToolInput, CodeActionValue } from './code-action.ts'
 export { collectImpact, enclosingSymbol, LspImpactGraph } from './impact.ts'
 export type { ImpactEntry, ImpactGraph, ImpactResult, ImpactSite, ImpactSymbol } from './impact.ts'
 export { sessionCwd } from './session-cwd.ts'
@@ -112,9 +117,9 @@ export interface Config {
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
   timeoutMs?: number
-  /** Largest number of files one `lsp_rename` may change before it fails instead (default 200). */
+  /** Largest number of files one `lsp_rename` or applied `lsp_code_action` may change before it fails instead (default 200). */
   maxRenameFiles?: number
-  /** Largest size, in bytes, of each file `lsp_rename` reads (default 4 MiB). */
+  /** Largest size, in bytes, of each file `lsp_rename` or `lsp_code_action` reads (default 4 MiB). */
   maxRenameFileBytes?: number
 }
 
@@ -389,8 +394,9 @@ export function apply(ctx: Context, config: Config): void {
             symbols: workspaceSymbolEntries(result.symbols, result.resolvedWorkspaceUri),
           }
         case 'workspaceEdit':
-          // The lsp tool never sends rename, so a provider answering with an edit is out of contract.
-          throw new LspError('the lsp tool received a workspace edit it did not ask for', 'LSP_MALFORMED_RESPONSE')
+        case 'codeActions':
+          // The lsp tool sends neither rename nor getCodeActions, so an edit or action list is out of contract.
+          throw new LspError(`the lsp tool received a ${result.kind === 'workspaceEdit' ? 'workspace edit' : 'code action list'} it did not ask for`, 'LSP_MALFORMED_RESPONSE')
         /* v8 ignore next -- exhaustive over the closed LspQueryResult union; unreachable. */
         default:
           return assertNever(result, 'tool-lsp result')
@@ -542,6 +548,76 @@ export function apply(ctx: Context, config: Config): void {
           card: 'generic',
           kind: 'edit',
           title: `Rename ${args.file_path}:${String(args.line)}:${String(args.character)} to ${args.new_name}`,
+          locations: [{ path: args.file_path, line: args.line }],
+        }
+      },
+    }))
+    const fileEntries = {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          path: { type: 'string', required: true },
+          edits: { type: 'integer', required: true },
+        },
+      },
+    } as const
+    scope.tools.register(defineTool({
+      name: 'lsp_code_action',
+      description:
+        'List or apply the language server\'s code actions at a cursor: quick fixes for the problems on that line, refactorings such as extract or inline, and source actions such as organize imports. Without title it lists the actions; with the exact title of one it applies that action\'s edit to every file it names, together or not at all. preview reports what would change without writing. Actions that only run a server command cannot be applied.',
+      parameters: {
+        file_path: { type: 'string', required: true, description: 'The file holding the cursor, relative to the workspace or absolute.' },
+        line: { type: 'number', required: true, description: 'One-based line of the cursor; quick fixes come from the problems on this line.' },
+        character: { type: 'number', required: true, description: 'One-based UTF-16 column of the cursor.' },
+        title: { type: 'string', description: 'The exact title of a listed action to apply. Omit to list the actions.' },
+        preview: { type: 'boolean', description: 'With title, report the files and edit counts without changing anything. Defaults to false.' },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            mode: { type: 'string', required: true, enum: ['list', 'preview', 'apply'] },
+            title: { type: 'string' },
+            actions: {
+              type: 'array',
+              items: {
+                type: 'object',
+                additionalProperties: false,
+                properties: {
+                  title: { type: 'string', required: true },
+                  kind: { type: 'string' },
+                  preferred: { type: 'boolean', required: true },
+                  blocked: { type: 'string' },
+                },
+              },
+            },
+            files: fileEntries,
+            commandSkipped: { type: 'boolean' },
+          },
+        },
+        render: (_args, value) => [{ type: 'text', text: formatCodeAction(value) }],
+      },
+      timeoutMs: resolved.timeoutMs,
+      async execute(args, exec) {
+        const input = parseCodeActionArgs(args)
+        const workspaceRoot = sessionCwd(exec)
+        if (workspaceRoot === undefined) {
+          throw new LspError('the lsp_code_action tool requires a session workspace cwd', 'LSP_WORKSPACE_REQUIRED')
+        }
+        return await runCodeAction(scope, exec, workspaceRoot, input, {
+          maxFiles: resolved.maxRenameFiles,
+          maxFileBytes: resolved.maxRenameFileBytes,
+        })
+      },
+      presentCall(args): GenericCallView {
+        const where = `${args.file_path}:${String(args.line)}:${String(args.character)}`
+        return {
+          card: 'generic',
+          kind: args.title === undefined ? 'read' : 'edit',
+          title: args.title === undefined ? `Code actions at ${where}` : `Apply "${args.title}" at ${where}`,
           locations: [{ path: args.file_path, line: args.line }],
         }
       },

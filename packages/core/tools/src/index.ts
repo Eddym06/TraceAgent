@@ -23,6 +23,7 @@ import { assertSupportedJsonSchema, validateJsonSchemaValue } from './json-schem
 import type { JsonSchemaNode } from './json-schema.ts'
 import { createRunCodeTool, RUN_CODE_NAME } from './ptc.ts'
 import type { CodeSdkLanguage } from './ptc.ts'
+import { buildEnableToolsDescription, createEnableToolsTool, ENABLE_TOOLS_NAME } from './defer.ts'
 import { renderToolsSdk } from './ts-types.ts'
 import type { ToolSdkSchema } from './ts-types.ts'
 import { renderToolsSdkPy } from './py-types.ts'
@@ -91,9 +92,10 @@ export {
   type JsonSchemaScalar,
 } from './json-schema.ts'
 
-export type { PtcDispatchEventData, PtcDispatchStartEventData } from './types.ts'
+export type { PtcDispatchEventData, PtcDispatchStartEventData, ToolActivatedEventData } from './types.ts'
 
 export { CodeRunFailedError, RUN_CODE_NAME } from './ptc.ts'
+export { ENABLE_TOOLS_NAME } from './defer.ts'
 export { jsonSchemaToTs, renderToolsSdk } from './ts-types.ts'
 export { jsonSchemaToPy, renderToolsSdkPy } from './py-types.ts'
 export { defineContentToolFixture, type ContentToolFixtureOptions } from './testing.ts'
@@ -664,6 +666,12 @@ export interface Config {
    * restores strictly serial dispatch. Must be a positive integer.
    */
   maxParallelSubCalls?: number
+  /**
+   * Registered tool names omitted from initial model schemas and rejected
+   * until activated for that session scope via `enable_tools`. Defaults to
+   * empty (every visible tool is sent immediately).
+   */
+  defer?: string[]
 }
 
 /**
@@ -687,6 +695,8 @@ interface CompiledToolRestriction {
 interface ToolView {
   /** Visible definitions after restrictions, scoped shadowing, and transport insertion. */
   readonly visible: ReadonlyMap<string, ToolDefinition>
+  /** Deferred definitions registered and admitted in this scope, not yet activated. */
+  readonly deferred: ReadonlyMap<string, ToolDefinition>
   /** Pre-restriction capability names used by prompt-order validation. */
   readonly knownNames: ReadonlySet<string>
   /** Current global names that a scoped restriction may name. */
@@ -783,6 +793,7 @@ export class ToolRuntime extends Service {
   static Config: z<Config> = z.object({
     mode: z.union(['native', 'ptc', 'both'] as const).default('native'),
     maxParallelSubCalls: z.natural().min(1).default(10),
+    defer: z.array(z.string()).default([]),
   })
 
   /** Internal staged view consumed by `ta-agent-loop`'s parallel scheduler. */
@@ -808,6 +819,11 @@ export class ToolRuntime extends Service {
   /** Presentation for scopes that declare none; {@link presentAs} shadows it per scope. */
   private readonly defaultMode: ToolPresentationMode
   private readonly maxParallelSubCalls: number
+  private readonly deferredNames: ReadonlySet<string>
+  /** Per-scope activated deferred tool names; WeakMap releases entries with the scope. */
+  private readonly activatedByScope = new WeakMap<ScopeKey, Set<string>>()
+  /** Scopes whose persisted `tool/activated` events have already been replayed. */
+  private readonly hydratedScopes = new WeakSet<ScopeKey>()
   /**
    * Reserved presentation transport, kept outside the filterable registration
    * layers. Built on first need rather than at construction: which agents run
@@ -815,6 +831,8 @@ export class ToolRuntime extends Service {
    * transport is stateless beyond its closures over `this`.
    */
   private ptcTransport: ToolDefinition | undefined
+  /** The reserved `enable_tools` transport, built on first need when deferred tools exist. */
+  private enableToolsTransport: ToolDefinition | undefined
 
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'tools')
@@ -822,6 +840,7 @@ export class ToolRuntime extends Service {
     // optional-input type for direct (non-Loader) construction in tests.
     this.defaultMode = config.mode ?? 'native'
     this.maxParallelSubCalls = resolveMaxParallelSubCalls(config.maxParallelSubCalls)
+    this.deferredNames = new Set(config.defer ?? [])
     ctx.systemPrompt.tools(context => this.wireSchemas(context.scope))
     if (this.defaultMode !== 'native') {
       ctx.systemPrompt.section(this.collapseSection())
@@ -1044,6 +1063,9 @@ export class ToolRuntime extends Service {
     if (name === RUN_CODE_NAME) {
       throw new Error(`tool name "${RUN_CODE_NAME}" is reserved for the PTC mode presentation transport and cannot be registered or shadowed`)
     }
+    if (name === ENABLE_TOOLS_NAME) {
+      throw new Error(`tool name "${ENABLE_TOOLS_NAME}" is reserved for deferred tool activation and cannot be registered or shadowed`)
+    }
     return this.layers.effect(
       this.ctx,
       layer => layer.tools.insert(name, definition),
@@ -1074,6 +1096,9 @@ export class ToolRuntime extends Service {
     }
     if ([...allow ?? [], ...deny ?? []].includes(RUN_CODE_NAME)) {
       throw new Error(`tools.restrict() cannot name reserved PTC mode presentation transport "${RUN_CODE_NAME}"; restrict end-capability tools instead`)
+    }
+    if ([...allow ?? [], ...deny ?? []].includes(ENABLE_TOOLS_NAME)) {
+      throw new Error(`tools.restrict() cannot name reserved deferred-tool transport "${ENABLE_TOOLS_NAME}"; restrict the deferred tools instead`)
     }
     const known = this.view(scope).restrictableNames
     const unknown = [...allow ?? [], ...deny ?? []].filter(name => !known.has(name))
@@ -1154,6 +1179,10 @@ export class ToolRuntime extends Service {
       for (const [name, definition] of layer.tools.entries()) inherited.set(name, definition)
     }
     const visible = new Map<string, ToolDefinition>()
+    const deferred = new Map<string, ToolDefinition>()
+    const activatedDeferred: Array<[string, ToolDefinition]> = []
+    if (scope !== undefined && this.deferredNames.size > 0) this.hydrateActivated(scope)
+    const activatedNames = scope === undefined ? undefined : this.activatedByScope.get(scope)
     const knownNames = new Set<string>()
     const restrictableNames = new Set<string>()
     for (const [name, definition] of inherited) {
@@ -1161,15 +1190,41 @@ export class ToolRuntime extends Service {
       restrictableNames.add(name)
       // Restrictions intersect across the whole chain: any scope on it may
       // mask an inherited name for everything nested inside it.
-      if (layers.every(layer => layer.admits(name))) visible.set(name, definition)
+      if (!layers.every(layer => layer.admits(name))) continue
+      if (this.deferredNames.has(name) && !(activatedNames?.has(name) ?? false)) {
+        deferred.set(name, definition)
+      } else if (this.deferredNames.has(name)) {
+        activatedDeferred.push([name, definition])
+      } else {
+        visible.set(name, definition)
+      }
     }
     // The scope's own registrations last, shadowing an inherited name and
-    // outside the filter above.
+    // outside the filter above (still honoring `Config.defer` so preset-level
+    // tools such as `tool-browser` can be deferred cleanly).
     if (own !== undefined) {
       for (const [name, definition] of own.tools.entries()) {
         knownNames.add(name)
-        visible.set(name, definition)
+        if (this.deferredNames.has(name) && !(activatedNames?.has(name) ?? false)) {
+          deferred.set(name, definition)
+        } else if (this.deferredNames.has(name)) {
+          deferred.delete(name)
+          activatedDeferred.push([name, definition])
+        } else {
+          deferred.delete(name)
+          visible.set(name, definition)
+        }
       }
+    }
+    // Keep activated deferred tools after the core prefix so enabling one
+    // mid-session does not reorder earlier schemas (prompt-cache stability).
+    for (const [name, definition] of activatedDeferred) {
+      if (!visible.has(name)) visible.set(name, definition)
+    }
+    if (deferred.size > 0) {
+      this.enableToolsTransport ??= createEnableToolsTool(this)
+      visible.set(ENABLE_TOOLS_NAME, this.enableToolsTransport)
+      knownNames.add(ENABLE_TOOLS_NAME)
     }
     // Presentation infrastructure is resolved last and outside capability
     // filtering. Registration rejects this reserved name, so the insertion is
@@ -1179,7 +1234,7 @@ export class ToolRuntime extends Service {
     if (this.modeFor(scope) !== 'native') {
       visible.set(RUN_CODE_NAME, this.requireCodeTransport())
     }
-    return { visible, knownNames, restrictableNames }
+    return { visible, deferred, knownNames, restrictableNames }
   }
 
   /**
@@ -1216,18 +1271,99 @@ export class ToolRuntime extends Service {
   }
 
   /**
+   * Replay persisted `tool/activated` events once per scope so resumed and
+   * forked sessions restore the exact tool visibility logged before resume.
+   */
+  private hydrateActivated(scope: ScopeKey): void {
+    if (this.hydratedScopes.has(scope)) return
+    this.hydratedScopes.add(scope)
+    const session = (scope as { session?: { snapshotEvents?: () => readonly { type: string; data?: unknown }[] } }).session
+    if (typeof session?.snapshotEvents !== 'function') return
+    let active = this.activatedByScope.get(scope)
+    for (const event of session.snapshotEvents()) {
+      if (event.type !== 'tool/activated') continue
+      const names = (event.data as { names?: unknown } | undefined)?.names
+      if (!Array.isArray(names)) continue
+      for (const name of names) {
+        if (typeof name !== 'string' || !this.deferredNames.has(name)) continue
+        if (active === undefined) {
+          active = new Set<string>()
+          this.activatedByScope.set(scope, active)
+        }
+        active.add(name)
+      }
+    }
+  }
+
+  /**
+   * Activate deferred tools for a single scope (typically an agent session).
+   * Newly enabled tools append after the core tool prefix for that scope.
+   * @param scope - the target scope.
+   * @param names - deferred tool names to activate.
+   * @returns which names were newly activated and which were already active.
+   */
+  activateFor(scope: ScopeKey, names: readonly string[]): { activated: string[]; alreadyActive: string[] } {
+    const view = this.view(scope)
+    let active = this.activatedByScope.get(scope)
+    if (active === undefined) {
+      active = new Set<string>()
+      this.activatedByScope.set(scope, active)
+    }
+    const activated: string[] = []
+    const alreadyActive: string[] = []
+    const unknown: string[] = []
+    for (const name of new Set(names)) {
+      if (view.deferred.has(name)) {
+        active.add(name)
+        activated.push(name)
+      } else if (this.deferredNames.has(name) && view.visible.has(name)) {
+        alreadyActive.push(name)
+      } else {
+        unknown.push(name)
+      }
+    }
+    if (unknown.length > 0) {
+      const available = [...view.deferred.keys()].sort().join(', ') || '(none)'
+      throw new Error(`${ENABLE_TOOLS_NAME}: unknown or unavailable deferred tool${unknown.length > 1 ? 's' : ''} ${unknown.map(n => `"${n}"`).join(', ')}; available deferred tools: ${available}`)
+    }
+    if (activated.length > 0) {
+      this.ctx.emit('tools/change')
+    }
+    return { activated, alreadyActive }
+  }
+
+  /** Build `ToolNotFoundError`, pointing to `enable_tools` when the name is deferred. */
+  private toolNotFoundError(name: string, scope: ScopeKey | undefined): ToolNotFoundError {
+    if (this.view(scope).deferred.has(name)) {
+      return new ToolNotFoundError(
+        name,
+        `this tool is deferred and not yet enabled for this session — call \`${ENABLE_TOOLS_NAME}\` with names: [${JSON.stringify(name)}] first`,
+      )
+    }
+    return new ToolNotFoundError(name)
+  }
+
+  /**
    * Project visible definitions onto the allowlisted model-facing schema fields,
    * excluding execution and presentation callbacks.
    * @param scope - the viewing scope (the agent); omitted = the global view.
    * @returns one deep-cloned schema per visible tool.
    */
   schemas(scope?: ScopeKey): ToolSchema[] {
-    return [...this.view(scope).visible.values()].map(definition => this.schemaOf(definition, true))
+    const view = this.view(scope)
+    return [...view.visible.values()].map((definition) => {
+      const schema = this.schemaOf(definition, true)
+      if (definition.name === ENABLE_TOOLS_NAME && view.deferred.size > 0) {
+        return { ...schema, description: buildEnableToolsDescription(view.deferred) }
+      }
+      return schema
+    })
   }
 
   /** Project visible callable tools onto the generated PTC mode SDK contract. */
   private sdkSchemas(scope?: ScopeKey): ToolSdkSchema[] {
-    return [...this.view(scope).visible.values()]
+    const view = this.view(scope)
+    return [...view.visible.values()]
       .filter(definition => definition.name !== RUN_CODE_NAME)
       .map((definition): ToolSdkSchema => {
         const output = snapshotJsonValue(definition.output.schema)
@@ -1235,8 +1371,11 @@ export class ToolRuntime extends Service {
         if (output === undefined) {
           throw new Error(`tool "${definition.name}" output schema must be lossless JSON before SDK projection`)
         }
+        const schema = this.schemaOf(definition, true)
         return {
-          ...this.schemaOf(definition, true),
+          ...definition.name === ENABLE_TOOLS_NAME && view.deferred.size > 0
+            ? { ...schema, description: buildEnableToolsDescription(view.deferred) }
+            : schema,
           output,
         }
       })
@@ -1534,7 +1673,7 @@ export class ToolRuntime extends Service {
     exec.signal = signal
     try {
       const tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== undefined)
-      if (!tool) throw new ToolNotFoundError(exec.name)
+      if (!tool) throw this.toolNotFoundError(exec.name, exec.agent)
       state.bodyInvoked = true
       const returned = await tool.execute(exec.arguments, exec)
       const result = this.createSuccessResult(exec, tool, returned)

@@ -367,16 +367,6 @@
         "$type": "color",
         "$value": "oklch(0.42 0.17 25)"
       }
-    },
-    "teal": {
-      "150": {
-        "$type": "color",
-        "$value": "oklch(0.88 0.12 200)"
-      },
-      "650": {
-        "$type": "color",
-        "$value": "oklch(0.42 0.14 205)"
-      }
     }
   },
   "scale": {

@@ -770,13 +770,11 @@ describe('createFixtureApi', () => {
       content: [{ type: 'text', text: 'report model' }],
     }))
     expect(prompt.result.ok).toBe(true)
-    // The queued reply streams on the fixture's own clock, so poll rather than
-    // sleep a fixed time: a slow runner (Windows coverage) can miss a 600 ms window.
     await vi.waitFor(async () => {
       const after = await api.sessions.history(req({ sessionId }))
       if (!after.result.ok) throw new Error('history failed')
       expect(JSON.stringify(after.result.value.records)).toContain('openai/gpt-5')
-    }, { timeout: 10_000, interval: 100 })
+    }, { timeout: 5_000 })
   })
 
   it('serves configured DeepSeek readiness and keeps credential values write-only', async () => {

@@ -1873,6 +1873,7 @@ export function TrajectoryTable({
   const [checkpointDiffLoading, setCheckpointDiffLoading] = useState(false)
   const [checkpointDiffFailed, setCheckpointDiffFailed] = useState(false)
   const [forkingCheckpointTurn, setForkingCheckpointTurn] = useState<number | null>(null)
+  const [confirmingForkTurn, setConfirmingForkTurn] = useState<number | null>(null)
   const [forkCheckpointFailed, setForkCheckpointFailed] = useState(false)
   useEffect(() => {
     let active = true
@@ -2102,7 +2103,7 @@ export function TrajectoryTable({
   }
 
   const createCheckpointFork = async (turn: number) => {
-    if (!window.confirm(t('checkpoint.confirmFork', { turn }))) return
+    setConfirmingForkTurn(null)
     setForkingCheckpointTurn(turn)
     setForkCheckpointFailed(false)
     try {
@@ -3220,7 +3221,7 @@ export function TrajectoryTable({
                         disabled={forkingCheckpointTurn !== null}
                         onClick={() => {
                           const turn = selected.cell.checkpointTurn
-                          if (turn !== undefined) void createCheckpointFork(turn)
+                          if (turn !== undefined) setConfirmingForkTurn(turn)
                         }}
                       >
                         {forkingCheckpointTurn === selected.cell.checkpointTurn
@@ -3228,6 +3229,38 @@ export function TrajectoryTable({
                           : t('checkpoint.fork')}
                       </button>
                     </header>
+                    {confirmingForkTurn === selected.cell.checkpointTurn && (
+                      <div
+                        role="alertdialog"
+                        aria-modal="false"
+                        className={css.checkpointConfirm}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.stopPropagation()
+                            setConfirmingForkTurn(null)
+                          }
+                        }}
+                      >
+                        <p>{t('checkpoint.confirmFork', { turn: confirmingForkTurn })}</p>
+                        <div className={css.checkpointConfirmActions}>
+                          <button
+                            type="button"
+                            className={css.checkpointCancelButton}
+                            onClick={() => { setConfirmingForkTurn(null) }}
+                          >
+                            {t('checkpoint.cancelFork')}
+                          </button>
+                          <button
+                            type="button"
+                            className={css.checkpointForkButton}
+                            autoFocus
+                            onClick={() => { void createCheckpointFork(confirmingForkTurn) }}
+                          >
+                            {t('checkpoint.confirmForkAction')}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {checkpointDiffLoading && <p>{t('checkpoint.diffLoading')}</p>}
                     {checkpointDiffFailed && <p className={css.error}>{t('checkpoint.diffError')}</p>}
                     {selectedCheckpointDiff === undefined && <p>{t('checkpoint.diffUnavailable')}</p>}

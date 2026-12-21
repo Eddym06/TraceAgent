@@ -74,7 +74,9 @@ export interface Config {
 }
 
 export const Config: z<Config> = z.object({
-  tools: z.array(z.string()).default(['edit', 'write', 'replace_lines', 'multi_file_edit', 'patch', 'ast_replace', 'codemod', 'lsp_rename']),
+  tools: z.array(z.string()).default([
+    'edit', 'write', 'replace_lines', 'multi_file_edit', 'patch', 'ast_replace', 'codemod', 'lsp_rename', 'lsp_code_action',
+  ]),
   maxFiles: z.number().default(8),
   maxDiagnostics: z.number().default(10),
   maxFileBytes: z.number().default(1_000_000),

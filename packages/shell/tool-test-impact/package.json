@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-test-impact",
   "description": "Model-facing test_impact tool: finds the test files that import the changed files, directly or through other modules, and runs only those through the shell tool",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

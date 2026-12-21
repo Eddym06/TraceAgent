@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-util-unified-patch",
   "description": "Zero-dependency bounded unified-diff writer: unifiedPatch for one file and boundedPatch for a multi-file preview under a line budget",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

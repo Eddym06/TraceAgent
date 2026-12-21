@@ -34,7 +34,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
 | `@eddym06/traceagent-schedule` | `schedule_create`, `schedule_delete`, `schedule_list` | `ctx.tools`, `ctx.sessions`, `Session persistence`, `a future live root Agent` | `tool/call`, `schedule/change create or delete`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in Schedule plugin loads. Version 1 accepts after_seconds, explicit absolute at, and bounded fixed-rate every_seconds, and discloses session-local delivery; management reads and mutations require the shared Session persistence barrier. |
 | `@eddym06/traceagent-agent-memory` | `memory_forget`, `memory_list`, `memory_remember` | `ctx.tools`, `ctx.agentMemory`, `a future live root Agent` | `tool/call`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in agent-memory plugin loads. Entries are durable KV records over the storage domain data form (not the session event log), scoped by the raw cwd of the owning session; each scope holds at most 40 entries of at most 2000 characters. |
-| `@eddym06/traceagent-tool-lsp` | `impact`, `lsp`, `lsp_rename` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt`, `ctx.fs (lsp_rename)`, `ctx.executionSafety (lsp_rename)`, `ctx.editValidation (lsp_rename)` | `tool/call`, `fs/observed after a successful lsp_rename`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing. |
+| `@eddym06/traceagent-tool-lsp` | `impact`, `lsp`, `lsp_code_action`, `lsp_rename` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt`, `ctx.fs (lsp_rename, lsp_code_action)`, `ctx.executionSafety (lsp_rename, lsp_code_action)`, `ctx.editValidation (lsp_rename, lsp_code_action)` | `tool/call`, `fs/observed after a successful lsp_rename or lsp_code_action`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing. |
 | `@eddym06/traceagent-tool-ralph` | `ralph` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh round)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap. |
 | `@eddym06/traceagent-tool-skill` | `skill` | `ctx.tools`, `ctx.agents`, `ctx.skills` | `tool/call`, `tool/result`, `user/message replacement catalogs via agent.inject()` | - | - |
 | `@eddym06/traceagent-tool-session-query` | `session_event_read`, `session_event_search`, `session_event_trace`, `session_search`, `session_trace` | `ctx.tools`, `ctx.systemPrompt`, `ctx.sessionQuery`, `a calling Agent for workspace authority` | `tool/call`, `tool/result` | - | The five read-only tools hide provider cursors and authorize every result from the immutable calling agent session. The package is opt-in; compositions that need enforced deadlines or bounded inline output also mount the generic timeout or spill policies. |
@@ -1769,6 +1769,45 @@ Query a language server for precise code intelligence. operation is one of goToD
   "required": [
     "operation",
     "file_path"
+  ]
+}
+```
+
+Source: [`packages/lsp/tool-lsp/src/index.ts`](../packages/lsp/tool-lsp/src/index.ts)
+
+### `lsp_code_action`
+
+List or apply the language server's code actions at a cursor: quick fixes for the problems on that line, refactorings such as extract or inline, and source actions such as organize imports. Without title it lists the actions; with the exact title of one it applies that action's edit to every file it names, together or not at all. preview reports what would change without writing. Actions that only run a server command cannot be applied.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "file_path": {
+      "type": "string",
+      "description": "The file holding the cursor, relative to the workspace or absolute."
+    },
+    "line": {
+      "type": "number",
+      "description": "One-based line of the cursor; quick fixes come from the problems on this line."
+    },
+    "character": {
+      "type": "number",
+      "description": "One-based UTF-16 column of the cursor."
+    },
+    "title": {
+      "type": "string",
+      "description": "The exact title of a listed action to apply. Omit to list the actions."
+    },
+    "preview": {
+      "type": "boolean",
+      "description": "With title, report the files and edit counts without changing anything. Defaults to false."
+    }
+  },
+  "required": [
+    "file_path",
+    "line",
+    "character"
   ]
 }
 ```
@@ -3597,7 +3636,7 @@ browser_eval exists only when the tool plugin sets allowEval and browser_cdp onl
 
 ### `ports`
 
-Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it never acts on this harness, so prefer another port when the owner is something the user runs deliberately.
+Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it asks the user first and never acts on this harness; prefer another port when the owner is something the user runs deliberately.
 
 ```json
 {
@@ -3704,7 +3743,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_prepare`
 
-Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.
+Prepare a runtime trace of a program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what really ran instead of guessing from the source. `node <script> [args]` and `python <script.py> [args]` are traced per function: which functions ran, how often, in what order, and how it ended. Any other program (a compiled binary, a shell script, a build tool) is traced natively with strace on Linux: the processes it started, the files it opened or failed to open, the network addresses it reached, the signals it got, and how each process ended.
 
 ```json
 {
@@ -3712,7 +3751,7 @@ Prepare a runtime trace of a Node.js or Python program. It returns an instrument
   "properties": {
     "command": {
       "type": "string",
-      "description": "The program own command line, for example \"node app.js --port 3000\" or \"python main.py\"."
+      "description": "The program own command line, for example \"node app.js --port 3000\", \"python main.py\", or \"./build/server --config dev.toml\"."
     }
   },
   "required": [
@@ -3725,7 +3764,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_report`
 
-Read the report of a trace you prepared with trace_prepare and ran: exit code, error and stack if it failed, the first calls in order (Python), and the most called functions.
+Read the report of a trace you prepared with trace_prepare and ran: for Node and Python the exit code, error and stack if it failed, the first calls in order (Python), and the most called functions; for a native trace the processes, opened and failed files, network calls, signals, and how each process ended.
 
 ```json
 {
@@ -3737,7 +3776,7 @@ Read the report of a trace you prepared with trace_prepare and ran: exit code, e
     },
     "top": {
       "type": "number",
-      "description": "How many functions to list. Defaults to 25."
+      "description": "How many entries to list per section. Defaults to 25."
     }
   },
   "required": [
@@ -3953,7 +3992,7 @@ trace_resolve parses the frames of a Node, browser, Python, or test-runner stack
 
 ### `data_peek`
 
-The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole.
+The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole. For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump.
 
 ```json
 {
@@ -3965,7 +4004,7 @@ The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and typ
     },
     "at": {
       "type": "string",
-      "description": "A key path inside JSON or YAML (items[0].meta), or a table name in SQLite."
+      "description": "A key path inside JSON or YAML (items[0].meta), a table name in SQLite, imports, exports, or sections in WebAssembly, or a byte offset (4096 or 0x1000) in another binary file."
     },
     "rows": {
       "type": "integer",
@@ -4633,7 +4672,7 @@ multi_file_edit applies one exact literal replacement across explicitly named fi
 
 ### `ports`
 
-Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it never acts on this harness, so prefer another port when the owner is something the user runs deliberately.
+Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it asks the user first and never acts on this harness; prefer another port when the owner is something the user runs deliberately.
 
 ```json
 {
@@ -4740,7 +4779,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_prepare`
 
-Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.
+Prepare a runtime trace of a program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what really ran instead of guessing from the source. `node <script> [args]` and `python <script.py> [args]` are traced per function: which functions ran, how often, in what order, and how it ended. Any other program (a compiled binary, a shell script, a build tool) is traced natively with strace on Linux: the processes it started, the files it opened or failed to open, the network addresses it reached, the signals it got, and how each process ended.
 
 ```json
 {
@@ -4748,7 +4787,7 @@ Prepare a runtime trace of a Node.js or Python program. It returns an instrument
   "properties": {
     "command": {
       "type": "string",
-      "description": "The program own command line, for example \"node app.js --port 3000\" or \"python main.py\"."
+      "description": "The program own command line, for example \"node app.js --port 3000\", \"python main.py\", or \"./build/server --config dev.toml\"."
     }
   },
   "required": [
@@ -4761,7 +4800,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_report`
 
-Read the report of a trace you prepared with trace_prepare and ran: exit code, error and stack if it failed, the first calls in order (Python), and the most called functions.
+Read the report of a trace you prepared with trace_prepare and ran: for Node and Python the exit code, error and stack if it failed, the first calls in order (Python), and the most called functions; for a native trace the processes, opened and failed files, network calls, signals, and how each process ended.
 
 ```json
 {
@@ -4773,7 +4812,7 @@ Read the report of a trace you prepared with trace_prepare and ran: exit code, e
     },
     "top": {
       "type": "number",
-      "description": "How many functions to list. Defaults to 25."
+      "description": "How many entries to list per section. Defaults to 25."
     }
   },
   "required": [

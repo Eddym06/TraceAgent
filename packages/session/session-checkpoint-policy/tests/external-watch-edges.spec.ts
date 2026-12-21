@@ -352,7 +352,9 @@ describe('bursts and lost events', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
     `, [rig.root])
     const records = await rig.until((list) => {
       const files = new Set(list.filter(record => record.entry === 'file').map(record => record.path))
-      return files.size >= 300 && list.some(record => record.gap === 'watcher-overflow' && record.reconciled === true)
+      return files.size >= 300
+        && list.some(record => record.gap === 'watcher-overflow' && record.reconciled === true)
+        && rig.tracker.coverage() === 'complete'
     }, 30_000)
     expect(records.some(record => record.kind === 'gap' && record.gap === 'watcher-overflow' && record.reconciled === undefined)).toBe(true)
     expect(records.some(record => record.source === 'reconcile')).toBe(true)

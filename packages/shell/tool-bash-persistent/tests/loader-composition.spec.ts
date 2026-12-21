@@ -175,6 +175,20 @@ suite('persistent Bash through a real cordis.yml Loader composition', () => {
     expect(large).toContain('<response clipped>')
     expect(large).not.toContain('beginning of this command output was dropped')
 
+    // A program that stops at a prompt is interrupted once, and the shell keeps
+    // its state, so the next call runs as a command instead of being typed into it.
+    // MacProcessInspector.isStdinWaiting() returns false on darwin, so stdin_read
+    // prompt detection is exercised on Linux.
+    if (process.platform === 'linux') {
+      const prompted = text(await execute('prompt', 'python3 -c \'input("Continue? [y/N] ")\''))
+      expect(prompted).toContain('Continue? [y/N]')
+      expect(prompted).toContain('[input requested] A program is waiting for terminal input. Its last line: "Continue? [y/N]".')
+      expect(prompted).toContain('interrupted with SIGINT')
+      expect(prompted).not.toContain('next bash call starts from the workspace')
+      expect(text(await execute('after-prompt', 'printf "keep=%s\\n" "$KEEP"')))
+        .toBe('keep=loader\n[Command finished with exit code 0]')
+    }
+
     // `exec` replaces the wrapper before its end marker prints; the seam's
     // stdin_read readiness is what returns the replacement shell's prompt
     // instead of spinning until the tool deadline.

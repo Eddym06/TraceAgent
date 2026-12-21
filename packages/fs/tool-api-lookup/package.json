@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-api-lookup",
   "description": "Model-facing api_lookup tool: the installed version of a dependency and the signatures it exports, read from its type declarations in node_modules or a Python virtual environment",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

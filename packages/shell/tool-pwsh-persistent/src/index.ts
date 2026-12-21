@@ -9,7 +9,13 @@ import { randomUUID } from 'node:crypto'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
-import type { TerminalReadResult, TerminalSendResult, TerminalSessionId } from '@eddym06/traceagent-terminal'
+import { inputRequestOf, renderInputRequest } from '@eddym06/traceagent-terminal'
+import type {
+  TerminalInputRequest,
+  TerminalReadResult,
+  TerminalSendResult,
+  TerminalSessionId,
+} from '@eddym06/traceagent-terminal'
 import { deadline, timeoutOf } from '@eddym06/traceagent-timeout'
 import { defineTool } from '@eddym06/traceagent-tools'
 
@@ -19,10 +25,13 @@ const LOST_PREFIX_MESSAGE = '<response clipped><NOTE>The beginning of this comma
 const SHELL_RESET_MESSAGE = 'The persistent pwsh shell was reset; the next pwsh call starts from the workspace with a fresh current directory and environment.'
 const SHELL_PROMPT = '__TA_PERSISTENT_PWSH_PROMPT__ '
 const TIMEOUT_CODE = 'PERSISTENT_PWSH_TIMEOUT'
+const INPUT_NEXT_STEP = 'This pwsh tool cannot answer prompts, so the command was interrupted with SIGINT. Rerun it without prompting, for example with a -Force or -Confirm:$false switch or with the answer piped on stdin.'
 // One page is enough to find a just-emitted completion marker; the full
 // scrollback is assembled only when a command settles or needs partial output.
 const SCROLLBACK_PAGE_LINES = 1_000
 const POLL_INTERVAL_MS = 25
+// Polls a program's pending read waits for its prompt to reach the terminal.
+const PROMPT_RENDER_POLLS = 8
 
 const DEFAULT_DESCRIPTION = 'Run commands in a persistent PowerShell shell. State, including the current directory and exported environment variables, persists across calls for this agent.'
 
@@ -203,9 +212,22 @@ function renderCaptured(output: CapturedOutput, maxOutputChars: number): string 
   return appendStatusMarker(withPrefix, marker)
 }
 
+/** Append the shared notice for a command interrupted at an input prompt. */
+function withInputNotice(content: string, request: TerminalInputRequest | undefined): string {
+  return appendStatusMarker(content, request === undefined ? undefined : renderInputRequest(request, INPUT_NEXT_STEP))
+}
+
 function appendStatusMarker(content: string, marker: string | undefined): string {
   if (marker === undefined) return content
   return content.length === 0 ? marker : `${content}\n${marker}`
+}
+
+/**
+ * The command's own output for naming a pending prompt: the given text without the
+ * echoed wrapper and marker lines, which are this tool's plumbing, not the program's.
+ */
+function withoutMarkerLines(text: string, marker: CommandMarkers): string {
+  return text.split('\n').filter(line => !line.includes(marker.start) && !line.includes(marker.end)).join('\n')
 }
 
 function renderShellExitStatus(
@@ -348,6 +370,10 @@ async function executeCommand(
   let first = true
   let fallback = ''
   let fallbackTruncated = false
+  // Every output delta of this command, kept to name a pending prompt.
+  let seen = ''
+  // Set once a foreground program asked for input and was sent SIGINT.
+  let interruptedAt: TerminalInputRequest | undefined
 
   while (true) {
     // The shell may flip to exited between iterations (a fast `exit` can
@@ -375,6 +401,7 @@ async function executeCommand(
       throw error
     }
     const incremental = operation.readOutput()
+    seen += incremental.delta
     fallback = incremental.delta.length > 0 ? fallback + incremental.delta : result.viewport
     fallbackTruncated ||= incremental.truncated || result.truncated
     const latest = ctx.terminals.read(owner, id, { offset: 0, count: SCROLLBACK_PAGE_LINES })
@@ -389,7 +416,7 @@ async function executeCommand(
       return [
         // TODO: Report a timeout only; this signal does not establish an OOM.
         `Your command timed out after ${Math.round(timedOut.timeoutMs / 1000)} seconds or experienced an OOM error. Below is partial output:`,
-        partial,
+        withInputNotice(partial, interruptedAt),
         SHELL_RESET_MESSAGE,
       ].join('\n')
     }
@@ -399,19 +426,49 @@ async function executeCommand(
     }
     if (latest.text.includes(marker.end)) {
       const complete = commandOutput(retainedScrollback(ctx, owner, id, latest), marker, wrapped)
-      if (complete !== undefined) return renderCaptured(complete, config.maxOutputChars)
+      if (complete !== undefined) return withInputNotice(renderCaptured(complete, config.maxOutputChars), interruptedAt)
     }
     if (result.sessionStatus.kind === 'exited') {
       return await respondToSessionExit(
         ctx, shells, owner, id, result.sessionStatus, marker, wrapped, fallback, fallbackTruncated, config,
       )
     }
+    // A program other than pwsh reads the terminal: the next pwsh call would be
+    // typed into it. Interrupt it once; reset the shell if it keeps the terminal.
+    const output = withoutMarkerLines(seen, marker)
+    let request = promptCompleted(result)
+      ? undefined
+      : inputRequestOf(result, output.trim().length > 0 ? output : withoutMarkerLines(result.viewport, marker))
+    // A program can be reading before its prompt reaches the terminal. Another
+    // send would not settle on the same read, so watch the scrollback instead.
+    for (let poll = 0; request?.line === '' && interruptedAt === undefined && poll < PROMPT_RENDER_POLLS; poll += 1) {
+      await pause()
+      const shown = partialOutput(retainedScrollback(ctx, owner, id), marker, wrapped, fallback, fallbackTruncated)
+      request = inputRequestOf(result, withoutMarkerLines(shown.text, marker))
+    }
+    if (request !== undefined && interruptedAt === undefined) {
+      interruptedAt = request
+      try {
+        await ctx.terminals.signal(owner, id, 'SIGINT')
+        continue
+      } catch (_signalFailed) {
+        // Fall through to the reset below: the program still owns the terminal.
+      }
+    }
+    if (request !== undefined) {
+      const partial = partialOutput(retainedScrollback(ctx, owner, id, latest), marker, wrapped, fallback, fallbackTruncated)
+      await shells.reset(owner, 'persistent pwsh command kept waiting for input')
+      return [
+        withInputNotice(renderCaptured(partial, config.maxOutputChars), interruptedAt),
+        SHELL_RESET_MESSAGE,
+      ].join('\n')
+    }
     if (promptCompleted(result)) {
       const snapshot = retainedScrollback(ctx, owner, id, latest)
-      return renderCaptured(
+      return withInputNotice(renderCaptured(
         partialOutput(snapshot, marker, wrapped, fallback, fallbackTruncated),
         config.maxOutputChars,
-      )
+      ), interruptedAt)
     }
     await pause()
   }

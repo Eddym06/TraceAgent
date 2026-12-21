@@ -46,7 +46,7 @@ function query(filePath: string, operation: LspProviderQuery['operation'] = 'goT
 
 describe('isPositionalOperation', () => {
   it('names exactly the cursor operations, rename included', () => {
-    for (const operation of ['goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'rename'] as const) {
+    for (const operation of ['goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'rename', 'getCodeActions'] as const) {
       expect(isPositionalOperation(operation)).toBe(true)
     }
     for (const operation of ['getDiagnostics', 'getFileOutline', 'findWorkspaceSymbols'] as const) {

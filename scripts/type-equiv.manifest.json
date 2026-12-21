@@ -1078,6 +1078,11 @@
     },
     {
       "doc": "docs/subsystems/terminal.md",
+      "symbol": "TerminalInputOwner",
+      "source": "packages/terminal/terminal/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/terminal.md",
       "symbol": "TerminalSessionStatus",
       "source": "packages/terminal/terminal/src/types.ts"
     },
@@ -1439,6 +1444,11 @@
     {
       "doc": "docs/subsystems/web.md",
       "symbol": "WebFetchResult",
+      "source": "packages/web/web/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/web.md",
+      "symbol": "WebFetchRetainedBody",
       "source": "packages/web/web/src/types.ts"
     },
     {

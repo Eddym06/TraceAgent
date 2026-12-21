@@ -22,6 +22,11 @@ export interface PtcDispatchEventData extends PtcDispatchStartEventData {
   content: ContentBlock[]
 }
 
+/** Payload recorded when `enable_tools` activates deferred tools for a session. */
+export interface ToolActivatedEventData {
+  names: string[]
+}
+
 declare module '@eddym06/traceagent-session/types' {
   interface SessionEventMap {
     /**
@@ -54,5 +59,12 @@ declare module '@eddym06/traceagent-session/types' {
      * construction.
      */
     'tool/ptc-dispatch': PtcDispatchEventData
+    /**
+     * One or more deferred tools activated for this session through
+     * `enable_tools`. Appended with `ignorable: true` so readers that do not
+     * know the type can skip it; replay restores the active deferred tool set
+     * so `Model-visible ⟺ logged` holds across session resume.
+     */
+    'tool/activated': ToolActivatedEventData
   }
 }

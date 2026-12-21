@@ -22,7 +22,9 @@ import type { HostSource } from './host.ts'
 import { PushedDiagnostics } from './push-diagnostics.ts'
 import type { WireInitializeResult, WireServerCapabilities } from './protocol.ts'
 import {
+  diagnosticsOnLine,
   negotiatePositionEncoding,
+  normalizeCodeActions,
   normalizeDiagnostics,
   normalizeDocumentSymbols,
   normalizeHover,
@@ -30,6 +32,7 @@ import {
   normalizeWorkspaceEdit,
   normalizeWorkspaceSymbols,
   requestMethod,
+  supportsCodeActionResolve,
   supportsOperation,
   supportsTransientOpen,
   usesPushDiagnostics,
@@ -193,8 +196,12 @@ export class LspInstance {
 
     const uri = source.fileUrl
     let opened = false
+    // Code actions are computed for the diagnostics at the cursor, so they are collected first: by
+    // the pull request when the server offers it, otherwise from its publications.
+    const codeActions = request.operation === 'getCodeActions'
+    const pullForActions = codeActions && supportsOperation(capabilities, 'getDiagnostics')
     // Subscribe before didOpen: a server may publish before the open write's callback returns.
-    const published = pushDiagnostics
+    const published = pushDiagnostics || (codeActions && !pullForActions)
       ? new PushedDiagnostics(this.connection, uri, {
         quietMs: this.spec.pushDiagnosticsQuietMs,
         timeoutMs: this.spec.pushDiagnosticsTimeoutMs,
@@ -216,7 +223,12 @@ export class LspInstance {
       opened = true
       if (published !== undefined) {
         const diagnostics = await abortable(published.result, signal)
-        return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(diagnostics) }
+        if (!codeActions) return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(diagnostics) }
+        return await this.codeActions(request, uri, diagnostics, capabilities, signal)
+      }
+      if (codeActions) {
+        const report = await this.send('textDocument/diagnostic', { textDocument: { uri } }, signal)
+        return await this.codeActions(request, uri, report, capabilities, signal)
       }
       const payload = await this.sendRequest(request, uri, signal)
       return this.normalize(request.operation, payload)
@@ -258,10 +270,49 @@ export class LspInstance {
           ...(operation === 'rename' ? { newName: requireText(request.newName, 'rename', 'a new name') } : {}),
         }
         : { textDocument: { uri } }
+    return await this.send(requestMethod(operation), params, signal)
+  }
+
+  /** Send one request, racing it against `signal` with the cancel-and-teardown policy of {@link raceAbort}. */
+  private async send(method: string, params: unknown, signal?: AbortSignal): Promise<unknown> {
     const requestId = this.connection.peekNextId()
-    const send = this.connection.request(requestMethod(operation), params)
-    if (signal === undefined) return send
-    return this.raceAbort(send, requestId, signal)
+    const pending = this.connection.request(method, params)
+    if (signal === undefined) return await pending
+    return await this.raceAbort(pending, requestId, signal)
+  }
+
+  /**
+   * Ask for the code actions at the cursor, passing the diagnostics on its line. With an
+   * `actionTitle`, return only that action, resolved through `codeAction/resolve` when the server
+   * left its edit for later; an action that is disabled or runs a command is returned as is.
+   */
+  private async codeActions(
+    request: LspProviderQuery,
+    uri: string,
+    diagnostics: unknown,
+    capabilities: WireServerCapabilities,
+    signal?: AbortSignal,
+  ): Promise<LspQueryResult> {
+    const position = requirePosition(request.position, 'getCodeActions')
+    const payload = await this.send('textDocument/codeAction', {
+      textDocument: { uri },
+      range: { start: position, end: position },
+      // triggerKind 1 is `Invoked`: the user asked for the actions, as opposed to an automatic request.
+      context: { diagnostics: diagnosticsOnLine(diagnostics, position.line), triggerKind: 1 },
+    }, signal)
+    const offered = normalizeCodeActions(payload)
+    const resolvedWorkspaceUri = this.spec.workspaceUri
+    if (request.actionTitle === undefined) {
+      return { kind: 'codeActions', actions: offered.map(entry => entry.action), resolvedWorkspaceUri }
+    }
+    const chosen = offered.find(entry => entry.action.title === request.actionTitle)
+    if (chosen === undefined) return { kind: 'codeActions', actions: [], resolvedWorkspaceUri }
+    const { action } = chosen
+    if (action.changes !== undefined || action.command || action.disabled !== undefined || !supportsCodeActionResolve(capabilities)) {
+      return { kind: 'codeActions', actions: [action], resolvedWorkspaceUri }
+    }
+    const resolved = normalizeCodeActions([await this.send('codeAction/resolve', chosen.raw, signal)])
+    return { kind: 'codeActions', actions: resolved.map(entry => entry.action), resolvedWorkspaceUri }
   }
 
   /**
@@ -307,6 +358,9 @@ export class LspInstance {
       return { kind: 'workspaceSymbols', symbols: normalizeWorkspaceSymbols(payload), resolvedWorkspaceUri: this.spec.workspaceUri }
     case 'rename':
       return { kind: 'workspaceEdit', changes: normalizeWorkspaceEdit(payload), resolvedWorkspaceUri: this.spec.workspaceUri }
+    case 'getCodeActions':
+      /* v8 ignore next 2 -- runQuery answers getCodeActions through codeActions() before this switch. */
+      throw new LspError('getCodeActions is answered by codeActions()', 'LSP_MALFORMED_RESPONSE')
     default:
       // The filesystem provider owns URI syntax for the execution platform, which may differ from the
       // harness host. Preserve that coordinate through rendering instead of reparsing `spec.cwd` there.
@@ -424,5 +478,18 @@ const CLIENT_CAPABILITIES = {
     implementation: { linkSupport: true },
     references: {},
     rename: { dynamicRegistration: false, prepareSupport: false },
+    // Literal actions with kinds, lazy edits through codeAction/resolve, and disabled reasons.
+    codeAction: {
+      dynamicRegistration: false,
+      codeActionLiteralSupport: {
+        codeActionKind: {
+          valueSet: ['', 'quickfix', 'refactor', 'refactor.extract', 'refactor.inline', 'refactor.rewrite', 'source', 'source.organizeImports', 'source.fixAll'],
+        },
+      },
+      isPreferredSupport: true,
+      disabledSupport: true,
+      dataSupport: true,
+      resolveSupport: { properties: ['edit'] },
+    },
   },
 } as const

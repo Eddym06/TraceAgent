@@ -30,15 +30,19 @@ import type { InstanceSpec } from './instance.ts'
 export { canonicalizeWorkspace, readHostSource } from './host.ts'
 export { encodeMessage, MessageDecoder } from './framing.ts'
 export {
+  diagnosticsOnLine,
   negotiatePositionEncoding,
+  normalizeCodeActions,
   normalizeHover,
   normalizeLocations,
   normalizeWorkspaceEdit,
   normalizeWorkspaceSymbols,
   requestMethod,
+  supportsCodeActionResolve,
   supportsOperation,
   supportsTransientOpen,
 } from './translate.ts'
+export type { NormalizedCodeAction } from './translate.ts'
 export { LspInstance } from './instance.ts'
 export { LspConnection } from './connection.ts'
 

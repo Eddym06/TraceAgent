@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-trace-resolve",
   "description": "Model-facing trace_resolve tool: a stack trace mapped back to the workspace source through source maps, with the code around each frame",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

@@ -4,7 +4,7 @@ Generated from [traceagent-tokens.css](../../packages/client/ui-theme/src/styles
 
 ## 1. Three Token Layers
 
-1. **Reference palette (`--ta-ref-*`, 61 tokens):** raw OKLCH ramps for `neutral`, `graphite`, `teal`, `amber`, `red`, and `green`; never use `--ta-ref-*` directly in feature CSS.
+1. **Reference palette (`--ta-ref-*`, 59 tokens):** raw OKLCH ramps for `neutral`, `graphite`, `teal`, `amber`, `red`, and `green`; never use `--ta-ref-*` directly in feature CSS.
 2. **Semantic tokens (`--ta-*`):** role-based surfaces, ink, lines, accent, status, risk, type scale, radii, spacing, and motion mapped cleanly across Light, Dark, HC Light, and HC Dark.
 3. **Component tokens (`--ta-{modal,menu,toast,switch,input,toolbar}-*`):** per-primitive geometry and surface aliases referencing semantic `--ta-*` tokens.
 

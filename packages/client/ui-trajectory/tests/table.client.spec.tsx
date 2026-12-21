@@ -178,9 +178,11 @@ describe('TrajectoryTable', () => {
     // The same numbers reach a screen reader as words, not as bare signs.
     expect(lineDelta?.getAttribute('aria-label')).toBe('2 added, 1 removed')
     fireEvent.click(screen.getByRole('button', { name: 'Branch from here' }))
-    expect(window.confirm).toHaveBeenCalledWith(
+    expect(screen.getByRole('alertdialog').textContent).toContain(
       'Create a branch before turn 2? The original session and workspace will remain unchanged.',
     )
+    expect(window.confirm).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Create branch' }))
     await waitFor(() => { expect(forkFromCheckpoint).toHaveBeenCalledWith(2) })
   })
 

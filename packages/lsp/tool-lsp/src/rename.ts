@@ -1,7 +1,8 @@
 /**
- * The `lsp_rename` tool's planning and publication. The language server only computes a rename's
- * edits; every byte that reaches a file goes through `ctx.fs` under a version guard and inside one
- * `ctx.executionSafety` transaction, so the rename lands in every file or in none of them.
+ * The `lsp_rename` tool's planning and publication, and the workspace-edit publication it shares with
+ * `lsp_code_action`. The language server only computes the edits; every byte that reaches a file goes
+ * through `ctx.fs` under a version guard and inside one `ctx.executionSafety` transaction, so an edit
+ * lands in every file or in none of them.
  * @module @eddym06/traceagent-tool-lsp/rename
  */
 
@@ -61,7 +62,32 @@ export interface RenameLimits {
 }
 
 /** The services a rename needs beyond the seam. */
-type RenameContext = Pick<Context, 'fs' | 'executionSafety' | 'editValidation' | 'lsp' | 'emit'>
+export type RenameContext = Pick<Context, 'fs' | 'executionSafety' | 'editValidation' | 'lsp' | 'emit'>
+
+/** Who publishes a workspace edit, for its error messages: the tool name and what the edit is. */
+export interface EditSource {
+  /** The model-facing tool, such as `lsp_rename`. */
+  readonly tool: string
+  /** What the edit is, such as `rename` or `code action`. */
+  readonly subject: string
+}
+
+const RENAME_SOURCE: EditSource = { tool: 'lsp_rename', subject: 'rename' }
+
+/**
+ * Convert a model cursor to the seam's position. The model counts from 1; the seam (and protocol)
+ * count from 0.
+ * @param line - the one-based line.
+ * @param character - the one-based UTF-16 column.
+ * @returns the zero-based position.
+ * @throws Error when either coordinate is not a positive integer.
+ */
+export function cursorPosition(line: number, character: number): LspPosition {
+  for (const [name, value] of [['line', line], ['character', character]] as const) {
+    if (!Number.isInteger(value) || value < 1) throw new Error(`${name} must be a positive integer (one-based)`)
+  }
+  return { line: line - 1, character: character - 1 }
+}
 
 /**
  * Validate and convert the `lsp_rename` arguments.
@@ -74,13 +100,9 @@ export function parseRenameArgs(args: RenameToolArgs): RenameToolInput {
   if (args.new_name.trim().length === 0 || /\s/u.test(args.new_name)) {
     throw new Error('new_name must be a non-empty identifier without whitespace')
   }
-  for (const [name, value] of [['line', args.line], ['character', args.character]] as const) {
-    if (!Number.isInteger(value) || value < 1) throw new Error(`${name} must be a positive integer (one-based)`)
-  }
   return {
     filePath: args.file_path,
-    // The model counts from 1; the seam (and protocol) count from 0.
-    position: { line: args.line - 1, character: args.character - 1 },
+    position: cursorPosition(args.line, args.character),
     newName: args.new_name,
     preview: args.preview === true,
   }
@@ -108,13 +130,14 @@ export function lineStarts(text: string): number[] {
  * @param text - the document text.
  * @param starts - the document's {@link lineStarts}.
  * @param position - the zero-based position.
+ * @param subject - what the edit is, named in the error (default `rename`).
  * @returns the offset into `text`.
  * @throws {LspError} `LSP_MALFORMED_RESPONSE` for a line the document does not have.
  */
-export function offsetAt(text: string, starts: readonly number[], position: LspPosition): number {
+export function offsetAt(text: string, starts: readonly number[], position: LspPosition, subject = 'rename'): number {
   const start = starts[position.line]
   if (start === undefined || position.character < 0) {
-    throw new LspError(`rename named line ${String(position.line + 1)}, which the document does not have`, 'LSP_MALFORMED_RESPONSE')
+    throw new LspError(`${subject} named line ${String(position.line + 1)}, which the document does not have`, 'LSP_MALFORMED_RESPONSE')
   }
   const next = starts[position.line + 1]
   let end = next ?? text.length
@@ -129,15 +152,16 @@ export function offsetAt(text: string, starts: readonly number[], position: LspP
  * defined result, so they fail the rename instead of guessing an order.
  * @param text - the document text.
  * @param edits - the server's edits for this document.
+ * @param subject - what the edit is, named in an error (default `rename`).
  * @returns the edited text and the distinct texts the edits replaced.
  * @throws {LspError} `LSP_MALFORMED_RESPONSE` for an inverted, out-of-range, or overlapping edit.
  */
-export function applyTextEdits(text: string, edits: readonly LspTextEdit[]): { text: string; replaced: Set<string> } {
+export function applyTextEdits(text: string, edits: readonly LspTextEdit[], subject = 'rename'): { text: string; replaced: Set<string> } {
   const starts = lineStarts(text)
   const spans = edits.map((edit) => {
-    const from = offsetAt(text, starts, edit.range.start)
-    const to = offsetAt(text, starts, edit.range.end)
-    if (to < from) throw new LspError('rename returned an edit whose end precedes its start', 'LSP_MALFORMED_RESPONSE')
+    const from = offsetAt(text, starts, edit.range.start, subject)
+    const to = offsetAt(text, starts, edit.range.end, subject)
+    if (to < from) throw new LspError(`${subject} returned an edit whose end precedes its start`, 'LSP_MALFORMED_RESPONSE')
     return { from, to, newText: edit.newText }
   }).sort((left, right) => left.from - right.from || left.to - right.to)
   for (let index = 1; index < spans.length; index++) {
@@ -146,7 +170,7 @@ export function applyTextEdits(text: string, edits: readonly LspTextEdit[]): { t
     /* v8 ignore next -- index starts at 1 and stays below length, so both neighbors exist. */
     if (previous === undefined || current === undefined) continue
     if (current.from < previous.to) {
-      throw new LspError('rename returned overlapping edits in one document', 'LSP_MALFORMED_RESPONSE')
+      throw new LspError(`${subject} returned overlapping edits in one document`, 'LSP_MALFORMED_RESPONSE')
     }
   }
   const replaced = new Set<string>()
@@ -166,10 +190,11 @@ const UTF8_BOM = [0xef, 0xbb, 0xbf] as const
  * replacement characters back would corrupt the file.
  * @param bytes - the file's bytes.
  * @param path - the display path, for the error.
+ * @param tool - the tool named in the error (default `lsp_rename`).
  * @returns the byte-order mark, if any, and the text after it.
  * @throws Error when the bytes are not valid UTF-8.
  */
-export function decodeSource(bytes: Uint8Array, path: string): { bom: Uint8Array; text: string } {
+export function decodeSource(bytes: Uint8Array, path: string, tool = 'lsp_rename'): { bom: Uint8Array; text: string } {
   const hasBom = UTF8_BOM.every((byte, index) => bytes[index] === byte)
   const body = hasBom ? bytes.subarray(UTF8_BOM.length) : bytes
   try {
@@ -178,7 +203,7 @@ export function decodeSource(bytes: Uint8Array, path: string): { bom: Uint8Array
       text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(body),
     }
   } catch (error: unknown) {
-    throw new Error(`lsp_rename: ${path} is not valid UTF-8, so it cannot be edited`, { cause: error })
+    throw new Error(`${tool}: ${path} is not valid UTF-8, so it cannot be edited`, { cause: error })
   }
 }
 
@@ -203,6 +228,7 @@ async function planFiles(
   workspaceUri: string,
   limits: RenameLimits,
   signal: AbortSignal,
+  source: EditSource,
 ): Promise<{ planned: PlannedFile[]; replaced: Set<string> }> {
   const planned: PlannedFile[] = []
   const replaced = new Set<string>()
@@ -210,34 +236,109 @@ async function planFiles(
   for (const change of changes) {
     const path = renderUri(change.uri, workspaceUri)
     if (path.startsWith('file:') || !change.uri.startsWith('file:')) {
-      throw new Error(`lsp_rename: the server asked to edit ${change.uri}, which is not a file this tool can write`)
+      throw new Error(`${source.tool}: the server asked to edit ${change.uri}, which is not a file this tool can write`)
     }
     const target = await ctx.fs.resolve(path, { cwd: rootPath, signal })
     if (!ctx.fs.contains(root, target)) {
-      throw new Error(`lsp_rename: the rename would edit ${target.displayPath}, which is outside the workspace; nothing was changed`)
+      throw new Error(`${source.tool}: the ${source.subject} would edit ${target.displayPath}, which is outside the workspace; nothing was changed`)
     }
     const info = await ctx.fs.stat(target, signal)
-    if (info?.type !== 'file') throw new Error(`lsp_rename: ${target.displayPath} is not an existing regular file`)
+    if (info?.type !== 'file') throw new Error(`${source.tool}: ${target.displayPath} is not an existing regular file`)
     const bytes = await ctx.fs.readBytes(target, signal, limits.maxFileBytes)
-    const source = decodeSource(bytes, target.displayPath)
-    const edited = applyTextEdits(source.text, change.edits)
+    const decoded = decodeSource(bytes, target.displayPath, source.tool)
+    const edited = applyTextEdits(decoded.text, change.edits, source.subject)
     for (const text of edited.replaced) replaced.add(text)
-    if (edited.text === source.text) continue
+    if (edited.text === decoded.text) continue
     const body = new TextEncoder().encode(edited.text)
-    const after = new Uint8Array(source.bom.length + body.length)
-    after.set(source.bom)
-    after.set(body, source.bom.length)
+    const after = new Uint8Array(decoded.bom.length + body.length)
+    after.set(decoded.bom)
+    after.set(body, decoded.bom.length)
     planned.push({ target, path, version: info.version, after, edits: change.edits.length })
   }
   return { planned, replaced }
+}
+
+/** A planned workspace edit: the files it changes, the texts it replaced, and how to publish it. */
+export interface PlannedWorkspaceEdit {
+  /** One entry per file whose text changes, in server order. */
+  readonly files: RenameFileEntry[]
+  /** The distinct texts the edits replaced, across every file. */
+  readonly replaced: ReadonlySet<string>
+  /**
+   * Write every planned file under the version it was read at, validate the result with
+   * `ctx.editValidation`, and commit; any failure restores every file already written.
+   */
+  readonly publish: () => Promise<void>
+}
+
+/**
+ * Plan a server-computed workspace edit against the session workspace, reading and editing each file
+ * in memory. Nothing is written until the returned `publish` runs, so a file outside the workspace, a
+ * missing file, or a malformed edit fails before any change lands.
+ * @param ctx - the context carrying the filesystem services.
+ * @param exec - the tool execution, for cancellation, the session sandbox policy, and observation.
+ * @param workspaceRoot - the session workspace the server was started for.
+ * @param changes - the server's per-document edits; entries without edits are ignored.
+ * @param workspaceUri - the server's canonical workspace URI, for relativizing document URIs.
+ * @param limits - the caps this edit runs under.
+ * @param source - the tool and subject named in errors.
+ * @returns the plan.
+ * @throws Error when the edit touches more than `limits.maxFiles` files or a file it cannot write.
+ */
+export async function planWorkspaceEdit(
+  ctx: RenameContext,
+  exec: ToolExecution,
+  workspaceRoot: string,
+  changes: readonly LspFileEdit[],
+  workspaceUri: string,
+  limits: RenameLimits,
+  source: EditSource,
+): Promise<PlannedWorkspaceEdit> {
+  const touched = changes.filter(change => change.edits.length > 0)
+  if (touched.length > limits.maxFiles) {
+    throw new Error(`${source.tool}: the ${source.subject} would change ${String(touched.length)} files, over the ${String(limits.maxFiles)}-file limit; nothing was changed`)
+  }
+  const root = await ctx.fs.resolve(workspaceRoot, { signal: exec.signal })
+  const { planned, replaced } = await planFiles(ctx, root, touched, workspaceUri, limits, exec.signal, source)
+  const publish = async (): Promise<void> => {
+    if (planned.length === 0) return
+    const sandboxPolicy = await ctx.executionSafety.standingPolicy(exec.agent?.session)
+    const transaction = await ctx.executionSafety.begin(
+      planned.map(file => file.target),
+      { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
+    )
+    const observed: { target: FsTarget; version: FsVersion }[] = []
+    try {
+      for (const file of planned) {
+        const outcome = await ctx.fs.writeBytes(
+          file.target,
+          file.after,
+          { kind: 'replaceIfVersion', version: file.version },
+          exec.signal,
+          sandboxPolicy,
+        )
+        observed.push({ target: file.target, version: outcome.version })
+      }
+      // Validation runs with every write landed and the transaction open, so a failing check
+      // restores the tree instead of publishing a broken edit.
+      const validation = await ctx.editValidation.verify(exec.signal)
+      if (!validation.ok) throw new Error(formatValidationFailure(validation))
+    } catch (error: unknown) {
+      return await rollbackAndRethrow(transaction, error)
+    }
+    transaction.commit()
+    for (const entry of observed) {
+      ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
+    }
+  }
+  return { files: planned.map(file => ({ path: file.path, edits: file.edits })), replaced, publish }
 }
 
 /**
  * Ask the server for a rename and apply it to every file it names, atomically.
  *
  * A preview plans everything, including reading and editing each file in memory, and writes nothing.
- * An apply writes each file under the version it was read at, validates the result with
- * `ctx.editValidation`, and commits; any failure restores every file already written.
+ * An apply publishes the plan through {@link planWorkspaceEdit}.
  *
  * @param ctx - the context carrying the seam and the filesystem services.
  * @param exec - the tool execution, for cancellation, the session sandbox policy, and observation.
@@ -263,53 +364,19 @@ export async function renameSymbol(
   if (result.kind !== 'workspaceEdit') {
     throw new LspError(`rename answered with a ${result.kind} result`, 'LSP_MALFORMED_RESPONSE')
   }
-  const touched = result.changes.filter(change => change.edits.length > 0)
-  if (touched.length === 0) {
+  if (!result.changes.some(change => change.edits.length > 0)) {
     throw new Error('lsp_rename: the server found nothing to rename at that position; put the cursor on the symbol\'s name')
   }
-  if (touched.length > limits.maxFiles) {
-    throw new Error(`lsp_rename: the rename would change ${String(touched.length)} files, over the ${String(limits.maxFiles)}-file limit; nothing was changed`)
-  }
-  const root = await ctx.fs.resolve(workspaceRoot, { signal: exec.signal })
-  const { planned, replaced } = await planFiles(ctx, root, touched, result.resolvedWorkspaceUri, limits, exec.signal)
-  const oldName = replaced.size === 1 ? [...replaced][0] : undefined
+  const plan = await planWorkspaceEdit(ctx, exec, workspaceRoot, result.changes, result.resolvedWorkspaceUri, limits, RENAME_SOURCE)
+  const oldName = plan.replaced.size === 1 ? [...plan.replaced][0] : undefined
   const value = (mode: 'preview' | 'apply'): RenameValue => ({
     mode,
     ...oldName === undefined ? {} : { oldName },
     newName: input.newName,
-    files: planned.map(file => ({ path: file.path, edits: file.edits })),
+    files: plan.files,
   })
   if (input.preview) return value('preview')
-  if (planned.length === 0) return value('apply')
-
-  const sandboxPolicy = await ctx.executionSafety.standingPolicy(exec.agent?.session)
-  const transaction = await ctx.executionSafety.begin(
-    planned.map(file => file.target),
-    { signal: exec.signal, ...sandboxPolicy === undefined ? {} : { sandboxPolicy } },
-  )
-  const observed: { target: FsTarget; version: FsVersion }[] = []
-  try {
-    for (const file of planned) {
-      const outcome = await ctx.fs.writeBytes(
-        file.target,
-        file.after,
-        { kind: 'replaceIfVersion', version: file.version },
-        exec.signal,
-        sandboxPolicy,
-      )
-      observed.push({ target: file.target, version: outcome.version })
-    }
-    // Validation runs with every write landed and the transaction open, so a failing check
-    // restores the tree instead of publishing a broken rename.
-    const validation = await ctx.editValidation.verify(exec.signal)
-    if (!validation.ok) throw new Error(formatValidationFailure(validation))
-  } catch (error: unknown) {
-    return await rollbackAndRethrow(transaction, error)
-  }
-  transaction.commit()
-  for (const entry of observed) {
-    ctx.emit('fs/observed', entry.target, { kind: 'present', version: entry.version }, exec)
-  }
+  await plan.publish()
   return value('apply')
 }
 

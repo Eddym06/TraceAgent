@@ -1,5 +1,5 @@
 ---
-description: "The model-facing LSP tools: seven read-only language-server operations — cursor navigation, hover, per-file diagnostics, a document outline, and a project-wide symbol search — an impact walk that reports which symbols a change reaches, and an atomic rename, with one-based UTF-16 coordinates and bounded results, for users and maintainers composing model code navigation."
+description: "The model-facing LSP tools: seven read-only language-server operations — cursor navigation, hover, per-file diagnostics, a document outline, and a project-wide symbol search — an impact walk that reports which symbols a change reaches, an atomic rename, and code actions applied atomically, with one-based UTF-16 coordinates and bounded results, for users and maintainers composing model code navigation."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`ta-tool-lsp` exposes three tools. `lsp` has seven read-only operations: definition, references, implementations, and hover about a cursor; `getDiagnostics` and `getFileOutline` about a file; `findWorkspaceSymbols` across the project. Positions are one-based UTF-16 and results are bounded. `impact` names the symbols a change reaches, nearest first. `lsp_rename` renames a symbol through the server and changes every file or none. All need a session workspace root and a provider for the file's extension; the base composition mounts [ta-lsp-defaults](../lsp-defaults/README.md) for TypeScript. Choose them when text search is ambiguous.
+`ta-tool-lsp` exposes four tools. `lsp` has seven read-only operations: definition, references, implementations, and hover about a cursor; `getDiagnostics` and `getFileOutline` about a file; `findWorkspaceSymbols` across the project. Positions are one-based UTF-16 and results are bounded. `impact` names the symbols a change reaches, nearest first. `lsp_rename` renames a symbol through the server and changes every file or none; `lsp_code_action` lists or applies the server's quick fixes and refactorings the same way. All need a session workspace root and a provider for the file's extension; the base composition mounts [ta-lsp-defaults](../lsp-defaults/README.md) for TypeScript. Choose them when text search is ambiguous.
 
 ## Table of Contents
 
@@ -51,6 +51,10 @@ The two document operations exist because a text search cannot answer either que
 
 The tool exists because renaming by hand is the edit an agent gets wrong most often: a text search misses re-exports and shadowed names and catches strings and comments, while the server resolves the symbol itself. It registers only where `fs`, `executionSafety`, and `editValidation` exist, so a read-only deployment keeps the query tools alone. A file outside the workspace, a non-`file:` document, a file over `maxRenameFileBytes`, a rename spanning more than `maxRenameFiles` files, or a server edit that creates, renames, or deletes files fails before anything is written.
 
+### The code action tool
+
+`lsp_code_action` takes `file_path`, `line`, and `character`. Without `title` it lists the actions the server offers there, numbered, with their kind, whether the server prefers them, and why an action cannot be applied (disabled by the server, or command-only). With the exact `title` of one, it asks the server for that action again, resolving its edit when the server computes it lazily, and publishes the edit through the same transaction, version guard, validation, and limits (`maxRenameFiles`, `maxRenameFileBytes`) as `lsp_rename`; `preview: true` reports the files without writing. Server commands never run: an action that is only a command is refused, and one that carries an edit and a command applies the edit and says the command was skipped.
+
 ### The impact tool
 
 `impact` takes `file_path`, `line`, and `character` — a cursor on the symbol to analyze — and reports every named symbol a change to it reaches. Each line carries the symbol's declaration position, its distance in hops from the cursor, and the site that mentions it.
@@ -80,8 +84,8 @@ Results are capped by `maxLocations`, `maxSymbols`, or `maxImpactSymbols` first 
 | `maxSymbols` | `200` | Largest number of rendered outline symbols before an omission marker |
 | `maxImpactSymbols` | `100` | Largest number of symbols an impact walk collects before it reports the answer as truncated |
 | `maxResultChars` | `16000` | Largest complete rendered result, including truncation metadata |
-| `maxRenameFiles` | `200` | Largest number of files one rename may change before it is refused unwritten |
-| `maxRenameFileBytes` | `4194304` | Largest file a rename reads and rewrites |
+| `maxRenameFiles` | `200` | Largest number of files one rename or applied code action may change before it is refused unwritten |
+| `maxRenameFileBytes` | `4194304` | Largest file a rename or code action reads and rewrites |
 | `timeoutMs` | `60000` | Tool-call timeout budget enforced by `ta-tool-call-timeout-policy`; covers the complete queued open/query/close lifecycle and is not model-configurable |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-lsp) is the exhaustive source for every accepted field.
@@ -107,7 +111,7 @@ This section explains the design decisions behind the tool and where the code re
 
 ### Design notes
 
-- **Consumer-only.** The query tools runtime-inject only `tools`, `lsp`, and `systemPrompt`, import no provider, and pass only `exec.signal` to the seam. `lsp_rename` additionally injects `fs`, `executionSafety`, and `editValidation` and writes only through them; the server's own `workspace/applyEdit` requests stay rejected by the provider.
+- **Consumer-only.** The query tools runtime-inject only `tools`, `lsp`, and `systemPrompt`, import no provider, and pass only `exec.signal` to the seam. `lsp_rename` and `lsp_code_action` additionally inject `fs`, `executionSafety`, and `editValidation` and write only through them; the server's own `workspace/applyEdit` requests stay rejected by the provider.
 - **Coordinate conversion.** `parseLspArgs` validates that `line` and `character` are positive integers and converts them to the seam's zero-based positions; rendered locations convert back to one-based form.
 - **Canonical result passthrough.** The tool returns the seam's closed union (`{ kind: 'locations', locations, resolvedWorkspaceUri }` or `{ kind: 'hover', hover }`) so native renderers can inspect every acquired location and zero-based range directly.
 - **Execution-world URI rendering.** `renderUri` resolves a `file:` URI against the provider's canonical workspace URI — workspace-relative inside it, URI-derived absolute outside it, verbatim when malformed or not `file:` — never applying host-platform path rules to the session cwd.
@@ -123,7 +127,8 @@ This section explains the design decisions behind the tool and where the code re
 |---|---|
 | [`src/index.ts`](src/index.ts) | Plugin entry: config schema, tool registration, system-prompt section, execution |
 | [`src/render.ts`](src/render.ts) | Pure formatting, coordinate conversion, URI resolution, result caps, UI presentation |
-| [`src/rename.ts`](src/rename.ts) | The rename: argument parsing, UTF-16 position mapping, edit application, and the transactional write |
+| [`src/rename.ts`](src/rename.ts) | The rename: argument parsing, UTF-16 position mapping, edit application, and the transactional write shared with code actions |
+| [`src/code-action.ts`](src/code-action.ts) | Code actions: argument parsing, listing, the applicability checks, and applying a titled action |
 | [`src/impact.ts`](src/impact.ts) | The impact walk: symbol enclosure, the bounded breadth-first traversal, and its real LSP-backed graph |
 | [`src/session-cwd.ts`](src/session-cwd.ts) | Workspace root from the session `header.cwd` |
 | — | No runtime invariant companion is published; this stateless adapter contributes tools and prompt sections, while query lifecycle and result relations remain owned by the tool and LSP seams it composes. |
@@ -178,7 +183,7 @@ Prefix-stable while the plugin scope and guidance text are unchanged; activation
 
 #### What the model sees
 
-The model sees the generated [`lsp` schema](../../../docs/tool-catalog.md#eddym06traceagent-tool-lsp) the generated `impact` schema, and the generated `lsp_rename` schema.
+The model sees the generated [`lsp` schema](../../../docs/tool-catalog.md#eddym06traceagent-tool-lsp) the generated `impact` schema, the generated `lsp_rename` schema, and the generated `lsp_code_action` schema.
 
 #### Token effect
 

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-bisect",
   "description": "Model-facing bisect tool: git bisect in a separate worktree with a failing command, returning the first bad commit, its message, author, and diff",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

@@ -423,7 +423,7 @@ describe('workspace browser rows', () => {
     expect(screen.queryByRole('button', { name: /Workspace actions/ })).toBeNull()
   })
 
-  it('blank New Session rows carry no menu, no time label, and no hover-card time', () => {
+  it('blank New Session rows carry no menu, no time label, and no hover card', () => {
     vi.useFakeTimers()
     try {
       const node: SessionNode = {
@@ -432,17 +432,15 @@ describe('workspace browser rows', () => {
       }
       render(<SessionNodeItem node={node} currentId={node.id} now={0} onOpen={vi.fn()}
         onRename={vi.fn()} onFork={vi.fn()} onArchive={vi.fn()} t={t} />)
-      // The placeholder has no content yet: no row verbs, no "now" stamp.
+      // The placeholder has no content yet: no row verbs, no "now" stamp, and no hover card.
       expect(screen.queryByRole('button', { name: /Session actions/ })).toBeNull()
       expect(screen.queryByText('now')).toBeNull()
-      // The hover card keeps title + status but drops the timestamp line.
       const wrapper = screen.getByRole('treeitem').parentElement as HTMLElement
       fireEvent.pointerEnter(wrapper)
       act(() => { vi.advanceTimersByTime(500) })
-      expect(screen.getAllByText('New Session').length).toBeGreaterThanOrEqual(2)
-      expect(screen.getByText('Idle')).toBeTruthy()
+      expect(screen.getAllByText('New Session')).toHaveLength(1)
+      expect(screen.queryByText('Idle')).toBeNull()
       expect(screen.queryByText('now')).toBeNull()
-      expect(screen.getByText('Idle').closest('[role="button"]')).toBeNull()
     } finally {
       vi.useRealTimers()
     }

@@ -36,7 +36,6 @@ const shellParserOnlyPlugin = {
  * replaced external the worker graph imports lands on its `./node/` proxy,
  * so `lib/worker.js` is one self-contained ES module a deployment serves and
  * loads with `new Worker(url, { type: 'module' })`.
- *
  * A proxy that wraps the npm package of the same name (`string_decoder` over the
  * userland `string_decoder`) imports that specifier itself; redirecting its own
  * import back onto the proxy would make it a self-import, which bundles to

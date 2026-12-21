@@ -1,6 +1,7 @@
 /** Model and UI rendering for persistent terminal tool results. */
 
 import { TextRetainer } from '@eddym06/traceagent-output-retention'
+import { inputRequestOf, renderInputRequest } from '@eddym06/traceagent-terminal'
 
 interface RenderedSessionStatusRunning {
   kind: 'running'
@@ -29,6 +30,7 @@ interface RenderedSpawnResult extends RenderedSessionSnapshot {
 interface RenderedSendResult {
   viewport: string
   waitReason: 'stdin_read' | 'inferred_idle' | 'timeout' | 'session_exit'
+  inputOwner?: 'shell' | 'program'
   sessionStatus: RenderedSessionStatus
   truncated: boolean
 }
@@ -48,6 +50,7 @@ interface RenderedReadResult {
 
 const encoder = new TextEncoder()
 const TRUNCATED = '\n[output truncated]'
+const SEND_INPUT_NEXT_STEP = 'Answer it with terminal_send on this session, or stop it with terminal_signal.'
 
 function byteLength(text: string): number {
   return encoder.encode(text).byteLength
@@ -115,16 +118,18 @@ export function renderSpawn(result: RenderedSpawnResult, maxBytes: number): stri
  * Render one settled interactive send.
  * @param result - settled send outcome.
  * @param maxBytes - complete UTF-8 result cap.
- * @returns Terminal output plus wait/session markers.
+ * @returns Terminal output plus an input-request notice when a program waits, then wait/session markers.
  */
 export function renderSend(result: RenderedSendResult, maxBytes: number): string {
   const output = result.viewport || '(no new output)'
   const status = result.sessionStatus.kind === 'running'
     ? 'running'
     : `exited code=${result.sessionStatus.exitCode ?? 'null'} signal=${result.sessionStatus.signal ?? 'null'}`
+  const request = inputRequestOf(result, result.viewport)
+  const notice = request === undefined ? '' : `\n${renderInputRequest(request, SEND_INPUT_NEXT_STEP)}`
   return boundBodyWithSuffix(
     output,
-    `\n[wait: ${result.waitReason}]\n[session: ${status}]`,
+    `${notice}\n[wait: ${result.waitReason}]\n[session: ${status}]`,
     result.truncated,
     maxBytes,
   )

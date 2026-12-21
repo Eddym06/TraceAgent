@@ -1,5 +1,5 @@
 ---
-description: "The LSP capability seam (ctx.lsp): provider selection by file extension, eight normalized operations over a cursor, a document, or the workspace, and structured errors, for users and maintainers composing or extending code intelligence."
+description: "The LSP capability seam (ctx.lsp): provider selection by file extension, nine normalized operations over a cursor, a document, or the workspace, and structured errors, for users and maintainers composing or extending code intelligence."
 kind: "package-reference"
 ---
 
@@ -45,7 +45,7 @@ The seam needs a provider and a consumer to do anything. A minimal composition m
 
 Server commands, extension mappings, and the filesystem/subprocess pairing are configured in the provider and tool packages; see [ta-lsp-stdio](../lsp-stdio/README.md) and [ta-tool-lsp](../tool-lsp/README.md).
 
-### The eight operations
+### The nine operations
 
 Each query asks one semantic question — about a cursor position, a whole source file, or the whole workspace; results are normalized locations, hover content, diagnostics, a symbol tree, a symbol list, or a set of text edits, never raw protocol payloads.
 
@@ -59,6 +59,7 @@ Each query asks one semantic question — about a cursor position, a whole sourc
 | `getFileOutline` | the file | The file's symbols, nested, each with the range a follow-up cursor query should use |
 | `findWorkspaceSymbols` | the workspace, by `query` | Matching declarations across the project, each with its file, kind, and container |
 | `rename` | a cursor, with `newName` | The text edits per file that would rename the symbol; the seam never applies them |
+| `getCodeActions` | a cursor, optionally with `actionTitle` | The quick fixes, refactorings, and source actions offered there; with `actionTitle`, only that action, with its edit resolved; the seam never applies an edit or runs a command |
 
 `isPositionalOperation` classifies an operation at runtime, so a provider branches without repeating the family list; `LspQueryRequest.position` is present exactly for the five cursor operations, and a provider rejects a cursor request that arrives without one rather than answering about a fabricated position.
 
@@ -83,7 +84,7 @@ This section explains the design decisions behind the seam and where the code re
 - **Capability seam, Service Definition role.** The package owns `ctx.lsp` and the provider registry; providers register capabilities, not tools, and `ta-tool-lsp` is the only owner of the model-facing surface.
 - **Atomic registration.** `registerProvider()` validates and conflict-checks everything before mutating: an invalid or conflicting registration publishes nothing, and its disposer releases the id and every extension reservation together.
 - **Order-independent selection.** `query()` routes by the file's final extension, normalized to lowercase leading-dot form; registration and HMR order never change routing. The language id only synchronizes the transient document and never participates in selection.
-- **Closed vocabulary.** The eight-operation union is closed — adding an operation is a compile-enforced change across the seam, providers, and the tool. There is no JSON-RPC escape hatch, and `position`, `newName`, and `query` are the only optional request fields: `position` is present exactly for the cursor operations, `newName` for `rename`, and `query` for `findWorkspaceSymbols`.
+- **Closed vocabulary.** The nine-operation union is closed — adding an operation is a compile-enforced change across the seam, providers, and the tool. There is no JSON-RPC escape hatch, and `position`, `newName`, `query`, and `actionTitle` are the only optional request fields: `position` is present exactly for the cursor operations, `newName` for `rename`, `query` for `findWorkspaceSymbols`, and `actionTitle` optionally for `getCodeActions`.
 - **Provider-owned workspace coordinate.** Location results carry the provider's canonical workspace URI, so consumers relativize file URIs in the execution world's namespace instead of applying host-platform path rules.
 
 ### Source map
@@ -133,7 +134,7 @@ No direct invalidation; `ta-tool-lsp` owns request-prefix changes.
 These limits define the seam's current scope. They are package constraints, not a task backlog.
 
 - **Exclusive extension ownership within one runtime** — two providers cannot both claim `.ts`, even with different language ids; overlaps fail registration. A deployment-configured selector above registrations is the intended extension, which can relax exclusive reservation without adding provider choice to model input.
-- **No mutation operations** — call hierarchy is deferred because it needs a different schema, and mutations (rename, code actions, formatting) require separate tools with preview, permission, and write-policy integration. Diagnostics and the outline are reads: `getDiagnostics` reports what the server currently sees for one open document, with no accumulation across edits and no freshness guarantee beyond the transient open this seam performs.
+- **No applied mutations** — call hierarchy is deferred because it needs a different schema. `rename` and `getCodeActions` only compute edits, which a separate tool previews and writes; formatting is not an operation, and server commands are never run. Diagnostics and the outline are reads: `getDiagnostics` reports what the server currently sees for one open document, with no accumulation across edits and no freshness guarantee beyond the transient open this seam performs.
 - **No observation API** — availability is observed only by running `query()` and routing the thrown `LspError` codes; there is no provider-change event or capability-status query.
 
 <a id="dev-note"></a>

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-multi-file-edit",
   "description": "Atomic literal multi-file editing over the filesystem and execution-safety seams",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "publishConfig": {
     "access": "public"
   },

@@ -1,5 +1,6 @@
 /* The pane body is a block scroller with a definite height; the frame takes it outright. */
 .root {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -13,6 +14,35 @@
   min-height: 0;
   border: 0;
   background: var(--ta-canvas);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: var(--ta-canvas);
+  color: var(--ta-ink-3);
+  font-size: var(--ta-text-sm, 13px);
+  text-align: center;
+}
+
+.retry {
+  padding: 6px 14px;
+  border: 1px solid var(--ta-line-control);
+  border-radius: 8px;
+  background: var(--ta-surface);
+  color: var(--ta-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.retry:hover {
+  border-color: var(--ta-line-4);
 }
 
 .titleIcon {

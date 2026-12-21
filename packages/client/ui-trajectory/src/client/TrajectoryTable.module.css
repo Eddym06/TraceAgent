@@ -1211,6 +1211,36 @@
   cursor: wait;
 }
 
+.checkpointConfirm {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--ta-line-2);
+  border-radius: var(--ta-radius-sm);
+  background: var(--ta-surface);
+  color: var(--ta-ink);
+  font-size: var(--ta-text-sm, 13px);
+}
+
+.checkpointConfirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.checkpointCancelButton {
+  padding: 5px 8px;
+  border: 0.5px solid var(--ta-line-2);
+  border-radius: var(--ta-radius-sm);
+  background: transparent;
+  color: var(--ta-ink-3);
+  cursor: pointer;
+}
+
+.checkpointCancelButton:hover {
+  color: var(--ta-ink);
+}
+
 .checkpointChanges {
   display: grid;
   gap: 6px;

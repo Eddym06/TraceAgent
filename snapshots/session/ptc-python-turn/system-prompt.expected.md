@@ -43,7 +43,7 @@ Use the glob tool — not shell find — to discover files by path pattern. A pa
 Use the grep tool — not shell grep or rg — to search file contents. Use read on a matched file when you need surrounding context.
 
 ## data_peek
-Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read: it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows. Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite.
+Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read: it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows. Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite. For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump (at takes a byte offset).
 
 Track every background job id you start. You are notified in-session when a job finishes, and reminded to review one that keeps running (2, 10, 30 and 60 minutes after it started; a service is never reminded) — do not busy-poll or sleep on one; keep working on independent steps and do not duplicate a running job's work. When nothing else is left to do while a job runs, end your turn with a short note on what is running: you are woken when it finishes, so do not stay blocked on it. Set wait: true only for a job you expect to end within about a minute and need before your next step. Before a final answer that depends on a job, read it with job_output, and job_kill jobs that stopped mattering.
 
@@ -374,7 +374,7 @@ class CreateGoalOutput2(TypedDict):
 class DataPeekArgs(TypedDict):
     # The data file.
     path: str
-    # A key path inside JSON or YAML (items[0].meta), or a table name in SQLite.
+    # A key path inside JSON or YAML (items[0].meta), a table name in SQLite, imports, exports, or sections in WebAssembly, or a byte offset (4096 or 0x1000) in another binary file.
     at: NotRequired[str]
     # Sample rows to show (0 for none).
     rows: NotRequired[int]
@@ -1080,12 +1080,19 @@ class WebFetchOutputBody2(TypedDict):
     kind: Literal["text"]
     content: str
 
+class WebFetchOutputSpill(TypedDict):
+    locator: str
+    bytes: int
+    retrievalHint: str
+    complete: bool
+
 class WebFetchOutput(TypedDict):
     url: str
     statusCode: int
     body: WebFetchOutputBody1 | WebFetchOutputBody2
     truncated: bool
     cachedAgeMs: NotRequired[int]
+    spill: NotRequired[WebFetchOutputSpill]
 
 class WebSearchArgs(TypedDict):
     # Required search queries; accepts 1–4 items and merges their results.
@@ -1188,7 +1195,7 @@ class Tools(Protocol):
     async def create_goal(self, args: CreateGoalArgs) -> CreateGoalOutput1 | CreateGoalOutput2:
         """Create one persisted same-session completion goal when the current direct human request is a long-running objective that should continue across autonomous goal rounds. You may infer that intent without requiring the user to say \"create a goal\". Do not use this for trivial single-turn work. Execution rejects non-human and subagent authority."""
     async def data_peek(self, args: DataPeekArgs) -> DataPeekOutput:
-        """The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole."""
+        """The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole. For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump."""
     async def delete(self, args: DeleteArgs) -> DeleteOutput:
         """Delete one existing file. Directories and symbolic links are refused."""
     async def edit(self, args: EditArgs) -> EditOutput:

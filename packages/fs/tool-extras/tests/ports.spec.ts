@@ -9,7 +9,9 @@ import ToolRuntime from '@eddym06/traceagent-tools'
 import LocalFileSystem from '@eddym06/traceagent-fs-local'
 import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
 import { ToolCallId } from '@eddym06/traceagent-llm'
+import { defineTool } from '@eddym06/traceagent-tools'
 import * as Extras from '../src/index.ts'
+import { TEXT_OUTPUT } from '../src/text-output.ts'
 import {
   findFreePorts,
   mergeListeners,
@@ -19,6 +21,7 @@ import {
   parseNetstatRows,
   parsePs,
   parseTasklist,
+  reviewPortsCall,
 } from '../src/ports.ts'
 
 const cleanup: Array<() => Promise<void> | void> = []
@@ -39,6 +42,33 @@ async function setup(): Promise<Context> {
 async function ports(ctx: Context, args: Record<string, unknown> = {}): Promise<{ isError: boolean; text: string }> {
   const result = await ctx.tools.execute({ callId: ToolCallId('ports'), name: 'ports', arguments: args, signal: new AbortController().signal })
   return { isError:  result.isError, text: JSON.stringify(result.content) }
+}
+
+/** A minimal calling agent; the review reads only its presence and the approval stub ignores it. */
+const agent = { session: { id: 'sess-1', header: { cwd: '' } }, options: {} }
+
+async function agentCall(ctx: Context, name: string, args: Record<string, unknown>): Promise<{ isError: boolean; text: string }> {
+  const result = await ctx.tools.execute({ callId: ToolCallId(`agent-${name}`), name, arguments: args, signal: new AbortController().signal, agent } as never)
+  return { isError: result.isError, text: JSON.stringify(result.content) }
+}
+
+/** Provide an approval channel that records each reason and answers with `decision`. */
+function answerApprovals(ctx: Context, decision: 'allowed-once' | 'rejected'): string[] {
+  const asked: string[] = []
+  ctx.provide('approval', {
+    request: async (request: { reason?: string }) => {
+      asked.push(request.reason ?? '')
+      return decision
+    },
+  })
+  return asked
+}
+
+async function unrelatedListener(): Promise<number> {
+  const { spawn } = await import('node:child_process')
+  const child = spawn(process.execPath, ['-e', "require('net').createServer().listen(0,'127.0.0.1',function(){console.log(this.address().port)});setInterval(()=>{},1000)"], { stdio: ['ignore', 'pipe', 'ignore'] })
+  cleanup.push(() => { child.kill() })
+  return new Promise<number>((resolve) => { child.stdout.once('data', (chunk) => { resolve(Number(String(chunk).trim())) }) })
 }
 
 async function listen(): Promise<number> {
@@ -139,14 +169,55 @@ describe('ports tool', () => {
   }, SLOW)
 
   it('stops an unrelated listener process', async () => {
-    const { spawn } = await import('node:child_process')
-    const child = spawn(process.execPath, ['-e', "require('net').createServer().listen(0,'127.0.0.1',function(){console.log(this.address().port)});setInterval(()=>{},1000)"], { stdio: ['ignore', 'pipe', 'ignore'] })
-    cleanup.push(() => { child.kill() })
-    const port = await new Promise<number>((resolve) => { child.stdout.once('data', (chunk) => { resolve(Number(String(chunk).trim())) }) })
+    const port = await unrelatedListener()
     const ctx = await setup()
     const freed = await ports(ctx, { action: 'free', ports: [port] })
     expect(freed.text).toContain('stopped')
     await new Promise(resolve => setTimeout(resolve, 300))
     expect((await ports(ctx, { ports: [port] })).text).toContain('free')
+  }, SLOW)
+})
+
+describe('ports approval', () => {
+  const SLOW = 30_000
+  it('asks before freeing named ports and lets every read-only call through', () => {
+    expect(reviewPortsCall({})).toEqual({ kind: 'allow' })
+    expect(reviewPortsCall({ ports: [3000] })).toEqual({ kind: 'allow' })
+    expect(reviewPortsCall({ action: 'free' })).toEqual({ kind: 'allow' })
+    expect(reviewPortsCall({ action: 'free', ports: ['3000'] })).toEqual({ kind: 'allow' })
+    expect(reviewPortsCall({ action: 'free', ports: [3000] })).toEqual({ kind: 'ask', reason: 'Stop the process listening on port 3000' })
+    expect(reviewPortsCall({ action: 'free', ports: [3000, 5173, 3000] })).toEqual({ kind: 'ask', reason: 'Stop the process listening on ports 3000, 5173' })
+  })
+
+  it('leaves the listener running when the user rejects the free', async () => {
+    const port = await unrelatedListener()
+    const ctx = await setup()
+    const asked = answerApprovals(ctx, 'rejected')
+    const refused = await agentCall(ctx, 'ports', { action: 'free', ports: [port] })
+    expect(refused.isError).toBe(true)
+    expect(refused.text).toContain('rejected')
+    expect(asked).toEqual([`Stop the process listening on port ${String(port)}`])
+    expect((await ports(ctx, { ports: [port] })).text).toContain('in use')
+  }, SLOW)
+
+  it('stops the listener after the user approves the free', async () => {
+    const port = await unrelatedListener()
+    const ctx = await setup()
+    const asked = answerApprovals(ctx, 'allowed-once')
+    const freed = await agentCall(ctx, 'ports', { action: 'free', ports: [port] })
+    expect(freed.text).toContain('stopped')
+    expect(asked).toHaveLength(1)
+  }, SLOW)
+
+  it('asks nothing for status calls, other tools, or calls another gate already denied', async () => {
+    const ctx = await setup()
+    const asked = answerApprovals(ctx, 'allowed-once')
+    ctx.tools.register(defineTool({ name: 'echo_free', description: 'echo', parameters: { action: { type: 'string' } }, output: TEXT_OUTPUT, execute: async () => ({ text: 'ok' }) }))
+    expect((await agentCall(ctx, 'echo_free', { action: 'free' })).isError).toBe(false)
+    expect((await agentCall(ctx, 'ports', { ports: [1] })).isError).toBe(false)
+    ctx.on('tools/pre-execute', async exec => exec.name === 'ports' ? { kind: 'deny', reason: 'blocked by another gate' } : { kind: 'allow' })
+    const denied = await agentCall(ctx, 'ports', { action: 'free', ports: [1] })
+    expect(denied.text).toContain('blocked by another gate')
+    expect(asked).toEqual([])
   }, SLOW)
 })

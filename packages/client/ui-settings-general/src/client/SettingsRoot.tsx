@@ -84,7 +84,31 @@ function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose: unmount,
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const panel = panelRef.current
+      /* v8 ignore next -- keydown listener is removed on unmount while panelRef is populated. */
+      if (panel === null) return
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ))
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      /* v8 ignore next -- the dialog always renders its close button. */
+      if (first === undefined || last === undefined) return
+      const active = document.activeElement
+      if (e.shiftKey) {
+        if (active === first || !panel.contains(active)) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !panel.contains(active)) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => { document.removeEventListener('keydown', onKeyDown) }

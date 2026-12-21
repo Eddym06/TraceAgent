@@ -1,5 +1,5 @@
 ---
-description: "The model-facing data_peek tool for users and maintainers choosing, configuring, or debugging how the agent learns the structure of a large JSON, JSON Lines, YAML, CSV, or SQLite file without reading it into the context."
+description: "The model-facing data_peek tool for users and maintainers choosing, configuring, or debugging how the agent learns the structure of a large JSON, JSON Lines, YAML, CSV, SQLite, WebAssembly, or other binary file without reading it into the context."
 kind: "package-reference"
 ---
 
@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-`ta-tool-data-peek` gives the agent a `data_peek` tool that describes a data file instead of reading it. For JSON and YAML it returns the keys with their types, how often each key appears, and array lengths; for JSON Lines the same, merged over every line; for CSV and TSV the delimiter, the header, each column's types, and the row count; for SQLite the tables with their columns and row counts. A few sample rows follow. JSON Lines and delimited text are streamed and SQLite is read page by page, so a large file is never held whole.
+`ta-tool-data-peek` gives the agent a `data_peek` tool that describes a file instead of reading it. JSON, YAML, and JSON Lines get their keys, types, key frequency, and array lengths; CSV and TSV their delimiter, header, column types, and row count; SQLite its tables, columns, and row counts; each with a few sample rows. A WebAssembly module gets its sections, imports, and exports with signatures; another binary file gets its format, executable header facts, strings, and a hex dump. Only JSON and YAML are parsed whole; everything else is streamed or read in byte ranges.
 
 ## Table of Contents
 
@@ -44,20 +44,24 @@ Choose it for agents that write code against fixtures, exports, API dumps, logs 
 | `maxKeys` | `40` | Most distinct keys listed for one object; an object with more is shown as a map of values |
 | `exampleChars` | `60` | Most characters of an example value or a table cell |
 | `sampleChars` | `400` | Most characters of one sample row |
-| `maxParseBytes` | `64,000,000` | Largest JSON or YAML file parsed whole |
+| `maxParseBytes` | `64,000,000` | Largest JSON or YAML file, or WebAssembly section, parsed whole |
 | `maxColumns` | `60` | Most columns described for a CSV file or a table |
 | `maxTables` | `30` | Most tables described for a database |
-| `maxPageReads` | `20,000` | Most database pages read in one call |
+| `maxPageReads` | `20,000` | Most database pages, or WebAssembly section headers, read in one call |
+| `hexBytes` | `256` | Bytes shown in a binary file's hex dump |
+| `stringScanBytes` | `1,000,000` | Leading bytes of a binary file scanned for strings and entropy |
+| `maxStrings` | `20` | Most printable strings listed for a binary file |
+| `minStringLength` | `6` | Shortest printable run counted as a string |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-data-peek) is the exhaustive source for every accepted field and its JSDoc.
 
 ### What the agent can rely on
 
-The format comes from the file's first bytes (the SQLite header, or a leading `{` or `[`) and then its extension: `.json`, `.geojson`, `.jsonl`, `.ndjson`, `.yaml`, `.yml`, `.csv`, `.tsv`, `.sqlite`, `.db`. A `.json` file that holds one value per line is read as JSON Lines. `at` follows a key path such as `items[0].meta` (negative indexes count from the end) in JSON and YAML, and names a table in SQLite, which then shows its `CREATE` statement, its indexes, and its first rows. A key seen in only some objects is marked with `?` and the share of objects that have it. A CSV column with six or fewer distinct values lists them. A SQLite count that would read more than `maxPageReads` pages says "at least", and a database with pending changes in its `-wal` file says they are not included.
+The format comes from the file's first bytes (the SQLite or WebAssembly header, or a leading `{` or `[`) and then its extension: `.json`, `.geojson`, `.jsonl`, `.ndjson`, `.yaml`, `.yml`, `.csv`, `.tsv`, `.sqlite`, `.db`. A file in none of these is read as binary when its first 512 bytes hold a NUL byte, more than one control character in ten, or a known signature (executables, archives, compressed data, images, PDF, media); other text is refused. A `.json` file that holds one value per line is read as JSON Lines. `at` follows a key path such as `items[0].meta` (negative indexes count from the end) in JSON and YAML, and names a table in SQLite, which then shows its `CREATE` statement, its indexes, and its first rows. A key seen in only some objects is marked with `?` and the share of objects that have it. A CSV column with six or fewer distinct values lists them. A SQLite count that would read more than `maxPageReads` pages says "at least", and a database with pending changes in its `-wal` file says they are not included. In WebAssembly, `at` takes `imports`, `exports`, or `sections` and lists up to `maxLines` entries; the overview lists `maxKeys` of each. Function signatures come from the type section; a type from the GC proposal ends that reading, so later signatures show as `type N`. A component-model binary gets its section list only. In another binary file, `at` takes a byte offset (`4096` or `0x1000`) and returns `hexBytes` bytes from there.
 
 ### What can go wrong
 
-A missing file, a folder, or a file in another format fails the call and says why. Invalid JSON names the line where parsing stopped; invalid YAML gives the parser's message. A key path that does not exist lists the keys that do. A JSON or YAML file larger than `maxParseBytes` is refused. A database whose pages point past the end of the file is reported as truncated or damaged.
+A missing file, a folder, or a file in another format fails the call and says why. Invalid JSON names the line where parsing stopped; invalid YAML gives the parser's message. A key path that does not exist lists the keys that do. A JSON or YAML file larger than `maxParseBytes` is refused. A database whose pages point past the end of the file, or a WebAssembly binary whose sections do, is reported as truncated or damaged. A WebAssembly section above `maxParseBytes` is listed but not read, and the result names it.
 
 -----
 
@@ -81,6 +85,8 @@ A missing file, a folder, or a file in another format fails the call and says wh
 | [`src/shape.ts`](src/shape.ts) | Merging parsed values into one shape and rendering it as a tree |
 | [`src/csv.ts`](src/csv.ts) | Streaming delimited-text parser, delimiter sniffing, and column statistics |
 | [`src/sqlite.ts`](src/sqlite.ts) | SQLite file format: header, b-tree pages, overflow pages, records, and `CREATE TABLE` columns |
+| [`src/wasm.ts`](src/wasm.ts) | WebAssembly binary format: section headers, types, imports, functions, tables, memories, exports, and start |
+| [`src/binary.ts`](src/binary.ts) | Binary signatures, ELF/PE/Mach-O header facts, strings, entropy, hex dumps, and byte offsets |
 
 </details>
 
@@ -108,7 +114,7 @@ The plugin registers one guidance section at the `TOOL_DATA_PEEK` order.
 
 ```markdown
 ## data_peek
-Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read: it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows. Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite.
+Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read: it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows. Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite. For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump (at takes a byte offset).
 ```
 
 #### Token effect
@@ -171,7 +177,9 @@ Append-only tool results follow the reusable request prefix.
 - **JSON and YAML are parsed whole.** A file above `maxParseBytes` is refused; a streaming JSON reader is left for later.
 - **A key path cannot name a key that holds a dot or a bracket.**
 - **SQLite virtual generated columns shift the sample values.** They are declared in `CREATE TABLE` but not stored, so the values after one are shown under the wrong names.
-- **Parquet, Excel, and Avro are not read.**
+- **Parquet, Excel, and Avro are not read** as data; they are described as binary files.
+- **WebAssembly globals, element, data, and code sections are counted, not described**, and component-model binaries get only their section list.
+- **Binary headers are read for ELF, PE, and Mach-O only**; other executable formats and Mach-O universal binaries get their signature name alone.
 
 <a id="dev-note"></a>
 ### Dev Note

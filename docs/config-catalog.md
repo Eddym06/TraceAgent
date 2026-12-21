@@ -1827,7 +1827,7 @@ export interface LspLocalServerConfig {
 }
 ```
 
-Source: [`packages/lsp/lsp-stdio/src/index.ts:96`](../packages/lsp/lsp-stdio/src/index.ts)
+Source: [`packages/lsp/lsp-stdio/src/index.ts:100`](../packages/lsp/lsp-stdio/src/index.ts)
 
 <a id="eddym06traceagent-mcp-client"></a>
 
@@ -3367,7 +3367,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/shell/tool-bash-persistent/src/index.ts:435`](../packages/shell/tool-bash-persistent/src/index.ts)
+Source: [`packages/shell/tool-bash-persistent/src/index.ts:482`](../packages/shell/tool-bash-persistent/src/index.ts)
 
 <a id="eddym06traceagent-tool-bisect"></a>
 
@@ -3548,18 +3548,26 @@ export interface Config {
   exampleChars?: number
   /** Most characters of one sample row. */
   sampleChars?: number
-  /** Largest JSON or YAML file parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts at any size. */
+  /** Largest JSON or YAML file, or WebAssembly section, parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts. */
   maxParseBytes?: number
   /** Most columns described for a CSV file or a table. */
   maxColumns?: number
   /** Most tables described for a database. */
   maxTables?: number
-  /** Most database pages read in one call, which bounds the time spent counting rows. */
+  /** Most database pages, or WebAssembly section headers, read in one call, which bounds the time spent on one file. */
   maxPageReads?: number
+  /** Bytes shown in a binary file's hex dump. */
+  hexBytes?: number
+  /** Leading bytes of a binary file scanned for printable strings and entropy. */
+  stringScanBytes?: number
+  /** Most printable strings listed for a binary file. */
+  maxStrings?: number
+  /** Shortest run of printable characters counted as a string in a binary file. */
+  minStringLength?: number
 }
 ```
 
-Source: [`packages/fs/tool-data-peek/src/index.ts:32`](../packages/fs/tool-data-peek/src/index.ts)
+Source: [`packages/fs/tool-data-peek/src/index.ts:40`](../packages/fs/tool-data-peek/src/index.ts)
 
 <a id="eddym06traceagent-tool-env-doctor"></a>
 
@@ -3728,14 +3736,14 @@ export interface Config {
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
   timeoutMs?: number
-  /** Largest number of files one `lsp_rename` may change before it fails instead (default 200). */
+  /** Largest number of files one `lsp_rename` or applied `lsp_code_action` may change before it fails instead (default 200). */
   maxRenameFiles?: number
-  /** Largest size, in bytes, of each file `lsp_rename` reads (default 4 MiB). */
+  /** Largest size, in bytes, of each file `lsp_rename` or `lsp_code_action` reads (default 4 MiB). */
   maxRenameFileBytes?: number
 }
 ```
 
-Source: [`packages/lsp/tool-lsp/src/index.ts:104`](../packages/lsp/tool-lsp/src/index.ts)
+Source: [`packages/lsp/tool-lsp/src/index.ts:109`](../packages/lsp/tool-lsp/src/index.ts)
 
 <a id="eddym06traceagent-tool-migrate-check"></a>
 
@@ -3926,7 +3934,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/shell/tool-pwsh-persistent/src/index.ts:472`](../packages/shell/tool-pwsh-persistent/src/index.ts)
+Source: [`packages/shell/tool-pwsh-persistent/src/index.ts:529`](../packages/shell/tool-pwsh-persistent/src/index.ts)
 
 <a id="eddym06traceagent-tool-ralph"></a>
 
@@ -4368,13 +4376,19 @@ export interface Config {
    * restores strictly serial dispatch. Must be a positive integer.
    */
   maxParallelSubCalls?: number
+  /**
+   * Registered tool names omitted from initial model schemas and rejected
+   * until activated for that session scope via `enable_tools`. Defaults to
+   * empty (every visible tool is sent immediately).
+   */
+  defer?: string[]
 }
 
 /** How the registry presents its tools to the model (see {@link Config.mode}). */
 export type ToolPresentationMode = 'native' | 'ptc' | 'both'
 ```
 
-Source: [`packages/core/tools/src/index.ts:647`](../packages/core/tools/src/index.ts)
+Source: [`packages/core/tools/src/index.ts:649`](../packages/core/tools/src/index.ts)
 
 <a id="eddym06traceagent-typert-loader"></a>
 
@@ -4497,7 +4511,7 @@ export interface WebRuntimeConfig {
 }
 ```
 
-Source: [`packages/web/web/src/index.ts:56`](../packages/web/web/src/index.ts)
+Source: [`packages/web/web/src/index.ts:57`](../packages/web/web/src/index.ts)
 
 <a id="eddym06traceagent-web-app"></a>
 
