@@ -47,10 +47,6 @@ body {
   --ta-ref-graphite-850: oklch(0.2 0.025 265);
   --ta-ref-graphite-900: oklch(0.17 0.012 265);
 
-  /* Teal */
-  --ta-ref-teal-150: oklch(0.88 0.12 200);
-  --ta-ref-teal-650: oklch(0.42 0.14 205);
-
   /* Amber */
   --ta-ref-amber-50: oklch(0.96 0.05 85);
   --ta-ref-amber-100: oklch(0.9 0.14 85);

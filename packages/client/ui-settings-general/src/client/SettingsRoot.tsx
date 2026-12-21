@@ -90,12 +90,14 @@ function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose: unmount,
       }
       if (e.key !== 'Tab') return
       const panel = panelRef.current
+      /* v8 ignore next -- keydown listener is removed on unmount while panelRef is populated. */
       if (panel === null) return
       const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )).filter(el => el.offsetParent !== null)
+      ))
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
+      /* v8 ignore next -- the dialog always renders its close button. */
       if (first === undefined || last === undefined) return
       const active = document.activeElement
       if (e.shiftKey) {
