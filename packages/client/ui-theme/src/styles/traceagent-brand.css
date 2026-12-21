@@ -1,8 +1,8 @@
 /* TraceAgent identity layer. Loaded after every inherited sheet, it rebinds
  * the inherited `--dsw-*` tokens (names unchanged, so every consumer keeps
  * working) to the TraceAgent palette and adds the `--ta-*` tokens for type,
- * motion, and surfaces. The palette is graphite surfaces with one teal
- * "signal" accent and a teal → cyan → blue trace gradient. */
+ * motion, and surfaces. The palette is graphite surfaces with neutral
+ * graphite/silver accents and a subtle monochrome trace gradient. */
 
 body {
   /* Brand ramp: former deepseek-* slots remapped to neutral graphite/slate
@@ -116,7 +116,7 @@ body[data-ds-dark-theme] {
   --dsw-static-deepseek-800: rgb(32, 36, 45);
   --dsw-static-deepseek-900: rgb(20, 23, 29);
 
-  /* Deep graphite surfaces with a faint cool cast, so the teal signal is the only chroma. */
+  /* Deep graphite surfaces with a faint cool cast, keeping chrome calm and neutral. */
   --dsw-static-neutral-bluish-950: rgb(10, 12, 14);
   --dsw-static-neutral-bluish-900: rgb(15, 18, 21);
   --dsw-static-neutral-bluish-875: rgb(19, 23, 26);
