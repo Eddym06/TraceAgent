@@ -1001,6 +1001,22 @@ Source: [`packages/todo/tool-todo/src/types.ts:36`](../packages/todo/tool-todo/s
 
 ### `tool/*`
 
+<a id="toolactivated--log-only"></a>
+
+#### `tool/activated` — log-only
+
+```ts persistence-catalog
+/**
+ * One or more deferred tools activated for this session through
+ * `enable_tools`. Appended with `ignorable: true` so readers that do not
+ * know the type can skip it; replay restores the active deferred tool set
+ * so `Model-visible ⟺ logged` holds across session resume.
+ */
+'tool/activated': ToolActivatedEventData
+```
+
+Source: [`packages/core/tools/src/types.ts:68`](../packages/core/tools/src/types.ts)
+
 <a id="toolcall--log-only"></a>
 
 #### `tool/call` — log-only
@@ -1041,7 +1057,7 @@ Source: [`packages/core/session/src/types.ts:391`](../packages/core/session/src/
 'tool/ptc-dispatch': PtcDispatchEventData
 ```
 
-Source: [`packages/core/tools/src/types.ts:56`](../packages/core/tools/src/types.ts)
+Source: [`packages/core/tools/src/types.ts:61`](../packages/core/tools/src/types.ts)
 
 <a id="toolptc-dispatch-start--log-only"></a>
 
@@ -1064,7 +1080,7 @@ Source: [`packages/core/tools/src/types.ts:56`](../packages/core/tools/src/types
 'tool/ptc-dispatch-start': PtcDispatchStartEventData
 ```
 
-Source: [`packages/core/tools/src/types.ts:40`](../packages/core/tools/src/types.ts)
+Source: [`packages/core/tools/src/types.ts:45`](../packages/core/tools/src/types.ts)
 
 <a id="toolresult--surface"></a>
 

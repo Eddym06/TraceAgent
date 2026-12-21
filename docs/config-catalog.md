@@ -4376,13 +4376,19 @@ export interface Config {
    * restores strictly serial dispatch. Must be a positive integer.
    */
   maxParallelSubCalls?: number
+  /**
+   * Registered tool names omitted from initial model schemas and rejected
+   * until activated for that session scope via `enable_tools`. Defaults to
+   * empty (every visible tool is sent immediately).
+   */
+  defer?: string[]
 }
 
 /** How the registry presents its tools to the model (see {@link Config.mode}). */
 export type ToolPresentationMode = 'native' | 'ptc' | 'both'
 ```
 
-Source: [`packages/core/tools/src/index.ts:647`](../packages/core/tools/src/index.ts)
+Source: [`packages/core/tools/src/index.ts:649`](../packages/core/tools/src/index.ts)
 
 <a id="eddym06traceagent-typert-loader"></a>
 
