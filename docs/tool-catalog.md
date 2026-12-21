@@ -3597,7 +3597,7 @@ browser_eval exists only when the tool plugin sets allowEval and browser_cdp onl
 
 ### `ports`
 
-Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it never acts on this harness, so prefer another port when the owner is something the user runs deliberately.
+Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it asks the user first and never acts on this harness; prefer another port when the owner is something the user runs deliberately.
 
 ```json
 {
@@ -4633,7 +4633,7 @@ multi_file_edit applies one exact literal replacement across explicitly named fi
 
 ### `ports`
 
-Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it never acts on this harness, so prefer another port when the owner is something the user runs deliberately.
+Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it asks the user first and never acts on this harness; prefer another port when the owner is something the user runs deliberately.
 
 ```json
 {

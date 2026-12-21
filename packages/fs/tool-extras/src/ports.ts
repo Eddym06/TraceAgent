@@ -1,7 +1,8 @@
 /**
  * The `ports` tool: a bounded view of local TCP listeners and free ports, process detail for
  * named ports, and release of a busy port. Commands run through `ctx.subprocess`; free-port
- * candidates are probed by binding the loopback interface.
+ * candidates are probed by binding the loopback interface. An agent's `action: "free"` call asks for
+ * approval through `tools/pre-execute` before any process is stopped.
  * @module @eddym06/traceagent-tool-extras/ports
  */
 
@@ -367,14 +368,49 @@ function summarize(listeners: readonly Listener[], free: readonly number[], from
   return lines.join('\n')
 }
 
+/** The verdict for one `ports` call: run it, or ask first. */
+export type PortsDecision =
+  | { readonly kind: 'allow' }
+  | { readonly kind: 'ask'; readonly reason: string }
+
 /**
- * Register the `ports` tool.
+ * Review one `ports` call before it runs.
+ * @param args - the call's arguments as the model sent them.
+ * @returns `ask` with the reason the user reads for `action: "free"`; `allow` for every read-only call.
+ */
+export function reviewPortsCall(args: Readonly<Record<string, unknown>>): PortsDecision {
+  if (args.action !== 'free') return { kind: 'allow' }
+  const named = Array.isArray(args.ports) ? args.ports.filter((port): port is number => typeof port === 'number') : []
+  // Calls naming no valid port are refused by the tool itself, before any process is stopped.
+  if (named.length === 0) return { kind: 'allow' }
+  const list = [...new Set(named)].map(String).join(', ')
+  return { kind: 'ask', reason: `Stop the process listening on port${named.length === 1 ? '' : 's'} ${list}` }
+}
+
+/**
+ * Turn an agent's allowed `ports` call that frees ports into an approval question. Agent-less calls
+ * are not reviewed, because no session routes their question to a user; whether the question reaches
+ * the user follows the session's approval policy and permission preset.
+ * @param ctx - plugin context.
+ */
+function registerPortsReview(ctx: Context): void {
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    const verdict = await next()
+    if (verdict.kind !== 'allow' || exec.name !== 'ports' || exec.agent === undefined) return verdict
+    const review = reviewPortsCall(exec.arguments as Readonly<Record<string, unknown>>)
+    return review.kind === 'ask' ? review : verdict
+  })
+}
+
+/**
+ * Register the `ports` tool and the approval review for its `free` action.
  * @param ctx - plugin context carrying `ctx.tools` and `ctx.subprocess`.
  */
 export function registerPortsTool(ctx: Context): void {
+  registerPortsReview(ctx)
   ctx.tools.register(defineTool({
     name: 'ports',
-    description: 'Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it never acts on this harness, so prefer another port when the owner is something the user runs deliberately.',
+    description: 'Inspect local TCP ports. With no arguments it lists a few listening ports (port, process, pid, whether other machines can reach it) and the first free ports from `from`; pass `limit`, `offset`, or a higher `from` for more. Pass `ports` to investigate specific ports: free or busy, the owning process, its command line, parent pid, start time, and open connections. Use it when a dev server fails with EADDRINUSE or "port already in use". `action: "free"` stops the process listening on the named ports so a server can start there; it asks the user first and never acts on this harness; prefer another port when the owner is something the user runs deliberately.',
     parameters: {
       action: { type: 'string', enum: ['status', 'free'], description: 'status (default) only reads; free stops the listeners of the named `ports`.' },
       ports: { type: 'array', items: { type: 'number' }, description: `Ports to investigate or free, 1 to 65535. At most ${String(MAX_NAMED_PORTS)} for status and ${String(MAX_FREED_PORTS)} for free.` },

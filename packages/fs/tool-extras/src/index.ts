@@ -25,7 +25,8 @@ export const name = 'tool-extras'
 /** Services required by this plugin. */
 export const inject = ['tools', 'subprocess', 'fs']
 
-export { parseLsof, parseNetstat } from './ports.ts'
+export { parseLsof, parseNetstat, reviewPortsCall } from './ports.ts'
+export type { PortsDecision } from './ports.ts'
 
 /** Characters of converted Markdown returned when the caller names no limit. */
 export const DEFAULT_MAX_CHARS = 60_000
