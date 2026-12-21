@@ -11,7 +11,6 @@
  */
 
 import { createReadStream } from 'node:fs'
-import { createInterface } from 'node:readline'
 
 /**
  * POSIX shell runner: `sh native-runner.sh <report.strace> <program> [args...]`.
@@ -376,6 +375,25 @@ export function renderNativeTrace(report: NativeTraceReport, top = 25): string {
  * @returns the rendered report.
  */
 export async function readNativeTrace(path: string, top?: number): Promise<string> {
-  const lines = createInterface({ input: createReadStream(path, 'utf8'), crlfDelay: Number.POSITIVE_INFINITY })
-  return renderNativeTrace(await parseStrace(lines), top)
+  return renderNativeTrace(await parseStrace(fileLines(path)), top)
+}
+
+/**
+ * The lines of a text file, read in chunks so a long log never sits in memory whole.
+ * `node:readline` is avoided because the browser worker runtime does not provide it.
+ * @param path - the file.
+ * @yields each line without its `\n` or `\r\n` ending.
+ */
+async function* fileLines(path: string): AsyncGenerator<string> {
+  let rest = ''
+  for await (const chunk of createReadStream(path, 'utf8') as AsyncIterable<string>) {
+    rest += chunk
+    let end = rest.indexOf('\n')
+    while (end !== -1) {
+      yield rest.slice(0, end).replace(/\r$/, '')
+      rest = rest.slice(end + 1)
+      end = rest.indexOf('\n')
+    }
+  }
+  if (rest !== '') yield rest
 }

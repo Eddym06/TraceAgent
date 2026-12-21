@@ -127,6 +127,12 @@ describe('readNativeTrace', () => {
     expect(await readNativeTrace(path, 3)).toContain('exited with code 3')
   })
 
+  it('reads a last line that has no line ending', async () => {
+    const path = join(work, 'tail.strace')
+    writeFileSync(path, '5 1.0 execve("/bin/y", ["y"], 0x1) = 0 <0.1>\n5 1.25 +++ exited with 6 +++')
+    expect(await readNativeTrace(path)).toContain('native run of "y" exited with code 6 in 250 ms.')
+  })
+
   it.skipIf(!hasStrace)('traces a real program under strace', async () => {
     const prepared = prepareTrace('sh -c "cat /etc/hostname >/dev/null; exit 4"', join(work, 'runners'), join(work, 'out'), 'real1')
     const run = spawnSync(prepared.command, { cwd: work, shell: true })
