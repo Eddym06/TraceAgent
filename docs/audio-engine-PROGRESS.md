@@ -58,11 +58,11 @@ The capture lives with `tool-browser`, which owns Chromium. `tool-browser` adds 
 | Seam `ctx.audio` (`packages/audio/audio`) and the `local` provider (`packages/audio/audio-local`): WAV decoder, metrics, event segments, ffmpeg decoding, whisper.cpp transcription, 100% coverage, real-ffmpeg FLAC test when ffmpeg is installed | `a2eabed` |
 | Phase B: audio tap in `tool-browser` (`src/page/audio-tap.ts`, added to every browser session) with a Node test over a simulated Web Audio graph; `tool-audio` with `audio_inspect`, `audio_events`, `audio_transcribe`, `audio_browser_listen`, limit tests, 100% coverage | `7611853` |
 | Wiring: `audio`, `audio-local`, `tool-audio` rows in the base bundle and the four agent presets (disabled in the web-app plane), the four tools in `tools.defer`, catalogs, subsystem page `docs/subsystems/audio.md`, persona line, checkpoint policy, Agent Note | `29ef86d` |
-| Phase C remote: `audio-remote` (OpenAI-compatible `/audio/transcriptions`, base-bundle row disabled), `tool-audio` no longer imports `tool-browser` at runtime, headless session snapshots refreshed for the audio section and schemas | this commit |
+| Phase C remote: `audio-remote` (OpenAI-compatible `/audio/transcriptions`, base-bundle row disabled), `tool-audio` no longer imports `tool-browser` at runtime, headless session snapshots refreshed for the audio section and schemas | `36e4a82` |
 
 ## In progress
 
-Nothing yet.
+Nothing. The draft PR is #46; it is not merged without Eddy's word.
 
 ## Snapshot lanes
 
