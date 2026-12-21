@@ -22,6 +22,7 @@ import type {
 import { AudioError } from './types.ts'
 
 export { AudioError } from './types.ts'
+export { encodeWav16 } from './wav.ts'
 export type {
   AudioAnalysisProvider,
   AudioAnalysisSpec,

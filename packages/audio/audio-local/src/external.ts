@@ -8,9 +8,9 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { AudioError } from '@eddym06/traceagent-audio'
+import { AudioError, encodeWav16 } from '@eddym06/traceagent-audio'
 import type { PcmAudio, TranscriptSegment } from '@eddym06/traceagent-audio'
-import { decodeWav, encodeWav16 } from './wav.ts'
+import { decodeWav } from './wav.ts'
 import type { DecodedWav } from './wav.ts'
 import { mixDown, resample } from './dsp.ts'
 

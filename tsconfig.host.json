@@ -162,6 +162,7 @@
     { "path": "./packages/attachment/attachment-local" },
     { "path": "./packages/audio/audio" },
     { "path": "./packages/audio/audio-local" },
+    { "path": "./packages/audio/tool-audio" },
     { "path": "./packages/client/file-upload/tsconfig.host.json" },
     { "path": "./packages/llm/llm" },
     { "path": "./packages/llm/deepseek-llm-api-extensions" },

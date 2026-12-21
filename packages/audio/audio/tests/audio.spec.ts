@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@eddym06/cordis'
-import AudioRuntime, { AudioError, capTranscript } from '../src/index.ts'
+import AudioRuntime, { AudioError, capTranscript, encodeWav16 } from '../src/index.ts'
 import type { AudioAnalysisProvider, AudioAnalysisSpec, AudioSource, AudioTranscriptionProvider, Transcript } from '../src/index.ts'
 
 const SOURCE: AudioSource = { kind: 'bytes', bytes: new Uint8Array([1]), name: 'a.wav' }
@@ -114,5 +114,17 @@ describe('capTranscript', () => {
     const error = new AudioError('x', 'AUDIO_ABORTED')
     expect(error).toBeInstanceOf(Error)
     expect(error.code).toBe('AUDIO_ABORTED')
+  })
+})
+
+describe('encodeWav16', () => {
+  it('writes a RIFF header and limited 16-bit samples', () => {
+    const bytes = encodeWav16({ sampleRate: 8000, channels: [Float32Array.from([0, 2, -2, 0.5])] })
+    const view = new DataView(bytes.buffer)
+    expect(new TextDecoder().decode(bytes.subarray(0, 4))).toBe('RIFF')
+    expect(new TextDecoder().decode(bytes.subarray(36, 40))).toBe('data')
+    expect(view.getUint32(24, true)).toBe(8000)
+    expect([0, 1, 2, 3].map(index => view.getInt16(44 + index * 2, true))).toEqual([0, 32767, -32768, 16384])
+    expect(encodeWav16({ sampleRate: 8000, channels: [] })).toHaveLength(44)
   })
 })

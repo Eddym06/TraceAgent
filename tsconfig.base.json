@@ -477,6 +477,7 @@
       "@eddym06/traceagent-tool-api-lookup": ["./packages/fs/tool-api-lookup/src"],
       "@eddym06/traceagent-tool-ask-user": ["./packages/interaction/tool-ask-user/src"],
       "@eddym06/traceagent-tool-ast-grep": ["./packages/fs/tool-ast-grep/src"],
+      "@eddym06/traceagent-tool-audio": ["./packages/audio/tool-audio/src"],
       "@eddym06/traceagent-tool-bash": ["./packages/shell/tool-bash/src"],
       "@eddym06/traceagent-tool-bash-persistent": ["./packages/shell/tool-bash-persistent/src"],
       "@eddym06/traceagent-tool-bisect": ["./packages/shell/tool-bisect/src"],

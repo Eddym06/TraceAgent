@@ -27,6 +27,7 @@ import type {} from './service.ts'
 
 export type { BrowserActionEntry, BrowserStatus, BrowserTabInfo, RecordedEvent, ReplayPull } from './contract.ts'
 export { BrowserManager } from './session.ts'
+export { AUDIO_TAP_SCRIPT } from './page/audio-tap.ts'
 export type { BrowserConfig } from './session.ts'
 export type { BrowserLive, BrowserService } from './service.ts'
 export { makeGrid, pointIn, regionOf, cellName } from './grid.ts'

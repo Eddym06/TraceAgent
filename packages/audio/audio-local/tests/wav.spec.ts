@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { decodeWav, encodeWav16, isWav } from '../src/index.ts'
+import { encodeWav16 } from '@eddym06/traceagent-audio'
+import { decodeWav, isWav } from '../src/index.ts'
 import { mono, wav } from './signals.ts'
 
 const RAMP = Float32Array.from([0, 0.5, -0.5, 0.25, -1, 1])

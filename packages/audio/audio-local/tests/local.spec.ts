@@ -2,12 +2,12 @@ import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@eddym06/cordis'
-import AudioRuntime from '@eddym06/traceagent-audio'
+import AudioRuntime, { encodeWav16 } from '@eddym06/traceagent-audio'
 import type { AudioAnalysisSpec } from '@eddym06/traceagent-audio'
 import LocalSubprocessRuntime from '@eddym06/traceagent-subprocess-local'
 import * as Local from '../src/index.ts'
 import {
-  CommandNotFoundError, decodeSource, encodeWav16, ffmpegDecode, LocalAudioAnalysisProvider, LocalAudioTranscriptionProvider, probeFacts,
+  CommandNotFoundError, decodeSource, ffmpegDecode, LocalAudioAnalysisProvider, LocalAudioTranscriptionProvider, probeFacts,
   subprocessRunner, whisperTranscribe,
 } from '../src/index.ts'
 import type { CommandRunner, LocalSettings } from '../src/index.ts'

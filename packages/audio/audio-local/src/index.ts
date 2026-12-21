@@ -36,7 +36,7 @@ export {
 export type { AnalysisSettings, Frame, SpectrumFacts } from './dsp.ts'
 export { CommandNotFoundError, ffmpegDecode, probeFacts, whisperTranscribe, withTempDir } from './external.ts'
 export type { CommandOutcome, CommandRunner, FfmpegDecoded } from './external.ts'
-export { decodeWav, encodeWav16, isWav } from './wav.ts'
+export { decodeWav, isWav } from './wav.ts'
 export type { DecodedWav } from './wav.ts'
 
 /** Cordis plugin name used by loader diagnostics. */

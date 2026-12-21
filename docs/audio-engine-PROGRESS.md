@@ -55,7 +55,8 @@ The capture lives with `tool-browser`, which owns Chromium. `tool-browser` adds 
 | Part | Commit |
 |---|---|
 | Design (this page) | `1cd8f9f` |
-| Seam `ctx.audio` (`packages/audio/audio`) and the `local` provider (`packages/audio/audio-local`): WAV decoder, metrics, event segments, ffmpeg decoding, whisper.cpp transcription, 100% coverage, real-ffmpeg FLAC test when ffmpeg is installed | this commit |
+| Seam `ctx.audio` (`packages/audio/audio`) and the `local` provider (`packages/audio/audio-local`): WAV decoder, metrics, event segments, ffmpeg decoding, whisper.cpp transcription, 100% coverage, real-ffmpeg FLAC test when ffmpeg is installed | `a2eabed` |
+| Phase B: audio tap in `tool-browser` (`src/page/audio-tap.ts`, added to every browser session) with a Node test over a simulated Web Audio graph; `tool-audio` with `audio_inspect`, `audio_events`, `audio_transcribe`, `audio_browser_listen`, limit tests, 100% coverage | this commit |
 
 ## In progress
 
@@ -63,8 +64,7 @@ Nothing yet.
 
 ## Pending, in this order
 
-1. `tool-audio` with `audio_inspect`, `audio_events`, `audio_transcribe` (the engine parts of phases A, C, and D are done above), with the limit tests (`maxFileBytes`, `maxDurationMs`).
+1. Wiring: presets, bundles, `tools.defer`, catalogs, persona line, checkpoint policy, Agent Note, snapshots.
 2. Phase C remote: `audio-remote`.
-3. Phase B: audio tap in `tool-browser` + `audio_browser_listen`, with a Chromium integration test (an `OscillatorNode` page heard, then the same page muted by its own gain).
-4. Wiring: presets, bundles, `tools.defer`, catalogs, persona line, checkpoint policy, Agent Note, snapshots.
-5. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
+3. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain); this container has no Chromium, so it runs where the browser suite runs.
+4. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
