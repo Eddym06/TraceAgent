@@ -1546,6 +1546,40 @@
       }
     },
     {
+      "name": "lsp_code_action",
+      "description": "List or apply the language server's code actions at a cursor: quick fixes for the problems on that line, refactorings such as extract or inline, and source actions such as organize imports. Without title it lists the actions; with the exact title of one it applies that action's edit to every file it names, together or not at all. preview reports what would change without writing. Actions that only run a server command cannot be applied.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "The file holding the cursor, relative to the workspace or absolute."
+          },
+          "line": {
+            "type": "number",
+            "description": "One-based line of the cursor; quick fixes come from the problems on this line."
+          },
+          "character": {
+            "type": "number",
+            "description": "One-based UTF-16 column of the cursor."
+          },
+          "title": {
+            "type": "string",
+            "description": "The exact title of a listed action to apply. Omit to list the actions."
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "With title, report the files and edit counts without changing anything. Defaults to false."
+          }
+        },
+        "required": [
+          "file_path",
+          "line",
+          "character"
+        ]
+      }
+    },
+    {
       "name": "lsp_rename",
       "description": "Rename a symbol everywhere it is used, through the language server. Put the cursor (one-based line and UTF-16 character) on the symbol's name; the server finds every reference and every file changes together or none does. preview reports what would change without writing.",
       "parameters": {

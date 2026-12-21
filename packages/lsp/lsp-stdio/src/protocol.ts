@@ -121,10 +121,24 @@ export interface WireTextDocumentEdit {
   readonly edits: readonly WireTextEdit[]
 }
 
-/** The `WorkspaceEdit` a `textDocument/rename` answers with. */
+/** The `WorkspaceEdit` a `textDocument/rename` answers with, and a code action carries. */
 export interface WireWorkspaceEdit {
   readonly changes?: Readonly<Record<string, readonly WireTextEdit[]>>
   readonly documentChanges?: readonly unknown[]
+}
+
+/**
+ * One entry of a `textDocument/codeAction` answer: a `CodeAction`, or the legacy bare `Command`
+ * (`title` plus a string `command`). `data` is opaque server state for `codeAction/resolve`.
+ */
+export interface WireCodeAction {
+  readonly title: string
+  readonly kind?: string
+  readonly isPreferred?: boolean
+  readonly edit?: WireWorkspaceEdit
+  readonly command?: unknown
+  readonly disabled?: { readonly reason?: string }
+  readonly data?: unknown
 }
 
 /** The legacy enum form of `textDocumentSync` (`0` None, `1` Full, `2` Incremental). */
@@ -152,6 +166,8 @@ export interface WireServerCapabilities {
   readonly documentSymbolProvider?: WireProviderCapability
   readonly workspaceSymbolProvider?: WireProviderCapability
   readonly renameProvider?: WireProviderCapability
+  /** A boolean or `CodeActionOptions`; `resolveProvider: true` enables `codeAction/resolve`. */
+  readonly codeActionProvider?: WireProviderCapability
 }
 
 /** The `initialize` result envelope. */

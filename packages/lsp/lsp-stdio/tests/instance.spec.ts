@@ -295,6 +295,43 @@ describe('LspInstance query and abort', () => {
       .rejects.toMatchObject({ code: 'LSP_INVALID_QUERY' })
   })
 
+  it('asks for code actions with the diagnostics on the cursor line, pulled or published', async () => {
+    const diagnostic = { range: { start: { line: 0, character: 6 }, end: { line: 0, character: 7 } }, message: 'unused', severity: 2, data: { fix: 1 } }
+    const elsewhere = { range: { start: { line: 4, character: 0 }, end: { line: 4, character: 1 } }, message: 'other' }
+    const position = { line: 0, character: 6 }
+    const sourceFor = async () => readHostSource(fs, 'a.ts', { target: await fs.resolve(ws), canonicalPath: ws, fileUrl: pathToFileURL(ws).href }, 4_000_000)
+    const pulled = makeInstance({
+      LSP_FAKE_CAPS: JSON.stringify({ codeActionProvider: true, diagnosticProvider: true }),
+      LSP_FAKE_DIAG: JSON.stringify({ kind: 'full', items: [diagnostic, elsewhere] }),
+    })
+    const listed = await pulled.query({ operation: 'getCodeActions', filePath: 'a.ts', position, workspaceRoot: ws, languageId: 'typescript' }, await sourceFor())
+    expect(listed).toEqual({ kind: 'codeActions', actions: [{ title: 'Echo context', kind: 'quickfix', preferred: false, command: false }], resolvedWorkspaceUri: pathToFileURL(ws).href })
+
+    const pushed = makeInstance(
+      {
+        LSP_FAKE_CAPS: JSON.stringify({ codeActionProvider: { resolveProvider: true } }),
+        LSP_FAKE_PUBLISH: JSON.stringify([{ delayMs: 0, diagnostics: [diagnostic, elsewhere] }]),
+      },
+      { pushDiagnosticsQuietMs: 20 },
+    )
+    const resolved = await pushed.query({ operation: 'getCodeActions', filePath: 'a.ts', position, actionTitle: 'Echo context', workspaceRoot: ws, languageId: 'typescript' }, await sourceFor())
+    expect(resolved.kind).toBe('codeActions')
+    const edit = resolved.kind === 'codeActions' ? resolved.actions[0]?.changes?.[0]?.edits[0]?.newText : undefined
+    expect(JSON.parse(edit ?? 'null')).toEqual({ range: { start: position, end: position }, diagnostics: [diagnostic] })
+    await expect(pushed.query({ operation: 'getCodeActions', filePath: 'a.ts', position, actionTitle: 'Gone', workspaceRoot: ws, languageId: 'typescript' }, await sourceFor()))
+      .resolves.toMatchObject({ kind: 'codeActions', actions: [] })
+    await expect(pushed.query({ operation: 'getCodeActions', filePath: 'a.ts', workspaceRoot: ws, languageId: 'typescript' }, await sourceFor()))
+      .rejects.toMatchObject({ code: 'LSP_INVALID_QUERY' })
+  })
+
+  it('returns a titled code action unresolved when the server does not resolve or it carries its edit', async () => {
+    const position = { line: 0, character: 6 }
+    const sourceFor = async () => readHostSource(fs, 'a.ts', { target: await fs.resolve(ws), canonicalPath: ws, fileUrl: pathToFileURL(ws).href }, 4_000_000)
+    const instance = makeInstance({ LSP_FAKE_CAPS: JSON.stringify({ codeActionProvider: true, diagnosticProvider: true }) })
+    await expect(instance.query({ operation: 'getCodeActions', filePath: 'a.ts', position, actionTitle: 'Echo context', workspaceRoot: ws, languageId: 'typescript' }, await sourceFor()))
+      .resolves.toMatchObject({ kind: 'codeActions', actions: [{ title: 'Echo context', command: false }] })
+  })
+
   it('rejects when the server lacks the operation capability', async () => {
     const instance = makeInstance({ LSP_FAKE_CAPS: JSON.stringify({ definitionProvider: false }), LSP_FAKE_DEF: 'null' })
     await expect(run(instance, 'goToDefinition')).rejects.toThrow(/does not support goToDefinition/)

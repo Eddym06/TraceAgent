@@ -2,13 +2,13 @@
 
 English | [中文](lsp.zh.md)
 
-The LSP seam — a [capability seam](../glossary.md#capability-seam) exposing semantic code navigation on one `ctx.lsp` service, split across packages: Service Definition ([ta-lsp](../../packages/lsp/lsp), `ctx.lsp` + the provider registry), a generic Service Provider ([ta-lsp-stdio](../../packages/lsp/lsp-stdio), a configured stdio language-server host), the shipped server catalog ([ta-lsp-defaults](../../packages/lsp/lsp-defaults), a packaged TypeScript server plus PATH-detected optional ones), and Consumer ([ta-tool-lsp](../../packages/lsp/tool-lsp), the `lsp`, `impact`, and `lsp_rename` tool schemas). LSP is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A provider swap does not change how the model asks for navigation.
+The LSP seam — a [capability seam](../glossary.md#capability-seam) exposing semantic code navigation on one `ctx.lsp` service, split across packages: Service Definition ([ta-lsp](../../packages/lsp/lsp), `ctx.lsp` + the provider registry), a generic Service Provider ([ta-lsp-stdio](../../packages/lsp/lsp-stdio), a configured stdio language-server host), the shipped server catalog ([ta-lsp-defaults](../../packages/lsp/lsp-defaults), a packaged TypeScript server plus PATH-detected optional ones), and Consumer ([ta-tool-lsp](../../packages/lsp/tool-lsp), the `lsp`, `impact`, `lsp_rename`, and `lsp_code_action` tool schemas). LSP is **one optional capability**, not part of the agent-loop spine — so its vocabulary lives here, not in [core.md](core.md). A provider swap does not change how the model asks for navigation.
 
 Source: [`packages/lsp/lsp/src/types.ts`](../../packages/lsp/lsp/src/types.ts)
 
 ## Operations and coordinates
 
-The seam exposes eight semantic queries over three families; the union is closed, so adding one is a compile-enforced change across the seam, providers, and the tool. Five answer about a cursor — `goToDefinition`, `findReferences`, `goToImplementation`, `hover`, and `rename`, which also carries `newName`. Two answer about a whole document — `getDiagnostics` and `getFileOutline`. One answers about the whole workspace — `findWorkspaceSymbols`, which carries a `query` and uses its file only to pick the server. `rename` only computes a workspace edit; the seam never writes, so the `lsp_rename` tool applies it through `ctx.fs` inside an `executionSafety` transaction, and a server-initiated `workspace/applyEdit` stays rejected. Positions and ranges are zero-based UTF-16, matching the protocol; the model-facing tool owns the one-based cursor convention and converts on the way in and out.
+The seam exposes nine semantic queries over three families; the union is closed, so adding one is a compile-enforced change across the seam, providers, and the tool. Six answer about a cursor — `goToDefinition`, `findReferences`, `goToImplementation`, `hover`, `rename`, which also carries `newName`, and `getCodeActions`, which may carry the `actionTitle` of the one action to resolve. Two answer about a whole document — `getDiagnostics` and `getFileOutline`. One answers about the whole workspace — `findWorkspaceSymbols`, which carries a `query` and uses its file only to pick the server. `rename` and `getCodeActions` only compute workspace edits; the seam never writes or runs a server command, so the `lsp_rename` and `lsp_code_action` tools apply an edit through `ctx.fs` inside an `executionSafety` transaction, and a server-initiated `workspace/applyEdit` stays rejected. Positions and ranges are zero-based UTF-16, matching the protocol; the model-facing tool owns the one-based cursor convention and converts on the way in and out.
 
 ```ts type-equiv
 /**
@@ -17,13 +17,13 @@ The seam exposes eight semantic queries over three families; the union is closed
  * operation here; it needs a different schema.
  *
  * Three families share this union. `goToDefinition`, `findReferences`, `goToImplementation`,
- * `hover`, and `rename` answer about a CURSOR, so their request carries a `position` (and `rename`
- * a `newName`). `getDiagnostics` and `getFileOutline` answer about a WHOLE DOCUMENT, so their
+ * `hover`, `rename`, and `getCodeActions` answer about a CURSOR, so their request carries a
+ * `position` (and `rename` a `newName`). `getDiagnostics` and `getFileOutline` answer about a WHOLE DOCUMENT, so their
  * request carries a file and no cursor. `findWorkspaceSymbols` answers about the WHOLE WORKSPACE:
  * its request carries a `query`, and its file only selects the server and the project it loads.
  *
- * `rename` only computes the edits; the seam never writes a file, so a caller applies the returned
- * workspace edit through its own filesystem path.
+ * `rename` and `getCodeActions` only compute edits; the seam never writes a file and never runs a
+ * server command, so a caller applies a returned workspace edit through its own filesystem path.
  */
 type LspOperation =
   | 'goToDefinition'
@@ -34,6 +34,7 @@ type LspOperation =
   | 'getFileOutline'
   | 'findWorkspaceSymbols'
   | 'rename'
+  | 'getCodeActions'
 ```
 
 `isPositionalOperation` classifies an operation at runtime, so a provider can branch without repeating the family list. The provider rejects a positional request that arrives without a cursor instead of substituting `{ line: 0, character: 0 }`, because a fabricated position would answer about the wrong node.
@@ -89,6 +90,11 @@ interface LspQueryRequest {
   readonly newName?: string
   /** The symbol search text; required for `findWorkspaceSymbols`, absent otherwise. */
   readonly query?: string
+  /**
+   * For `getCodeActions`, the title of the one action to resolve and return; absent lists every
+   * action at the cursor without resolving any.
+   */
+  readonly actionTitle?: string
   /** The workspace root the provider resolves against and indexes; required, never defaulted. */
   readonly workspaceRoot: string
 }
@@ -172,7 +178,9 @@ interface LspDocumentSymbol {
  * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`;
  * `getDiagnostics` normalizes to a list of problems; `getFileOutline` normalizes to a document's
  * symbol tree; `findWorkspaceSymbols` normalizes to a flat symbol list; `rename` normalizes to the
- * per-document text edits that would apply it (empty when nothing can be renamed). Consumers
+ * per-document text edits that would apply it (empty when nothing can be renamed); `getCodeActions`
+ * normalizes to the actions at the cursor, or to the one resolved action an `actionTitle` names
+ * (empty when the server no longer offers it). Consumers
  * `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled.
  *
  * The `locations` variant carries `resolvedWorkspaceUri`: the provider's canonical `file:` URI for
@@ -187,6 +195,7 @@ type LspQueryResult =
   | { readonly kind: 'symbols'; readonly symbols: readonly LspDocumentSymbol[] }
   | { readonly kind: 'workspaceSymbols'; readonly symbols: readonly LspWorkspaceSymbol[]; readonly resolvedWorkspaceUri: string }
   | { readonly kind: 'workspaceEdit'; readonly changes: readonly LspFileEdit[]; readonly resolvedWorkspaceUri: string }
+  | { readonly kind: 'codeActions'; readonly actions: readonly LspCodeAction[]; readonly resolvedWorkspaceUri: string }
 ```
 
 ## Provider and service
@@ -218,7 +227,7 @@ interface LspProvider {
 ```ts type-equiv
 /**
  * The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query
- * execution; exposes exactly the eight operations and no protocol escape hatch.
+ * execution; exposes exactly the nine operations and no protocol escape hatch.
  */
 interface LspService {
   /**
@@ -254,7 +263,7 @@ Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnp
 
 ### `ctx.lsp` — `LspService`
 
-The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the eight operations and no protocol escape hatch.
+The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query execution; exposes exactly the nine operations and no protocol escape hatch.
 
 ```ts cordis-catalog
 /**

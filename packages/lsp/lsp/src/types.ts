@@ -3,7 +3,7 @@
  * {@link LspError} taxonomy and the {@link LspProviderId} brand factory are runtime and live in
  * `index.ts`. Positions and ranges are zero-based UTF-16, matching the protocol; the model-facing
  * tool owns the one-based cursor convention. The seam exposes no protocol types, process or document
- * controls, or generic JSON-RPC escape hatch — only the eight semantic operations.
+ * controls, or generic JSON-RPC escape hatch — only the nine semantic operations.
  * @module @eddym06/traceagent-lsp/types
  */
 
@@ -15,13 +15,13 @@ import type { LspProviderId } from './brand.ts'
  * operation here; it needs a different schema.
  *
  * Three families share this union. `goToDefinition`, `findReferences`, `goToImplementation`,
- * `hover`, and `rename` answer about a CURSOR, so their request carries a `position` (and `rename`
- * a `newName`). `getDiagnostics` and `getFileOutline` answer about a WHOLE DOCUMENT, so their
+ * `hover`, `rename`, and `getCodeActions` answer about a CURSOR, so their request carries a
+ * `position` (and `rename` a `newName`). `getDiagnostics` and `getFileOutline` answer about a WHOLE DOCUMENT, so their
  * request carries a file and no cursor. `findWorkspaceSymbols` answers about the WHOLE WORKSPACE:
  * its request carries a `query`, and its file only selects the server and the project it loads.
  *
- * `rename` only computes the edits; the seam never writes a file, so a caller applies the returned
- * workspace edit through its own filesystem path.
+ * `rename` and `getCodeActions` only compute edits; the seam never writes a file and never runs a
+ * server command, so a caller applies a returned workspace edit through its own filesystem path.
  */
 export type LspOperation =
   | 'goToDefinition'
@@ -32,9 +32,10 @@ export type LspOperation =
   | 'getFileOutline'
   | 'findWorkspaceSymbols'
   | 'rename'
+  | 'getCodeActions'
 
 /** The operations whose request carries a {@link LspQueryRequest.position}. */
-export type LspPositionalOperation = 'goToDefinition' | 'findReferences' | 'goToImplementation' | 'hover' | 'rename'
+export type LspPositionalOperation = 'goToDefinition' | 'findReferences' | 'goToImplementation' | 'hover' | 'rename' | 'getCodeActions'
 
 /** The operations that answer about a whole document and take no cursor. */
 export type LspDocumentOperation = 'getDiagnostics' | 'getFileOutline'
@@ -43,7 +44,7 @@ export type LspDocumentOperation = 'getDiagnostics' | 'getFileOutline'
 export type LspWorkspaceOperation = 'findWorkspaceSymbols'
 
 const POSITIONAL_OPERATIONS: ReadonlySet<LspOperation> = new Set<LspPositionalOperation>([
-  'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'rename',
+  'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'rename', 'getCodeActions',
 ])
 
 /**
@@ -89,6 +90,11 @@ export interface LspQueryRequest {
   readonly newName?: string
   /** The symbol search text; required for `findWorkspaceSymbols`, absent otherwise. */
   readonly query?: string
+  /**
+   * For `getCodeActions`, the title of the one action to resolve and return; absent lists every
+   * action at the cursor without resolving any.
+   */
+  readonly actionTitle?: string
   /** The workspace root the provider resolves against and indexes; required, never defaulted. */
   readonly workspaceRoot: string
 }
@@ -172,6 +178,25 @@ export interface LspFileEdit {
   readonly edits: readonly LspTextEdit[]
 }
 
+/**
+ * One code action a server offers at a cursor: a quick fix, a refactoring, or a source action. An
+ * action is applicable when it carries `changes` and is neither `disabled` nor `command`-only.
+ */
+export interface LspCodeAction {
+  /** The server's title, which also identifies the action in a later `actionTitle` request. */
+  readonly title: string
+  /** The action kind (`quickfix`, `refactor.extract`, `source.organizeImports`, …), when supplied. */
+  readonly kind?: string
+  /** Whether the server marks it as the preferred fix. */
+  readonly preferred: boolean
+  /** The text edits it makes, when the server supplied or resolved them. */
+  readonly changes?: readonly LspFileEdit[]
+  /** True when the action runs a server command, which this seam does not execute. */
+  readonly command: boolean
+  /** The server's reason the action cannot run now, when it offers it disabled. */
+  readonly disabled?: string
+}
+
 /** One symbol a workspace-wide search found. */
 export interface LspWorkspaceSymbol {
   /** The symbol's name as the server reports it. */
@@ -191,7 +216,9 @@ export interface LspWorkspaceSymbol {
  * `goToImplementation`) normalize to `locations`; `hover` normalizes to content or `null`;
  * `getDiagnostics` normalizes to a list of problems; `getFileOutline` normalizes to a document's
  * symbol tree; `findWorkspaceSymbols` normalizes to a flat symbol list; `rename` normalizes to the
- * per-document text edits that would apply it (empty when nothing can be renamed). Consumers
+ * per-document text edits that would apply it (empty when nothing can be renamed); `getCodeActions`
+ * normalizes to the actions at the cursor, or to the one resolved action an `actionTitle` names
+ * (empty when the server no longer offers it). Consumers
  * `switch` on `kind` to exhaustiveness so a new arm breaks compilation until handled.
  *
  * The `locations` variant carries `resolvedWorkspaceUri`: the provider's canonical `file:` URI for
@@ -206,6 +233,7 @@ export type LspQueryResult =
   | { readonly kind: 'symbols'; readonly symbols: readonly LspDocumentSymbol[] }
   | { readonly kind: 'workspaceSymbols'; readonly symbols: readonly LspWorkspaceSymbol[]; readonly resolvedWorkspaceUri: string }
   | { readonly kind: 'workspaceEdit'; readonly changes: readonly LspFileEdit[]; readonly resolvedWorkspaceUri: string }
+  | { readonly kind: 'codeActions'; readonly actions: readonly LspCodeAction[]; readonly resolvedWorkspaceUri: string }
 
 /**
  * A language-server backend registered on `ctx.lsp`. Each provider owns a stable {@link
@@ -229,7 +257,7 @@ export interface LspProvider {
 
 /**
  * The LSP capability seam (`ctx.lsp`). Owns provider registration/selection and normalized query
- * execution; exposes exactly the eight operations and no protocol escape hatch.
+ * execution; exposes exactly the nine operations and no protocol escape hatch.
  */
 export interface LspService {
   /**

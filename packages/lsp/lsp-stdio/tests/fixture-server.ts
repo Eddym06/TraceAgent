@@ -24,6 +24,10 @@
  *   publish `textDocument/publishDiagnostics` (default uri: the opened document) or exit the process.
  * - LSP_FAKE_ERROR: "1" answers textDocument/* requests with a JSON-RPC error response.
  * - LSP_FAKE_GARBAGE: "1" emits an unframed garbage byte before the initialize reply.
+ * - LSP_FAKE_CODE_ACTIONS: JSON result of textDocument/codeAction (default: one action echoing the
+ *   request's range and context diagnostics in its `data`).
+ * - LSP_FAKE_RESOLVED: JSON result of codeAction/resolve (default: the action back with an edit whose
+ *   text is the action's `data`).
  *
  * Run: node fixture-server.ts (Node's erasable TypeScript syntax support).
  */
@@ -70,6 +74,11 @@ function resultFor(method: string, params: unknown): unknown {
       type RenameParams = { textDocument: { uri: string }; position: { line: number; character: number }; newName: string }
       const { textDocument, position, newName } = params as RenameParams
       return envJson('LSP_FAKE_RENAME', { changes: { [textDocument.uri]: [{ range: { start: position, end: position }, newText: newName }] } })
+    }
+    case 'textDocument/codeAction': {
+      type CodeActionParams = { range: unknown; context: { diagnostics: unknown } }
+      const { range, context } = params as CodeActionParams
+      return envJson('LSP_FAKE_CODE_ACTIONS', [{ title: 'Echo context', kind: 'quickfix', data: { range, diagnostics: context.diagnostics } }])
     }
     case 'textDocument/hover': {
       // LSP_FAKE_ECHO_ENV names a variable whose VALUE becomes the hover
@@ -165,6 +174,12 @@ function handle(message: { id?: number; method?: string; params?: unknown; resul
     return
   }
   if (method === 'textDocument/didClose') return
+  if (method === 'codeAction/resolve') {
+    const action = message.params as { data?: unknown }
+    const zero = { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
+    send({ id, result: envJson('LSP_FAKE_RESOLVED', { ...action, edit: { changes: { 'file:///resolved.ts': [{ range: zero, newText: JSON.stringify(action.data) }] } } }) })
+    return
+  }
   if (method?.startsWith('textDocument/') === true || method === 'workspace/symbol') {
     if (hang) return
     if (errorReply) {

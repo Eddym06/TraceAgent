@@ -6,6 +6,7 @@
  */
 
 import type {
+  LspCodeAction,
   LspDiagnostic,
   LspDiagnosticSeverity,
   LspDocumentSymbol,
@@ -21,6 +22,7 @@ import type {
 import { LspError } from '@eddym06/traceagent-lsp'
 import { assertNever } from '@eddym06/traceagent-util-values'
 import type {
+  WireCodeAction,
   WireDiagnostic,
   WireDocumentDiagnosticReport,
   WireDocumentSymbol,
@@ -56,6 +58,7 @@ export function requestMethod(operation: LspOperation): string {
     case 'getFileOutline': return 'textDocument/documentSymbol'
     case 'findWorkspaceSymbols': return 'workspace/symbol'
     case 'rename': return 'textDocument/rename'
+    case 'getCodeActions': return 'textDocument/codeAction'
     /* v8 ignore next -- exhaustive over the closed LspOperation union; unreachable. */
     default: return assertNever(operation, 'requestMethod')
   }
@@ -72,6 +75,7 @@ function capabilityValue(capabilities: WireServerCapabilities, operation: LspOpe
     case 'getFileOutline': return capabilities.documentSymbolProvider
     case 'findWorkspaceSymbols': return capabilities.workspaceSymbolProvider
     case 'rename': return capabilities.renameProvider
+    case 'getCodeActions': return capabilities.codeActionProvider
     /* v8 ignore next -- exhaustive over the closed LspOperation union; unreachable. */
     default: return assertNever(operation, 'capabilityValue')
   }
@@ -336,7 +340,7 @@ export function normalizeWorkspaceSymbols(payload: unknown): LspWorkspaceSymbol[
 }
 
 /**
- * Normalize the `WorkspaceEdit` a `textDocument/rename` answers with.
+ * Normalize the `WorkspaceEdit` a `textDocument/rename` answers with, or a code action carries.
  *
  * Both encodings are read: the `changes` map and `documentChanges` of `TextDocumentEdit`s. A
  * resource operation (create, rename, or delete a file) is rejected rather than skipped, because
@@ -344,45 +348,46 @@ export function normalizeWorkspaceSymbols(payload: unknown): LspWorkspaceSymbol[
  * same document are merged in server order. `null` means the server found nothing to rename.
  *
  * @param payload - the raw result.
+ * @param operation - the operation named in an error: `rename` or `getCodeActions`.
  * @returns one entry per document, in first-seen order.
  * @throws {LspError} `LSP_MALFORMED_RESPONSE` for a payload this host cannot apply exactly.
  */
-export function normalizeWorkspaceEdit(payload: unknown): LspFileEdit[] {
+export function normalizeWorkspaceEdit(payload: unknown, operation: 'rename' | 'getCodeActions' = 'rename'): LspFileEdit[] {
   if (payload === null) return []
   if (typeof payload !== 'object' || Array.isArray(payload)) {
-    throw malformedResponse('rename received a result that is not a workspace edit')
+    throw malformedResponse(`${operation} received a result that is not a workspace edit`)
   }
   const edit = payload as WireWorkspaceEdit
   const byUri = new Map<string, LspTextEdit[]>()
   const add = (uri: unknown, edits: unknown): void => {
     if (typeof uri !== 'string' || uri.length === 0) {
-      throw malformedResponse('rename received an edit without a document')
+      throw malformedResponse(`${operation} received an edit without a document`)
     }
     if (!Array.isArray(edits)) {
-      throw malformedResponse('rename received a document edit without an edit list')
+      throw malformedResponse(`${operation} received a document edit without an edit list`)
     }
     let list = byUri.get(uri)
     if (list === undefined) {
       list = []
       byUri.set(uri, list)
     }
-    for (const item of edits) list.push(toTextEdit(item))
+    for (const item of edits) list.push(toTextEdit(item, operation))
   }
   if (edit.documentChanges !== undefined) {
     if (!Array.isArray(edit.documentChanges)) {
-      throw malformedResponse('rename received documentChanges that is not an array')
+      throw malformedResponse(`${operation} received documentChanges that is not an array`)
     }
     for (const change of edit.documentChanges) {
       const record = (change ?? {}) as Partial<WireTextDocumentEdit> & { kind?: unknown }
       if (record.kind !== undefined) {
-        throw malformedResponse('rename asked to create, move, or delete a file, which this host does not apply')
+        throw malformedResponse(`${operation} asked to create, move, or delete a file, which this host does not apply`)
       }
       add(record.textDocument?.uri, record.edits)
     }
   } else if (edit.changes !== undefined) {
     const changes: unknown = edit.changes
     if (changes === null || typeof changes !== 'object') {
-      throw malformedResponse('rename received changes that is not a map of documents')
+      throw malformedResponse(`${operation} received changes that is not a map of documents`)
     }
     for (const [uri, edits] of Object.entries(changes)) add(uri, edits)
   }
@@ -390,10 +395,10 @@ export function normalizeWorkspaceEdit(payload: unknown): LspFileEdit[] {
 }
 
 /** Read one `TextEdit`, or fail loud on a record that names no exact span or replacement. */
-function toTextEdit(value: unknown): LspTextEdit {
+function toTextEdit(value: unknown, operation: 'rename' | 'getCodeActions'): LspTextEdit {
   const record = (value ?? {}) as Partial<WireTextEdit>
   if (!isRange(record.range) || typeof record.newText !== 'string') {
-    throw malformedResponse('rename received a text edit without a range or replacement')
+    throw malformedResponse(`${operation} received a text edit without a range or replacement`)
   }
   return { range: toRange(record.range), newText: record.newText }
 }
@@ -531,4 +536,78 @@ function isMarkedString(value: unknown): value is WireMarkedString {
 /** Create the stable structured error used for malformed server result payloads. */
 function malformedResponse(message: string): LspError {
   return new LspError(message, 'LSP_MALFORMED_RESPONSE')
+}
+
+/** One normalized code action and the raw record `codeAction/resolve` must receive back. */
+export interface NormalizedCodeAction {
+  readonly action: LspCodeAction
+  readonly raw: WireCodeAction
+}
+
+/**
+ * Normalize a `textDocument/codeAction` answer, or one `codeAction/resolve` answer wrapped in an array.
+ *
+ * A legacy bare `Command` (a string `command` and no `kind` or `edit`) becomes a command-only action.
+ * A `CodeAction` keeps its kind, preference, disabled reason, and edit; an action that also names a
+ * `command` is marked, because this host never runs server commands. `null` means no actions.
+ *
+ * @param payload - the raw result.
+ * @returns the actions in server order, each with its raw record.
+ * @throws {LspError} `LSP_MALFORMED_RESPONSE` for a non-array answer, an entry without a title, or an edit this host cannot apply exactly.
+ */
+export function normalizeCodeActions(payload: unknown): NormalizedCodeAction[] {
+  if (payload === null) return []
+  if (!Array.isArray(payload)) {
+    throw malformedResponse('getCodeActions received a result that is not an array of actions')
+  }
+  return payload.map((entry) => {
+    const raw = (entry ?? {}) as WireCodeAction
+    if (typeof raw.title !== 'string' || raw.title.length === 0) {
+      throw malformedResponse('getCodeActions received an action without a title')
+    }
+    if (typeof raw.command === 'string') {
+      return { action: { title: raw.title, preferred: false, command: true }, raw }
+    }
+    const changes = raw.edit === undefined ? undefined : normalizeWorkspaceEdit(raw.edit, 'getCodeActions')
+    const reason = raw.disabled?.reason
+    return {
+      action: {
+        title: raw.title,
+        ...typeof raw.kind === 'string' && raw.kind.length > 0 ? { kind: raw.kind } : {},
+        preferred: raw.isPreferred === true,
+        ...changes === undefined ? {} : { changes },
+        command: raw.command !== undefined && raw.command !== null,
+        ...raw.disabled === undefined ? {} : { disabled: typeof reason === 'string' && reason.length > 0 ? reason : 'disabled' },
+      },
+      raw,
+    }
+  })
+}
+
+/**
+ * Whether the server resolves a code action's edit lazily through `codeAction/resolve`.
+ * @param capabilities - the server's `initialize` capabilities.
+ * @returns true when `codeActionProvider` is an options object with `resolveProvider: true`.
+ */
+export function supportsCodeActionResolve(capabilities: WireServerCapabilities): boolean {
+  const value = capabilities.codeActionProvider
+  return typeof value === 'object' && value.resolveProvider === true
+}
+
+/**
+ * The raw diagnostics from a pull report or a publication whose range covers a line, verbatim, so
+ * a server reads back the `data` it attached when it computes the fixes for them.
+ * @param payload - a pull report, a diagnostic array, or anything else (read as no diagnostics).
+ * @param line - the zero-based line of the cursor.
+ * @returns the diagnostics that start at or before `line` and end at or after it.
+ */
+export function diagnosticsOnLine(payload: unknown, line: number): unknown[] {
+  const items: unknown = Array.isArray(payload)
+    ? payload
+    : payload !== null && typeof payload === 'object' ? (payload as WireDocumentDiagnosticReport).items : undefined
+  if (!Array.isArray(items)) return []
+  return items.filter((item) => {
+    const range = (item as Partial<WireDiagnostic> | null)?.range
+    return isRange(range) && range.start.line <= line && range.end.line >= line
+  })
 }
