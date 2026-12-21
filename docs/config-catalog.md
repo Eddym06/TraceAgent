@@ -3548,18 +3548,26 @@ export interface Config {
   exampleChars?: number
   /** Most characters of one sample row. */
   sampleChars?: number
-  /** Largest JSON or YAML file parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts at any size. */
+  /** Largest JSON or YAML file, or WebAssembly section, parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts. */
   maxParseBytes?: number
   /** Most columns described for a CSV file or a table. */
   maxColumns?: number
   /** Most tables described for a database. */
   maxTables?: number
-  /** Most database pages read in one call, which bounds the time spent counting rows. */
+  /** Most database pages, or WebAssembly section headers, read in one call, which bounds the time spent on one file. */
   maxPageReads?: number
+  /** Bytes shown in a binary file's hex dump. */
+  hexBytes?: number
+  /** Leading bytes of a binary file scanned for printable strings and entropy. */
+  stringScanBytes?: number
+  /** Most printable strings listed for a binary file. */
+  maxStrings?: number
+  /** Shortest run of printable characters counted as a string in a binary file. */
+  minStringLength?: number
 }
 ```
 
-Source: [`packages/fs/tool-data-peek/src/index.ts:32`](../packages/fs/tool-data-peek/src/index.ts)
+Source: [`packages/fs/tool-data-peek/src/index.ts:40`](../packages/fs/tool-data-peek/src/index.ts)
 
 <a id="eddym06traceagent-tool-env-doctor"></a>
 
