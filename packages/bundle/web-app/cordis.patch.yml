@@ -491,6 +491,9 @@
 - id: tool-data-peek
   disabled: true
 
+- id: tool-audio
+  disabled: true
+
 - id: tool-bisect
   disabled: true
 

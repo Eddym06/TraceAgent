@@ -52,6 +52,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-api-lookup` | `api_lookup` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | api_lookup finds an installed package through ctx.fs, in node_modules from the given folder up to the workspace root or in a Python virtual environment, and returns its version and exported signatures read from its type declarations, its @types package, its JavaScript entry, or its Python modules; with `symbol` it returns one export in full. Nothing is written and nothing is fetched from the network. |
 | `@eddym06/traceagent-tool-trace-resolve` | `trace_resolve` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | trace_resolve parses the frames of a Node, browser, Python, or test-runner stack trace, finds each file through ctx.fs (trying shorter tails of a path from another machine), follows its sourceMappingURL or sibling .map to the original source, and returns the code around each frame. Frames in node_modules and runtime internals are hidden unless asked for. Nothing is written and nothing is fetched from the network. |
 | `@eddym06/traceagent-tool-data-peek` | `data_peek` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written. |
+| `@eddym06/traceagent-tool-audio` | `audio_browser_listen`, `audio_events`, `audio_inspect`, `audio_transcribe` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs`, `ctx.audio`, `ctx.browser (optional, for audio_browser_listen)` | `tool/call`, `tool/result` | - | audio_inspect, audio_events, and audio_transcribe read an audio file through ctx.fs (within maxFileBytes) and hand its bytes to ctx.audio, which measures levels, silence, clipping, spectrum, and event segments, or transcribes through the configured provider. audio_browser_listen records a bounded clip of what the agent browser's active page plays through the audio tap tool-browser installs, and analyses it in the same call. Nothing is written to the workspace; a saved clip goes to a temporary folder removed with the plugin scope. |
 | `@eddym06/traceagent-tool-bisect` | `bisect` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool at call time` | `tool/call`, `a nested bash or pwsh tool call`, `tool/result` | - | bisect writes one script that runs `git bisect run` with the given command in a detached worktree under the repository's git directory, and dispatches it as one nested call of the bash tool (pwsh where bash is not registered) through `ctx.tools.execute`, so the sandbox, approvals, and hooks apply as they do to a direct shell call. The user's working tree, index, branch, and bisect state are never touched, and the worktree is removed at the end. |
 | `@eddym06/traceagent-tool-ci-doctor` | `ci_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the bash or pwsh tool and a signed-in gh at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | Reads the newest commit's failed GitHub Actions jobs with gh, through nested shell calls, and marks each error new, already failing on the default branch, also failing on other branches, or likely flaky. |
 | `@eddym06/traceagent-tool-probe` | `probe` | `ctx.tools`, `ctx.systemPrompt`, `ctx.subprocess`, `ctx.sandboxPolicy`, `ctx.sandbox when the access mode confines`, `node, python, or the compiler on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls for compiled languages`, `tool/result` | - | probe keeps one Node (also TypeScript) and one Python process per session, started under the session's access mode through the sandbox and closed at session end, after a quiet spell, on reset, or when the access mode changes. C, C++, Go, Rust, and Java snippets are built into a temporary folder and run once through one nested call of the bash tool (pwsh where bash is not registered), so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
@@ -4020,6 +4021,105 @@ The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and typ
 Source: [`packages/fs/tool-data-peek/src/index.ts`](../packages/fs/tool-data-peek/src/index.ts)
 
 data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written.
+
+<a id="eddym06traceagent-tool-audio"></a>
+
+## `@eddym06/traceagent-tool-audio`
+
+### `audio_browser_listen`
+
+Record what the page open in the agent browser plays for durationMs, then report whether it made sound, its level, clipping, and segments.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "durationMs": {
+      "type": "integer",
+      "description": "Recording length in milliseconds (default 3000, at most 15000)."
+    },
+    "transcribe": {
+      "type": "boolean",
+      "description": "Also transcribe speech in the recording."
+    },
+    "saveClip": {
+      "type": "boolean",
+      "description": "Keep the recording as a WAV file for the other audio tools."
+    }
+  }
+}
+```
+
+Source: [`packages/audio/tool-audio/src/index.ts`](../packages/audio/tool-audio/src/index.ts)
+
+### `audio_events`
+
+Timed segments of an audio file labelled silence, tone (with frequency), speech, noise, or sound, with level and clipping.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "The audio file (.wav, .mp3, .m4a, .ogg, .flac, .webm)."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/audio/tool-audio/src/index.ts`](../packages/audio/tool-audio/src/index.ts)
+
+### `audio_inspect`
+
+Format, duration, loudness (RMS and peak dBFS), silence, clipping, dominant frequency, and band energy of an audio file.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "The audio file (.wav, .mp3, .m4a, .ogg, .flac, .webm)."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/audio/tool-audio/src/index.ts`](../packages/audio/tool-audio/src/index.ts)
+
+### `audio_transcribe`
+
+Timed transcript of the speech in an audio file, from the configured transcription provider.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "The audio file (.wav, .mp3, .m4a, .ogg, .flac, .webm)."
+    },
+    "language": {
+      "type": "string",
+      "description": "Language code such as en or es; omit to detect it."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/audio/tool-audio/src/index.ts`](../packages/audio/tool-audio/src/index.ts)
+
+audio_inspect, audio_events, and audio_transcribe read an audio file through ctx.fs (within maxFileBytes) and hand its bytes to ctx.audio, which measures levels, silence, clipping, spectrum, and event segments, or transcribes through the configured provider. audio_browser_listen records a bounded clip of what the agent browser's active page plays through the audio tap tool-browser installs, and analyses it in the same call. Nothing is written to the workspace; a saved clip goes to a temporary folder removed with the plugin scope.
 
 <a id="eddym06traceagent-tool-bisect"></a>
 

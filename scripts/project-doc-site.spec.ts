@@ -420,14 +420,14 @@ describe('docsPages locale routes', () => {
   })
 
   it('indexes every subsystem page in both sides of the folder README', () => {
-    const pages = globSync(join(repositoryRoot, 'docs/subsystems/*.md'))
-      .map(page => basename(page))
-      .filter(page => !page.endsWith('.zh.md') && page !== 'README.md')
-      .sort()
+    const files = globSync(join(repositoryRoot, 'docs/subsystems/*.md')).map(page => basename(page))
+    const pages = files.filter(page => !page.endsWith('.zh.md') && page !== 'README.md').sort()
     expect(pages.length).toBeGreaterThan(0)
     for (const readme of ['README.md', 'README.zh.md']) {
       const rows = readFileSync(join(repositoryRoot, 'docs/subsystems', readme), 'utf8')
-      const missing = pages.filter((page) => {
+      // The Chinese side is frozen (docs/i18n/README.md): it indexes only the pages that have a Chinese counterpart.
+      const indexed = readme.endsWith('.zh.md') ? pages.filter(page => files.includes(page.replace(/\.md$/, '.zh.md'))) : pages
+      const missing = indexed.filter((page) => {
         const target = readme.endsWith('.zh.md') ? page.replace(/\.md$/, '.zh.md') : page
         return !rows.includes(`| [${page}](${target}) |`)
       })

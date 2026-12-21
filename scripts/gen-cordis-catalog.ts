@@ -118,6 +118,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   typertGateway: 'typert.md',
   userQuestions: 'user-questions.md',
   web: 'web.md',
+  audio: 'audio.md',
   workflowEngine: 'workflow.md',
   webhookRuntime: 'webhook.md',
   workspaceRegistry: 'workspace.md',
@@ -736,6 +737,14 @@ export const FOUNDATION_TYPE_NAMES: ReadonlySet<string> = new Set([
 /** Project types deliberately documented outside the subsystems catalog. */
 export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   z: 'schemastery schema constructor is owned by vendor/schemastery (vendored upstream)',
+  AudioAnalysisProvider: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
+  AudioAnalysisSpec: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
+  AudioEvents: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
+  AudioInspection: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
+  AudioSource: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
+  AudioTranscriptionProvider: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
+  Transcript: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
+  TranscriptionSpec: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
   BeginCommandRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   InsertReferenceRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   ConsumeTokenRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',

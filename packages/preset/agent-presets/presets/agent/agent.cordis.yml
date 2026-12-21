@@ -127,6 +127,11 @@
 - id: tool-data-peek
   name: '@eddym06/traceagent-tool-data-peek'
 
+# The audio tools (deferred): measure, segment, and transcribe audio files, and
+# listen to what the agent browser's page plays for a bounded time.
+- id: tool-audio
+  name: '@eddym06/traceagent-tool-audio'
+
 # `bisect` finds the commit that broke something: `git bisect` with a failing
 # command in a worktree of its own, run as one nested call of the shell tool.
 - id: tool-bisect

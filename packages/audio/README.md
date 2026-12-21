@@ -7,7 +7,7 @@ kind: "package-group"
 
 ## Summary
 
-The `audio/` packages let the agent measure, segment, and transcribe audio files, and listen to what a page in the agent browser plays. Analysis runs locally with no key; transcription uses whisper.cpp or a remote API when configured.
+The `audio/` packages let the agent measure, segment, and transcribe audio files, and listen to what a page in the agent browser plays. Analysis runs locally with no key; transcription uses whisper.cpp when a model is configured. The seam's vocabulary and selection rules are in [the audio subsystem page](../../docs/subsystems/audio.md).
 
 ## Table of Contents
 

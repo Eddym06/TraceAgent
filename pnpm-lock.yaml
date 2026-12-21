@@ -1668,6 +1668,12 @@ importers:
       '@eddym06/traceagent-attachment-local':
         specifier: workspace:^
         version: link:../../attachment/attachment-local
+      '@eddym06/traceagent-audio':
+        specifier: workspace:^
+        version: link:../../audio/audio
+      '@eddym06/traceagent-audio-local':
+        specifier: workspace:^
+        version: link:../../audio/audio-local
       '@eddym06/traceagent-bash-sandbox':
         specifier: workspace:^
         version: link:../../shell/bash-sandbox
@@ -1854,6 +1860,9 @@ importers:
       '@eddym06/traceagent-tool-ast-grep':
         specifier: workspace:^
         version: link:../../fs/tool-ast-grep
+      '@eddym06/traceagent-tool-audio':
+        specifier: workspace:^
+        version: link:../../audio/tool-audio
       '@eddym06/traceagent-tool-bash':
         specifier: workspace:^
         version: link:../../shell/tool-bash
@@ -13290,6 +13299,12 @@ importers:
       '@eddym06/traceagent-attachment':
         specifier: workspace:^
         version: link:../../packages/attachment/attachment
+      '@eddym06/traceagent-audio':
+        specifier: workspace:^
+        version: link:../../packages/audio/audio
+      '@eddym06/traceagent-audio-local':
+        specifier: workspace:^
+        version: link:../../packages/audio/audio-local
       '@eddym06/traceagent-authorization':
         specifier: workspace:^
         version: link:../../packages/credentials/authorization
@@ -13569,6 +13584,9 @@ importers:
       '@eddym06/traceagent-tool-ast-grep':
         specifier: workspace:^
         version: link:../../packages/fs/tool-ast-grep
+      '@eddym06/traceagent-tool-audio':
+        specifier: workspace:^
+        version: link:../../packages/audio/tool-audio
       '@eddym06/traceagent-tool-bash':
         specifier: workspace:^
         version: link:../../packages/shell/tool-bash

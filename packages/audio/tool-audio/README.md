@@ -46,26 +46,69 @@ Mount it with `@eddym06/traceagent-audio` and a provider such as `@eddym06/trace
 <a id="model-experience"></a>
 ## Model Experience
 
-Each tool returns plain text, one fact per line, and a JSON copy of the structured result for presenters. Raw audio never reaches the model.
+### System prompt
 
-```text
-Listened to http://localhost:5173/ for 3 s (1 audio context, 0 playing media elements).
-Sound: yes, RMS -16.0 dBFS, peak -12.0 dBFS, from 100 ms to 3 s.
-Level: RMS -16.0 dBFS, peak -12.0 dBFS
-Silence: 100 ms at the start, 0 ms at the end, 3% of the frames
-Clipping: none
-Dominant frequency: 880.1 Hz
-Bands: <250 Hz 0%, 250 Hz–2 kHz 100%, 2–6 kHz 0%, >6 kHz 0%
-Segments:
-0 ms–100 ms silence
-100 ms–3 s tone 880.1 Hz, -15.1 dBFS
+#### What the model sees
+
+The plugin registers one guidance section at the `TOOL_AUDIO` order.
+
+##### Audio tools guidance
+
+```markdown
+## Audio tools
+To check sound, use the audio tools instead of guessing from code: audio_inspect gives a file's format, duration, loudness (RMS and peak in dBFS), silence at the start and end, clipping, dominant frequency, and energy per band; audio_events splits a file into timed segments labelled silence, tone (with its frequency), speech, noise, or sound; audio_transcribe returns timed text when a transcription provider is configured; audio_browser_listen records what the page open in the agent browser plays for durationMs and analyses it in the same call, so you can confirm that a game, player, or alert really makes sound and is not distorted. A page can only play sound after a click or key press reaches it (autoplay policy): interact with the page first, then listen.
 ```
 
-When nothing sounds, the result says so and names the likely cause: a suspended `AudioContext` (the autoplay policy, until a click or key press reaches the page), a page that loaded before the tap, or a page with no audio output at all.
+#### Token effect
+
+Fixed cost while the package is mounted.
 
 #### KV Cache effect
 
-The tools are deferred, so they add no schema to the prompt until enabled; their system prompt section is stable text.
+Prefix-stable; the section text does not change between turns.
+
+### Tool schema
+
+#### What the model sees
+
+The generated [`tool-audio` schemas](../../../docs/tool-catalog.md#eddym06traceagent-tool-audio): `audio_inspect` and `audio_events` take `path`, `audio_transcribe` takes `path` and `language`, and `audio_browser_listen` takes `durationMs`, `transcribe`, and `saveClip`. The four tools are deferred, so until `enable_tools` enables them the model sees only their one-line summaries in the `enable_tools` description.
+
+#### Token effect
+
+No schema cost until enabled; then a fixed schema cost per enabled tool.
+
+#### KV Cache effect
+
+Prefix-stable while the enabled set remains unchanged.
+
+### Tool results
+
+#### What the model sees
+
+Plain text, one fact per line, with a JSON copy of the structured result in the value for presenters; raw audio never reaches the model. When nothing sounds, the result says so and names the likely cause: a suspended `AudioContext` (the autoplay policy, until a click or key press reaches the page), a page that loaded before the tap, or a page with no audio output at all. A listen to a page that plays a tone reads like this.
+
+##### audio_browser_listen result
+
+```markdown
+Listened to http://localhost:5173/ for 500 ms (2 audio contexts, 1 playing media element).
+Sound: yes, RMS -16.0 dBFS, peak -12.0 dBFS, from 100 ms to 500 ms.
+Level: RMS -16.0 dBFS, peak -12.0 dBFS
+Silence: 100 ms at the start, 0 ms at the end, 20% of the frames
+Clipping: none
+Dominant frequency: 880.0 Hz
+Bands: <250 Hz 0%, 250 Hz–2 kHz 100%, 2–6 kHz 0%, >6 kHz 0%
+Segments:
+0 ms–100 ms silence
+100 ms–500 ms tone 880.0 Hz, -15.1 dBFS
+```
+
+#### Token effect
+
+Data-dependent and bounded by `maxEvents` and `maxTranscriptChars`.
+
+#### KV Cache effect
+
+Append-only tool results follow the reusable request prefix.
 
 ## Known Limitations and Deferred Work
 

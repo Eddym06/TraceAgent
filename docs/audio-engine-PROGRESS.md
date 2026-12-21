@@ -56,7 +56,8 @@ The capture lives with `tool-browser`, which owns Chromium. `tool-browser` adds 
 |---|---|
 | Design (this page) | `1cd8f9f` |
 | Seam `ctx.audio` (`packages/audio/audio`) and the `local` provider (`packages/audio/audio-local`): WAV decoder, metrics, event segments, ffmpeg decoding, whisper.cpp transcription, 100% coverage, real-ffmpeg FLAC test when ffmpeg is installed | `a2eabed` |
-| Phase B: audio tap in `tool-browser` (`src/page/audio-tap.ts`, added to every browser session) with a Node test over a simulated Web Audio graph; `tool-audio` with `audio_inspect`, `audio_events`, `audio_transcribe`, `audio_browser_listen`, limit tests, 100% coverage | this commit |
+| Phase B: audio tap in `tool-browser` (`src/page/audio-tap.ts`, added to every browser session) with a Node test over a simulated Web Audio graph; `tool-audio` with `audio_inspect`, `audio_events`, `audio_transcribe`, `audio_browser_listen`, limit tests, 100% coverage | `7611853` |
+| Wiring: `audio`, `audio-local`, `tool-audio` rows in the base bundle and the four agent presets (disabled in the web-app plane), the four tools in `tools.defer`, catalogs, subsystem page `docs/subsystems/audio.md`, persona line, checkpoint policy, Agent Note | this commit |
 
 ## In progress
 
@@ -64,7 +65,7 @@ Nothing yet.
 
 ## Pending, in this order
 
-1. Wiring: presets, bundles, `tools.defer`, catalogs, persona line, checkpoint policy, Agent Note, snapshots.
+1. Refresh the session and SDK snapshots for the new guidance section and the `enable_tools` summary lines.
 2. Phase C remote: `audio-remote`.
 3. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain); this container has no Chromium, so it runs where the browser suite runs.
 4. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.

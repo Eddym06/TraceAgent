@@ -144,6 +144,10 @@
   name: '@eddym06/traceagent-tool-data-peek'
   disabled: true
 
+- id: tool-audio
+  name: '@eddym06/traceagent-tool-audio'
+  disabled: true
+
 - id: tool-bisect
   name: '@eddym06/traceagent-tool-bisect'
   disabled: true

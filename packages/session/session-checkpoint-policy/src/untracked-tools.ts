@@ -83,6 +83,11 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   api_lookup: 'read-only',
   trace_resolve: 'read-only',
   data_peek: 'read-only',
+  audio_inspect: 'read-only',
+  audio_events: 'read-only',
+  audio_transcribe: 'read-only',
+  // Writes nothing in the workspace; a saved clip goes to its own temporary folder.
+  audio_browser_listen: 'read-only',
   ci_doctor: 'read-only',
   probe: CODE_EXEC_NOT_TRACKED,
   perf_profile: SHELL_NOT_TRACKED,
