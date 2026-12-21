@@ -3743,7 +3743,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_prepare`
 
-Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.
+Prepare a runtime trace of a program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what really ran instead of guessing from the source. `node <script> [args]` and `python <script.py> [args]` are traced per function: which functions ran, how often, in what order, and how it ended. Any other program (a compiled binary, a shell script, a build tool) is traced natively with strace on Linux: the processes it started, the files it opened or failed to open, the network addresses it reached, the signals it got, and how each process ended.
 
 ```json
 {
@@ -3751,7 +3751,7 @@ Prepare a runtime trace of a Node.js or Python program. It returns an instrument
   "properties": {
     "command": {
       "type": "string",
-      "description": "The program own command line, for example \"node app.js --port 3000\" or \"python main.py\"."
+      "description": "The program own command line, for example \"node app.js --port 3000\", \"python main.py\", or \"./build/server --config dev.toml\"."
     }
   },
   "required": [
@@ -3764,7 +3764,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_report`
 
-Read the report of a trace you prepared with trace_prepare and ran: exit code, error and stack if it failed, the first calls in order (Python), and the most called functions.
+Read the report of a trace you prepared with trace_prepare and ran: for Node and Python the exit code, error and stack if it failed, the first calls in order (Python), and the most called functions; for a native trace the processes, opened and failed files, network calls, signals, and how each process ended.
 
 ```json
 {
@@ -3776,7 +3776,7 @@ Read the report of a trace you prepared with trace_prepare and ran: exit code, e
     },
     "top": {
       "type": "number",
-      "description": "How many functions to list. Defaults to 25."
+      "description": "How many entries to list per section. Defaults to 25."
     }
   },
   "required": [
@@ -4779,7 +4779,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_prepare`
 
-Prepare a runtime trace of a Node.js or Python program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what code really ran — which functions, how often, in what order, and how it ended — instead of guessing from the source. Supports `node <script> [args]` and `python <script.py> [args]`.
+Prepare a runtime trace of a program. It returns an instrumented command that you then run yourself with the shell tool from the workspace directory (so the normal sandbox and approvals apply); afterwards call trace_report with the returned id. Use it when you need to see what really ran instead of guessing from the source. `node <script> [args]` and `python <script.py> [args]` are traced per function: which functions ran, how often, in what order, and how it ended. Any other program (a compiled binary, a shell script, a build tool) is traced natively with strace on Linux: the processes it started, the files it opened or failed to open, the network addresses it reached, the signals it got, and how each process ended.
 
 ```json
 {
@@ -4787,7 +4787,7 @@ Prepare a runtime trace of a Node.js or Python program. It returns an instrument
   "properties": {
     "command": {
       "type": "string",
-      "description": "The program own command line, for example \"node app.js --port 3000\" or \"python main.py\"."
+      "description": "The program own command line, for example \"node app.js --port 3000\", \"python main.py\", or \"./build/server --config dev.toml\"."
     }
   },
   "required": [
@@ -4800,7 +4800,7 @@ Source: [`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/
 
 ### `trace_report`
 
-Read the report of a trace you prepared with trace_prepare and ran: exit code, error and stack if it failed, the first calls in order (Python), and the most called functions.
+Read the report of a trace you prepared with trace_prepare and ran: for Node and Python the exit code, error and stack if it failed, the first calls in order (Python), and the most called functions; for a native trace the processes, opened and failed files, network calls, signals, and how each process ended.
 
 ```json
 {
@@ -4812,7 +4812,7 @@ Read the report of a trace you prepared with trace_prepare and ran: exit code, e
     },
     "top": {
       "type": "number",
-      "description": "How many functions to list. Defaults to 25."
+      "description": "How many entries to list per section. Defaults to 25."
     }
   },
   "required": [

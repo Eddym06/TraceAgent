@@ -12,6 +12,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { NATIVE_RUNNER } from './native-trace.ts'
 
 /** One function that ran. */
 export interface TracedFunction {
@@ -164,15 +165,17 @@ const shellQuote = (value: string): string => (/^[\w./:\\@%+=,-]+$/.test(value) 
 /** What `prepareTrace` returns. */
 export interface PreparedTrace {
   readonly id: string
-  readonly language: 'node' | 'python'
+  /** `native` runs the command under `strace`; its report is the raw log, read by `trace_report`. */
+  readonly language: 'node' | 'python' | 'native'
   readonly report: string
   /** The command to run through the shell tool, from the workspace directory. */
   readonly command: string
 }
 
 /**
- * Write the runner for the program's language and build the instrumented command.
- * @param command - the program's own command line, for example `node app.js --flag`.
+ * Write the runner for the program's language and build the instrumented command. `node` and
+ * `python` get function-level runners; any other program is traced natively under `strace`.
+ * @param command - the program's own command line, for example `node app.js --flag` or `./server --port 8080`.
  * @param traceRoot - directory holding the runners (harness data, never the workspace).
  * @param reportDir - directory the program writes its report into; the program creates it, so the sandbox decides whether that is allowed.
  * @param id - id of the trace run; defaults to a time-based id.
@@ -201,7 +204,10 @@ export function prepareTrace(command: string, traceRoot: string, reportDir: stri
     if (script === undefined || rest[0] !== script) throw new Error('trace_prepare supports `python <script.py> [args]`; run modules or -c code with a small wrapper script')
     return { id, language: 'python', report, command: [program, runner, report, ...rest].map(shellQuote).join(' ') }
   }
-  throw new Error(`no tracer for "${program}": Node.js (node) and Python (python) programs are supported`)
+  const runner = join(traceRoot, 'native-runner.sh')
+  writeFileSync(runner, NATIVE_RUNNER)
+  const log = join(reportDir, `${id}.strace`)
+  return { id, language: 'native', report: log, command: ['sh', runner, log, program, ...rest].map(shellQuote).join(' ') }
 }
 
 const shortPath = (file: string, cwd: string): string => {
