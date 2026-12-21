@@ -89,7 +89,7 @@ describe('deferred tool loading', () => {
     expect(denied.isError).toBe(true)
     expect(denied.content[0]).toMatchObject({
       type: 'text',
-      text: expect.stringContaining(`call \`${ENABLE_TOOLS_NAME}\``),
+      text: expect.stringContaining(`call \`${ENABLE_TOOLS_NAME}\``) as string,
     })
 
     const onChange = vi.fn()
@@ -201,7 +201,7 @@ describe('deferred tool loading', () => {
     expect(unknown.isError).toBe(true)
     expect(unknown.content[0]).toMatchObject({
       type: 'text',
-      text: expect.stringContaining('available deferred tools: extra_a'),
+      text: expect.stringContaining('available deferred tools: extra_a') as string,
     })
   })
 
