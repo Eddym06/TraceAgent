@@ -437,7 +437,7 @@ export function CodeBlock({
                 spellCheck={false}
                 value={activeCode}
                 rows={Math.max(1, activeCode.split('\n').length)}
-                aria-label={lang ?? terminalRun.badgeLabel ?? 'command'}
+                aria-label={lang ?? terminalRun.badgeLabel ?? terminalRun.runLabel}
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
