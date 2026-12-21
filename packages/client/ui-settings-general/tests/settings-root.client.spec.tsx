@@ -458,4 +458,43 @@ describe('SettingsPanel motion', () => {
     expect(afterFirst).toBeGreaterThan(before)
     expect(animate.mock.calls.length).toBe(afterFirst)
   })
+
+  it('traps Tab and Shift+Tab focus inside the settings dialog', () => {
+    mount()
+    openPanel()
+    const dialog = screen.getByRole('dialog')
+    const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not([disabled])'))
+    const first = buttons[0]!
+    const last = buttons[buttons.length - 1]!
+
+    // Non-Tab keys leave focus alone.
+    first.focus()
+    fireEvent.keyDown(document, { key: 'Enter' })
+    expect(document.activeElement).toBe(first)
+
+    // Shift+Tab from the first control wraps to the last.
+    first.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+
+    // Tab from the last control wraps back to the first.
+    last.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+
+    // Tab / Shift+Tab from a middle control let the browser move focus naturally.
+    const middle = buttons[1]!
+    middle.focus()
+    expect(fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })).toBe(true)
+    expect(fireEvent.keyDown(document, { key: 'Tab' })).toBe(true)
+
+    // Focus escaping outside the dialog is pulled back on Tab / Shift+Tab.
+    const outside = screen.getByRole('button', { name: 'Settings' })
+    outside.focus()
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(first)
+    outside.focus()
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(last)
+  })
 })

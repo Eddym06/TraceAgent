@@ -66,6 +66,8 @@ export function createBrowserBody(
 ): (props: BrowserBodyProps) => ReactNode {
   return function BrowserBody({ sessionId, t }: BrowserBodyProps): ReactNode {
     const [scheme, setScheme] = useState<BrowserTheme>(() => theme.current())
+    const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+    const [attempt, setAttempt] = useState(0)
     const frame = useRef<HTMLIFrameElement>(null)
     // The URL keeps the scheme the frame was first drawn with; later changes are messages.
     const initial = useRef(scheme)
@@ -77,6 +79,14 @@ export function createBrowserBody(
     useEffect(sendTheme, [sendTheme])
     // Hand a waiting address to the viewer once its page can listen, and each new one after that.
     const loaded = useRef(false)
+    useEffect(() => {
+      loaded.current = false
+      setStatus('loading')
+      const timer = window.setTimeout(() => {
+        if (!loaded.current) setStatus('error')
+      }, 15_000)
+      return () => { window.clearTimeout(timer) }
+    }, [sessionId, attempt])
     const sendLink = useCallback(() => {
       const request = links.pending()
       const target = frame.current?.contentWindow
@@ -114,14 +124,29 @@ export function createBrowserBody(
     return (
       <div className={css.root}>
         <iframe
-          key={sessionId}
+          key={`${sessionId}:${String(attempt)}`}
           ref={frame}
           className={css.frame}
           src={src}
           title={t('body.frame')}
           sandbox="allow-scripts allow-same-origin"
-          onLoad={() => { loaded.current = true; sendTheme(); sendLink() }}
+          onLoad={() => { loaded.current = true; setStatus('ready'); sendTheme(); sendLink() }}
+          onError={() => { loaded.current = false; setStatus('error') }}
         />
+        {status !== 'ready' && (
+          <div className={css.overlay} role={status === 'error' ? 'alert' : 'status'}>
+            <span>{t(status === 'error' ? 'body.error' : 'body.loading')}</span>
+            {status === 'error' && (
+              <button
+                type="button"
+                className={css.retry}
+                onClick={() => { setAttempt(n => n + 1) }}
+              >
+                {t('body.retry')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     )
   }
