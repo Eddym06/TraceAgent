@@ -66,6 +66,7 @@ export interface WasmModule {
 
 /** A cursor over one section's payload. */
 export class WasmCursor {
+  /** Index of the next byte to read. */
   position = 0
   /**
    * Wraps a payload.
