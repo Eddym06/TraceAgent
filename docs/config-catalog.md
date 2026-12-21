@@ -1827,7 +1827,7 @@ export interface LspLocalServerConfig {
 }
 ```
 
-Source: [`packages/lsp/lsp-stdio/src/index.ts:96`](../packages/lsp/lsp-stdio/src/index.ts)
+Source: [`packages/lsp/lsp-stdio/src/index.ts:100`](../packages/lsp/lsp-stdio/src/index.ts)
 
 <a id="eddym06traceagent-mcp-client"></a>
 
@@ -3736,14 +3736,14 @@ export interface Config {
   maxResultChars?: number
   /** Tool-call timeout budget in ms (default 60000). */
   timeoutMs?: number
-  /** Largest number of files one `lsp_rename` may change before it fails instead (default 200). */
+  /** Largest number of files one `lsp_rename` or applied `lsp_code_action` may change before it fails instead (default 200). */
   maxRenameFiles?: number
-  /** Largest size, in bytes, of each file `lsp_rename` reads (default 4 MiB). */
+  /** Largest size, in bytes, of each file `lsp_rename` or `lsp_code_action` reads (default 4 MiB). */
   maxRenameFileBytes?: number
 }
 ```
 
-Source: [`packages/lsp/tool-lsp/src/index.ts:104`](../packages/lsp/tool-lsp/src/index.ts)
+Source: [`packages/lsp/tool-lsp/src/index.ts:109`](../packages/lsp/tool-lsp/src/index.ts)
 
 <a id="eddym06traceagent-tool-migrate-check"></a>
 

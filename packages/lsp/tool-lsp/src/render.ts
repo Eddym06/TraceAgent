@@ -25,8 +25,8 @@ export const LSP_OPERATIONS: readonly LspToolOperation[] = [
   'goToDefinition', 'findReferences', 'goToImplementation', 'hover', 'getDiagnostics', 'getFileOutline', 'findWorkspaceSymbols',
 ]
 
-/** The seam operations the read-only `lsp` tool sends; `rename` belongs to `lsp_rename`. */
-export type LspToolOperation = Exclude<LspOperation, 'rename'>
+/** The seam operations the read-only `lsp` tool sends; `rename` and `getCodeActions` belong to the edit tools. */
+export type LspToolOperation = Exclude<LspOperation, 'rename' | 'getCodeActions'>
 
 /** Default cap on rendered locations before an omission marker is appended. */
 export const DEFAULT_MAX_LOCATIONS = 100
