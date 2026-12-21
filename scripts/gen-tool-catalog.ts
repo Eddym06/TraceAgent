@@ -491,11 +491,12 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@eddym06/traceagent-tool-lsp',
     dir: 'tool-lsp',
     source: 'packages/lsp/tool-lsp/src/index.ts',
-    requires: ['ctx.tools', 'ctx.lsp', 'ctx.systemPrompt', 'ctx.fs (lsp_rename)', 'ctx.executionSafety (lsp_rename)', 'ctx.editValidation (lsp_rename)'],
-    writes: ['tool/call', 'fs/observed after a successful lsp_rename', 'tool/result'],
+    requires: ['ctx.tools', 'ctx.lsp', 'ctx.systemPrompt', 'ctx.fs (lsp_rename, lsp_code_action)', 'ctx.executionSafety (lsp_rename, lsp_code_action)',
+      'ctx.editValidation (lsp_rename, lsp_code_action)'],
+    writes: ['tool/call', 'fs/observed after a successful lsp_rename or lsp_code_action', 'tool/result'],
     async mount(ctx) {
       // The lsp tool registers from the seam alone; the schema does not depend on any provider.
-      // lsp_rename writes files, so it waits for the fs, execution-safety, and edit-validation seams.
+      // lsp_rename and lsp_code_action write files, so they wait for the fs, execution-safety, and edit-validation seams.
       await ctx.plugin(LocalFileSystem)
       await ctx.plugin(LocalSubprocessRuntime)
       await ctx.plugin(ExecutionSafety)

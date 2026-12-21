@@ -62,6 +62,8 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   str_replace_editor: 'fs-tracked',
   multi_file_edit: 'fs-tracked',
   patch: 'fs-tracked',
+  // lsp_code_action writes every edited file through the filesystem seam.
+  lsp_code_action: 'fs-tracked',
   // lsp_rename writes every renamed file through the filesystem seam.
   lsp_rename: 'fs-tracked',
   ast_replace: 'fs-tracked',
