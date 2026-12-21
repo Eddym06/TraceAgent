@@ -147,3 +147,31 @@ Los **76 snapshots de sesión** y la suite e2e web (`node 24 / snapshots and art
 - [ ] `oxlint` limpio en los archivos tocados (`0` errores).
 - [ ] Agent Note en `.agents/notes/implemented/` si es un cambio no trivial (sin secciones faltantes: `Problem`, `Decision`, `Alternatives considered`, `Consequences`).
 - [ ] Si cambia UI visible en web/Electron, adjuntar captura o GIF real.
+
+---
+
+## 6. Propuestas experimentales / I+D (NO implementar todavía)
+
+> **Estado:** *Propuestas exploratorias fuera del alcance actual.* Un agente ejecutor (incluido Claude Code Duet) **no debe implementar** ningún punto de esta sección hasta recibir aprobación explícita por ítem. Se documentan como horizonte futuro dividido entre lo que experimenta el usuario y lo que gestiona el agente por dentro.
+
+### A. Lo que ve el usuario e interactúa (UX / Producto experimental)
+
+1. **Modo "Co-piloto de pantalla" en Browser Live View:** señalar o dibujar sobre cualquier elemento de la app viva (clic + nota corta o clip de 5 s) para entregar al agente selector DOM, captura, consola/red y audio de ese instante en un solo paquete.
+2. **Mapa vivo de ejecución:** panel lateral compacto que muestra la fase actual (*Explorando → Editando → Probando → Escuchando audio → Listo*) con tiempos reales y controles para pausar, corregir rumbo o revertir solo ese paso sin cancelar toda la sesión.
+3. **Comparador "Antes / Después" con evidencia:** card unificado al terminar una tarea con captura/clip antes-después, diff resumido, veredicto rápido (`Tests`, `Consola`, `Audio`, `Contraste`) y acciones **Aceptar / Ajustar / Deshacer**.
+4. **Rebobinar visual (*Scrubber* de sesión):** barra de tiempo que sincroniza el código exacto, los archivos tocados y la vista `rrweb` del browser por turno, con acción *"Volver aquí"*.
+5. **Reglas del proyecto en lenguaje humano:** panel de Ajustes donde el usuario escribe reglas simples (sin `any`, i18n `en`/`es`, confirmaciones, tope de costo por tarea) que el harness traduce a guardas activas con avisos claros cuando se disparan.
+6. **Aprobaciones inteligentes agrupadas:** agrupar acciones similares de un mismo lote en una sola solicitud con impacto claro (**Una vez / Esta sesión / Siempre en este repo**) para evitar fatiga de popups.
+7. **Reanudación con "Resumen en 10 segundos":** al reabrir una sesión antigua, mostrar qué se logró, qué quedó pendiente, qué cambió fuera del harness y botón **Continuar**.
+8. **Botón "Explicar mi cambio":** sobre cualquier diff, mostrar el motivo de la edición, la alternativa descartada y el test que la respalda.
+
+### B. Lo que maneja el agente internamente (Motor invisible experimental)
+
+1. **Enrutamiento adaptativo de modelo y herramientas:** usar modelos rápidos/baratos para exploración y clasificación, escalar al modelo fuerte para diseño/depuración compleja/auditoría y cargar solo las herramientas relevantes vía `enable_tools`.
+2. **Compresión sin pérdida de memoria de trabajo:** al compactar sesiones largas, preservar decisiones, errores resueltos, rutas y restricciones en una ficha estructurada compacta y mover el ruido a `ctx.spillStore`.
+3. **Reintento inteligente con diagnóstico:** cortar bucles cuando un comando o edición falla dos veces por la misma causa, analizar evidencia real (`source maps`, puertos, procesos, diff) y cambiar de estrategia.
+4. **Validación silenciosa en segundo plano:** ejecutar automáticamente solo los tests/typechecks impactados tras cada edición multiarchivo y hacer rollback (`ctx.executionSafety`) o autocorregir antes de mostrar el resultado.
+5. **Memoria anti-errores por repositorio:** recordar localmente peculiaridades del entorno (ej. `bash` vs `pwsh` en Windows) y generadores obligatorios (`gen-cordis-catalog`, `gen-persistence-catalog`, `gen-tokens-doc`) para ejecutarlos proactivamente antes de CI.
+6. **Sentidos automáticos de depuración (`ctx.audio` + `ctx.video` + DOM):** validar silenciosamente al probar una app que no haya errores de consola, 404, animaciones congeladas, cortes de layout ni audio mudo/saturado.
+7. **Control automático de deriva (*Drift Guard*):** detectar vía file watcher cuando el usuario edita archivos o cambia de rama mientras el agente trabaja, y re-sincronizar el plan interno antes de sobrescribir nada.
+8. **Ejecución paralela especulativa en sandbox:** ante bugs difíciles, probar 2 hipótesis en sandboxes/checkpoints aislados en paralelo, descartar la que falla y presentar solo la solución ganadora verificada.
