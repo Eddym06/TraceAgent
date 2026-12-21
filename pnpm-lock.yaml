@@ -1432,6 +1432,41 @@ importers:
         specifier: workspace:^
         version: link:../../util/home-paths
 
+  packages/audio/audio:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+
+  packages/audio/audio-local:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-audio':
+        specifier: workspace:^
+        version: link:../audio
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+
   packages/boot/app-boot:
     dependencies:
       '@eddym06/traceagent-atomic-write':

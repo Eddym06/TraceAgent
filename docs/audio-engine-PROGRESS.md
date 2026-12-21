@@ -54,7 +54,8 @@ The capture lives with `tool-browser`, which owns Chromium. `tool-browser` adds 
 
 | Part | Commit |
 |---|---|
-| Design (this page) | this commit |
+| Design (this page) | `1cd8f9f` |
+| Seam `ctx.audio` (`packages/audio/audio`) and the `local` provider (`packages/audio/audio-local`): WAV decoder, metrics, event segments, ffmpeg decoding, whisper.cpp transcription, 100% coverage, real-ffmpeg FLAC test when ffmpeg is installed | this commit |
 
 ## In progress
 
@@ -62,10 +63,8 @@ Nothing yet.
 
 ## Pending, in this order
 
-1. Phase A: `audio` seam + `audio-local` WAV decoder and metrics + `audio_inspect`, with exact-metric tests on synthetic WAV (silence, 440 Hz sine, clipped signal) and the limit tests.
-2. Phase D (engine part): `detectEvents` + `audio_events`.
-3. Phase A+: ffmpeg decoding for compressed formats.
-4. Phase C: `audio_transcribe` with the local whisper.cpp provider and `audio-remote`.
-5. Phase B: audio tap in `tool-browser` + `audio_browser_listen`, with a Chromium integration test (an `OscillatorNode` page heard, then the same page muted by its own gain).
-6. Wiring: presets, bundles, `tools.defer`, catalogs, persona line, checkpoint policy, Agent Note, snapshots.
-7. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
+1. `tool-audio` with `audio_inspect`, `audio_events`, `audio_transcribe` (the engine parts of phases A, C, and D are done above), with the limit tests (`maxFileBytes`, `maxDurationMs`).
+2. Phase C remote: `audio-remote`.
+3. Phase B: audio tap in `tool-browser` + `audio_browser_listen`, with a Chromium integration test (an `OscillatorNode` page heard, then the same page muted by its own gain).
+4. Wiring: presets, bundles, `tools.defer`, catalogs, persona line, checkpoint policy, Agent Note, snapshots.
+5. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
