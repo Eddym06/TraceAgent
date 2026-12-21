@@ -173,6 +173,7 @@ export class HttpFetchProvider implements WebFetchProvider {
       statusCode: response.status,
       body,
       truncated: truncatedByBytes || truncatedByChars,
+      ...truncatedByChars ? { retainedBody: { content: decoded, complete: !truncatedByBytes } } : {},
     }
   }
 

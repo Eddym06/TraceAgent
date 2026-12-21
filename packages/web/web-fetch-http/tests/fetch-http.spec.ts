@@ -321,6 +321,20 @@ describe('HttpFetchProvider caps', () => {
     const result = await provider({ maxBodyChars: 3 }).fetch({ url: base })
     expect(result.body.content).toBe('abc')
     expect(result.truncated).toBe(true)
+    expect(result.retainedBody).toEqual({ content: 'abcdefghij', complete: true })
+  })
+
+  it('marks the retained text incomplete when the byte cap also stopped the read', async () => {
+    handler = (_req, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('abcdefghij') }
+    const result = await provider({ maxBodyChars: 3, maxResponseBytes: 6 }).fetch({ url: base })
+    expect(result.body.content).toBe('abc')
+    expect(result.retainedBody).toEqual({ content: 'abcdef', complete: false })
+  })
+
+  it('retains nothing extra when only the byte cap cut the body', async () => {
+    handler = (_req, res) => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('abcdefghij') }
+    const result = await provider({ maxResponseBytes: 4 }).fetch({ url: base })
+    expect(result).not.toHaveProperty('retainedBody')
   })
 
   it('rejects an unsupported content type', async () => {

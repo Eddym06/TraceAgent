@@ -192,7 +192,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 These limits define when the policy cannot help. They are current package constraints.
 
 - **Text recognition cannot authenticate output** — a tool can print the same notice text; `hasSpillNotice` identifies a text convention, not proof that the policy saved a result.
-- **Only final plain-text results are spillable** — mixed-content results, blocked feedback, and `read` pass through; provider truncation or tool-owned retention that happened earlier cannot be recovered here.
+- **Only final plain-text results are spillable** — mixed-content results, blocked feedback, and `read` pass through; provider truncation or tool-owned retention that happened earlier cannot be recovered here. A tool that cuts its own source saves it first through `ctx.spillStore`, as `web_fetch` does for the page text its provider or its conversion cap cut.
 - **A notice that cannot fit disables replacement for that call** — a tiny cap or long locator leaves the oversized original inline after the backend has already saved an unreferenced spill.
 
 <a id="dev-note"></a>
@@ -209,6 +209,6 @@ Per-tool opt-out or per-tool policy declarations remain deferred; the built-in `
 
 #### Future: earlier spill
 
-The policy only sees final formatted text, so content already capped by a provider or held only as runtime artifacts (for example bash streams or subagent rollouts) stays out of reach; tool-owned early spill through `ctx.spillStore` is deferred.
+The policy only sees final formatted text, so content already capped by a provider or held only as runtime artifacts stays out of reach. `web_fetch` now saves the page text its provider cut through `ctx.spillStore` (the web seam's `retainedBody`). Bash and pwsh streams still point at the subprocess runtime's own spill file, which is not owned by the session's spill backend; moving them would need a read of that file in the runtime's execution world.
 
 </details>
