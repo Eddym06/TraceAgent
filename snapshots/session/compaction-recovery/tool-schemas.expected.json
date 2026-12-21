@@ -433,7 +433,7 @@
     },
     {
       "name": "data_peek",
-      "description": "The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole.",
+      "description": "The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole. For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -443,7 +443,7 @@
           },
           "at": {
             "type": "string",
-            "description": "A key path inside JSON or YAML (items[0].meta), or a table name in SQLite."
+            "description": "A key path inside JSON or YAML (items[0].meta), a table name in SQLite, imports, exports, or sections in WebAssembly, or a byte offset (4096 or 0x1000) in another binary file."
           },
           "rows": {
             "type": "integer",
@@ -2160,7 +2160,7 @@
       },
       {
         "name": "data_peek",
-        "description": "The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole.",
+        "description": "The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole. For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -2170,7 +2170,7 @@
             },
             "at": {
               "type": "string",
-              "description": "A key path inside JSON or YAML (items[0].meta), or a table name in SQLite."
+              "description": "A key path inside JSON or YAML (items[0].meta), a table name in SQLite, imports, exports, or sections in WebAssembly, or a byte offset (4096 or 0x1000) in another binary file."
             },
             "rows": {
               "type": "integer",

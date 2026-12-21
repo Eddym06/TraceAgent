@@ -1,6 +1,7 @@
 /**
  * Model-facing `data_peek`: the structure of a big JSON, JSON Lines, YAML, CSV, or SQLite file
- * (keys and types, row counts, a few sample rows) without loading the file into the context.
+ * (keys and types, row counts, a few sample rows) without loading the file into the context, and a
+ * bounded description of a WebAssembly module or another binary file.
  * @module @eddym06/traceagent-tool-data-peek
  */
 
@@ -17,6 +18,9 @@ import { addValue, emptyShape, kindOf, shapeLines } from './shape.ts'
 import type { Shape } from './shape.ts'
 import { PageLimitError, SQLITE_MAGIC, SqliteFile, tableColumns } from './sqlite.ts'
 import type { SchemaEntry, SqliteValue, TableColumn } from './sqlite.ts'
+import { byteOffset, byteStats, executableFacts, hexDump, identify, looksBinary } from './binary.ts'
+import { isWasm, readWasm } from './wasm.ts'
+import type { WasmModule } from './wasm.ts'
 
 export { cellType, ColumnTracker, CsvParser, describeColumn, looksLikeHeader, sniffDelimiter, splitLine } from './csv.ts'
 export type { CellType, ColumnStats } from './csv.ts'
@@ -24,6 +28,10 @@ export { addValue, describeShape, emptyShape, kindOf, mergeShape, shapeLines } f
 export type { Kind, LineOptions, RenderOptions, Shape } from './shape.ts'
 export { decodeRecord, PageLimitError, readVarint, SQLITE_MAGIC, SqliteFile, tableColumns } from './sqlite.ts'
 export type { ReadRange, RowCount, SchemaEntry, SqliteValue, TableColumn } from './sqlite.ts'
+export { byteOffset, byteStats, executableFacts, hexDump, identify, looksBinary } from './binary.ts'
+export type { BinaryKind, ByteStats } from './binary.ts'
+export { functionTypes, isWasm, limits, memoryText, readImports, readWasm, SECTION_NAMES, valueType, WASM_MAGIC, WasmCursor } from './wasm.ts'
+export type { ExternKind, WasmExport, WasmImport, WasmModule, WasmSection } from './wasm.ts'
 
 export const name = 'tool-data-peek'
 export const inject = ['tools', 'systemPrompt', 'fs']
@@ -44,14 +52,22 @@ export interface Config {
   exampleChars?: number
   /** Most characters of one sample row. */
   sampleChars?: number
-  /** Largest JSON or YAML file parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts at any size. */
+  /** Largest JSON or YAML file, or WebAssembly section, parsed whole, in bytes. JSON Lines, CSV, and SQLite are read in parts. */
   maxParseBytes?: number
   /** Most columns described for a CSV file or a table. */
   maxColumns?: number
   /** Most tables described for a database. */
   maxTables?: number
-  /** Most database pages read in one call, which bounds the time spent counting rows. */
+  /** Most database pages, or WebAssembly section headers, read in one call, which bounds the time spent on one file. */
   maxPageReads?: number
+  /** Bytes shown in a binary file's hex dump. */
+  hexBytes?: number
+  /** Leading bytes of a binary file scanned for printable strings and entropy. */
+  stringScanBytes?: number
+  /** Most printable strings listed for a binary file. */
+  maxStrings?: number
+  /** Shortest run of printable characters counted as a string in a binary file. */
+  minStringLength?: number
 }
 
 export const Config: z<Config> = z.object({
@@ -66,6 +82,10 @@ export const Config: z<Config> = z.object({
   maxColumns: z.natural().min(1).default(60),
   maxTables: z.natural().min(1).default(30),
   maxPageReads: z.natural().min(10).default(20_000),
+  hexBytes: z.natural().min(16).default(256),
+  stringScanBytes: z.natural().min(1).default(1_000_000),
+  maxStrings: z.natural().default(20),
+  minStringLength: z.natural().min(2).default(6),
 })
 
 /** The arguments the model passes. */
@@ -77,7 +97,7 @@ export interface DataPeekArgs {
 
 /** The result value. */
 export interface DataPeekValue {
-  /** The format read: json, jsonl, yaml, csv, or sqlite. */
+  /** The format read: json, jsonl, yaml, csv, sqlite, wasm, or binary. */
   format: string
   text: string
 }
@@ -87,10 +107,11 @@ export const SECTION = `## data_peek\n${[
   'Before you read a data file that may be large (JSON, JSON Lines, YAML, CSV or TSV, or a SQLite database), call data_peek on it instead of read:',
   'it returns the structure (keys and types, how often each key appears, array lengths, column types, tables and row counts) and a few sample rows.',
   'Pass at to look inside one part: a key path such as items[0].meta for JSON or YAML, or a table name for SQLite.',
+  'For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump (at takes a byte offset).',
 ].join(' ')}`
 
 /** The formats `data_peek` reads. */
-export type DataFormat = 'json' | 'jsonl' | 'yaml' | 'csv' | 'tsv' | 'sqlite'
+export type DataFormat = 'json' | 'jsonl' | 'yaml' | 'csv' | 'tsv' | 'sqlite' | 'wasm' | 'binary'
 
 const EXTENSIONS: Record<string, DataFormat> = {
   json: 'json', geojson: 'json', jsonl: 'jsonl', ndjson: 'jsonl', jsonlines: 'jsonl', yaml: 'yaml', yml: 'yaml',
@@ -98,20 +119,22 @@ const EXTENSIONS: Record<string, DataFormat> = {
 }
 
 /**
- * The format a file is read as, from its first bytes and then its extension.
+ * The format a file is read as, from its first bytes and then its extension; a file that is neither a
+ * data format nor text is read as `binary`.
  * @param path - the file path
  * @param head - the file's first bytes
- * @returns the format, or undefined when neither tells
+ * @returns the format, or undefined for text in no data format
  */
 export function detectFormat(path: string, head: Uint8Array): DataFormat | undefined {
   const start = new TextDecoder().decode(head.subarray(0, 16))
   if (start === SQLITE_MAGIC) return 'sqlite'
+  if (isWasm(head)) return 'wasm'
   const extension = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase()
   const byName = extension === undefined ? undefined : EXTENSIONS[extension]
   if (byName !== undefined && byName !== 'sqlite') return byName
   const text = new TextDecoder().decode(head).replace(/^\uFEFF/, '').trimStart()
   if (text.startsWith('{') || text.startsWith('[')) return 'json'
-  return undefined
+  return looksBinary(head) || identify(head) !== undefined ? 'binary' : undefined
 }
 
 /**
@@ -121,7 +144,7 @@ export function detectFormat(path: string, head: Uint8Array): DataFormat | undef
  */
 export function validateDataPeekArgs(args: DataPeekArgs, maxRows: number): void {
   if (typeof args.path !== 'string' || args.path.trim().length === 0) throw new Error('path must name a file')
-  if (args.at !== undefined && (typeof args.at !== 'string' || args.at.trim().length === 0)) throw new Error('at must be a key path or a table name')
+  if (args.at !== undefined && (typeof args.at !== 'string' || args.at.trim().length === 0)) throw new Error('at must be a key path, a table name, a WebAssembly list, or a byte offset')
   if (args.rows !== undefined && (!Number.isInteger(args.rows) || args.rows < 0 || args.rows > maxRows)) {
     throw new Error(`rows must be a whole number from 0 to ${String(maxRows)}`)
   }
@@ -478,6 +501,106 @@ async function sampleRows(db: SqliteFile, table: SchemaEntry, settings: PeekSett
   return out
 }
 
+/** The lists `at` names in a WebAssembly module. */
+export const WASM_LISTS = ['imports', 'exports', 'sections'] as const
+
+const sectionLabel = (module: WasmModule, id: number, name: string): string => {
+  if (id === 0) return `custom ${JSON.stringify(name)}`
+  const entries = module.counts.get(id)
+  return entries === undefined ? name : `${name} (${count(entries)})`
+}
+
+/**
+ * Describes a WebAssembly binary: its sections, imports, defined memories and tables, exports, and
+ * start function; with `at`, one of those lists in full.
+ * @param module - what the binary declares
+ * @param at - `imports`, `exports`, `sections`, or undefined for the overview
+ * @param settings - the call's limits; `maxKeys` bounds each list in the overview, `maxLines` a full list
+ * @param maxParseBytes - the section byte limit, named when a section was not read
+ * @returns the lines of the description
+ */
+export function describeWasm(module: WasmModule, at: string | undefined, settings: PeekSettings, maxParseBytes: number): string[] {
+  const list = at?.trim().toLowerCase()
+  if (list !== undefined && !(WASM_LISTS as readonly string[]).includes(list)) {
+    throw new Error(`at must name a list in a WebAssembly ${module.layer}: ${WASM_LISTS.join(', ')}.`)
+  }
+  const imports = module.imports.map(entry => `- ${entry.module}.${entry.name}: ${entry.kind === 'func' ? 'func ' : entry.kind === 'global' || entry.kind === 'tag' ? `${entry.kind} ` : ''}${entry.detail}`)
+  const exports = module.exports.map(entry => `- ${entry.name}: ${entry.detail}`)
+  const sections = module.sections.map(section => `- ${sectionLabel(module, section.id, section.name)}: offset 0x${section.offset.toString(16)}, ${byteSize(section.size)}`)
+  const bounded = (lines: readonly string[], max: number, name: string): string[] => lines.length <= max
+    ? [...lines]
+    : [...lines.slice(0, max), `- … ${count(lines.length - max)} more; pass at: "${name}" to list them.`]
+  if (list !== undefined) {
+    const chosen = list === 'imports' ? imports : list === 'exports' ? exports : sections
+    if (chosen.length === 0) return [`No ${list}.`]
+    const shown = chosen.slice(0, settings.maxLines)
+    return [`${count(chosen.length)} ${list}:`, ...shown, ...chosen.length > shown.length ? [`- … ${count(chosen.length - shown.length)} more not shown.`] : []]
+  }
+  const labels = module.sections.map(section => sectionLabel(module, section.id, section.name))
+  const shownLabels = labels.slice(0, settings.maxKeys).join(', ') + (labels.length > settings.maxKeys ? `, and ${count(labels.length - settings.maxKeys)} more` : '')
+  if (module.layer === 'component') {
+    return [`WebAssembly component (version ${String(module.version)}), ${count(labels.length)} sections: ${shownLabels}.`, 'Only the section list of a component is read.']
+  }
+  const out = [`Version ${String(module.version)}, ${count(labels.length)} sections: ${shownLabels}.`]
+  if (module.imports.length > 0) out.push(`Imports (${count(module.imports.length)}):`, ...bounded(imports, settings.maxKeys, 'imports'))
+  for (const line of module.defined) out.push(`Defines ${line}.`)
+  if (module.exports.length > 0) out.push(`Exports (${count(module.exports.length)}):`, ...bounded(exports, settings.maxKeys, 'exports'))
+  if (module.start !== undefined) out.push(`Start function: ${String(module.start)}.`)
+  if (module.skipped.length > 0) out.push(`Not read, above the ${byteSize(maxParseBytes)} section limit: ${module.skipped.join(', ')}.`)
+  return out
+}
+
+/** The binary-file limits of one call. */
+export interface BinarySettings {
+  readonly hexBytes: number
+  readonly stringScanBytes: number
+  readonly maxStrings: number
+  readonly minStringLength: number
+  readonly exampleChars: number
+}
+
+/**
+ * Describes a binary file: what its first bytes identify it as, executable header facts, entropy and
+ * printable strings of its first bytes, and a hex dump; with `at`, only a hex dump from that offset.
+ * @param read - reads bytes of the file
+ * @param size - the file size
+ * @param head - the file's first bytes
+ * @param at - a byte offset, or undefined for the overview
+ * @param settings - the call's limits
+ * @returns the lines of the description
+ */
+export async function describeBinary(
+  read: (offset: number, length: number) => Promise<Uint8Array>,
+  size: number,
+  head: Uint8Array,
+  at: string | undefined,
+  settings: BinarySettings,
+): Promise<string[]> {
+  if (at !== undefined) {
+    const offset = byteOffset(at, size)
+    const bytes = await read(offset, Math.min(settings.hexBytes, size - offset))
+    return [`${count(bytes.length)} bytes from offset 0x${offset.toString(16)}:`, ...hexDump(bytes, offset)]
+  }
+  const kind = identify(head)
+  const out = [kind === undefined ? 'Not identified by its first bytes.' : `Identified as ${kind.name}.`]
+  const facts = await executableFacts(head, read)
+  if (facts !== undefined) out.push(facts)
+  if (kind?.hint !== undefined) out.push(`For this kind, ${kind.hint}.`)
+  const scanned = await read(0, Math.min(size, settings.stringScanBytes))
+  const stats = byteStats(scanned, settings.minStringLength, settings.maxStrings)
+  const range = scanned.length === size ? 'the whole file' : `the first ${byteSize(scanned.length)}`
+  out.push(`Entropy over ${range}: ${stats.entropy.toFixed(2)} bits per byte${stats.entropy > 7.5 ? ', as compressed or encrypted data have' : ''}.`)
+  if (stats.total > 0) {
+    const listed = stats.strings.length === 0 ? '' : `; the first ${count(stats.strings.length)}:`
+    out.push(`Printable strings of ${String(settings.minStringLength)}+ characters in ${range}: ${count(stats.total)}${listed}`)
+    for (const text of stats.strings) out.push(`- ${JSON.stringify(cut(text, settings.exampleChars))}`)
+  }
+  const dump = scanned.subarray(0, settings.hexBytes)
+  out.push(`First ${count(dump.length)} bytes:`, ...hexDump(dump, 0))
+  if (size > dump.length) out.push('Pass at with a byte offset, such as 0x1000, to dump another part.')
+  return out
+}
+
 /**
  * Reads and describes one file.
  * @param fs - the file system
@@ -505,14 +628,29 @@ export async function peek(
   const head = size === 0 ? new Uint8Array() : await fs.readByteRange(target, { offset: 0, length: Math.min(size, 512) }, signal)
   const format = detectFormat(display, head)
   if (format === undefined) {
-    throw new Error(`${display} is not a format data_peek reads (JSON, JSON Lines, YAML, CSV, TSV, or SQLite). Use read for other text files.`)
+    throw new Error(`${display} is not a format data_peek reads (JSON, JSON Lines, YAML, CSV, TSV, SQLite, WebAssembly, or a binary file). Use read for other text files.`)
   }
-  const title = `${display}: ${format === 'tsv' ? 'TSV' : format === 'jsonl' ? 'JSON Lines' : format.toUpperCase()}, ${byteSize(size)}`
+  const formatName = ({ tsv: 'TSV', jsonl: 'JSON Lines', wasm: 'WebAssembly', binary: 'binary' } as Partial<Record<DataFormat, string>>)[format] ?? format.toUpperCase()
+  const title = `${display}: ${formatName}, ${byteSize(size)}`
+  const read = async (offset: number, length: number): Promise<Uint8Array> => await fs.readByteRange(target, { offset, length }, signal)
+  if (format === 'wasm') {
+    let module: WasmModule
+    try {
+      module = await readWasm(read, size, config.maxParseBytes, settings.maxPageReads, byteSize)
+    } catch (error) {
+      // The reader throws RangeError for a length or offset that runs past a section or the file.
+      if (error instanceof RangeError) throw new Error(`${display} looks truncated or damaged: ${error.message}.`)
+      throw error
+    }
+    return { format, text: [title, ...describeWasm(module, args.at, settings, config.maxParseBytes)].join('\n') }
+  }
+  if (format === 'binary') {
+    return { format, text: [title, ...await describeBinary(read, size, head, args.at, { ...config, exampleChars: settings.exampleChars })].join('\n') }
+  }
   if (args.at !== undefined && (format === 'jsonl' || format === 'csv' || format === 'tsv')) {
     throw new Error('at works for JSON and YAML (a key path) and for SQLite (a table name), not for JSON Lines or delimited text.')
   }
   if (format === 'sqlite') {
-    const read = async (offset: number, length: number): Promise<Uint8Array> => await fs.readByteRange(target, { offset, length }, signal)
     const db = await SqliteFile.open(read, settings.maxPageReads)
     let wal: Awaited<ReturnType<FileSystem['stat']>>
     try {
@@ -586,10 +724,10 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   ctx.tools.register(defineTool({
     name: 'data_peek',
-    description: 'The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole.',
+    description: 'The structure of a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file (keys and types, row counts, a few sample rows) without reading it whole. For a WebAssembly module it lists the sections, imports, and exports with their signatures; for another binary file it names the format and shows executable header facts, printable strings, and a hex dump.',
     parameters: {
       path: { type: 'string', required: true, description: 'The data file.' },
-      at: { type: 'string', description: 'A key path inside JSON or YAML (items[0].meta), or a table name in SQLite.' },
+      at: { type: 'string', description: 'A key path inside JSON or YAML (items[0].meta), a table name in SQLite, imports, exports, or sections in WebAssembly, or a byte offset (4096 or 0x1000) in another binary file.' },
       rows: { type: 'integer', description: 'Sample rows to show (0 for none).' },
     },
     output: {
