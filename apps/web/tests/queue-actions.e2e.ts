@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, onTestFailed, vi } from 'vitest'
 import { deriveReplayScript, parseSessionLog, type ReplayEntry } from '@eddym06/traceagent-llm-replay'
 import type { SessionEvent } from '@eddym06/traceagent-session'
 import {
-  assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria, compareOrRefreshGolden,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
@@ -24,7 +24,6 @@ const COLLAPSED_EXPECTED = join(SNAPSHOT_DIR, 'collapsed.expected.md')
 const EDITING_EXPECTED = join(SNAPSHOT_DIR, 'editing.expected.md')
 const LAYOUT_EXPECTED = join(SNAPSHOT_DIR, 'layout.expected.md')
 const PRESERVED_EXPECTED = join(SNAPSHOT_DIR, 'preserved.expected.md')
-const PRESERVED_EXPANDED_EXPECTED = join(SNAPSHOT_DIR, 'preserved-expanded.expected.md')
 const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
 const SENDING_EXPECTED = join(SNAPSHOT_DIR, 'sending.expected.md')
 const FAILED_EXPECTED = join(SNAPSHOT_DIR, 'failed.expected.md')
@@ -257,12 +256,10 @@ describe('web e2e: queue row actions', () => {
     await expect.poll(() => page.getByRole('tooltip').count()).toBe(0)
     const preservedSnapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(PRESERVED_EXPECTED, preservedSnapshot, MODE)
-    const expanded = await captureExpandedTurnProcessAria(
-      page,
-      '[class*="centerCol"]',
-      scaffold.workspaceCwd,
-    )
-    await compareOrRefreshGolden(PRESERVED_EXPANDED_EXPECTED, expanded, MODE)
+    // The stopped Turn holds only its injected context and the partial answer.
+    // Context is not a step to unfold, so the Turn shows no process header and
+    // the preserved snapshot above is already the whole Turn.
+    expect(await page.locator('[data-turn-process]').count()).toBe(0)
 
     const settled = scaffold.whenTurnSettled()
     await input.fill(WAKE)
@@ -379,7 +376,7 @@ describe('web e2e: queue row actions', () => {
       SNAPSHOT_DIR,
       [
         'collapsed.expected.md', 'editing.expected.md', 'layout.expected.md',
-        'preserved.expected.md', 'preserved-expanded.expected.md', 'ui.expected.md',
+        'preserved.expected.md', 'ui.expected.md',
         'sending.expected.md', 'failed.expected.md',
       ],
     )

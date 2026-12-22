@@ -14,19 +14,18 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import type { ReplayOverrideDoc } from '@eddym06/traceagent-llm-replay'
 import {
   assertFixtureInventory,
-  captureExpandedTurnProcessAria,
   captureStableAria,
   compareOrRefreshGolden,
   launchWebScaffold,
+  readPersistedEvents,
   watchConsole,
   webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/skill-user-invoke', import.meta.url))
 const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
-const UI_EXPANDED_EXPECTED = join(SNAPSHOT_DIR, 'ui-expanded.expected.md')
 const MODE = webSnapshotMode()
 
 const SKILL_NAME = 'user-invoke-demo'
@@ -122,40 +121,34 @@ describe.skipIf(MODE === 'record')('web e2e: user-explicit skill invocation thro
     await bubble.waitFor({ timeout: 15_000 })
     expect(await bubble.textContent()).toBe(`/${SKILL_NAME}`)
 
-    // The rendered body arrives as a context-injection row named after the
-    // skill. Context plus the final answer contributes no summary count, so
-    // the Turn uses the fallback title while the row's own disclosure remains usable.
-    const injectionFlow = page.locator('[data-chat-flow-kind="context"]').filter({ hasText: SKILL_NAME })
+    // The rendered body arrives as a context injection named after the skill.
+    // Chat keeps injected context folded out of the reading flow, and a Turn
+    // whose only step before the answer is that injection has nothing to
+    // unfold, so it shows no process header.
+    const injectionFlow = page.locator('[data-chat-flow-kind="context"]').filter({
+      has: page.locator('[data-context-source]', { hasText: SKILL_NAME }),
+    })
     await injectionFlow.waitFor({ state: 'attached', timeout: 15_000 })
     await page.getByText('USER_INVOKE_REPLY', { exact: false }).first().waitFor({ timeout: 20_000 })
-    await settled
-    const process = page.getByRole('button', { name: 'Thought for a while', exact: true })
-    await process.waitFor({ state: 'visible', timeout: 10_000 })
+    const sessionId = await settled
+    expect(await injectionFlow.getAttribute('hidden')).toBe('until-found')
+    // The injection the model read carries the rendered skill body and not the
+    // gesture's trailing args, which stay in the user bubble.
+    const injected = (await readPersistedEvents(scaffold, sessionId))
+      .filter(event => event.type === 'user/message' && event.data.source.kind !== 'user')
+      .flatMap(event => event.type === 'user/message' ? event.data.content : [])
+      .map(part => part.type === 'text' ? part.text : '')
+      .find(text => text.includes(`<skill_content name="${SKILL_NAME}">`))
+    expect(injected).toContain('Reply with the fixture acknowledgement line.')
+    expect(injected).not.toContain(ARGS_TEXT)
+    expect(await page.locator('[data-turn-process]').count()).toBe(0)
     // The chip derives from the step's logged injection, so it must survive
     // every later Node rebuild of the Turn (process publication, turn close).
     expect(await bubble.count()).toBe(1)
     expect(await bubble.textContent()).toBe(`/${SKILL_NAME}`)
-    await expandOwningTurnProcess(page, injectionFlow)
-    const injectionRow = page.getByRole('button', { name: `Context injection ${SKILL_NAME}` })
-    await injectionRow.click()
-    const injectionBody = page
-      .locator('[data-context-injection-body]')
-      .filter({ hasText: `<skill_content name="${SKILL_NAME}">` })
-    await injectionBody.waitFor({ timeout: 10_000 })
-    const injected = await injectionBody.textContent()
-    expect(injected).toContain('Reply with the fixture acknowledgement line.')
-    expect(injected).not.toContain(ARGS_TEXT)
-    await injectionRow.click()
-    await process.click()
 
     const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)
-    const expanded = await captureExpandedTurnProcessAria(
-      page,
-      '[class*="centerCol"]',
-      scaffold.workspaceCwd,
-    )
-    await compareOrRefreshGolden(UI_EXPANDED_EXPECTED, expanded, MODE)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   }, 60_000)
@@ -183,6 +176,6 @@ describe.skipIf(MODE === 'record')('web e2e: user-explicit skill invocation thro
   })
 
   it('keeps its snapshot inventory closed', async () => {
-    await assertFixtureInventory(SNAPSHOT_DIR, ['ui.expected.md', 'ui-expanded.expected.md'])
+    await assertFixtureInventory(SNAPSHOT_DIR, ['ui.expected.md'])
   })
 })

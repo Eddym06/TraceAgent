@@ -1,65 +1,94 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Reply with a one-sentence description" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - paragraph: partial
+  - text: Stopped
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - button "2 queued messages" [expanded]
+  - list:
+    - listitem:
+      - text: Edited queue item
+      - button "Edit queued message":
+        - img
+      - button "Remove queued message":
+        - img
+      - button "Steer queued message" [disabled]:
+        - img
+    - listitem:
+      - text: Queue item preserved after stop
+      - button "Edit queued message":
+        - img
+      - button "Remove queued message":
+        - img
+      - button "Steer queued message" [disabled]:
+        - img
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 1 step":
+    - img
+    - text: 1 turn 1 step
   - img
-  - img
-  - text: System prompt
-- text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
-- button "Copy":
-  - img
-- button "Thought for a while":
-  - text: Thought for a while
-  - img
-- paragraph: partial
-- text: Stopped
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- button "2 queued messages" [expanded]
-- list:
-  - listitem:
-    - text: Edited queue item
-    - button "Edit queued message":
+  - text: In place · undoable
+  - complementary "Overview":
+    - button "Overview" [expanded]:
       - img
-    - button "Remove queued message":
+      - text: Overview
       - img
-    - button "Steer queued message" [disabled]:
+    - menuitem "Review":
       - img
-  - listitem:
-    - text: Queue item preserved after stop
-    - button "Edit queued message":
+      - text: Review
+    - menuitem "Files":
       - img
-    - button "Remove queued message":
+      - text: Files
+    - menuitem "Git Control":
       - img
-    - button "Steer queued message" [disabled]:
+      - text: Git Control
+    - menuitem "Terminal":
       - img
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Send message" [disabled]
-- button "1 turn 1 step":
-  - img
-  - text: 1 turn 1 step
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

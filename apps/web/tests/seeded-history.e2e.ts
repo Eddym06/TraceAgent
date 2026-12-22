@@ -12,7 +12,7 @@
 // and harvests session.v3.jsonl; replay/refresh seed it cold and only render.
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import type { Browser, Page } from 'playwright'
+import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createUserMessage } from '@eddym06/traceagent-llm'
@@ -181,6 +181,18 @@ function withCompaction(raw: string, meter: TokenMeter): string {
   return renderSeedFixture(decoded.headerLine, events)
 }
 
+/**
+ * The Chat seat of a logged context injection, found by the producer its row names.
+ * @param page - page showing the seeded session.
+ * @param producer - producer label the row shows, such as a file path or plugin id.
+ * @returns the seat locator, hidden or not.
+ */
+function contextSeat(page: Page, producer: string): Locator {
+  return page.locator('[data-chat-flow-kind="context"]', {
+    has: page.locator('[data-context-source]', { hasText: producer }),
+  })
+}
+
 describe('web e2e: seeded history renders through cold resume', () => {
   let scaffold: WebScaffold
   let browser: Browser
@@ -325,10 +337,11 @@ describe('web e2e: seeded history renders through cold resume', () => {
         }],
       },
     }), { surfaceOp: 'append' })
-    // The header names the producer the durable source records, so the
-    // reconciled instruction file is readable without expanding the row.
-    await page.getByRole('button', { name: 'Context injection AGENTS.md', exact: true })
-      .waitFor({ timeout: 10_000 })
+    // Chat keeps injected context folded out of the reading flow; the seat
+    // still carries the producer the durable source records.
+    const injected = contextSeat(page, 'AGENTS.md')
+    await injected.waitFor({ state: 'attached', timeout: 10_000 })
+    expect(await injected.getAttribute('hidden')).toBe('until-found')
   }, 60_000)
 
   it.skipIf(MODE === 'record')('matches the historical conversation aria golden', async () => {
@@ -349,60 +362,22 @@ describe('web e2e: seeded history renders through cold resume', () => {
     await compareOrRefreshGolden(UI_EXPANDED_EXPECTED, expanded, MODE)
   })
 
-  it.skipIf(MODE === 'record')('matches the Figma context disclosure geometry', async () => {
+  it.skipIf(MODE === 'record')('keeps logged context folded even with the Turn process open', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-context-injection'))
-    const disclosure = page.getByRole('button', { name: 'Context injection AGENTS.md', exact: true })
-    expect(await disclosure.getAttribute('aria-expanded')).toBe('false')
-    const collapsedIcon = disclosure.locator('svg').first()
-    const collapsedIconBox = await collapsedIcon.boundingBox()
-    expect(collapsedIconBox?.width).toBe(14)
-    expect(collapsedIconBox?.height).toBe(14)
-
-    await disclosure.click()
-    await expect.poll(() => disclosure.getAttribute('aria-expanded')).toBe('true')
-    const body = page.locator('[data-context-injection-body]')
-    await body.waitFor({ timeout: 5_000 })
-    // The instructions form names the file it reconciled above the text, and
-    // the text keeps the framing the model read rather than a cleaned excerpt.
-    expect(await body.locator('[data-context-files] li').allInnerTexts()).toEqual(['AGENTS.md\nloaded'])
-    expect(await body.locator('[data-context-text]').innerText()).toContain('<system-reminder>')
-    const headerBox = await disclosure.boundingBox()
-    const bodyBox = await body.boundingBox()
-    if (headerBox === null || bodyBox === null) throw new Error('context disclosure geometry is not measurable')
-    expect(headerBox.height).toBe(24)
-    expect(bodyBox.x - headerBox.x).toBe(22)
-    expect(bodyBox.y - headerBox.y - headerBox.height).toBe(4)
-    expect(bodyBox.height).toBe(141)
-
-    const style = await body.evaluate((element) => {
-      const computed = getComputedStyle(element)
-      return {
-        backgroundColor: computed.backgroundColor,
-        borderRadius: computed.borderRadius,
-        color: computed.color,
-        fontSize: computed.fontSize,
-        lineHeight: computed.lineHeight,
-        padding: [
-          computed.paddingTop,
-          computed.paddingRight,
-          computed.paddingBottom,
-          computed.paddingLeft,
-        ],
-        scrolls: element.scrollHeight > element.clientHeight,
-      }
-    })
-    expect(style).toEqual({
-      backgroundColor: 'rgb(249, 250, 251)',
-      borderRadius: '8px',
-      color: 'rgb(129, 133, 140)',
-      fontSize: '11px',
-      lineHeight: '16px',
-      padding: ['10px', '16px', '12px', '12px'],
-      scrolls: true,
-    })
-
-    await disclosure.click()
-    await expect.poll(() => disclosure.getAttribute('aria-expanded')).toBe('false')
+    // Context injections ride with the activity around them and never become
+    // a Chat row of their own, opened Turn or not (ChatNodeSeat).
+    const injected = contextSeat(page, 'AGENTS.md')
+    const turn = await injected.evaluate(element => element.closest<HTMLElement>('[data-chat-turn]')?.dataset.chatTurn)
+    if (turn !== undefined) {
+      const process = page.locator(`[data-turn-process="${turn}"]`)
+      const wasOpen = await process.getAttribute('aria-expanded') === 'true'
+      if (!wasOpen) await process.click()
+      await expect.poll(() => process.getAttribute('aria-expanded')).toBe('true')
+      expect(await injected.getAttribute('hidden')).toBe('until-found')
+      if (!wasOpen) await process.click()
+    }
+    expect(await injected.getAttribute('hidden')).toBe('until-found')
+    expect(await page.locator('[data-context-injection-body]').count()).toBe(0)
   })
 
   it.skipIf(MODE === 'record')('file-path tool rows rebuilt from the cold log open the right Sidebar', async () => {
@@ -516,7 +491,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     }
   }, 60_000)
 
-  it.skipIf(MODE === 'record')('fits short logged context without a scrollport', async () => {
+  it.skipIf(MODE === 'record')('keeps a short plugin context folded in Chat', async () => {
     const agent = scaffold.ctx.agents.get(SessionId(SEED_ID))
     if (agent === undefined) throw new Error('seeded session did not attach an agent')
     agent.session.append('user/message', createUserMessage({
@@ -524,18 +499,10 @@ describe('web e2e: seeded history renders through cold resume', () => {
       source: { kind: 'plugin', plugin: 'fixture' },
     }), { surfaceOp: 'append' })
 
-    const disclosure = page.getByRole('button', { name: 'Context injection fixture', exact: true })
-    await disclosure.waitFor({ timeout: 10_000 })
-    await disclosure.click()
-    await expect.poll(() => disclosure.getAttribute('aria-expanded')).toBe('true')
-
-    // The instructions row above stays expanded from the geometry case; the
-    // opaque body is the one without a declared form.
-    const body = page.locator('[data-context-injection-body]:not([data-context-form])')
-    const bodyBox = await body.boundingBox()
-    if (bodyBox === null) throw new Error('short context disclosure geometry is not measurable')
-    expect(bodyBox.height).toBeLessThan(141)
-    expect(await body.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(false)
+    // A plugin's injection outside any Turn stays folded the same way.
+    const injected = contextSeat(page, 'fixture')
+    await injected.waitFor({ state: 'attached', timeout: 10_000 })
+    expect(await injected.getAttribute('hidden')).toBe('until-found')
   })
 
   it.skipIf(MODE === 'record')('issued zero model calls and stayed clean', async () => {

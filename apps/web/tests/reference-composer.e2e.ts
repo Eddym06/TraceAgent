@@ -393,12 +393,25 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
     const target = groupSection.locator('[role="treeitem"]').nth(1)
     await target.waitFor({ timeout: 15_000 })
     await target.click()
-    await page.getByRole('button', { name: /^Session recall\s*Research notes$/ }).waitFor({ timeout: 15_000 })
+    // The recall is injected context, which Chat keeps folded out of the
+    // reading flow; the seat still names the session it recalled.
+    const recall = page.locator('[data-chat-flow-kind="context"]', {
+      has: page.locator('[data-context-source]', { hasText: 'Research notes' }),
+    })
+    await recall.waitFor({ state: 'attached', timeout: 15_000 })
+    expect(await recall.getAttribute('hidden')).toBe('until-found')
+    expect(await recall.locator('[data-context-recall-icon]').count()).toBe(1)
+    const direct = page.locator('[data-chat-flow-kind="user"]', { hasText: 'what changed?' })
+    await direct.waitFor({ timeout: 15_000 })
 
     const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd))
       .split(TARGET_SESSION_ID).join('{{targetId}}')
     await compareOrRefreshGolden(ORDER_EXPECTED, snapshot, MODE)
-    expect(snapshot.indexOf('Research notes what changed?')).toBeLessThan(snapshot.indexOf('Session recall Research notes'))
+    // The direct message the user typed stays ahead of the recall it caused.
+    expect(await direct.evaluate((message) => {
+      const seat = document.querySelector('[data-chat-flow-kind="context"] [data-context-recall-icon]')
+      return seat !== null && (message.compareDocumentPosition(seat) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    })).toBe(true)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     await assertFixtureInventory(SNAPSHOT_DIR, ['menu.expected.md', 'order.expected.md'])
