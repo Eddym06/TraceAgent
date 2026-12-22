@@ -330,6 +330,26 @@
     - id: tool-data-peek
       name: '@eddym06/traceagent-tool-data-peek'
 
+    # The audio engine: ctx.audio with the keyless local provider (WAV in
+    # TypeScript, other formats through ffmpeg when it is installed, whisper.cpp
+    # transcription once whisperModel names a model file), and the deferred
+    # audio tools, including a bounded listen to the agent browser's page.
+    - id: audio
+      name: '@eddym06/traceagent-audio'
+
+    - id: audio-local
+      name: '@eddym06/traceagent-audio-local'
+
+    # Remote transcription through an OpenAI-compatible endpoint. Off by default
+    # so no audio leaves the machine unless the profile enables this row; it
+    # reads OPENAI_API_KEY from the launch environment when apiKey is unset.
+    - id: audio-remote
+      name: '@eddym06/traceagent-audio-remote'
+      disabled: true
+
+    - id: tool-audio
+      name: '@eddym06/traceagent-tool-audio'
+
     - id: tool-bisect
       name: '@eddym06/traceagent-tool-bisect'
 
@@ -577,6 +597,10 @@
           - api_lookup
           - trace_resolve
           - data_peek
+          - audio_inspect
+          - audio_events
+          - audio_transcribe
+          - audio_browser_listen
           - bisect
           - ci_doctor
           - probe

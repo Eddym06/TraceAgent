@@ -17,6 +17,7 @@ import type { Elem, FrameBases, Memory, Observation, Scope } from './observe.ts'
 import { checkUrl } from './policy.ts'
 import type { BrowserPolicy } from './policy.ts'
 import { METRICS_SCRIPT } from './metrics.ts'
+import { AUDIO_TAP_SCRIPT } from './page/audio-tap.ts'
 import { TabTraffic, pageErrorEntry } from './traffic.ts'
 import type { HumanAction } from './human-actions.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
@@ -461,6 +462,7 @@ export class BrowserSession {
     await this.context.addInitScript(AGENT_SCRIPT)
     await this.context.addInitScript(recorderInitScript({ maskAllInputs: this.config.maskAllInputs === true }))
     await this.context.addInitScript(METRICS_SCRIPT)
+    await this.context.addInitScript(AUDIO_TAP_SCRIPT)
     await this.context.route('**/*', async (route) => {
       const request = route.request()
       const reason = checkUrl(request.url(), this.config, { subresource: !request.isNavigationRequest() })

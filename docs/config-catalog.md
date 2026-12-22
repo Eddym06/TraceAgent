@@ -401,6 +401,78 @@ export interface Config {
 
 Source: [`packages/attachment/attachment-local/src/index.ts:61`](../packages/attachment/attachment-local/src/index.ts)
 
+<a id="eddym06traceagent-audio"></a>
+
+## `@eddym06/traceagent-audio`
+
+```ts config-catalog
+/** Config for the audio seam. Both ids are optional: a single registered usable provider auto-selects. */
+export interface AudioRuntimeConfig {
+  /** Explicit analysis provider id. Omitted = auto-select when exactly one is usable. */
+  readonly analysisProvider?: string
+  /** Explicit transcription provider id. Omitted = auto-select when exactly one is usable. */
+  readonly transcriptionProvider?: string
+}
+```
+
+Source: [`packages/audio/audio/src/index.ts:53`](../packages/audio/audio/src/index.ts)
+
+<a id="eddym06traceagent-audio-local"></a>
+
+## `@eddym06/traceagent-audio-local`
+
+Requires: `audio` · `subprocess`
+
+```ts config-catalog
+/** Configuration of the local provider. */
+export interface Config {
+  /** ffmpeg's argv prefix, for formats other than PCM or float WAV. */
+  ffmpegCommand?: string[]
+  /** whisper.cpp's command-line program argv prefix. */
+  whisperCommand?: string[]
+  /** Path of the whisper.cpp ggml model file; empty leaves local transcription unavailable. */
+  whisperModel?: string
+  /** Longest run of ffmpeg or whisper.cpp, in milliseconds. */
+  commandTimeoutMs?: number
+  /** Termination grace for an external program, in milliseconds. */
+  graceMs?: number
+  /** Share of a frame's power near its peak at which the frame is a tone. */
+  toneShare?: number
+  /** Spectral flatness at which a frame is noise. */
+  noiseFlatness?: number
+  /** Share of power in the 300–3400 Hz band at which a frame may be speech. */
+  speechShare?: number
+  /** Level spread, in dB, a voice-band run needs to count as speech. */
+  speechModulationDb?: number
+}
+```
+
+Source: [`packages/audio/audio-local/src/index.ts:49`](../packages/audio/audio-local/src/index.ts)
+
+<a id="eddym06traceagent-audio-remote"></a>
+
+## `@eddym06/traceagent-audio-remote`
+
+Requires: `audio`
+
+```ts config-catalog
+/** Configuration of the remote provider. */
+export interface Config {
+  /** API key; falls back to `OPENAI_API_KEY` in the launch environment. Empty leaves the provider unavailable. */
+  apiKey?: string
+  /** Endpoint base; `/audio/transcriptions` is appended. */
+  baseUrl?: string
+  /** Transcription model name. */
+  model?: string
+  /** Largest upload, in bytes; the OpenAI endpoint refuses files over 25 MB. */
+  maxUploadBytes?: number
+  /** Longest request, in milliseconds. */
+  requestTimeoutMs?: number
+}
+```
+
+Source: [`packages/audio/audio-remote/src/index.ts:21`](../packages/audio/audio-remote/src/index.ts)
+
 <a id="eddym06traceagent-bash-local"></a>
 
 ## `@eddym06/traceagent-bash-local`
@@ -3172,7 +3244,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:261`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:262`](../packages/core/system-prompt/src/index.ts)
 
 <a id="eddym06traceagent-terminal-bash"></a>
 
@@ -3321,6 +3393,42 @@ export interface Config {
 
 Source: [`packages/fs/tool-ast-grep/src/index.ts:67`](../packages/fs/tool-ast-grep/src/index.ts)
 
+<a id="eddym06traceagent-tool-audio"></a>
+
+## `@eddym06/traceagent-tool-audio`
+
+Requires: `tools` · `systemPrompt` · `fs` · `audio`
+
+```ts config-catalog
+/** Configuration for the audio tools. Every limit the tools apply is here. */
+export interface Config {
+  /** Largest audio file read, in bytes. */
+  maxFileBytes?: number
+  /** Audio after this many milliseconds is not analysed or transcribed. */
+  maxDurationMs?: number
+  /** RMS level in dBFS under which a frame counts as silence. */
+  silenceThresholdDb?: number
+  /** Linear level (0–1) at which a sample counts as clipped. */
+  clipLevel?: number
+  /** Analysis frame length in milliseconds. */
+  frameMs?: number
+  /** Most event segments or clipping runs listed. */
+  maxEvents?: number
+  /** Most characters of transcript text returned. */
+  maxTranscriptChars?: number
+  /** Recording length of `audio_browser_listen` when the call gives none, in milliseconds. */
+  defaultListenMs?: number
+  /** Longest recording one `audio_browser_listen` call may ask for, in milliseconds. */
+  maxListenMs?: number
+  /** Time the page has beyond the recording length to return it, in milliseconds. */
+  listenGraceMs?: number
+  /** Browser clips kept as WAV files for the session; older ones are deleted. */
+  maxSavedClips?: number
+}
+```
+
+Source: [`packages/audio/tool-audio/src/index.ts:35`](../packages/audio/tool-audio/src/index.ts)
+
 <a id="eddym06traceagent-tool-bash"></a>
 
 ## `@eddym06/traceagent-tool-bash`
@@ -3417,7 +3525,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/browser/tool-browser/src/index.ts:46`](../packages/browser/tool-browser/src/index.ts)
+Source: [`packages/browser/tool-browser/src/index.ts:47`](../packages/browser/tool-browser/src/index.ts)
 
 <a id="eddym06traceagent-tool-call-timeout-policy"></a>
 

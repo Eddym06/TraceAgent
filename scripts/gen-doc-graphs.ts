@@ -63,6 +63,7 @@ type EventReceiverKind = 'context' | 'agent-dispatch' | 'events-service'
 const GROUP_ORDER = [
   'util',
   'attachment',
+  'audio',
   'llm',
   'core',
   'typert',
@@ -632,6 +633,15 @@ const SERVICE_ROLES: ServiceRole[] = [
     implementations: ['jobs-local'],
     consumers: ['tool-bash', 'tool-terminal', 'tool-subagent', 'tool-jobs'],
     note: 'Producers (background bash, PTY sends, and subagent delegations) register running work; tool-jobs is the model-facing controller that reads, lists, and kills it; jobs-local is the process-local registry.',
+  },
+  {
+    key: 'audio',
+    pkg: 'audio',
+    title: 'Audio analysis and transcription provider registry',
+    mode: 'seam',
+    implementations: ['audio-local', 'audio-remote'],
+    consumers: ['tool-audio'],
+    note: 'Analysis and transcription providers register into one ctx.audio seam; tool-audio owns the model-facing names and reads files through ctx.fs.',
   },
   {
     key: 'web',

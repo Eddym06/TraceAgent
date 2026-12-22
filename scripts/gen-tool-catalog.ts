@@ -89,6 +89,9 @@ import * as ToolProbe from '@eddym06/traceagent-tool-probe'
 import * as ToolCiDoctor from '@eddym06/traceagent-tool-ci-doctor'
 import * as ToolBisect from '@eddym06/traceagent-tool-bisect'
 import * as ToolDataPeek from '@eddym06/traceagent-tool-data-peek'
+import AudioRuntime from '@eddym06/traceagent-audio'
+import * as AudioLocal from '@eddym06/traceagent-audio-local'
+import * as ToolAudio from '@eddym06/traceagent-tool-audio'
 import * as ToolTraceResolve from '@eddym06/traceagent-tool-trace-resolve'
 import * as ToolApiLookup from '@eddym06/traceagent-tool-api-lookup'
 import * as ToolScout from '@eddym06/traceagent-tool-scout'
@@ -791,6 +794,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'data_peek reads a JSON, JSON Lines, YAML, CSV/TSV, or SQLite file through ctx.fs and returns its structure (keys and types with how often each appears, array lengths, column types, tables and row counts) and a few sample rows. JSON Lines and delimited text are streamed, and SQLite is read page by page with its own reader, so neither is held whole. Nothing is written.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-audio',
+    dir: 'tool-audio',
+    source: 'packages/audio/tool-audio/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.fs', 'ctx.audio', 'ctx.browser (optional, for audio_browser_listen)'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(AudioRuntime)
+      await ctx.plugin(AudioLocal)
+      await ctx.plugin(ToolAudio)
+    },
+    note:
+      'audio_inspect, audio_events, and audio_transcribe read an audio file through ctx.fs (within maxFileBytes) and hand its bytes to ctx.audio, which measures levels, silence, clipping, spectrum, and event segments, or transcribes through the configured provider. audio_browser_listen records a bounded clip of what the agent browser\'s active page plays through the audio tap tool-browser installs, and analyses it in the same call. Nothing is written to the workspace; a saved clip goes to a temporary folder removed with the plugin scope.',
   },
   {
     pkg: '@eddym06/traceagent-tool-bisect',

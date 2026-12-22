@@ -126,6 +126,116 @@
       }
     },
     {
+      "name": "audio_browser_listen",
+      "description": "Record what the page open in the agent browser plays for durationMs, then report whether it made sound, its level, clipping, and segments.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "durationMs": {
+            "type": "integer",
+            "description": "Recording length in milliseconds (default 3000, at most 15000)."
+          },
+          "transcribe": {
+            "type": "boolean",
+            "description": "Also transcribe speech in the recording."
+          },
+          "saveClip": {
+            "type": "boolean",
+            "description": "Keep the recording as a WAV file for the other audio tools."
+          }
+        }
+      }
+    },
+    {
+      "name": "audio_events",
+      "description": "Timed segments of an audio file labelled silence, tone (with frequency), speech, noise, or sound, with level and clipping.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The audio file (.wav, .mp3, .m4a, .ogg, .flac, .webm)."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "audio_inspect",
+      "description": "Format, duration, loudness (RMS and peak dBFS), silence, clipping, dominant frequency, and band energy of an audio file.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The audio file (.wav, .mp3, .m4a, .ogg, .flac, .webm)."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "audio_transcribe",
+      "description": "Timed transcript of the speech in an audio file, from the configured transcription provider.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The audio file (.wav, .mp3, .m4a, .ogg, .flac, .webm)."
+          },
+          "language": {
+            "type": "string",
+            "description": "Language code such as en or es; omit to detect it."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "bisect",
+      "description": "Find the commit that introduced a bug: runs git bisect in a separate worktree with a command that fails on the bug, and returns the first bad commit with its message, author, files, and diff.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "Exits 0 when the code is good, non-zero when the bug is there, 125 to skip a commit. Runs in the same folder of each checked-out commit."
+          },
+          "good": {
+            "type": "string",
+            "description": "A commit, branch, or tag where the command passes."
+          },
+          "bad": {
+            "type": "string",
+            "description": "A commit, branch, or tag where it fails. Default HEAD."
+          },
+          "setup": {
+            "type": "string",
+            "description": "Runs at each commit before the command, such as an install or build; when it fails the commit is skipped."
+          },
+          "workdir": {
+            "type": "string",
+            "description": "The folder inside the repository to run in; relative to the workspace."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit for the whole bisect in milliseconds."
+          }
+        },
+        "required": [
+          "command",
+          "good"
+        ]
+      }
+    },
+    {
       "name": "checkpoint_diff",
       "description": "Compare the files of a checkpoint (default: the current one) with their present content. Reports which files changed and how many lines were added or removed.",
       "parameters": {

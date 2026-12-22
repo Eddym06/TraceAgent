@@ -18,6 +18,8 @@ export interface TerminalCommandRunner {
   readonly runLabel: string
   /** Localized badge label when the fence omits an info string. */
   readonly badgeLabel?: string | undefined
+  /** Localized accessible name of the command editor when the fence omits an info string. */
+  readonly editorLabel?: string | undefined
   /** Execute the trimmed terminal command in terminal-dynamics. */
   readonly onRun: (command: string) => void
 }
@@ -437,7 +439,7 @@ export function CodeBlock({
                 spellCheck={false}
                 value={activeCode}
                 rows={Math.max(1, activeCode.split('\n').length)}
-                aria-label={lang ?? terminalRun.badgeLabel ?? terminalRun.runLabel}
+                aria-label={lang ?? terminalRun.editorLabel ?? terminalRun.badgeLabel}
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',

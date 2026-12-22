@@ -1,0 +1,40 @@
+{
+  "name": "@eddym06/traceagent-audio",
+  "description": "Abstract audio analysis capability seam (ctx.audio) for the TraceAgent — analysis and transcription provider registries, registration-order-independent selection, request/result vocabulary, and the AudioError taxonomy",
+  "version": "0.1.10",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eddym06/TraceAgent.git",
+    "directory": "packages/audio/audio"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
+  },
+  "dependencies": {
+    "@eddym06/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/cordis": "workspace:^"
+  }
+}

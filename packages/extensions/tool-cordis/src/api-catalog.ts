@@ -612,6 +612,49 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'audio',
+    summary: 'The audio service, registered as `ctx.audio`.',
+    description: 'The audio service, registered as `ctx.audio`.\n\nSelection, resolved at execution time and never order-dependent:\n\n- a configured id that is registered and `available()` → that provider;\n- a configured id not registered → `AUDIO_PROVIDER_CONFIGURED_MISSING`;\n- a configured id registered but unavailable → `AUDIO_PROVIDER_CONFIGURED_UNAVAILABLE`;\n- no id configured and exactly one usable provider → that provider;\n- no id configured and several usable providers → `AUDIO_PROVIDER_AMBIGUOUS`;\n- no id configured and no usable provider → `AUDIO_PROVIDER_UNAVAILABLE`.',
+    methods: [
+      {
+        signature: 'registerAnalysisProvider(provider: AudioAnalysisProvider): () => void',
+        description: 'Register an analysis provider. Throws AudioError `AUDIO_DUPLICATE_PROVIDER` when its id is taken.',
+        parameters: [{ name: 'provider', description: 'the provider; its `id` is the registry key.' }],
+        returns: 'the disposer that unregisters it; it is also disposed with the calling fiber.',
+      },
+      {
+        signature: 'registerTranscriptionProvider(provider: AudioTranscriptionProvider): () => void',
+        description: 'Register a transcription provider. Throws AudioError `AUDIO_DUPLICATE_PROVIDER` when its id is taken.',
+        parameters: [{ name: 'provider', description: 'the provider; its `id` is the registry key.' }],
+        returns: 'the disposer that unregisters it; it is also disposed with the calling fiber.',
+      },
+      {
+        signature: 'canTranscribe(): boolean',
+        description: 'Whether a transcription would find a provider now, under the selection rules above.',
+        parameters: [],
+        returns: 'true when {@link transcribe} would reach a provider.',
+      },
+      {
+        signature: 'async inspect(source: AudioSource, spec: AudioAnalysisSpec, signal?: AbortSignal): Promise<AudioInspection>',
+        description: 'Metadata and signal metrics of one source, from the selected analysis provider.',
+        parameters: [{ name: 'source', description: 'the audio.' }, { name: 'spec', description: 'limits and thresholds.' }, { name: 'signal', description: 'cancellation.' }],
+        returns: 'the inspection.',
+      },
+      {
+        signature: 'async detectEvents(source: AudioSource, spec: AudioAnalysisSpec, signal?: AbortSignal): Promise<AudioEvents>',
+        description: 'Labelled event segments of one source, from the selected analysis provider.',
+        parameters: [{ name: 'source', description: 'the audio.' }, { name: 'spec', description: 'limits and thresholds.' }, { name: 'signal', description: 'cancellation.' }],
+        returns: 'the events.',
+      },
+      {
+        signature: 'async transcribe(source: AudioSource, spec: TranscriptionSpec, signal?: AbortSignal): Promise<Transcript>',
+        description: 'Timed transcript of one source, from the selected transcription provider, with its text capped at `spec.maxTranscriptChars`.',
+        parameters: [{ name: 'source', description: 'the audio.' }, { name: 'spec', description: 'limits and language.' }, { name: 'signal', description: 'cancellation.' }],
+        returns: 'the transcript.',
+      },
+    ],
+  },
+  {
     key: 'authorization',
     summary: '`ctx.authorization`: a registry of credential-obtaining flows, one attempt at a time per key.',
     description: '`ctx.authorization`: a registry of credential-obtaining flows, one attempt at a time per key.',
@@ -4196,6 +4239,58 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type AttachmentId = Branded<\'AttachmentId\'>;',
   },
   {
+    name: 'AudioAnalysisProvider',
+    declaration: 'export interface AudioAnalysisProvider {\n    readonly id: string;\n    available(): boolean;\n    inspect(source: AudioSource, spec: AudioAnalysisSpec, signal?: AbortSignal): Promise<AudioInspection>;\n    detectEvents(source: AudioSource, spec: AudioAnalysisSpec, signal?: AbortSignal): Promise<AudioEvents>;\n}',
+  },
+  {
+    name: 'AudioAnalysisSpec',
+    declaration: 'export interface AudioAnalysisSpec {\n    readonly maxDurationMs: number;\n    readonly silenceThresholdDb: number;\n    readonly clipLevel: number;\n    readonly frameMs: number;\n    readonly maxEvents: number;\n}',
+  },
+  {
+    name: 'AudioBands',
+    declaration: 'export interface AudioBands {\n    readonly subBass: number;\n    readonly lowMid: number;\n    readonly highMid: number;\n    readonly high: number;\n}',
+  },
+  {
+    name: 'AudioClipping',
+    declaration: 'export interface AudioClipping {\n    readonly runs: number;\n    readonly samples: number;\n    readonly spans: readonly AudioSpan[];\n}',
+  },
+  {
+    name: 'AudioEvent',
+    declaration: 'export interface AudioEvent extends AudioSpan {\n    readonly kind: AudioEventKind;\n    readonly levelDb: number;\n    readonly frequencyHz?: number;\n    readonly clipped: boolean;\n}',
+  },
+  {
+    name: 'AudioEventKind',
+    declaration: 'export type AudioEventKind = \'silence\' | \'tone\' | \'speech\' | \'noise\' | \'sound\';',
+  },
+  {
+    name: 'AudioEvents',
+    declaration: 'export interface AudioEvents {\n    readonly metadata: AudioMetadata;\n    readonly events: readonly AudioEvent[];\n    readonly total: number;\n}',
+  },
+  {
+    name: 'AudioInspection',
+    declaration: 'export interface AudioInspection {\n    readonly metadata: AudioMetadata;\n    readonly metrics: AudioMetrics;\n}',
+  },
+  {
+    name: 'AudioMetadata',
+    declaration: 'export interface AudioMetadata {\n    readonly container: string;\n    readonly codec?: string;\n    readonly sampleRate: number;\n    readonly channels: number;\n    readonly durationMs: number;\n    readonly analysedMs: number;\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'AudioMetrics',
+    declaration: 'export interface AudioMetrics {\n    readonly rmsDb: number;\n    readonly peakDb: number;\n    readonly leadingSilenceMs: number;\n    readonly trailingSilenceMs: number;\n    readonly silentShare: number;\n    readonly clipping: AudioClipping;\n    readonly dominantHz?: number;\n    readonly bands: AudioBands;\n}',
+  },
+  {
+    name: 'AudioSource',
+    declaration: 'export type AudioSource = {\n    readonly kind: \'bytes\';\n    readonly bytes: Uint8Array;\n    readonly name: string;\n} | {\n    readonly kind: \'pcm\';\n    readonly pcm: PcmAudio;\n    readonly label: string;\n};',
+  },
+  {
+    name: 'AudioSpan',
+    declaration: 'export interface AudioSpan {\n    readonly startMs: number;\n    readonly endMs: number;\n}',
+  },
+  {
+    name: 'AudioTranscriptionProvider',
+    declaration: 'export interface AudioTranscriptionProvider {\n    readonly id: string;\n    available(): boolean;\n    transcribe(source: AudioSource, spec: TranscriptionSpec, signal?: AbortSignal): Promise<Transcript>;\n}',
+  },
+  {
     name: 'AuthorizationEntry',
     declaration: 'export interface AuthorizationEntry {\n    key: CredentialKey;\n    label: string;\n    methods: readonly AuthorizationMethod[];\n    inFlight: boolean;\n}',
   },
@@ -4810,10 +4905,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FinishReasonMap',
     declaration: 'export interface FinishReasonMap {\n    \'stop\': {\n        kind: \'stop\';\n    };\n    \'tool-calls\': {\n        kind: \'tool-calls\';\n    };\n    \'max-tokens\': {\n        kind: \'max-tokens\';\n    };\n    \'aborted\': {\n        kind: \'aborted\';\n        failure: LlmFailure;\n    };\n    \'error\': {\n        kind: \'error\';\n        failure: LlmFailure;\n    };\n}',
-  },
-  {
-    name: 'Frame',
-    declaration: 'export interface Frame {\n    readonly raw: string;\n    readonly fn?: string;\n    readonly file: string;\n    readonly line: number;\n    readonly column?: number;\n}',
   },
   {
     name: 'FrameBases',
@@ -5438,6 +5529,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'OptionalSessionSeq',
     declaration: 'export type OptionalSessionSeq = SessionSeq | null;',
+  },
+  {
+    name: 'PcmAudio',
+    declaration: 'export interface PcmAudio {\n    readonly sampleRate: number;\n    readonly channels: readonly Float32Array[];\n}',
   },
   {
     name: 'PermissionSelect',
@@ -6986,6 +7081,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TransactionState',
     declaration: 'export type TransactionState = \'active\' | \'committed\' | \'rolled_back\' | \'rollback_failed\';',
+  },
+  {
+    name: 'Transcript',
+    declaration: 'export interface Transcript {\n    readonly provider: string;\n    readonly language?: string;\n    readonly segments: readonly TranscriptSegment[];\n    readonly text: string;\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'TranscriptionSpec',
+    declaration: 'export interface TranscriptionSpec {\n    readonly maxDurationMs: number;\n    readonly maxTranscriptChars: number;\n    readonly language?: string;\n}',
+  },
+  {
+    name: 'TranscriptSegment',
+    declaration: 'export interface TranscriptSegment extends AudioSpan {\n    readonly text: string;\n    readonly confidence?: number;\n}',
   },
   {
     name: 'TurnEndCancelCause',

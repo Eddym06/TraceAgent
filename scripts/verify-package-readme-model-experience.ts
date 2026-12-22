@@ -47,6 +47,9 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/attachment/attachment': { kind: 'indirect', reason: 'The storage seam delegates model request rendering to provider adapters.' },
   'packages/attachment/attachment-local': { kind: 'indirect', reason: 'The local backend delegates model request rendering to provider adapters.' },
+  'packages/audio/audio': { kind: 'indirect', reason: 'The audio seam delegates all model rendering to ta-tool-audio.' },
+  'packages/audio/audio-local': { kind: 'indirect', reason: 'The local audio provider delegates model rendering to ta-tool-audio.' },
+  'packages/audio/audio-remote': { kind: 'indirect', reason: 'The remote transcription provider delegates model rendering to ta-tool-audio.' },
   'packages/shell/shell': { kind: 'indirect', reason: 'The service interface delegates all model rendering to ta-tool-bash.' },
   'packages/shell/shell-env': { kind: 'indirect', reason: 'The env service exposes managed TA_* facts through the shell tools (ta-tool-bash/ta-tool-pwsh); it registers no prompt or schema of its own.' },
   'packages/shell/bash-local': { kind: 'indirect', reason: 'The executor backend delegates model rendering to ta-tool-bash.' },
