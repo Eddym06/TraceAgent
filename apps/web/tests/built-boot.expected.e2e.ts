@@ -62,8 +62,10 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
   // The sidebar renders from the boot graph: every inject layer activated.
   const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
   if (clientBuildValue('TA_CLIENT_BUILD_PROFILE') === 'official') {
-    expect(document.querySelector('svg[viewBox="26 0 156 24"]')).not.toBeNull()
-    expect(screen.queryByText('TraceAgent')).toBeNull()
+    // The official sidebar slots the mark and the name artwork separately (ui-brand-official);
+    // the name is drawn as SVG text inside the wordmark, never as a plain text node.
+    expect(document.querySelector('svg[viewBox="135.5 102.5 1000 1000"]')).not.toBeNull()
+    expect(screen.getByText('TraceAgent').closest('svg')?.getAttribute('viewBox')).toBe('44 0 106 24')
   } else {
     // The local-build mark is the square TraceGlyph.
     expect(document.querySelector('svg[viewBox="135.5 102.5 1000 1000"][data-glyph-variant]')).not.toBeNull()
