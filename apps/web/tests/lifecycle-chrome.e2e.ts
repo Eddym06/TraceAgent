@@ -33,7 +33,6 @@ const HERO_EXPECTED = join(SNAPSHOT_DIR, 'hero.expected.md')
 const COMMAND_MENU_EXPECTED = join(SNAPSHOT_DIR, 'command-menu.expected.md')
 const COMMAND_MENU_ES_EXPECTED = join(SNAPSHOT_DIR, 'command-menu-es.expected.md')
 const FUZZY_COMMAND_MENU_EXPECTED = join(SNAPSHOT_DIR, 'command-menu-fuzzy.expected.md')
-const PLAN_ACTIVE_EXPECTED = join(SNAPSHOT_DIR, 'plan-active.expected.md')
 const CONNECTION_ERROR_EXPECTED = join(SNAPSHOT_DIR, 'connection-error.expected.md')
 // Post-reload golden: the same settled conversation rebuilt purely from
 // persistence + history — byte-equal rendering is exactly the recovery claim.
@@ -167,7 +166,6 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
 
   it.skipIf(MODE === 'record').each([
     { locale: 'en-US', token: '/goal', row: 'Goal Set or view the goal for a long-running task', hint: 'describe the objective for a long-running task' },
-    { locale: 'en-US', token: '/plan', row: 'Plan Enter or leave plan mode', hint: 'describe your task to generate plan' },
   ])('keeps $token claimed across separator edits and hides hints during IME composition', async ({ locale, token, row, hint }) => {
     const inputPage = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale })
     const inputTripwire = watchConsole(inputPage)
@@ -225,65 +223,6 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     }
   })
 
-  it.skipIf(MODE === 'record')('shows active Plan as the warn-state status action', async () => {
-    const activeScaffold = await launchWebScaffold()
-    const activePage = await newEnglishPage(browser)
-    const activeTripwire = watchConsole(activePage)
-    try {
-      await activePage.goto(activeScaffold.authenticatedUrl, { waitUntil: 'load' })
-      await activePage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-      await connectFreshWorkspace(activePage, activeScaffold.workspaceCwd)
-      const input = activePage.locator('[data-composer-input]').first()
-      await activePage.getByRole('button', { name: 'Add files or run commands' }).click()
-      const menu = activePage.getByRole('listbox', { name: 'Trigger suggestions' })
-      await menu.waitFor({ timeout: 10_000 })
-      // The plus launcher lists each row by its slash command, not its description.
-      await menu.getByRole('option', { name: 'Plan /plan' }).click()
-      await expect.poll(() => input.textContent()).toBe('/plan ')
-      await input.press('Enter')
-      const planButton = activePage.getByRole('button', { name: 'Plan mode on, press to turn off' })
-      await planButton.waitFor({ timeout: 10_000 })
-      // The golden encodes an empty composer, and the button arriving does not
-      // mean the submitted text is gone yet: under load the capture can catch
-      // a textbox still holding `/plan`.
-      await expect.poll(() => input.textContent(), { timeout: 10_000 }).toBe('')
-      const planSnapshot = await captureStableAria(activePage, '[class*="frame"]', activeScaffold.workspaceCwd)
-      await compareOrRefreshGolden(PLAN_ACTIVE_EXPECTED, planSnapshot, MODE)
-      const planStyle = await planButton.evaluate((element) => {
-        const probe = document.createElement('span')
-        probe.style.color = 'var(--ta-warn-label)'
-        probe.style.backgroundColor = 'var(--ta-warn-soft)'
-        document.body.append(probe)
-        const actual = getComputedStyle(element)
-        const reference = getComputedStyle(probe)
-        const result = {
-          color: actual.color,
-          backgroundColor: actual.backgroundColor,
-          borderRadius: actual.borderRadius,
-          fontSize: actual.fontSize,
-          referenceColor: reference.color,
-          referenceBackgroundColor: reference.backgroundColor,
-        }
-        probe.remove()
-        return result
-      })
-      expect(planStyle.color).toBe(planStyle.referenceColor)
-      expect(planStyle.backgroundColor).toBe(planStyle.referenceBackgroundColor)
-      expect(planStyle.borderRadius).toBe('999px')
-      expect(planStyle.fontSize).toBe('13px')
-      await planButton.click()
-      await expect.poll(() => planButton.count()).toBe(0)
-      expect(activeTripwire.pageErrors).toEqual([])
-      expect(activeTripwire.warnings).toEqual([])
-    } catch (error) {
-      await saveFailureShot(activePage, 'web-e2e-plan-active').catch(() => undefined)
-      throw error
-    } finally {
-      await activePage.close()
-      await activeScaffold.close()
-    }
-  })
-
   it('sends the first prompt from the empty-state hero (all modes)', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-lifecycle-send'))
     if (MODE !== 'record') {
@@ -291,11 +230,11 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     }
     // The blank frame renders the hero, not the resident composer: the
     // headline plus the guidance placeholder are the empty state's anchors.
-    await expect.poll(() => page.getByText('Every step, traced', { exact: false }).count(), { timeout: 15_000 }).toBe(1)
+    await expect.poll(() => page.getByText('What will you make real?', { exact: false }).count(), { timeout: 15_000 }).toBe(1)
     const input = page.locator('[data-composer-input]').first()
     await input.waitFor({ timeout: 10_000 })
     if (MODE !== 'record') {
-      await page.getByText('Every step, traced', { exact: false }).hover()
+      await page.getByText('What will you make real?', { exact: false }).hover()
       await expect.poll(() => page.getByRole('tooltip').count()).toBe(0)
       // Golden of the hero's stable waiting state (captured before any send;
       // the conversation-region goldens belong to the other scenarios).
@@ -562,7 +501,7 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     await assertFixtureInventory(SNAPSHOT_DIR, [
       'session.v3.jsonl', 'replay.override.json', 'command-menu.expected.md',
       'command-menu-fuzzy.expected.md', 'command-menu-es.expected.md', 'connection-error.expected.md',
-      'hero.expected.md', 'plan-active.expected.md',
+      'hero.expected.md',
       'reloaded.expected.md', 'reloaded-expanded.expected.md',
     ])
   })
