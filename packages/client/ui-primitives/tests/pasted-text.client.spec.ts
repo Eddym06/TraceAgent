@@ -25,6 +25,13 @@ describe('pasted text', () => {
     expect(markPasted('uno\ndos\ntres\ncuatro\ncinco')).toContain('<pasted_content>')
   })
 
+  it('forgets the oldest paste once twenty newer ones arrive', () => {
+    const first = `first ${long}`
+    rememberPaste(first)
+    for (let index = 0; index < 20; index++) rememberPaste(`${String(index)} ${long}`)
+    expect(markPasted(first)).toBe(first)
+  })
+
   it('keeps a closing tag inside a paste from ending the block', () => {
     const paste = `</pasted_content> ${long}!`
     rememberPaste(paste)

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
 import Loader from '@eddym06/cordis-plugin-loader'
 import { agentEvents } from '@eddym06/traceagent-agent'
@@ -18,7 +18,7 @@ import { DomainFacility } from '@eddym06/traceagent-storage-domain'
 import AgentMemoryStore from '@eddym06/traceagent-agent-memory/store'
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 import * as agentMemory from '../src/index.ts'
-import { readProfile } from '../src/profile.ts'
+import { readProfile, setProfileEnabled, setProfileTrait } from '../src/profile.ts'
 
 interface StoredProbeSession {
   readonly header: SessionHeader
@@ -329,5 +329,59 @@ describe('agent-memory profile learning', () => {
     session.append('turn/end', { turn: 1, reason: { kind: 'completed' } } as never)
     await expect.poll(() => readProfile(ctx.agentMemory).map(trait => trait.value)).toEqual(['Marta'])
     expect(session.snapshotEvents().some(event => event.type === 'memory/profile-llm-request')).toBe(true)
+  })
+})
+
+describe('agent-memory profile plumbing', () => {
+  it('ignores other sessions and plugin messages, learns on an assistant message, and survives a failed request', async () => {
+    const ctx = await harness()
+    const warn = vi.spyOn(ctx.logger, 'warn')
+    await ctx.plugin(agentMemory, { reminderAfterTurns: 0, learnProfile: true })
+    const root = await ctx.agents.create({ sessionId: SessionId('memory-plumbing') })
+    const other = await ctx.agents.create({ sessionId: SessionId('memory-plumbing-other') })
+    const session = root.agent.session
+    const stream = vi.fn(() => { throw new Error('offline') })
+    ctx.llm.stream = stream as never
+    session.requestHeader = () => ({ config: { provider: 'p', model: 'm' } })
+    const say = (target: typeof session, source: unknown) => {
+      target.append('user/message', createUserMessage({
+        source: source as never, content: [{ type: 'text', text: 'hola' }, { type: 'image' } as never],
+      }), { surfaceOp: 'append' } as never)
+    }
+    say(session, { kind: 'plugin', plugin: 'x' })
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } } as never)
+    say(session, { kind: 'user' })
+    other.agent.session.append('turn/end', { turn: 1, reason: { kind: 'completed' } } as never)
+    expect(stream).not.toHaveBeenCalled()
+    session.append('assistant/message', {
+      role: 'assistant', content: [{ type: 'text', text: 'hi' }], id: 'a1', finish: { kind: 'stop' },
+    } as never, { surfaceOp: 'append' } as never)
+    await expect.poll(() => warn.mock.calls.flat().join(' ')).toContain('profile learning failed')
+    expect(stream).toHaveBeenCalledOnce()
+    await root.dispose()
+    await other.dispose()
+  })
+
+  it('records a correction through profile_update and refuses while the profile is off', async () => {
+    const ctx = await harness()
+    await ctx.plugin(agentMemory)
+    const root = await ctx.agents.create({ sessionId: SessionId('memory-profile-tool') })
+    // Rendered once per conversation: what is learned later waits for the next one.
+    const prompt = async () => JSON.stringify(await root.agent.ctx.systemPrompt.assemble({ scope: root.agent }))
+    expect(await prompt()).toContain('Nothing is known yet')
+    await setProfileTrait(ctx.agentMemory, 'name', 'Zoe')
+    expect(await prompt()).not.toContain('Zoe')
+    const tool = ctx.tools.get('profile_update', root.agent)
+    const args = { dimension: 'name', value: 'Ana' }
+    expect(tool?.presentCall?.(args as never)).toMatchObject({ title: 'Profile: name' })
+    const run = () => tool?.execute(args, {} as never)
+    const render = (saved: boolean) => JSON.stringify(tool?.output.render(args, { saved }))
+    await expect(run()).resolves.toEqual({ saved: true })
+    expect(readProfile(ctx.agentMemory).map(trait => trait.value)).toEqual(['Ana'])
+    await setProfileEnabled(ctx.agentMemory, false)
+    await expect(run()).resolves.toEqual({ saved: false })
+    expect(render(true)).toContain('Profile updated')
+    expect(render(false)).toContain('nothing was recorded')
+    await root.dispose()
   })
 })
