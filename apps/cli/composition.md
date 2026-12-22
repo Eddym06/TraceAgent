@@ -162,8 +162,6 @@ flowchart LR
   cfg --> plugin_ta_base_goal_round_driver
   plugin_ta_base_command_goal["command-goal<br/>@eddym06/traceagent-command-goal"]
   cfg --> plugin_ta_base_command_goal
-  plugin_ta_base_plan_mode["plan-mode<br/>@eddym06/traceagent-plan-mode"]
-  cfg --> plugin_ta_base_plan_mode
   plugin_ta_base_token_meter["token-meter<br/>@eddym06/traceagent-token-meter"]
   cfg --> plugin_ta_base_token_meter
   plugin_ta_base_compaction_basic["compaction-basic<br/>@eddym06/traceagent-compaction-basic"]
@@ -311,7 +309,6 @@ flowchart LR
 | `goal` | `@eddym06/traceagent-goal` |
 | `goal-round-driver` | `@eddym06/traceagent-goal-round-driver` |
 | `command-goal` | `@eddym06/traceagent-command-goal` |
-| `plan-mode` | `@eddym06/traceagent-plan-mode` |
 | `token-meter` | `@eddym06/traceagent-token-meter` |
 | `compaction-basic` | `@eddym06/traceagent-compaction-basic` |
 | `command-compact` | `@eddym06/traceagent-command-compact` |

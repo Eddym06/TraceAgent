@@ -20,9 +20,6 @@ import {
   IconPlusOutline16, IconWarningOutline16, Toast, Tooltip,
   rememberPaste,
 } from '@eddym06/traceagent-client-ui-primitives'
-// Type-only: the `plan` projection key merge (the TodoDock posture — the
-// composer reads a host-computed value; the domain owns the key).
-import type {} from '@eddym06/traceagent-plan-mode/client'
 // Type-only: the `goal` projection key merge (hint disambiguation).
 import type {} from '@eddym06/traceagent-goal/client'
 // Type-only: the `sandboxReadGrants` projection key merge (approved folders).
@@ -67,10 +64,6 @@ export const InputBar = memo(function InputBar({
   const running = useSession(s => s.running) ?? false
   const subagent = useSession(s => s.subagent) ?? null
   const removed = useSession(s => s.removed) ?? false
-  // Plan mode swaps the composer placeholder (the projection is the folded
-  // host value; owner-prop placeholders — hero, session-unavailable — win).
-  const planActive = useProjection('plan', plan => plan !== undefined && (plan.pending ? !plan.active : plan.active))
-  // Absent (undefined: no frame yet) and cleared (null) both mean no goal.
   const hasGoal = useProjection('goal', goal => goal != null)
   // Session-maybe: the machine faces are absent together while no session is
   // current; the bar renders the same DOM inert instead of a parallel tree.
@@ -420,12 +413,9 @@ export const InputBar = memo(function InputBar({
     ? t('placeholder.parentOffline')
     : disabled
       ? t('placeholder.unavailable')
-      // The steer hint deliberately outranks the plan placeholder:
-      // while it shows, the whole-queue gesture is genuinely available
-      // (the gate never consults plan mode), so the actionable hint wins.
       : canSteerQueue
         ? t('placeholder.steerQueue')
-        : planActive ? t('placeholder.plan') : t('placeholder.default'))
+        : t('placeholder.default'))
 
   return (
     <div className={clsx(css.root, variant === 'hero' && css.hero)}>
@@ -531,7 +521,6 @@ export const InputBar = memo(function InputBar({
             <div className={css.modes}>
               {workspace}
               {grantsChip}
-              {sessionId === undefined ? null : renderSlot('conversation.input.plan', { locked })}
             </div>
             {input === undefined || sessionId === undefined
               ? null

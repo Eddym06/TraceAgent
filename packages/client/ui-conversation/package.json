@@ -86,7 +86,6 @@
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-llm-retry": "workspace:^",
     "@eddym06/traceagent-permission-presets": "workspace:^",
-    "@eddym06/traceagent-plan-mode": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-token-meter": "workspace:^",

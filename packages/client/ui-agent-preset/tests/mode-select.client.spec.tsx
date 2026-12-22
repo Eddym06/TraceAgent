@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 /**
- * The composer's mode menu: the per-mode glyphs, the mode switch with its Full
- * Access acknowledgement and refusal text, the per-mode access selector and
- * badge, the instructions editor, the turn limit, and the portaled card.
+ * The composer's mode menu: the glyphs, the mode cards and refusal text, the
+ * access control of the mode in use, the instructions editor, the turn limit,
+ * and the portaled card.
  */
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector } from '@eddym06/traceagent-client-test-runtime'
 import { createSnapshotStore } from '@eddym06/traceagent-client-store'
-import { ModeIcon } from '../src/client/ModeIcon.tsx'
+import { AccessIcon, ModeIcon } from '../src/client/ModeIcon.tsx'
 import { ACCESS_LEVELS, ModeSelect, type ModeSelectProps } from '../src/client/ModeSelect.tsx'
 import type { AgentPresetSettingsState } from '../src/client/settings-store.ts'
 import { en } from '../src/client/locales.ts'
@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 describe('ModeIcon', () => {
-  it.each(['agent', 'plan', 'manual', 'creator'])('draws a glyph for %s', (id) => {
+  it.each(['agent', 'manual', 'creator'])('draws a glyph for %s', (id) => {
     const { container } = render(<>{ModeIcon({ id, size: 14 })}</>)
     const svg = container.querySelector('svg')!
     expect(svg.getAttribute('width')).toBe('14')
@@ -29,17 +29,25 @@ describe('ModeIcon', () => {
   it('draws nothing for a user-authored preset', () => {
     expect(ModeIcon({ id: 'mine', size: 14 })).toBeNull()
   })
+
+  it.each(['full-access', 'semi-access', 'workspace-write'])('draws a glyph for the %s level', (access) => {
+    const { container } = render(<AccessIcon access={access} />)
+    expect(container.querySelector('svg')).not.toBeNull()
+  })
+
+  it('draws nothing for a level without a glyph', () => {
+    expect(render(<AccessIcon access="custom" />).container.firstChild).toBeNull()
+  })
 })
 
 const ROSTER: AgentPresetSettingsState = {
   status: 'ready',
   error: null,
   instructions: { agent: 'be brief' },
-  modeAccess: { agent: 'semi-access', plan: 'workspace-write' },
+  modeAccess: { agent: 'semi-access', manual: 'workspace-write' },
   options: [
     { id: 'creator', trust: 'system' },
     { id: 'agent', trust: 'system' },
-    { id: 'plan', trust: 'system' },
     { id: 'manual', trust: 'system' },
     { id: 'mine', trust: 'user', name: 'Mine' },
   ],
@@ -93,12 +101,12 @@ function modeRows(card: HTMLElement): HTMLElement[] {
   return within(card).getAllByRole('button').filter(button => button.getAttribute('aria-pressed') !== null)
 }
 
-/** One mode row of an open card, by the start of its visible text. */
+/** One mode card of an open menu, by the start of its visible text. */
 function modeRow(card: HTMLElement, name: string): HTMLElement {
   return modeRows(card).find(button => (button.textContent ?? '').startsWith(name))!
 }
 
-/** The access selector of one mode in an open card. */
+/** The access control of the mode in use. */
 function accessGroup(card: HTMLElement, name: string): HTMLElement {
   return within(card).getByRole('radiogroup', { name: `Access for ${name}` })
 }
@@ -113,6 +121,7 @@ describe('ModeSelect', () => {
     expect(view.load).toHaveBeenCalled()
     const trigger = screen.getByRole('button', { name: 'Mode: Agent' })
     expect(trigger.getAttribute('data-mode')).toBe('agent')
+    expect(trigger.textContent).toBe('Agent')
     expect(trigger.getAttribute('title')).toBe(`Agent · ${en.accessSemi} · ${en.presetAgentDescription}`)
   })
 
@@ -124,35 +133,35 @@ describe('ModeSelect', () => {
     expect(screen.getByRole('button', { name: 'Mode: Manual' })).toBeTruthy()
   })
 
-  it('lists Agent, Plan and Creator with their access beside the name, and hides Manual', () => {
+  it('lists a card per mode with what it does, and marks the one in use', () => {
     const view = mount({ current: 'agent' })
     const card = openMenu('Agent')
     expect(view.container.contains(card)).toBe(false)
     expect(document.body.contains(card)).toBe(true)
     const rows = modeRows(card)
     expect(rows.map(row => row.textContent)).toEqual([
-      `Agent${en.accessSemi}`, `Plan${en.accessSandbox}`, 'Creator', 'Mine',
+      `Agent${en.agentSummary}`, `Manual${en.manualSummary}`, `Creator${en.creatorSummary}`, 'Mine',
     ])
     expect(rows.every(row => row.querySelector('svg') !== null)).toBe(true)
     expect(rows[0]!.getAttribute('aria-pressed')).toBe('true')
-    expect(rows[0]!.querySelector('[data-access]')!.getAttribute('data-access')).toBe('semi-access')
-    // Only Agent and Plan carry the access selector.
+    // One access control, for the mode in use.
     expect(within(card).getAllByRole('radiogroup').map(group => group.getAttribute('aria-label')))
-      .toEqual(['Access for Agent', 'Access for Plan'])
+      .toEqual(['Access for Agent'])
     expect(within(accessGroup(card, 'Agent')).getByRole('radio', { name: en.accessSemi }).getAttribute('aria-checked')).toBe('true')
+    expect(within(card).getByText(en.accessSemiHint)).toBeTruthy()
   })
 
-  it('keeps Manual listed while a session still runs it, on Sandbox by default', () => {
+  it('runs on Full access until the user picks another level', () => {
     mount({ current: 'manual', roster: { modeAccess: {} } })
     const card = openMenu('Manual')
-    expect(modeRow(card, 'Manual').textContent).toBe(`Manual${en.accessSandbox}`)
+    expect(within(accessGroup(card, 'Manual')).getByRole('radio', { name: en.accessFull }).getAttribute('aria-checked')).toBe('true')
   })
 
-  it('shows no badge for an access the selector does not offer', () => {
+  it('shows no access sentence for a level the menu does not offer', () => {
     mount({ current: 'agent', roster: { modeAccess: { agent: 'read-only' } } })
     expect(screen.getByRole('button', { name: 'Mode: Agent' }).getAttribute('title')).toBe(`Agent · ${en.presetAgentDescription}`)
     const card = openMenu('Agent')
-    expect(modeRow(card, 'Agent').textContent).toBe('Agent')
+    expect(within(card).queryByText(en.accessFullHint)).toBeNull()
   })
 
   it('offers only the access levels the host has, and no selector when it has none of them', () => {
@@ -165,45 +174,26 @@ describe('ModeSelect', () => {
     expect(within(card).queryByRole('radiogroup')).toBeNull()
   })
 
-  it('switches mode without a prompt unless the target mode runs with Full Access', async () => {
+  it('switches mode in one press', async () => {
     const view = mount({ current: 'agent' })
-    fireEvent.click(modeRow(openMenu('Agent'), 'Plan'))
-    await waitFor(() => { expect(view.select).toHaveBeenCalledWith('s1', 'plan') })
+    fireEvent.click(modeRow(openMenu('Agent'), 'Manual'))
+    await waitFor(() => { expect(view.select).toHaveBeenCalledWith('s1', 'manual') })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('does nothing when the current mode is chosen again', () => {
-    const view = mount({ current: 'plan' })
-    fireEvent.click(modeRow(openMenu('Plan'), 'Plan'))
+    const view = mount({ current: 'manual' })
+    fireEvent.click(modeRow(openMenu('Manual'), 'Manual'))
     expect(view.select).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks for an acknowledgement before moving to a mode that runs with Full Access', async () => {
-    const view = mount({ current: 'plan', roster: { modeAccess: { agent: 'full-access' } } })
-    fireEvent.click(modeRow(openMenu('Plan'), 'Agent'))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(en.fullWarnTitle.replace('{name}', 'Agent'))).toBeTruthy()
-    fireEvent.click(within(dialog).getByRole('button', { name: en.agentWarnConfirm }))
-    expect(view.select).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('checkbox'))
-    fireEvent.click(within(dialog).getByRole('button', { name: en.agentWarnConfirm }))
-    await waitFor(() => { expect(view.select).toHaveBeenCalledWith('s1', 'agent') })
-  })
-
-  it('cancels the acknowledgement without switching', async () => {
-    const view = mount({ current: 'plan', roster: { modeAccess: { agent: 'full-access' } } })
-    fireEvent.click(modeRow(openMenu('Plan'), 'Agent'))
-    fireEvent.click(within(await screen.findByRole('dialog')).getAllByRole('button', { name: en.agentWarnCancel })[0]!)
-    await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
-    expect(view.select).not.toHaveBeenCalled()
-  })
-
-  it('offers only switchable modes once the conversation started', () => {
+  it('offers only switchable modes once the conversation started, and says why', () => {
     mount({ current: 'agent', started: true })
     const card = openMenu('Agent')
     expect(modeRow(card, 'Creator')).toHaveProperty('disabled', true)
-    expect(modeRow(card, 'Plan')).toHaveProperty('disabled', false)
+    expect(modeRow(card, 'Creator').textContent).toBe(`Creator${en.modeLocked}`)
+    expect(modeRow(card, 'Manual')).toHaveProperty('disabled', false)
   })
 
   it('locks every other mode while a started session runs Creator', () => {
@@ -214,24 +204,14 @@ describe('ModeSelect', () => {
     expect(within(card).queryByRole('radiogroup')).toBeNull()
   })
 
-  it('saves a new access level for a mode and reloads the roster', async () => {
+  it('saves a new access level at once and reloads the roster', async () => {
     const view = mount({ current: 'agent' })
-    const plan = accessGroup(openMenu('Agent'), 'Plan')
-    fireEvent.click(within(plan).getByRole('radio', { name: en.accessSandbox }))
+    const group = accessGroup(openMenu('Agent'), 'Agent')
+    fireEvent.click(within(group).getByRole('radio', { name: en.accessSemi }))
     expect(view.setAccess).not.toHaveBeenCalled()
-    fireEvent.click(within(plan).getByRole('radio', { name: en.accessSemi }))
-    await waitFor(() => { expect(view.setAccess).toHaveBeenCalledWith('s1', 'plan', 'semi-access') })
-    await waitFor(() => { expect(view.load).toHaveBeenCalledTimes(2) })
-  })
-
-  it('asks before Full Access, then saves it on confirmation', async () => {
-    const view = mount({ current: 'agent' })
-    fireEvent.click(within(accessGroup(openMenu('Agent'), 'Agent')).getByRole('radio', { name: en.accessFull }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(en.fullWarnTitle.replace('{name}', 'Agent'))).toBeTruthy()
-    fireEvent.click(within(dialog).getByRole('checkbox'))
-    fireEvent.click(within(dialog).getByRole('button', { name: en.fullWarnConfirm }))
+    fireEvent.click(within(group).getByRole('radio', { name: en.accessFull }))
     await waitFor(() => { expect(view.setAccess).toHaveBeenCalledWith('s1', 'agent', 'full-access') })
+    await waitFor(() => { expect(view.load).toHaveBeenCalledTimes(2) })
   })
 
   it('shows a refused access change, and a generic failure when the call throws', async () => {
@@ -250,18 +230,18 @@ describe('ModeSelect', () => {
   })
 
   it('shows the host refusal beside the trigger, and a generic failure when the call throws', async () => {
-    mount({ current: 'plan', select: async () => 'Mode is locked' })
-    fireEvent.click(modeRow(openMenu('Plan'), 'Creator'))
+    mount({ current: 'manual', select: async () => 'Mode is locked' })
+    fireEvent.click(modeRow(openMenu('Manual'), 'Creator'))
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe(`Plan · ${en.accessSandbox} · Mode is locked`)
+      expect(screen.getByRole('button', { name: 'Mode: Manual' }).getAttribute('title')).toBe(`Manual · ${en.accessSandbox} · Mode is locked`)
     })
     // The reason also shows beside the trigger, so the revert is never silent.
     expect(screen.getByRole('alert').textContent).toBe('Mode is locked')
     cleanup()
-    mount({ current: 'plan', select: async () => { throw new Error('down') } })
-    fireEvent.click(modeRow(openMenu('Plan'), 'Creator'))
+    mount({ current: 'manual', select: async () => { throw new Error('down') } })
+    fireEvent.click(modeRow(openMenu('Manual'), 'Creator'))
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Mode: Plan' }).getAttribute('title')).toBe(`Plan · ${en.accessSandbox} · ${en.modeSwitchFailed}`)
+      expect(screen.getByRole('button', { name: 'Mode: Manual' }).getAttribute('title')).toBe(`Manual · ${en.accessSandbox} · ${en.modeSwitchFailed}`)
     })
   })
 
@@ -271,15 +251,15 @@ describe('ModeSelect', () => {
   })
 
   it('edits and saves the instructions of every mode, reporting a failed save', async () => {
-    const view = mount({ current: 'plan', saveInstructions: async () => 'disk full' })
-    fireEvent.click(within(openMenu('Plan')).getByRole('button', { name: en.customizeMenu }))
+    const view = mount({ current: 'manual', saveInstructions: async () => 'disk full' })
+    fireEvent.click(within(openMenu('Manual')).getByRole('button', { name: en.customizeMenu }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByRole('tab', { name: 'Plan' }).getAttribute('aria-selected')).toBe('true')
+    expect(within(dialog).getByRole('tab', { name: 'Manual' }).getAttribute('aria-selected')).toBe('true')
     fireEvent.click(within(dialog).getByRole('tab', { name: 'Agent' }))
     const editor = within(dialog).getByRole('textbox') as HTMLTextAreaElement
     expect(editor.value).toBe('be brief')
     fireEvent.change(editor, { target: { value: 'be careful' } })
-    fireEvent.click(within(dialog).getByRole('tab', { name: 'Plan' }))
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Manual' }))
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '   ' } })
     fireEvent.click(within(dialog).getByRole('button', { name: en.customizeSave }))
     await waitFor(() => { expect(within(dialog).getByRole('alert').textContent).toBe('disk full') })
@@ -291,8 +271,8 @@ describe('ModeSelect', () => {
   })
 
   it('reports a rejected save and closes the editor from Cancel', async () => {
-    mount({ current: 'plan', saveInstructions: async () => { throw new Error('x') } })
-    fireEvent.click(within(openMenu('Plan')).getByRole('button', { name: en.customizeMenu }))
+    mount({ current: 'manual', saveInstructions: async () => { throw new Error('x') } })
+    fireEvent.click(within(openMenu('Manual')).getByRole('button', { name: en.customizeMenu }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: en.customizeSave }))
     await waitFor(() => { expect(within(dialog).getByRole('alert').textContent).toBe(en.customizeFailed) })
@@ -344,12 +324,6 @@ describe('ModeSelect', () => {
     expect(screen.queryByRole('dialog')).not.toBeNull()
     fireEvent.keyDown(trigger, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('offers Implement on a started Plan session, which moves it to Agent', async () => {
-    const view = mount({ current: 'plan', started: true })
-    fireEvent.click(screen.getByRole('button', { name: en.implementPlan }))
-    await waitFor(() => { expect(view.select).toHaveBeenCalledWith('s1', 'agent') })
   })
 
   it('lists the access levels in the order the selector shows them', () => {

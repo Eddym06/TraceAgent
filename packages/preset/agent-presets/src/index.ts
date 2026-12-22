@@ -74,7 +74,7 @@ export interface AgentPresetSettings {
 }
 
 /** Permission preset a switchable mode starts on before the user picks one: Sandbox. */
-export const DEFAULT_MODE_ACCESS = 'workspace-write'
+export const DEFAULT_MODE_ACCESS = 'full-access'
 
 /** Longest custom instruction text kept per mode. */
 export const MAX_MODE_INSTRUCTION_CHARS = 8000
@@ -349,7 +349,7 @@ ${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
 
   /**
    * The access level one switchable mode runs with: the user's saved pick,
-   * else the deployment's {@link Config.defaultAccess}, else Sandbox.
+   * else the deployment's {@link Config.defaultAccess}, else Full access.
    * @param mode - a switchable mode id.
    * @returns the permission preset name.
    */
@@ -944,6 +944,7 @@ ${text.slice(0, MAX_MODE_INSTRUCTION_CHARS)}`
 
 /** Retired preset ids and the mode that replaced each. */
 const LEGACY_PRESETS: Readonly<Record<string, string>> = {
+  plan: 'agent',
   standard: 'agent', ptc: 'agent', minimal: 'manual', ask: 'manual', cordis: 'creator',
 }
 
@@ -957,7 +958,7 @@ interface PermissionPresetsFace {
 }
 
 /** Shipped modes that share one tool catalog, so a started session may switch between them. */
-const SWITCHABLE_MODES: ReadonlySet<string> = new Set(['manual', 'plan', 'agent'])
+const SWITCHABLE_MODES: ReadonlySet<string> = new Set(['agent', 'manual'])
 
 /** The composition file identity one standing generation was mounted from. */
 interface CompositionStamp {

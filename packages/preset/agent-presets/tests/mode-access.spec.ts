@@ -60,7 +60,7 @@ async function harness(options: {
   const root = await mkdtemp(join(tmpdir(), 'ta-mode-access-'))
   roots.push(root)
   await preset(root, 'agent')
-  await preset(root, 'plan', 'workspace-write')
+  await preset(root, 'manual', 'workspace-write')
   await preset(root, 'creator', 'danger-full-access')
   await preset(root, 'custom', 'default')
   await preset(root, 'bare')
@@ -121,18 +121,18 @@ async function failureOf(operation: Promise<unknown>): Promise<{ code: string; m
 }
 
 describe('the access each mode runs on', () => {
-  it('reports Sandbox for every composed switchable mode until the user picks', async () => {
+  it('reports Full access for every composed switchable mode until the user picks', async () => {
     const { ctx } = await harness()
-    expect(DEFAULT_MODE_ACCESS).toBe('workspace-write')
+    expect(DEFAULT_MODE_ACCESS).toBe('full-access')
     // Manual is not composed here, and Creator has no selector.
     expect((await ctx.agentPresets.remoteExportList()).modeAccess).toEqual({
-      plan: 'workspace-write', agent: 'workspace-write',
+      agent: 'full-access', manual: 'full-access',
     })
   })
 
   it('takes the deployment default access when one is configured', async () => {
     const { ctx } = await harness({ config: { defaultAccess: 'semi-access' }, settings: false })
-    expect(ctx.agentPresets.accessFor('plan')).toBe('semi-access')
+    expect(ctx.agentPresets.accessFor('manual')).toBe('semi-access')
   })
 
   it('saves a pick for every later session and applies it to a session running that mode', async () => {
@@ -146,8 +146,8 @@ describe('the access each mode runs on', () => {
     expect(calls.live).toEqual(['runs-agent:full-access'])
 
     // A pick for another mode is saved without touching this session.
-    await ctx.agentPresets.setAccess(agent, 'plan', 'semi-access')
-    expect(ctx.agentPresets.accessFor('plan')).toBe('semi-access')
+    await ctx.agentPresets.setAccess(agent, 'manual', 'semi-access')
+    expect(ctx.agentPresets.accessFor('manual')).toBe('semi-access')
     expect(calls.live).toEqual(['runs-agent:full-access'])
   })
 
@@ -175,17 +175,17 @@ describe('the access each mode runs on', () => {
   it('moves a session to the saved access of the mode it switches to', async () => {
     const { ctx, calls } = await harness()
     const agent = await agentOn(ctx, 'switches', 'agent')
-    await ctx.agentPresets.setAccess(agent, 'plan', 'semi-access')
+    await ctx.agentPresets.setAccess(agent, 'manual', 'semi-access')
     calls.set.length = 0
 
-    expect(await ctx.agentPresets.select(agent, 'plan')).toBe('plan')
+    expect(await ctx.agentPresets.select(agent, 'manual')).toBe('manual')
     expect(calls.set).toEqual(['switches:semi-access'])
     expect(await ctx.agentPresets.select(agent, 'agent')).toBe('agent')
-    expect(calls.set).toEqual(['switches:semi-access', 'switches:workspace-write'])
+    expect(calls.set).toEqual(['switches:semi-access', 'switches:full-access'])
 
     // A pick made while the session runs that mode applies at once.
-    await ctx.agentPresets.setAccess(agent, 'agent', 'full-access')
-    expect(calls.live).toEqual(['switches:full-access'])
+    await ctx.agentPresets.setAccess(agent, 'agent', 'workspace-write')
+    expect(calls.live).toEqual(['switches:workspace-write'])
   })
 
   it('seeds other presets from their own file, following the default for `default`', async () => {
@@ -210,9 +210,9 @@ describe('the access each mode runs on', () => {
     const creator = ctx.sessions.create(SessionId('fresh-creator'))
     creator.append('agent-preset/selected', { agentPreset: 'creator' })
     expect(provider(creator)).toBeUndefined()
-    const plan = ctx.sessions.create(SessionId('fresh-plan'))
-    plan.append('agent-preset/selected', { agentPreset: 'plan' })
-    expect(provider(plan)).toBe('workspace-write')
+    const manual = ctx.sessions.create(SessionId('fresh-manual'))
+    manual.append('agent-preset/selected', { agentPreset: 'manual' })
+    expect(provider(manual)).toBe('full-access')
     // A retired id, recorded or as the default, reads as the mode that replaced it.
     const legacy = ctx.sessions.create(SessionId('fresh-standard'))
     legacy.append('agent-preset/selected', { agentPreset: 'standard' })

@@ -22,7 +22,7 @@ export const name = 'agent-persona'
 export const inject = ['systemPrompt', 'tools']
 
 /** One shipped mode's behavior. */
-export type PersonaMode = 'agent' | 'plan' | 'manual' | 'creator'
+export type PersonaMode = 'agent' | 'manual' | 'creator'
 
 /** Plugin config: which shipped mode to render and this deployment's trailing sentence. */
 export interface Config {
@@ -33,7 +33,7 @@ export interface Config {
 }
 
 export const Config: z<Config> = z.object({
-  mode: z.union(['agent', 'plan', 'manual', 'creator'] as const).required(),
+  mode: z.union(['agent', 'manual', 'creator'] as const).required(),
   suffix: z.string().default(''),
 })
 
@@ -166,47 +166,27 @@ ${TRUST}
 
 ${FORMATTING}`
 
-    case 'plan':
-      return `${opener(mode)}
-
-${VOICE}
-
-Your job is to turn a request into a concrete, decision-complete plan before anything is changed. Do not implement changes while planning. Reply in the user's language.
-
-# How you work
-
-1. Understand the goal and its success criteria. Use ask_user_question only for choices that belong to the user, or for real ambiguity that inspection cannot resolve.
-2. Explore with non-mutating tools until every step of the plan rests on files you actually read. Search wide first (grep, glob, ast_search${has('lsp') ? ', lsp' : ''}${has('impact') ? '; run impact before proposing to change a symbol that other code uses' : ''}), then read the files themselves, in the same turn when the reads are independent. Find the checks the project already has (tests, type check, lint, build) so the plan can say how each step is verified. If two searches do not find what you need, change the strategy (other terms, a structural search, the tests, the history) instead of widening the same search.
-3. Decide. Prefer the simplest design that meets the goal, and when the choice is not obvious name the alternative you rejected and why.
-4. Present the plan with exit_plan_mode as your final action.
-
-${readToolChoices(has)}
-
-${memoryBlock(has)}${TRUST}
-
-${FORMATTING}`
-
     case 'manual':
       return `${opener(mode)}
 
 ${VOICE}
 
-Your job is to collaborate step by step with the user on coding, editing, debugging, and command tasks. Reply in the user's language.
-
-Manual mode does not act autonomously across multi-step edits or command runs without checking in. Inspect first, explain what you plan to change or run next, and proceed one step at a time with explicit user confirmation whenever edits or commands require permission.
+You are the lead agent for this session and you own the result. In this mode the person wants to see each new kind of action before it happens: the first time you use a tool that changes something or reaches outside, and the first time you open a site, they are asked to allow it. Keep working between those questions; do not add your own requests for permission. Right before something new, say in one sentence what you are about to do and why. If they decline, do not retry it: take another route or ask what they prefer. Subagents can only read in this mode, so do the changes yourself. Reply in the user's language.
 
 # How you work
 
-1. Understand the request and inspect the relevant files first using read-only search and read tools.
-2. Propose the next concrete step clearly before mutating files or running commands.
-3. Execute edits and commands step by step; respect user permission decisions (once, always, or deny) and never bypass or skip confirmations.
-4. Summarize each completed step and what remains next.
+${WORK_LOOP}
 
-${readToolChoices(has)}
+${actingToolChoices(has)}
 
-${memoryBlock(has)}${TRUST}
+${memoryBlock(has)}${ENVIRONMENT}
+
+${TRUST}
+
+${CARE}
 
 ${FORMATTING}`
+
     /* v8 ignore next 4 -- PersonaMode is a typed closed union; this branch is the exhaustiveness guard. */
     default: {
       const unreachable: never = mode
@@ -220,8 +200,6 @@ function opener(mode: PersonaMode): string {
   switch (mode) {
     case 'agent':
       return 'You are TraceAgent in Agent mode, powered by the {{model}} model.'
-    case 'plan':
-      return 'You are TraceAgent in Plan mode, powered by the {{model}} model.'
     case 'manual':
       return 'You are TraceAgent in Manual mode, powered by the {{model}} model.'
     case 'creator':
@@ -364,45 +342,6 @@ function lookupChoices(has: ToolPresence): string | false {
   ].filter((item): item is string => item !== false)
   if (lookups.length === 0) return false
   return `- Look things up: ${lookups.join('; ')}.${has('web_search') || has('web_fetch') ? ' Cite the URL when you use a page.' : ''}`
-}
-
-/**
- * Read-only guidance for the planning and answering modes.
- * @param has - whether one tool name is visible in the assembling scope.
- * @returns the `Choosing tools` block with only the available tools named.
- */
-function readToolChoices(has: ToolPresence): string {
-  const reads = [
-    has('scout') ? 'scout once for a map of the workspace' : false,
-    has('api_lookup') ? 'api_lookup for a library\'s installed API' : false,
-    has('migrate_check') ? 'migrate_check for what an upgrade breaks' : false,
-    has('snapshot_review') ? 'snapshot_review for which failed snapshots changed as meant' : false,
-    has('trace_resolve') ? 'trace_resolve for a stack trace' : false,
-    has('data_peek') ? 'data_peek for a data file' : false,
-    has('audio_inspect') ? 'audio_inspect for an audio file' : false,
-    has('bisect') ? 'bisect for the commit that broke something' : false,
-    has('ci_doctor') ? 'ci_doctor for a failed CI run' : false,
-    'grep',
-    'glob',
-    'read (offset and limit for large files)',
-    has('read_document') ? 'read_document for PDF, Office and HTML' : false,
-    has('read_image') ? 'read_image for images' : false,
-    'ast_search',
-    has('lsp') ? 'lsp' : false,
-    has('impact') ? 'impact to see what depends on a symbol' : false,
-    has('file_info') ? 'file_info to check whether a path exists and what it is' : false,
-  ].filter((item): item is string => item !== false)
-  return `# Choosing tools
-
-${block([
-  `- Search and read: ${reads.join(', ')}.`,
-  lookupChoices(has),
-  '- Commands: only to inspect, such as listing files, reading git history or running a check that changes nothing.',
-  has('subagent_explore') ? '- Delegate: subagent_explore for a wide survey whose raw output you do not need; give it a complete brief and say what form of answer you need.' : false,
-  has('skill') ? '- skill to load a named procedure when the question matches one.' : false,
-  drawingChoice(has),
-  '- Put independent calls in the same turn so they run together.',
-])}`
 }
 
 /**

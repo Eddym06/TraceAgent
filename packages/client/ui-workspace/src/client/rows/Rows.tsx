@@ -248,9 +248,6 @@ function sessionStatuses(
     case 'approval':
       pending = { state: 'warning', label: t('status.waitingApproval') }
       break
-    case 'plan-review':
-      pending = { state: 'warning', label: t('status.planReview') }
-      break
     case 'question':
       pending = { state: 'warning', label: t('status.waitingAnswer') }
       break

@@ -73,7 +73,6 @@ LEGACY_CUSTOM_DISABLED_ROWS = (
     "goal",
     "goal-round-driver",
     "command-goal",
-    "plan-mode",
     "skill",
     "skill-filesystem",
     "tool-fs",

@@ -439,9 +439,6 @@
     - id: ui-remote-access
       name: '@eddym06/traceagent-client-ui-remote-access'
 
-    # Plan control: the composer plan seat over the plan projection + /plan channel.
-    - id: ui-plan
-      name: '@eddym06/traceagent-client-ui-plan'
 
     - id: ui-user-questions
       name: '@eddym06/traceagent-client-ui-user-questions'
@@ -576,9 +573,6 @@
   disabled: true
 
 - id: tool-goal
-  disabled: true
-
-- id: plan-mode
   disabled: true
 
 # The token METER stays on the host plane; only the compaction backend that

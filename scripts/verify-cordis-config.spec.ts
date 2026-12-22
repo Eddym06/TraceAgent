@@ -57,7 +57,7 @@ describe('shipped agent preset synchronization', () => {
     expect(validatePresetPlaneSeparation()).toEqual([])
   })
 
-  it('keeps `manual`, `plan` and `creator` at least as complete as `agent`', () => {
+  it('keeps `manual` and `creator` at least as complete as `agent`', () => {
     expect(validateShippedPresetParity()).toEqual([])
   })
 
@@ -67,8 +67,7 @@ describe('shipped agent preset synchronization', () => {
       const presetRoot = join(fixture, 'packages/preset/agent-presets/presets')
       for (const [id, body] of [
         ['agent', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
-        ['plan', ''],
-        ['manual', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
+        ['manual', ''],
         ['creator', "- id: shared-tool\n  name: '@eddym06/traceagent-shared'\n"],
       ] as const) {
         mkdirSync(join(presetRoot, id), { recursive: true })
@@ -78,7 +77,7 @@ describe('shipped agent preset synchronization', () => {
       const problems = validateShippedPresetParity(fixture)
 
       expect(problems).toEqual([
-        expect.stringContaining('presets/plan/agent.cordis.yml: row "shared-tool" is declared by the `agent` preset but missing here'),
+        expect.stringContaining('presets/manual/agent.cordis.yml: row "shared-tool" is declared by the `agent` preset but missing here'),
       ])
     } finally {
       rmSync(fixture, { recursive: true, force: true })

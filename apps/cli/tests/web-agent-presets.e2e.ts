@@ -267,7 +267,7 @@ describe('the shipped Web composition', () => {
       // while the platform shell and any optional-provider tool stay out of it.
       expect(toolNames(ctx, handle.agent)).toEqual(expect.arrayContaining([
         'ask_user_question', 'ast_replace', 'ast_search', 'browser_navigate', 'create_goal', 'edit',
-        'exit_plan_mode', 'get_goal', 'impact', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
+        'get_goal', 'impact', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
         'list_agents', 'lsp', 'memory_remember', 'multi_file_edit', 'present', 'ralph', 'read',
         'read_document', 'read_image', 'schedule_create', 'send_message', 'skill', 'subagent',
         'subagent_explore', 'subagent_fork', SHELL, 'todo_write', 'update_goal', 'web_fetch',

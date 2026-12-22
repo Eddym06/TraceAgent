@@ -62,14 +62,14 @@ describe('deriveGroups', () => {
     const sessions = list(awaiting)
     const attention: ReadonlyMap<SessionId, SessionPendingInteractionBase> = new Map([[
       awaiting.id,
-      { key: 'question:1', kind: 'plan-review', sessionId: awaiting.id },
+      { key: 'question:1', kind: 'question', sessionId: awaiting.id },
     ]])
     const grouped = deriveGroups(
       sessions, [workspace('project', ['awaiting'])], noArchive, attention, view(['project']),
     )
-    expect(grouped[0]!.sessions[0]).toMatchObject({ pendingInteraction: 'plan-review', running: true })
+    expect(grouped[0]!.sessions[0]).toMatchObject({ pendingInteraction: 'question', running: true })
     expect(deriveFlat(sessions, noArchive, attention)[0])
-      .toMatchObject({ pendingInteraction: 'plan-review', running: true })
+      .toMatchObject({ pendingInteraction: 'question', running: true })
   })
 
   it.each(['approval', 'question'] as const)(
@@ -377,7 +377,7 @@ describe('deriveSearchResults', () => {
       ' NEEDLE ',
       noArchive,
       new Map([[titleHit.id, {
-        key: 'question:1', kind: 'plan-review', sessionId: titleHit.id,
+        key: 'question:1', kind: 'question', sessionId: titleHit.id,
       }]]),
       {
         items: [
@@ -399,7 +399,7 @@ describe('deriveSearchResults', () => {
           workspace: 'Alpha',
           running: false,
           runningSubagentCount: 0,
-          pendingInteraction: 'plan-review',
+          pendingInteraction: 'question',
           completed: false,
           hasActiveSchedule: false,
           snippet: 'title session body excerpt',

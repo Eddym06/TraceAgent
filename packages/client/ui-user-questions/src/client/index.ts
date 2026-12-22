@@ -28,7 +28,7 @@ import { QuestionComposer } from './QuestionComposer.tsx'
 import { en, es, type QuestionKey } from './locales.ts'
 
 export type {
-  PendingQuestion, PlanReview, QuestionAnswer, QuestionComposerProps, QuestionWait,
+  PendingQuestion, QuestionAnswer, QuestionComposerProps, QuestionWait,
 } from './contract/slots.ts'
 export type { QuestionKey } from './locales.ts'
 
@@ -89,7 +89,7 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-user-questions: dictionaries')
   const questionDraftStore = createQuestionDraftStore()
   const registerPendingInteraction = ctx.uiSession.registerPendingInteraction<PendingQuestion>(
-    pending => pending.kind === 'plan-review' ? 2 : 1,
+    () => 1,
   )
   ctx.slots.inject('conversation.composer', () => ctx.slots.register(
     {

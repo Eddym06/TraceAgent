@@ -34,3 +34,27 @@
     width: 100%;
   }
 }
+
+/* The one thing to know before starting: what the agent may do without asking. */
+.access {
+  margin: 10px 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--ta-warn) 35%, transparent);
+  border-radius: var(--ta-radius-md);
+  background: color-mix(in srgb, var(--ta-warn) 10%, transparent);
+  color: var(--ta-ink);
+  font-size: var(--ta-text-sm);
+  line-height: 1.45;
+}
+
+.access p {
+  margin: 0;
+}
+
+.accessTitle {
+  color: var(--ta-warn-label);
+  font-weight: 600;
+}

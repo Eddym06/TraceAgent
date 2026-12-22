@@ -170,7 +170,6 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   ask_user_question: 'read-only',
   propose_next_actions: 'read-only',
   show_widget: 'read-only',
-  exit_plan_mode: 'read-only',
   todo_write: 'read-only',
   create_goal: 'read-only',
   get_goal: 'read-only',

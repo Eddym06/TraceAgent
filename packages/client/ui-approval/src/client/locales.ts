@@ -9,6 +9,7 @@ export const en = {
   'detail.aria': 'Approval details',
   escalation: 'Tool {toolName} requests privileged execution',
   consequence: 'Rejecting denies this request; the tool will not run with elevated access.',
+  'consequence.manual': 'If you reject, I will find another way or ask you.',
   reject: 'Reject',
   allowOnce: 'Allow once',
   'outcome.rejected.title': 'Approval rejected',
@@ -36,6 +37,9 @@ export const en = {
   'reason.gitPush': 'Confirmation required before running git push (Settings -> Permission)',
   'reason.deleteFiles': 'Confirmation required before deleting files (Settings -> Permission)',
   'reason.shell': 'Confirmation required before running shell commands (Settings -> Permission)',
+  'reason.manualTool': 'First time using {tool} in this conversation. If you allow it, I will not ask about it again here.',
+  'reason.manualSite': 'First visit to {site} in this conversation. If you allow it, I will not ask about this site again here.',
+  'reason.manualBoth': 'First time using {tool}, and first visit to {site}. If you allow it, I will not ask about either again here.',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -44,6 +48,7 @@ export const es: Record<keyof typeof en, string> = {
   'detail.aria': 'Detalles de la aprobación',
   escalation: 'La herramienta {toolName} solicita ejecución con privilegios',
   consequence: 'Rechazar deniega esta solicitud; la herramienta no se ejecutará con acceso elevado.',
+  'consequence.manual': 'Si lo rechazas, buscaré otra forma o te preguntaré.',
   reject: 'Rechazar',
   allowOnce: 'Permitir una vez',
   'outcome.rejected.title': 'Aprobación rechazada',
@@ -71,4 +76,7 @@ export const es: Record<keyof typeof en, string> = {
   'reason.gitPush': 'Se necesita confirmación antes de ejecutar git push (Ajustes -> Permisos)',
   'reason.deleteFiles': 'Se necesita confirmación antes de borrar archivos (Ajustes -> Permisos)',
   'reason.shell': 'Se necesita confirmación antes de ejecutar comandos de terminal (Ajustes -> Permisos)',
+  'reason.manualTool': 'Primera vez que uso {tool} en esta conversación. Si lo permites, no volveré a preguntarte por esto aquí.',
+  'reason.manualSite': 'Primera visita a {site} en esta conversación. Si lo permites, no volveré a preguntarte por este sitio aquí.',
+  'reason.manualBoth': 'Primera vez que uso {tool} y primera visita a {site}. Si lo permites, no volveré a preguntarte por ninguno aquí.',
 }

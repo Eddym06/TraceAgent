@@ -372,6 +372,8 @@ describe('trustReadRoot', () => {
     await read()
     expect(reasons).toHaveLength(0)
     second()
+    // A disposer that runs again finds nothing left to withdraw.
+    second()
     await read()
     expect(reasons).toHaveLength(1)
   })

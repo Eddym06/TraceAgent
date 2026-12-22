@@ -30,7 +30,6 @@ import EditValidation from '@eddym06/traceagent-edit-validation'
 import { AttachmentStore } from '@eddym06/traceagent-attachment'
 import type { ImageAttachmentLimits, ImageAttachmentRef, SaveImageAttachment, StoredImageAttachment } from '@eddym06/traceagent-attachment'
 import UserQuestionService from '@eddym06/traceagent-user-questions'
-import PlanModeController from '@eddym06/traceagent-plan-mode'
 import WebRuntime from '@eddym06/traceagent-web'
 import * as WebSearchExa from '@eddym06/traceagent-web-search-exa'
 import * as WebFetchLocal from '@eddym06/traceagent-web-fetch-http'
@@ -265,18 +264,6 @@ const TOOL_PACKAGES: ToolPackage[] = [
     async mount() {},
     note:
       'Owned by the tool registry as a reserved transport outside filterable capability layers under `mode: ptc` / `mode: both` (see the PTC mode Agent Note). Under `ptc` it is the registry\'s only wire contribution; the other visible capabilities are declared in a generated SDK section in the loaded runtime\'s language, and a program calls them through bindings scheduled under the native concurrency contract (submission-ordered starts and policy; concurrency-safe bodies overlap up to `maxParallelSubCalls`) that re-enter the complete guarded tool pipeline and link each nested execution to this outer result.',
-  },
-  {
-    pkg: '@eddym06/traceagent-plan-mode',
-    dir: 'plan-mode',
-    source: 'packages/plan/plan-mode/src/index.ts',
-    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.userQuestions (execution time, opportunistic)'],
-    writes: ['tool/call', 'plan/mode inactive on an approved review', 'tool/result'],
-    async mount(ctx) {
-      await ctx.plugin(PlanModeController, { section: 'Tool catalog schema harvest.' })
-    },
-    note:
-      'exit_plan_mode stays in the model-facing schema while planning is inactive so transitions add no tool-catalog churn on top of the plan-policy change. Its execute path rejects calls outside plan mode; in plan mode it presents the plan over the user-questions seam (approve / keep planning with feedback), and approval logs plan mode inactive at the step boundary.',
   },
   {
     pkg: '@eddym06/traceagent-tool-bash',

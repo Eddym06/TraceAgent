@@ -67,7 +67,7 @@ const EXPECTED_TOOLS = [
   'delete',
   'edit',
   'enable_tools',
-  'exit_plan_mode',
+
   'file_info',
   'get_goal',
   'impact',

@@ -34,7 +34,7 @@ Four presets ship in this package. `plan` and `ask` run the same tool catalog as
 | Preset | Contains |
 |---|---|
 | `agent` | The autonomous lead agent: file tools, search, structural search and rewrite (`ast_search`, `ast_replace`), atomic multi-file edit (`multi_file_edit`), shell, background jobs, skills, goals, plan mode, compaction, delegation, workflows, web tools, and [explicit file delivery](../../client/ui-deliverables/README.md#explicit-deliveries) |
-| `plan` | `agent`'s catalog with a planning-only persona: explores, decides, and presents a decision-complete plan through `exit_plan_mode` |
+| `manual` | `agent`'s catalog; the permission service asks the first time a conversation uses a tool that can change something or reach outside, and the first time it opens a site |
 | `ask` | `agent`'s catalog with an evidence-first answering persona; the access selector starts read-only |
 | `creator` | `agent` plus the Cordis plugin-authoring toolset and the composition-editing skill |
 

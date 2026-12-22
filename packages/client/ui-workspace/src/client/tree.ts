@@ -35,7 +35,7 @@ export function owningGroupKey(
 }
 
 /** Pending interaction kinds with dedicated Workspace-row presentation. */
-export type SessionPendingInteractionStatus = 'approval' | 'plan-review' | 'question'
+export type SessionPendingInteractionStatus = 'approval' | 'question'
 type SessionPendingInteractions = ReadonlyMap<SessionId, SessionPendingInteractionBase>
 
 /** One top-level session row in a group or the flat list. */
@@ -247,7 +247,6 @@ function groupByWorkspace(
 function visiblePendingKind(kind: string | undefined): SessionPendingInteractionStatus | undefined {
   switch (kind) {
     case 'approval':
-    case 'plan-review':
     case 'question':
       return kind
     default:

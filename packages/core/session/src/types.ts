@@ -302,6 +302,11 @@ export type RequestHeaderReason = 'initial' | 'resume' | 'change' | 'series'
  */
 export interface SessionEventMap {
   /**
+   * Written by builds that had Plan mode. Nothing writes or reads it now; it
+   * stays declared so a conversation that recorded it still opens.
+   */
+  'plan/mode': { active: boolean }
+  /**
    * Opens turn `turn` before the loop claims queued input or runs pre-step.
    * Rejection, empty input, cancellation, or failure may close it with no
    * step; otherwise the following identified `user/message` event or batch

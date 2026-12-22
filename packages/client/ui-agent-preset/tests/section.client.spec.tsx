@@ -97,7 +97,6 @@ describe('the preset list', () => {
     // Display copy is what a picker reads; the id stays visible as the key the
     // composition and the session header actually carry.
     expect(screen.getByText('Manual')).toBeTruthy()
-    expect(screen.getByText('Plan')).toBeTruthy()
     expect(screen.getByText('Agent')).toBeTruthy()
     expect(screen.queryByText('Standard mode')).toBeNull()
     const mine = rowFor('mine')

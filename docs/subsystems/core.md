@@ -509,7 +509,7 @@ async list(): Promise<AgentPreset[]>
 
 /**
  * The access level one switchable mode runs with: the user's saved pick,
- * else the deployment's {@link Config.defaultAccess}, else Sandbox.
+ * else the deployment's {@link Config.defaultAccess}, else Full access.
  * @param mode - a switchable mode id.
  * @returns the permission preset name.
  */

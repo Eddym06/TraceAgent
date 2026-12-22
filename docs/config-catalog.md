@@ -2030,6 +2030,8 @@ export interface Config {
    * sandbox and approval defaults is used.
    */
   defaultPreset?: string
+  /** Tools Manual mode never asks about. Defaults to {@link DEFAULT_MANUAL_FREE_TOOLS}. */
+  manualFreeTools?: string[]
 }
 
 /** One preset's sandbox/approval bundle and optional client presentation. */
@@ -2058,7 +2060,7 @@ export type PresetAsks = 'all' | 'risky' | 'rules'
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:346`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:368`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -2088,22 +2090,6 @@ export interface Config {
 ```
 
 Source: [`packages/preset/persona/src/index.ts:30`](../packages/preset/persona/src/index.ts)
-
-<a id="eddym06traceagent-plan-mode"></a>
-
-## `@eddym06/traceagent-plan-mode`
-
-Requires: `tools` · `systemPrompt` · `sessionProjections`
-
-```ts config-catalog
-/** Deployment-owned plan guidance. */
-export interface PlanModeConfig {
-  /** Guidance rendered as the `plan:policy` prompt section while plan mode is active. */
-  section: string
-}
-```
-
-Source: [`packages/plan/plan-mode/src/index.ts:64`](../packages/plan/plan-mode/src/index.ts)
 
 <a id="eddym06traceagent-plugin-package-inventory-deepseek"></a>
 
@@ -4881,7 +4867,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-next-actions` ([`packages/client/ui-next-actions/src/index.ts`](../packages/client/ui-next-actions/src/index.ts))
 - `@eddym06/traceagent-client-ui-open-in-app` ([`packages/client/ui-open-in-app/src/index.ts`](../packages/client/ui-open-in-app/src/index.ts))
 - `@eddym06/traceagent-client-ui-permission-presets` ([`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts))
-- `@eddym06/traceagent-client-ui-plan` ([`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts))
 - `@eddym06/traceagent-client-ui-reference` ([`packages/client/ui-reference/src/index.ts`](../packages/client/ui-reference/src/index.ts))
 - `@eddym06/traceagent-client-ui-remote-access` ([`packages/client/ui-remote-access/src/index.ts`](../packages/client/ui-remote-access/src/index.ts))
 - `@eddym06/traceagent-client-ui-renderer` ([`packages/client/ui-renderer/src/index.ts`](../packages/client/ui-renderer/src/index.ts))

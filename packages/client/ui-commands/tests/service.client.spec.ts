@@ -301,7 +301,6 @@ describe('candidates', () => {
       { definitionId: CommandDefinitionId('@eddym06/traceagent-command-feedback'), name: 'feedback', description: 'Record feedback about this session', input: { hint: '<text>' } },
       { definitionId: CommandDefinitionId('@eddym06/traceagent-command-goal'), name: 'goal', description: 'Set or view the goal for a long-running task', input: { hint: '<objective>', attachments: true } },
       { definitionId: CommandDefinitionId('@eddym06/traceagent-permission-presets'), name: 'permission', description: 'Switch the permission preset (sandbox mode + approval policy)', input: { hint: '<preset>' } },
-      { definitionId: CommandDefinitionId('@eddym06/traceagent-plan-mode'), name: 'plan', description: 'Enter or leave plan mode', input: { hint: '[off|message]', attachments: true } },
       { name: 'deploy', description: 'third-party command' },
     ]
     const Glyph = () => null
@@ -327,10 +326,10 @@ describe('candidates', () => {
       command.register(fileContribution())
       const rows = await source.candidates(proj('s1'), req(''))
       expect(rows.map(row => row.name)).toEqual([
-        'file', 'goal', 'plan', 'feedback', 'compact', 'permission', 'model', 'export', 'deploy',
+        'file', 'goal', 'feedback', 'compact', 'permission', 'model', 'export', 'deploy',
       ])
       expect(rows.map(row => row.section)).toEqual([
-        ...Array<string>(4).fill('command:section.add'),
+        ...Array<string>(3).fill('command:section.add'),
         ...Array<string>(5).fill('command:section.commands'),
       ])
       expect(rows[1]).toEqual({
@@ -342,9 +341,9 @@ describe('candidates', () => {
         section: 'command:section.add',
       })
       expect(rows[0]).toEqual({ name: 'file', label: 'command:label.file', icon: Glyph, section: 'command:section.add' })
-      expect(rows[6]).toMatchObject({ name: 'model', label: 'Model', description: 'Select the model for this conversation', icon: Glyph })
+      expect(rows[5]).toMatchObject({ name: 'model', label: 'Model', description: 'Select the model for this conversation', icon: Glyph })
       // A third-party command keeps its catalog text and gets no glyph.
-      expect(rows[8]).toEqual({ name: 'deploy', description: 'third-party command', section: 'command:section.commands' })
+      expect(rows[7]).toEqual({ name: 'deploy', description: 'third-party command', section: 'command:section.commands' })
     })
 
     it('a same-name override keeps its own presentation even when it copies the first-party description', async () => {
@@ -364,7 +363,7 @@ describe('candidates', () => {
       onTestFinished(() => fiber.dispose())
       await warm(proj('s1'))
       const rows = await source.candidates(proj('s1'), req(''))
-      for (const name of ['goal', 'plan', 'feedback'] as const) {
+      for (const name of ['goal', 'feedback'] as const) {
         expect(rows.find(row => row.name === name)?.label).toBe(dictionary[`label.${name}`])
         const picked = menuPick(source, name, proj('s1'))
         expect(picked).toHaveProperty('claim.token', `/${dictionary[`token.${name}`]} `)
@@ -384,7 +383,7 @@ describe('candidates', () => {
       await expect(names('label.goal')).resolves.toEqual(['goal'])
       await expect(names('ex')).resolves.toEqual(['export'])
       // Prefix hits lead; the empty-query section order no longer applies.
-      await expect(names('pl')).resolves.toEqual(['plan', 'deploy'])
+      await expect(names('pl')).resolves.toEqual(['deploy'])
       const rows = await source.candidates(proj('s1'), req('pl'))
       expect(rows.every(row => row.section === undefined)).toBe(true)
     })
@@ -410,33 +409,23 @@ describe('candidates', () => {
     it('a built-in claim shows the localized token and submits the catalog name', async () => {
       const { source, warm, executeCalls } = await bench({ commands: () => Promise.resolve({ commands: SHIPPED }) })
       await warm(proj('s1'))
-      const outcome = menuPick(source, 'plan', proj('s1'))
+      const outcome = menuPick(source, 'goal', proj('s1'))
       if (outcome === undefined || outcome === 'handled' || !('claim' in outcome)) throw new Error('expected the claim')
-      expect(outcome.claim.token).toBe('/command:token.plan ')
+      expect(outcome.claim.token).toBe('/command:token.goal ')
       await outcome.claim.submit('do x', new Context(), [])
-      expect(executeCalls).toEqual([{ sessionId: sid('s1'), line: '/plan do x', images: [] }])
+      expect(executeCalls).toEqual([{ sessionId: sid('s1'), line: '/goal do x', images: [] }])
     })
 
     it('a typed token resolves to the built-in command on space and enter; the Host line carries the catalog name', async () => {
       const { source, mint, warm, executeCalls } = await bench({ commands: () => Promise.resolve({ commands: SHIPPED }) })
       mint('s1')
       await warm(proj('s1'))
-      const space = source.matchSpace!(proj('s1'), '/plan')
-      if (space === undefined || space === 'handled' || !('claim' in space)) throw new Error('expected the plan claim')
-      expect(space.claim.hint).toBe('[off|message]')
-      // The claim keeps the typed spelling (the draft carries it and the
-      // arguments are read after it); the submission sends the catalog name.
-      expect(space.claim.token).toBe('/plan ')
-      expect(space.claim.name).toBe('plan')
       const enter = await source.matchEnter!(proj('s1'), '/goal ship it', new AbortController().signal, { attachments: 0 })
       if (enter === undefined || enter === 'handled' || !('claim' in enter)) throw new Error('expected the goal claim')
       expect(enter.claim.attachments).toBe(true)
       expect(enter.claim.token).toBe('/goal ')
       await enter.claim.submit('ship it', new Context(), [])
       expect(executeCalls).toEqual([{ sessionId: sid('s1'), line: '/goal ship it', images: [] }])
-      const typed = await source.matchEnter!(proj('s1'), '/plan now', new AbortController().signal, { attachments: 0 })
-      if (typed === undefined || typed === 'handled' || !('claim' in typed)) throw new Error('expected the plan claim')
-      expect(typed.claim.token).toBe('/plan ')
       executeCalls.length = 0
       expect(await source.matchEnter!(proj('s1'), '/compact', new AbortController().signal, { attachments: 0 })).toBe('handled')
       await vi.waitFor(() => { expect(executeCalls).toEqual([{ sessionId: sid('s1'), line: '/compact', images: [] }]) })

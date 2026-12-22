@@ -100,12 +100,14 @@ import { REPO_ROOT, requireDist } from './support.ts'
 // } from '@eddym06/traceagent-client-ui-settings-models'
 export const WELCOME_NOTICE_SETTINGS_NAMESPACE = 'ui-onboarding'
 export const WELCOME_NOTICE_ACK_FIELD = 'welcomeNoticeVersion'
-export const WELCOME_NOTICE_VERSION = '2026-12-22.1'
+export const WELCOME_NOTICE_VERSION = '2026-12-22.2'
 export const WELCOME_NOTICE_COPY = {
   en: {
     title: 'Welcome to TraceAgent',
-    body: 'TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.\n\nIt works inside the folder you choose and asks before going outside it. You can watch every step, undo its changes, and give it more or less access next to the message box.',
-    continueLabel: 'Continue',
+    body: 'TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.',
+    accessTitle: 'Before you start',
+    access: 'It starts with Full access: it can change files and run commands anywhere on this computer without asking you. You can watch every step and undo its file changes. To be asked first, or to limit it, use the mode button next to the message box.',
+    continueLabel: 'Got it, start',
   },
 } as const
 

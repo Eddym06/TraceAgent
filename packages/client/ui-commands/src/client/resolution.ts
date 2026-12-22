@@ -5,7 +5,6 @@ import { en, es } from './locales.ts'
 
 const BUILTINS = {
   goal: '@eddym06/traceagent-command-goal',
-  plan: '@eddym06/traceagent-plan-mode',
   feedback: '@eddym06/traceagent-command-feedback',
   compact: '@eddym06/traceagent-command-compact',
   permission: '@eddym06/traceagent-permission-presets',

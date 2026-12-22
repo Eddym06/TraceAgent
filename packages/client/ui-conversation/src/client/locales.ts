@@ -3,18 +3,13 @@
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'conversation'
 
-// The claimed /plan hint and the plan-mode textarea placeholder describe the same next action.
-const PLAN_NEXT_ACTION_EN = 'describe your task to generate plan'
-
 /** The conversation namespace key union. */
 export type ConversationKey = keyof typeof en
 
 /** English dictionary (the key-set source of truth). */
 export const en = {
-  'hint.plan': PLAN_NEXT_ACTION_EN,
   'hint.goal': 'describe the objective for a long-running task',
   'hint.goal.active': 'goal active — edit / pause / resume / clear',
-  'placeholder.plan': PLAN_NEXT_ACTION_EN,
   'placeholder.default': 'Message or run a task, / commands, @ files or sessions',
   'placeholder.unavailable': 'Session unavailable',
   'placeholder.parentOffline': 'Parent session offline; sending is unavailable but you can still stop the run',
@@ -262,10 +257,8 @@ export const en = {
 
 /** Spanish dictionary, checked complete against the English key set. */
 export const es: Record<keyof typeof en, string> = {
-  'hint.plan': 'describe tu tarea para generar un plan',
   'hint.goal': 'describe el objetivo de una tarea de larga duración',
   'hint.goal.active': 'objetivo activo: editar / pausar / reanudar / borrar',
-  'placeholder.plan': 'describe tu tarea para generar un plan',
   'placeholder.default': 'Escribe un mensaje o ejecuta una tarea; comandos /, archivos @ o sesiones',
   'placeholder.unavailable': 'Sesión no disponible',
   'placeholder.parentOffline': 'La sesión padre no está disponible; no puedes enviar mensajes, pero sí detener la ejecución',

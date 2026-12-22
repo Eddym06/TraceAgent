@@ -1,5 +1,4 @@
-/* Composer mode menu: a quiet icon chip that opens a card of modes, each with
-   its access level beside the name and a small access selector under it. */
+/* Composer mode menu: a labelled chip that opens mode cards, one access control, and two settings rows. */
 
 .root {
   display: inline-flex;
@@ -47,41 +46,16 @@
   text-overflow: ellipsis;
 }
 
-.implementBtn {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--ta-accent) 40%, transparent);
-  border-radius: var(--ta-radius-pill);
-  corner-shape: round;
-  background: color-mix(in srgb, var(--ta-accent) 14%, transparent);
-  color: var(--ta-accent);
-  font: inherit;
-  font-size: var(--ta-text-xs);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 140ms ease, transform 100ms ease;
-}
-
-.implementBtn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ta-accent) 22%, transparent);
-}
-
-.implementBtn:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-.implementBtn:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
 .icon,
 .chevron {
   display: inline-flex;
   flex: none;
   opacity: 0.7;
+}
+
+.trigger .icon {
+  opacity: 1;
+  color: var(--ta-accent);
 }
 
 .text {
@@ -180,118 +154,139 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  width: 268px;
+  gap: 4px;
+  width: 320px;
   max-width: calc(100vw - 16px);
-  padding: 4px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 8px;
   border-radius: var(--ta-menu-radius, 20px);
   background: var(--ta-menu-bg, var(--ta-layer-3));
   --ta-elevation-stroke-color: var(--ta-line-1);
   box-shadow: var(--ta-elevation-2);
+  animation: rise 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.mode {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 2px 0 4px;
-  border-radius: 14px;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
 }
 
-.mode[data-active] {
-  background: var(--ta-surface-3);
-}
-
-.modeRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--ta-ink);
-  font: inherit;
-  font-size: var(--ta-text-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.modeRow:hover:not(:disabled) {
-  background: var(--ta-hover);
-}
-
-.modeRow:disabled {
+.heading {
+  padding: 4px 6px 2px;
   color: var(--ta-ink-3);
-  cursor: default;
-}
-
-.mode[data-active] .modeRow {
+  font-size: var(--ta-text-xs);
   font-weight: 600;
 }
 
-.modeIcon {
+/* One mode: a tinted glyph tile, its name and what it does, and a check on the one in use. */
+.card {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ta-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.card:hover:not(:disabled) {
+  background: var(--ta-hover);
+}
+
+.card:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.card[data-active] {
+  border-color: color-mix(in srgb, var(--ta-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--ta-accent) 9%, transparent);
+}
+
+.card:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tile {
   display: inline-flex;
   flex: none;
-  opacity: 0.75;
-}
-
-.modeName {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The mode's access level beside its name: a soft pill tinted by reach. */
-.accessBadge {
-  flex: none;
-  padding: 1px 8px;
-  border-radius: var(--ta-radius-pill);
-  corner-shape: round;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--ta-ink) 7%, transparent);
   color: var(--ta-ink-2);
-  font-size: var(--ta-text-xs);
-  font-weight: 500;
-  white-space: nowrap;
 }
 
-.accessBadge[data-access='full-access'] {
-  background: color-mix(in srgb, var(--ta-warn) 16%, transparent);
-  color: var(--ta-warn-label);
-}
-
-.accessBadge[data-access='semi-access'] {
-  background: color-mix(in srgb, var(--ta-accent) 13%, transparent);
+.card[data-active] .tile {
+  background: color-mix(in srgb, var(--ta-accent) 18%, transparent);
   color: var(--ta-accent);
 }
 
-/* The access selector under a mode: three small segments in one track. */
+.cardText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cardName {
+  font-size: var(--ta-text-sm);
+  font-weight: 600;
+}
+
+.cardSummary {
+  color: var(--ta-ink-2);
+  font-size: var(--ta-text-xs);
+  line-height: 1.35;
+}
+
+.check {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  color: var(--ta-accent);
+}
+
+/* The access of the mode in use: three equal choices and one sentence about the chosen one. */
 .access {
   display: grid;
+  flex: none;
   grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  margin: 0 10px 0 34px;
-  padding: 2px;
-  border-radius: 9px;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 13px;
   background: color-mix(in srgb, var(--ta-ink) 5%, transparent);
 }
 
 .accessOption {
-  height: 22px;
-  padding: 0 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 46px;
+  justify-content: center;
+  padding: 4px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ta-ink-2);
   font: inherit;
   font-size: var(--ta-text-xs);
-  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 .accessOption:hover:not(:disabled) {
@@ -300,7 +295,7 @@
 
 .accessOption[aria-checked='true'] {
   background: var(--ta-layer-2);
-  box-shadow: 0 0 0 0.5px var(--ta-line-2);
+  box-shadow: 0 0 0 0.5px var(--ta-line-2), 0 1px 3px rgb(0 0 0 / 14%);
   color: var(--ta-ink);
   font-weight: 600;
 }
@@ -313,22 +308,30 @@
   cursor: default;
 }
 
+.accessHint {
+  margin: 2px 6px 0;
+  color: var(--ta-ink-3);
+  font-size: var(--ta-text-xs);
+  line-height: 1.4;
+}
+
 .separator {
+  flex: none;
   height: 0.5px;
-  margin: 4px 8px;
+  margin: 4px 4px;
   background: var(--ta-line-2);
 }
 
 .extraRow {
   display: flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: 34px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ta-ink);
   font: inherit;
@@ -346,9 +349,24 @@
   cursor: default;
 }
 
+.extraIcon {
+  display: inline-flex;
+  color: var(--ta-ink-3);
+}
+
+.extraLabel {
+  flex: 1;
+}
+
 .extraValue {
   color: var(--ta-ink-3);
   font-size: var(--ta-text-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
 }
 
 .limitGrid {

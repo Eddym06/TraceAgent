@@ -33,7 +33,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'browser_select', 'browser_tabs', 'browser_type', 'browser_upload', 'browser_wait',
       'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'ci_doctor', 'codemod', 'copy_file', 'cordis_define', 'cordis_inspect_list',
       'cordis_inspect_query', 'cordis_inspect_self', 'cordis_run', 'cordis_stop',
-      'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'env_doctor', 'exit_plan_mode', 'file_info', 'get_goal', 'glob', 'grep',
+      'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'env_doctor', 'file_info', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
       'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_code_action', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'migrate_check', 'move_file',
       'multi_file_edit', 'patch', 'perf_profile', 'ports', 'ports', 'present', 'probe', 'profile_update', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
