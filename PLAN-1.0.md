@@ -11,11 +11,11 @@ Reglas: nada se da por hecho sin verlo correr; no borrar trabajo ajeno ni tags `
 ## Puntos
 
 - [x] Guardar el trabajo sin confirmar de `refactor/remove-dsw-layer` (`ed17849`)
-- [ ] Instalar y compilar `release/v1`
-- [ ] Probar el agente real y registrar cómo habla hoy (línea base)
-- [ ] Voz del agente: hablar claro, sin suponer que la persona es técnica
-- [ ] Perfil del usuario: se crea desde el primer mensaje, mejora solo, se inyecta al iniciar cada conversación, visible y editable en Ajustes
-- [ ] Distinguir texto pegado (de otra IA o programa) de lo que escribe la persona
+- [x] Instalar y compilar `release/v1`
+- [x] Probar el agente real y registrar cómo habla hoy (línea base)
+- [x] Voz del agente: hablar claro, sin suponer que la persona es técnica
+- [x] Perfil del usuario: se crea desde el primer mensaje, mejora solo, se inyecta al iniciar cada conversación, visible y editable en Ajustes
+- [x] Distinguir texto pegado (de otra IA o programa) de lo que escribe la persona
 - [ ] Empezar bien: paso guiado de clave, errores claros, titular "¿Qué vas a hacer realidad?", Ajustes opacos, "3 meses", aviso de acceso completo
 - [ ] PRs 49–52: arreglar y fusionar, o cerrar con motivo
 - [ ] Vista de propuestas V1 (antes/después), tras probar dos copias a la vez
