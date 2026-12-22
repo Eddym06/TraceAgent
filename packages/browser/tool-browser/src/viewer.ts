@@ -215,6 +215,17 @@ async function navForUser(manager: BrowserManager, sessionId: string, req: Incom
   await replyWithOutcome(reply, () => manager.navigateAction(sessionId, action))
 }
 
+async function soundForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const reply = replyJson(res)
+  if (!sameOrigin(req)) { reply(403, { error: 'cross-site request' }); return }
+  const muted = (await readJson(req))?.muted
+  if (typeof muted !== 'boolean') {
+    reply(400, { error: '{ muted: boolean } is required' })
+    return
+  }
+  await replyWithOutcome(reply, () => manager.setMuted(sessionId, muted))
+}
+
 async function inspectForUser(manager: BrowserManager, sessionId: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const reply = replyJson(res)
   if (!sameOrigin(req)) { reply(403, { error: 'cross-site request' }); return }
@@ -263,6 +274,10 @@ export function createViewerHandler(
     }
     if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'nav') {
       await navForUser(manager, decodeURIComponent(rest[1]), req, res)
+      return
+    }
+    if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'sound') {
+      await soundForUser(manager, decodeURIComponent(rest[1]), req, res)
       return
     }
     if (req.method === 'POST' && rest[0] === 's' && rest[1] !== undefined && rest[2] === 'inspect') {

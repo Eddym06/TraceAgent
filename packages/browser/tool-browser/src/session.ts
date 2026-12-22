@@ -438,6 +438,7 @@ export class BrowserSession {
   readonly visitedHosts: Set<string> = new Set<string>()
   private seq = 0
   private tabSeq = 0
+  private muted = false
   private idleTimer: NodeJS.Timeout | undefined
   /** Size of each tab's viewport in pixels. */
   readonly viewport: { width: number; height: number }
@@ -642,6 +643,44 @@ export class BrowserSession {
     }
     this.finishAction(seq, 'done', Date.now() - started, tab)
     return 'done'
+  }
+
+  /**
+   * Mute or unmute playing media elements across every open tab in this session.
+   * @param muted - `true` to mute all `<audio>`/`<video>` elements, `false` to restore elements muted by this toggle.
+   * @returns `'done'` once open tabs have been updated.
+   */
+  async setMuted(muted: boolean): Promise<'done'> {
+    this.muted = muted
+    await Promise.all(Array.from(this.tabs.values(), async (tab) => {
+      try {
+        await tab.page.evaluate((nextMuted: boolean) => {
+          for (const el of document.querySelectorAll('audio, video')) {
+            const media = el as HTMLMediaElement
+            if (nextMuted) {
+              if (!media.hasAttribute('data-ta-prev-muted')) {
+                media.setAttribute('data-ta-prev-muted', media.muted ? '1' : '0')
+              }
+              media.muted = true
+            } else if (media.hasAttribute('data-ta-prev-muted')) {
+              media.muted = media.getAttribute('data-ta-prev-muted') === '1'
+              media.removeAttribute('data-ta-prev-muted')
+            }
+          }
+        }, muted)
+      } catch {
+        // Ignore tabs that closed or navigated mid-evaluation.
+      }
+    }))
+    return 'done'
+  }
+
+  /**
+   * Whether viewer audio muting is currently active for this session.
+   * @returns `true` when muted.
+   */
+  isMuted(): boolean {
+    return this.muted
   }
 
   /**
@@ -973,6 +1012,16 @@ export class BrowserManager {
    */
   async navigateAction(sessionId: string, action: 'back' | 'forward' | 'reload'): Promise<'none' | 'busy' | 'done'> {
     return await this.sessions.get(sessionId)?.navigateAction(action) ?? 'none'
+  }
+
+  /**
+   * Mute or unmute media playback in a session's open browser tabs.
+   * @param sessionId - the agent session id.
+   * @param muted - whether to mute media elements.
+   * @returns `'none'` when no browser is open for the session, otherwise `'done'`.
+   */
+  async setMuted(sessionId: string, muted: boolean): Promise<'none' | 'done'> {
+    return await this.sessions.get(sessionId)?.setMuted(muted) ?? 'none'
   }
 
   /**

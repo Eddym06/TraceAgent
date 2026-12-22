@@ -504,7 +504,7 @@ const SCRIPT = String.raw`
     soundBtn.addEventListener('click', function () {
       soundMuted = !soundMuted
       soundBtn.setAttribute('aria-pressed', String(soundMuted))
-      soundBtn.title = soundMuted ? (t.soundOff || 'Unmute browser audio') : (t.soundOn || 'Mute browser audio')
+      soundBtn.title = soundMuted ? (V.t.soundOff || 'Unmute browser audio') : (V.t.soundOn || 'Mute browser audio')
       soundBtn.setAttribute('aria-label', soundBtn.title)
       var onIcon = soundBtn.querySelector('.ico-sound-on')
       var offIcon = soundBtn.querySelector('.ico-sound-off')
@@ -515,6 +515,9 @@ const SCRIPT = String.raw`
       } catch (err) {
         console.error('sound toggle message failed', err)
       }
+      post('/sound', { muted: soundMuted }).catch(function (err) {
+        console.error('sound toggle request failed', err)
+      })
     })
   }
   $('#copy-url').addEventListener('click', function () {

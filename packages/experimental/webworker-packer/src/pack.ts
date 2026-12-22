@@ -59,6 +59,8 @@ export interface ImageTree {
   readonly mount: string
   /** Absolute source directory. */
   readonly directory: string
+  /** Optional picomatch patterns (relative to `directory`) omitted from overlay packing. */
+  readonly exclude?: readonly string[]
 }
 
 /** One configuration tree whose plugin rows may extend the package roster. */
@@ -667,7 +669,10 @@ export function packVfsOverlay(trees: readonly ImageTree[]): PackOverlayResult {
         `vfs overlay: mount ${JSON.stringify(tree.mount)} must stay under ${IMAGE_OVERLAY_DIRECTORIES.join(' or ')}`,
       )
     }
-    collectTree(tree.directory, files, mount, () => true, true)
+    const overlayExcluded = tree.exclude !== undefined && tree.exclude.length > 0
+      ? picomatch([...tree.exclude], { dot: true })
+      : undefined
+    collectTree(tree.directory, files, mount, relativePath => !(overlayExcluded?.(relativePath) ?? false), true)
   }
   return { image: compressImage(packTar(files)), files }
 }
