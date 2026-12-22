@@ -322,7 +322,7 @@ describe('agent-memory profile learning', () => {
       yield { type: 'text-delta', index: 0, text: '{"name":"Marta"}' }
       yield { type: 'finish', reason: { kind: 'stop' } }
     } as never
-    session.requestHeader = () => ({ config: { provider: 'p', model: 'm' } }) as never // oxlint-disable-line typescript/no-unnecessary-type-assertion
+    session.requestHeader = () => ({ config: { provider: 'p', model: 'm' } })
     session.append('user/message', createUserMessage({
       source: { kind: 'user' }, content: [{ type: 'text', text: 'soy Marta' }],
     }), { surfaceOp: 'append' } as never)

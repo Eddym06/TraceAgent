@@ -136,7 +136,7 @@ export const es: Record<keyof typeof en, string> = {
   'time.minutes': '{n} min',
   'time.hours': '{n} h',
   'time.days': '{n} d',
-  'time.months': '{n} me',
+  'time.months': '{n} m.',
   'time.years': '{n} a',
   'time.ago': 'hace {t}',
 }

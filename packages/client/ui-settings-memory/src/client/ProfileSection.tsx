@@ -30,13 +30,13 @@ function Trait({ dimension, value, t, onSave }: {
   const [draft, setDraft] = useState<string | null>(null)
   const label = t(`profileDimension.${dimension}` as MemoryLocaleKey)
   return (
-    <li className={css.card}>
-      <div className={css.titleRow}><strong className={css.label}>{label}</strong></div>
+    <li className={draft === null ? `${css.card} ${css.trait}` : css.card}>
+      <strong className={css.label}>{label}</strong>
       {draft === null
-        ? <p className={css.hint}>{value}</p>
+        ? <p className={css.traitValue}>{value}</p>
         : <textarea className={css.textarea} aria-label={label}
           value={draft} rows={3} onChange={(event) => { setDraft(event.target.value) }} />}
-      <div className={css.actions}>
+      <div className={`${css.actions} ${css.traitActions}`}>
         {draft === null
           ? (
             <>
@@ -73,9 +73,10 @@ export function ProfileSection({ t, getProfile, setTrait, setEnabled }: ProfileS
           <p className={css.hint}>{t('profileSubtitle')}</p>
         </div>
         {view === null ? null : (
-          <div className={css.actions}>
+          <label className={css.actions}>
+            <span className={css.label}>{t(view.enabled ? 'profileOn' : 'profileOffShort')}</span>
             <Switch checked={view.enabled} label={t('profileToggle')} onChange={(next) => { run(setEnabled(next)) }} />
-          </div>
+          </label>
         )}
       </header>
       {failed
@@ -86,12 +87,13 @@ export function ProfileSection({ t, getProfile, setTrait, setEnabled }: ProfileS
           </p>
         )
         : null}
+      {view === null && !failed ? <p className={css.hint} role="status">{t('profileLoading')}</p> : null}
       {view === null || failed ? null : !view.enabled
         ? <p className={css.hint}>{t('profileOff')}</p>
         : view.traits.length === 0
           ? <p className={css.hint}>{t('profileEmpty')}</p>
           : (
-            <ul className={css.list}>
+            <ul className={`${css.list} ${css.traits}`}>
               {view.traits.map(trait => (
                 <Trait key={trait.dimension} dimension={trait.dimension} value={trait.value}
                   t={t} onSave={(value) => { run(setTrait(trait.dimension, value)) }} />

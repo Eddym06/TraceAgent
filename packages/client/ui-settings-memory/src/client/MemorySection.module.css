@@ -329,3 +329,37 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* One profile row: what it is, what it says, and its two actions, on one line. */
+.trait {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding-block: 8px;
+}
+
+.traitValue {
+  margin: 0;
+  font-size: var(--ta-text-sm);
+  line-height: 20px;
+  color: var(--ta-ink);
+  word-break: break-word;
+}
+
+.traitActions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .trait {
+    grid-template-columns: 1fr;
+    row-gap: 4px;
+  }
+}
+
+/* The settings panel already scrolls; a second scroll inside it hides rows. */
+.traits {
+  max-height: none;
+  overflow: visible;
+}
