@@ -66,7 +66,7 @@ Nothing. The draft PR is #46; it is not merged without Eddy's word.
 
 ## Snapshot lanes
 
-The headless session snapshots pass with this branch (109 of 133 pass locally; the rest are below). The ACP scenarios and the TypeScript SDK scenarios that still fail compare against headers from before tools were deferred (#40) and print the local-only `config_option_update` line; their diffs show tools that the SDK profile defers and the headless expected files list (such as `api_lookup`), and `bash-tool` over the SDK fails with no audio line in its diff at all. Refreshing them is `ROADMAP-FUTURO.md` step 0, a separate PR, so this branch commits only the audio additions to the shared `system-prompt.expected.md` and `tool-schemas.expected.json` files.
+After merging main with #47, the four audio tools are deferred in the base, headless and web-app bundles like the other specialized tools, and every session and SDK snapshot passes locally (124 of 133; 2 skipped). The 7 ACP scenarios that still fail locally print a local-only `config_option_update` line and fail the same way on main, so this branch leaves them alone.
 
 ## Pending, in this order
 
