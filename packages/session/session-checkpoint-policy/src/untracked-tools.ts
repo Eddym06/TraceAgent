@@ -181,6 +181,7 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   memory_forget: 'read-only',
   memory_list: 'read-only',
   memory_remember: 'read-only',
+  profile_update: 'read-only',
   skill: 'read-only',
   impact: 'read-only',
   lsp: 'read-only',

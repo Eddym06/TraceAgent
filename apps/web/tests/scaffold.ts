@@ -100,11 +100,11 @@ import { REPO_ROOT, requireDist } from './support.ts'
 // } from '@eddym06/traceagent-client-ui-settings-models'
 export const WELCOME_NOTICE_SETTINGS_NAMESPACE = 'ui-onboarding'
 export const WELCOME_NOTICE_ACK_FIELD = 'welcomeNoticeVersion'
-export const WELCOME_NOTICE_VERSION = '2026-08-13.1'
+export const WELCOME_NOTICE_VERSION = '2026-12-22.1'
 export const WELCOME_NOTICE_COPY = {
   en: {
     title: 'Welcome to TraceAgent',
-    body: 'TraceAgent is an early preview of a coding agent you can follow step by step. Every action it takes is recorded, timed, and open to inspection, so you can see what it did and why.\n\nExpect rough edges while it evolves quickly. Your feedback shapes what comes next.',
+    body: 'TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.\n\nIt can read and change files on this computer without asking each time. You can watch every step, undo changes, and limit its access next to the message box.',
     continueLabel: 'Continue',
   },
 } as const
@@ -560,6 +560,8 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     // workspace, keeping the composition untouched.
     { id: 'agent-instructions', disabled: true },
     { id: 'session-title-llm', disabled: true },
+    // Its side request would consume a recorded response meant for the loop.
+    { id: 'agent-memory-store', config: { learnProfile: false } },
     // Fixture sessions must never leave the process: the shipped row defaults
     // to the production OTLP endpoint (or whatever TA_TELEMETRY_OTLP_URL
     // names in the ambient environment). A scenario with a local collector

@@ -161,7 +161,7 @@ export function apply(ctx: Context, config: Config): void {
           order: PROFILE_SECTION_ORDER,
           text: () => section ??= renderProfileSection(ctx.agentMemory),
         })
-        const stopLearning = config.learnProfile ? watchTurns(ctx, agent) : () => {}
+        const stopLearning = config.learnProfile && ctx.agentMemory.learnProfile ? watchTurns(ctx, agent) : () => {}
         return () => {
           stopLearning()
           disposeSection()

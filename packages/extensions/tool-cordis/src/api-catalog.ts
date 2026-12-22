@@ -136,6 +136,11 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Durable cross-session notebook, one flat table over the domain data form. Entries are addressed by an opaque id and tagged with the caller\'s scope string; every public method takes that scope explicitly.',
     methods: [
       {
+        signature: 'readonly learnProfile: boolean',
+        description: 'Whether this deployment lets a model request update the user profile after typed turns.',
+        parameters: [],
+      },
+      {
         signature: 'list(scope: string): MemoryEntry[]',
         description: 'Every entry tagged with `scope`, most recently updated first.',
         parameters: [{ name: 'scope', description: 'Caller\'s scope string (typically the session\'s raw `header.cwd`).' }],
