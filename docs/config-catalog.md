@@ -122,7 +122,7 @@ Source: [`packages/core/agent-loop/src/index.ts:318`](../packages/core/agent-loo
 
 ## `@eddym06/traceagent-agent-memory`
 
-Requires: `agents` · `tools` · `agentMemory`
+Requires: `agents` · `tools` · `agentMemory` · `systemPrompt` · `llm`
 
 ```ts config-catalog
 /** Plugin config. */
@@ -133,10 +133,12 @@ export interface Config {
    * show whether it contains a correction or a project fact before the model is nudged.
    */
   reminderAfterTurns: number
+  /** Whether a small model request after each typed turn keeps the user profile current. */
+  learnProfile: boolean
 }
 ```
 
-Source: [`packages/memory/agent-memory/src/index.ts:60`](../packages/memory/agent-memory/src/index.ts)
+Source: [`packages/memory/agent-memory/src/index.ts:71`](../packages/memory/agent-memory/src/index.ts)
 
 <a id="eddym06traceagent-agent-presets"></a>
 

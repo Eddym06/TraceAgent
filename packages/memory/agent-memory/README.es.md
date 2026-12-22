@@ -55,6 +55,10 @@ Superficie completa de Cordis: [Cross-session agent notebook](../../../docs/subs
 
 El almacén y las herramientas del agente son puntos de entrada separados: el host monta un único almacén y cada composición de agente raíz monta las herramientas que lo consultan.
 
+## El perfil del usuario
+
+Además de los dos cuadernos, el paquete guarda un perfil de la persona junto a la memoria global. Se incluye como la sección `user-profile` del prompt de sistema una vez por sesión. Después de cada turno con texto escrito, una petición pequeña (`purpose: 'user-profile'`, registrada como `memory/profile-llm-request`) actualiza los aspectos que cambiaron; el campo de configuración `learnProfile` (por defecto `true`) apaga esa petición. La herramienta `profile_update` anota una corrección explícita. La persona lee, edita, borra o desactiva el perfil en Ajustes, en «Tu perfil». Nunca se registran salud, religión, política, orientación sexual, origen étnico, finanzas ni secretos.
+
 ## Cuándo guarda el modelo
 
 Hay dos cuadernos. El del workspace (por defecto) guarda decisiones del proyecto, restricciones, datos no obvios y propuestas o trabajo en curso, para que otras sesiones de ese workspace arranquen con el contexto. El global (`scope: "global"`) lo comparten todos los workspaces y guarda preferencias duraderas del usuario y datos de su entorno. Ambos se inyectan en el turno 1 paso 1, en bloques separados, y el modelo localiza una entrada por id en cualquiera de los dos.

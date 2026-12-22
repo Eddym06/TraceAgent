@@ -2033,6 +2033,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-agent-preset AgentPresetSection id \'agent-presets\'',
       'client-ui-conversation PersonalizationSection id \'personalization\'',
       'client-ui-settings-general GeneralSection id \'general\'',
+      'client-ui-settings-memory ProfileSection id \'user-profile\'',
       'client-ui-settings-memory MemorySection id \'agent-memory\'',
       'client-ui-settings-models ModelsSection id \'models\'',
       'client-ui-settings-plugins PluginsSettingsSection id \'plugins\'',

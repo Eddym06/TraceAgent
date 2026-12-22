@@ -33,7 +33,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
 | `@eddym06/traceagent-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
 | `@eddym06/traceagent-schedule` | `schedule_create`, `schedule_delete`, `schedule_list` | `ctx.tools`, `ctx.sessions`, `Session persistence`, `a future live root Agent` | `tool/call`, `schedule/change create or delete`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in Schedule plugin loads. Version 1 accepts after_seconds, explicit absolute at, and bounded fixed-rate every_seconds, and discloses session-local delivery; management reads and mutations require the shared Session persistence barrier. |
-| `@eddym06/traceagent-agent-memory` | `memory_forget`, `memory_list`, `memory_remember` | `ctx.tools`, `ctx.agentMemory`, `a future live root Agent` | `tool/call`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in agent-memory plugin loads. Entries are durable KV records over the storage domain data form (not the session event log), scoped by the raw cwd of the owning session; each scope holds at most 40 entries of at most 2000 characters. |
+| `@eddym06/traceagent-agent-memory` | `memory_forget`, `memory_list`, `memory_remember`, `profile_update` | `ctx.tools`, `ctx.agentMemory`, `a future live root Agent` | `tool/call`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in agent-memory plugin loads. Entries are durable KV records over the storage domain data form (not the session event log), scoped by the raw cwd of the owning session; each scope holds at most 40 entries of at most 2000 characters. |
 | `@eddym06/traceagent-tool-lsp` | `impact`, `lsp`, `lsp_code_action`, `lsp_rename` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt`, `ctx.fs (lsp_rename, lsp_code_action)`, `ctx.executionSafety (lsp_rename, lsp_code_action)`, `ctx.editValidation (lsp_rename, lsp_code_action)` | `tool/call`, `fs/observed after a successful lsp_rename or lsp_code_action`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing. |
 | `@eddym06/traceagent-tool-ralph` | `ralph` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh round)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap. |
 | `@eddym06/traceagent-tool-skill` | `skill` | `ctx.tools`, `ctx.agents`, `ctx.skills` | `tool/call`, `tool/result`, `user/message replacement catalogs via agent.inject()` | - | - |
@@ -1686,6 +1686,44 @@ Save or update one durable note, kept across sessions and automatically re-shown
   },
   "required": [
     "text"
+  ]
+}
+```
+
+Source: [`packages/memory/agent-memory/src/tools.ts`](../packages/memory/agent-memory/src/tools.ts)
+
+### `profile_update`
+
+Record what you have learned about the person you work for. Writes one dimension of their profile, replacing its text; an empty value removes it. The profile is shown to you in every future conversation and they can read and edit it in Settings.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "dimension": {
+      "type": "string",
+      "description": "Which part of the profile.",
+      "enum": [
+        "name",
+        "language",
+        "role",
+        "technical_level",
+        "goals",
+        "communication",
+        "work_style",
+        "likes",
+        "dislikes",
+        "context"
+      ]
+    },
+    "value": {
+      "type": "string",
+      "description": "The complete new text for it, short and factual, merged with what was there."
+    }
+  },
+  "required": [
+    "dimension",
+    "value"
   ]
 }
 ```

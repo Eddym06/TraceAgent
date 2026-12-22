@@ -595,6 +595,19 @@ Source: [`packages/llm/llm-retry/src/types.ts:9`](../packages/llm/llm-retry/src/
 
 Source: [`packages/llm/llm-retry/src/types.ts:11`](../packages/llm/llm-retry/src/types.ts)
 
+### `memory/*`
+
+<a id="memoryprofile-llm-request--log-only"></a>
+
+#### `memory/profile-llm-request` — log-only
+
+```ts persistence-catalog
+/** Log-only pre-dispatch record of one profile-learning request; safe to ignore. */
+'memory/profile-llm-request': ProfileLlmRequestEventData
+```
+
+Source: [`packages/memory/agent-memory/src/learner.ts:33`](../packages/memory/agent-memory/src/learner.ts)
+
 ### `model/*`
 
 <a id="modelselection--log-only"></a>
