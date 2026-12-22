@@ -249,6 +249,11 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
     // CSS width assigned by the grid solver.
     await expect.poll(() => sidebarSnapshot(page), { timeout: 5_000 })
       .toMatchObject({ mode: 'push', panelContentWidth: normalWidth, panelOuterWidth: normalWidth + 1, resizeHandleWidth: 8 })
+    // A first open seats the Start guide; its Workspace files entry swaps the
+    // guide for the Files tab, as the shipped right Sidebar spec does.
+    const filesEntry = column.locator('[data-sidebar-right-guide-entry="files"]')
+    await filesEntry.waitFor({ state: 'visible', timeout: 15_000 })
+    await filesEntry.click()
     await expect.poll(async () => ({
       filesVisible: await column.locator('[data-files-state="tree"]').isVisible(),
       errors: tripwire.pageErrors,
