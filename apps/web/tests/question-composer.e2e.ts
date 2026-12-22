@@ -20,7 +20,7 @@ import {
   launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, saveFailureShot,
+  connectFreshWorkspace, expandOwningTurnProcess, expandTurnProcesses, newEnglishPage, saveFailureShot,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/question-composer', import.meta.url))
@@ -386,6 +386,11 @@ describe.skipIf(MODE === 'record')('web e2e: cancelled question transcript', () 
 
   it('expands to the cancellation verdict and original questions', async () => {
     onTestFailed(() => saveFailureShot(cancelledPage, 'web-e2e-question-cancelled-row'))
+    // A settled Turn folds its steps under its header and segment pills, so
+    // the cancelled row is reached by opening the Turn it belongs to.
+    const seat = cancelledPage.locator('[data-chat-flow-kind="tool-call"]').first()
+    await seat.waitFor({ state: 'attached', timeout: 15_000 })
+    await expandOwningTurnProcess(cancelledPage, seat)
     const row = cancelledPage.getByRole('button', { name: 'Ask question cancelled', exact: true })
     await row.waitFor({ timeout: 15_000 })
     await row.click()
