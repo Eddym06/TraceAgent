@@ -295,7 +295,7 @@ const notReady = UI_PLUGIN_DIRS.filter((dir) => {
 if (notReady.length > 0) console.warn(`[smoke-real] skipped — client bundles not ready: ${notReady.join(', ')}`)
 
 describe('traceagent web keyless CLI smoke', () => {
-  it('serves a usable app from two immutable plugin batches', async () => {
+  it('serves a usable app from immutable plugin batches', async () => {
     requireDist()
     const sessionsDir = mkdtempSync(join(tmpdir(), 'ta-web-keyless-'))
     const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
@@ -342,18 +342,20 @@ describe('traceagent web keyless CLI smoke', () => {
       await page.goto(readyUrl)
       await page.getByRole('button', { name: 'New session', exact: true }).first().waitFor({ timeout: 30_000 })
       const batchPaths = [...new Set(pluginScripts)].sort()
-      expect(batchPaths, `plugin batches: ${JSON.stringify(batchPaths)}`).toHaveLength(2)
-      expect(batchPaths).toContainEqual(expect.stringMatching(
-        /^\/plugins\/\?\?.+\/client\.js,.+\/client\.js&rev=[a-f\d]{12}$/,
-      ))
-      expect(batchPaths).toContainEqual(expect.stringMatching(
-        /^\/plugins\/\?\?@eddym06\/traceagent-client-modules\/client\.js&rev=[a-f\d]{12}$/,
-      ))
+      // The modules batch loads alone; the client plugins share combo batches,
+      // which client-modules splits at its 3 KiB combo-URL cap (the
+      // @eddym06/traceagent-* names now fill more than one).
+      const MODULES_BATCH = /^\/plugins\/\?\?@eddym06\/traceagent-client-modules\/client\.js&rev=[a-f\d]{12}$/
+      const modulesBatches = batchPaths.filter(path => MODULES_BATCH.test(path))
+      const pluginBatches = batchPaths.filter(path => !MODULES_BATCH.test(path))
+      expect(modulesBatches, `plugin batches: ${JSON.stringify(batchPaths)}`).toHaveLength(1)
+      expect(pluginBatches.length, `plugin batches: ${JSON.stringify(batchPaths)}`).toBeGreaterThanOrEqual(1)
+      for (const path of pluginBatches) {
+        expect(path).toMatch(/^\/plugins\/\?\?.+\/client\.js(,.+\/client\.js)*&rev=[a-f\d]{12}$/)
+        expect(path.length).toBeLessThanOrEqual(3 * 1024)
+      }
       const readyOrigin = new URL(readyUrl).origin
-      expect([...cacheHeaders.values()]).toEqual([
-        'public, max-age=31536000, immutable',
-        'public, max-age=31536000, immutable',
-      ])
+      expect([...cacheHeaders.values()]).toEqual(batchPaths.map(() => 'public, max-age=31536000, immutable'))
       for (const path of batchPaths) {
         const [scriptResponse, mapResponse] = await Promise.all([
           fetch(`${readyOrigin}${path}`),
