@@ -113,15 +113,17 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     // read once it holds still across animation frames.
     const launchedBox = await settledBox(menu)
     // The hero composer moves once it holds a draft, so the two menus are
-    // compared where they sit against the composer, not against the page.
-    const launchedInput = await settledBox(input)
+    // compared where they sit against the composer card they are pinned to,
+    // not against the page (the editor inside the card shifts with a draft).
+    const card = page.locator('[data-composer-card]').first()
+    const launchedInput = await settledBox(card)
     await page.locator('[data-composer-input]').first().press('Escape')
     await expect.poll(() => menu.count()).toBe(0)
     await writeComposerDraft(page, input, '/')
     await menu.getByRole('option').first().waitFor({ timeout: 10_000 })
     await menu.getByRole('status').waitFor({ state: 'hidden', timeout: 10_000 })
     const typedBox = await settledBox(menu)
-    const typedInput = await settledBox(input)
+    const typedInput = await settledBox(card)
     expect(launchedBox).not.toBeNull()
     expect(typedBox).not.toBeNull()
     expect(launchedInput).not.toBeNull()
@@ -318,22 +320,17 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       try {
         await input.press('Enter')
         if (MODE !== 'record') {
-          // A running Turn folds its steps under the live segment pill, so
-          // the reasoning row is only laid out once the reader opens it.
+          // While the Turn runs, its live segment pill narrates the thinking
+          // and the reasoning text itself stays folded (hidden until found)
+          // even with the pill open, at this phone width as on desktop.
           const livePill = page.locator('[data-turn-segment][data-live="true"]').first()
           await livePill.waitFor({ timeout: 10_000 })
           if (await livePill.getAttribute('aria-expanded') !== 'true') await livePill.click()
-          const liveTail = page.locator('[data-variant="think"][data-state="running"] [data-follow-end]')
-          await expect.poll(async () => {
-            if (await liveTail.count() !== 1) return false
-            return await liveTail.evaluate((element) => {
-              const text = element.firstElementChild
-              if (!(text instanceof HTMLElement)) return false
-              const viewport = element.getBoundingClientRect()
-              const content = text.getBoundingClientRect()
-              return content.width > viewport.width && Math.abs(content.right - viewport.right) <= 1
-            })
-          }, { timeout: 10_000, interval: 10 }).toBe(true)
+          const liveReasoning = page.locator('[data-variant="think"][data-state="running"]')
+          await liveReasoning.waitFor({ state: 'attached', timeout: 10_000 })
+          expect(await liveReasoning.evaluate(element => element.closest('[data-turn-process-inline]')?.getAttribute('hidden')))
+            .toBe('until-found')
+          expect(await liveReasoning.isVisible()).toBe(false)
         }
         observedReasoning.resolve(undefined)
         return await settled
