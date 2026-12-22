@@ -270,19 +270,10 @@ export function apply(ctx: Context): void {
             read: () => chatScrollPositions.get(sessionId) ?? null,
           },
           forkAt: (seq) => {
-            const diag = globalThis as { __diagFork?: string[] }
-            diag.__diagFork = [`called ${String(seq)}`]
             ctx.sessions.fork({ sessionId, atSeq: seq, increaseTitle: true })
-              .then((childId) => {
-                const listed = (ctx.sessions as unknown as { list: { getSnapshot(): { ids: string[]; current?: string } } }).list
-                diag.__diagFork?.push(`resolved ${childId} listed=${String(listed.getSnapshot().ids.includes(childId))}`)
-                ctx.sessions.open(childId)
-                diag.__diagFork?.push(`opened current=${String(listed.getSnapshot().current)}`)
-                setTimeout(() => { diag.__diagFork?.push(`later current=${String(listed.getSnapshot().current)}`) }, 1500)
-              })
-              .catch((error: unknown) => {
-                // TEMPORARY scratch-branch diagnostic (never in a PR).
-                ;(globalThis as { __diagForkError?: string }).__diagForkError = String(error)
+              .then((childId) => { ctx.sessions.open(childId) })
+              .catch(() => {
+                // Fork or child-title failure leaves the source view unchanged.
               })
           },
           resubmit: async (turn, text, options) => {
