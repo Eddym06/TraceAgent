@@ -49,6 +49,13 @@ export default defineConfig([
   },
   {
     ...shared,
+    entry: { 'transactional-edit.worker': 'transactional-edit/transactional-edit.worker.ts' },
+    outDir: '.ta-build/transactional-edit',
+    clean: true,
+    tsconfig: 'tsconfig.host.json',
+  },
+  {
+    ...shared,
     entry: {
       'conversation-fold.worker': 'conversation-fold/conversation-fold.worker.client.ts',
     },

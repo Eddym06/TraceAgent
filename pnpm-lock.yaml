@@ -741,6 +741,15 @@ importers:
       '@eddym06/traceagent-deque':
         specifier: workspace:^
         version: link:../packages/util/deque
+      '@eddym06/traceagent-edit-validation':
+        specifier: workspace:^
+        version: link:../packages/guard/edit-validation
+      '@eddym06/traceagent-execution-safety':
+        specifier: workspace:^
+        version: link:../packages/guard/execution-safety
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../packages/fs/fs-local
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../packages/llm/llm
@@ -777,9 +786,18 @@ importers:
       '@eddym06/traceagent-subagent':
         specifier: workspace:^
         version: link:../packages/subagent/subagent
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../packages/subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../packages/core/system-prompt
       '@eddym06/traceagent-token-meter':
         specifier: workspace:^
         version: link:../packages/llm/token-meter
+      '@eddym06/traceagent-tool-multi-file-edit':
+        specifier: workspace:^
+        version: link:../packages/fs/tool-multi-file-edit
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../packages/core/tools
