@@ -272,8 +272,9 @@ export function apply(ctx: Context): void {
           forkAt: (seq) => {
             ctx.sessions.fork({ sessionId, atSeq: seq, increaseTitle: true })
               .then((childId) => { ctx.sessions.open(childId) })
-              .catch(() => {
-                // Fork or child-title failure leaves the source view unchanged.
+              .catch((error: unknown) => {
+                // TEMPORARY scratch-branch diagnostic (never in a PR).
+                ;(globalThis as { __diagForkError?: string }).__diagForkError = String(error)
               })
           },
           resubmit: async (turn, text, options) => {

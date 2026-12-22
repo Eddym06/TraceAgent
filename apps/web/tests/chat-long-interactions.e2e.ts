@@ -319,6 +319,9 @@ describe('web e2e: long Chat interaction contract', () => {
     expect(child.session.snapshotEvents().some(event => carries(event, FIXTURE.markers.user(BRANCH_TURN + 1)))).toBe(false)
     expect(child.session.snapshotEvents().some(event => carries(event, FIXTURE.markers.user(FIXTURE.turns)))).toBe(false)
 
+    await new Promise<void>(resolve => setTimeout(resolve, 3_000))
+    const diagFork = await page.evaluate(() => (globalThis as { __diagForkError?: string }).__diagForkError)
+    process.stdout.write(`DIAG-FORK-ERROR ${String(diagFork)}\n`)
     const currentCrumb = page.getByRole('navigation', { name: 'Session hierarchy' })
       .getByRole('button').last()
     await expect.poll(() => currentCrumb.textContent(), { timeout: 15_000 })
