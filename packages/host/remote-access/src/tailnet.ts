@@ -106,7 +106,10 @@ export class Tailnet {
     return (await this.read()).state
   }
 
-  /** The published address, when a phone can open this server over the tailnet. */
+  /**
+   * The published address, when a phone can open this server over the tailnet.
+   * @returns the `https` origin, or `undefined` while nothing is published.
+   */
   async address(): Promise<string | undefined> {
     return (await this.read()).state.url
   }
@@ -299,8 +302,12 @@ export class Tailnet {
       new Promise<void>((resolve) => { timer = setTimeout(resolve, this.spec.urlTimeoutMs) }),
     ])
     clearTimeout(timer)
-    if (this.failure !== undefined) return { ok: false, code: 'failed', detail: this.failure }
-    return OK
+    return this.begun()
+  }
+
+  /** A command that ended while it was being started has already recorded why. */
+  private begun(): TailnetOutcome {
+    return this.failure === undefined ? OK : { ok: false, code: 'failed', detail: this.failure }
   }
 
   private async ended(waiting: Waiting, executable: string, code: number | null, detail: string): Promise<void> {

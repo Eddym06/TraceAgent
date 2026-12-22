@@ -29,3 +29,5 @@ On the phone, a service worker that caches nothing answers an unreachable comput
 ## Consequences
 
 The phone needs the Tailscale app signed in to the same tailnet. The publication persists after the server exits, documented as a limitation. Tailscale's CLI output is a dependency: an unknown backend state is reported as an error rather than guessed.
+
+Testing the path on a phone viewport showed that the page could not be typed in: the enlarged touch target of the add button had no positioned button to hold it and covered the whole composer. A click inside a dialog owned by the sidebar also opened the drawer, because React delivers portal clicks to ancestors. Both are fixed with the closed drawer no longer casting its shadow over the screen edge.

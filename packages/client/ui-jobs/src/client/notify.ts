@@ -24,8 +24,9 @@ export function notify(title: string, options: { body: string; tag: string }): v
     return
   }
   void container.getRegistration()
-    .then(registration => registration === undefined
-      ? direct()
-      : registration.showNotification(title, { ...options, icon: '/icon-192.png' }))
+    .then(async (registration) => {
+      if (registration === undefined) direct()
+      else await registration.showNotification(title, { ...options, icon: '/icon-192.png' })
+    })
     .catch(direct)
 }

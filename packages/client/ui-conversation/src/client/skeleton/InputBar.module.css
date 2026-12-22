@@ -858,6 +858,7 @@
 }
 
 :global(html[data-presentation='mobile']) .add {
+  position: relative;
   width: 32px;
   height: 32px;
 }

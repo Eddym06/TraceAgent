@@ -172,7 +172,7 @@ export function parseJson(output: string): unknown {
 /** What `status --json` says about this machine. */
 export interface TailnetFacts {
   /** `ready` means connected and able to publish; publication is judged separately. */
-  readonly phase: Extract<TailnetPhase, 'needs-login' | 'needs-approval' | 'stopped' | 'starting' | 'dns-off' | 'ready'>
+  readonly phase: Extract<TailnetPhase, 'not-running' | 'needs-login' | 'needs-approval' | 'stopped' | 'starting' | 'dns-off' | 'ready'>
   /** MagicDNS name without the trailing dot; empty until connected. */
   readonly dnsName: string
   readonly login: string
@@ -189,7 +189,8 @@ const PHASE_BY_STATE: Readonly<Record<string, TailnetFacts['phase']>> = {
   NeedsLogin: 'needs-login',
   NeedsMachineAuth: 'needs-approval',
   Stopped: 'stopped',
-  NoState: 'starting',
+  // The Windows service without its app: nothing is loaded until the app opens.
+  NoState: 'not-running',
   Starting: 'starting',
   Running: 'ready',
 }

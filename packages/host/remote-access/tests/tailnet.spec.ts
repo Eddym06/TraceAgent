@@ -71,7 +71,7 @@ describe('CLI output', () => {
     const phase = (state: string): string | undefined =>
       readStatus(JSON.parse(status(fakeTailscale({ state }).machine)))?.phase
     expect(['NeedsLogin', 'NeedsMachineAuth', 'Stopped', 'NoState', 'Starting', 'Running'].map(phase))
-      .toEqual(['needs-login', 'needs-approval', 'stopped', 'starting', 'starting', 'ready'])
+      .toEqual(['needs-login', 'needs-approval', 'stopped', 'not-running', 'starting', 'ready'])
     expect(phase('SomethingNew')).toBeUndefined()
     expect(readStatus('text')).toBeUndefined()
   })

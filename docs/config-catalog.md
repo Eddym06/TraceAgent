@@ -1279,6 +1279,8 @@ export interface RemoteAccessConfig {
   defaultLabel?: string
   /** The public tunnel this installation can open on request. */
   tunnel?: TunnelConfig
+  /** How this installation uses Tailscale. */
+  tailscale?: TailscaleConfig
 }
 
 /** Deployment-chosen tunnel launch, as it appears in cordis.yml. */
@@ -1294,9 +1296,27 @@ export interface TunnelConfig {
   /** Termination grace in milliseconds. Default: 5000. */
   graceMs?: number
 }
+
+/** Deployment settings of the Tailscale integration, as they appear in cordis.yml. */
+export interface TailscaleConfig {
+  /** Executable: a bare PATH name or an absolute path. Default: `tailscale`, then the platform's install folders. */
+  command?: string
+  /** Tailnet HTTPS port the server is published on. Default: 443. */
+  httpsPort?: number
+  /** Deadline in milliseconds for one status or settings command. Default: 10000. */
+  commandTimeoutMs?: number
+  /** How long to wait for a sign-in or permission link before answering without it. Default: 15000. */
+  urlTimeoutMs?: number
+  /** How long a sign-in or permission request stays open for the person to finish. Default: 600000. */
+  pendingTimeoutMs?: number
+  /** Termination grace in milliseconds. Default: 2000. */
+  graceMs?: number
+  /** Pattern of the link the CLI prints when the person has to approve something in a browser. */
+  authUrlPattern?: string
+}
 ```
 
-Source: [`packages/host/remote-access/src/gateway.ts:28`](../packages/host/remote-access/src/gateway.ts)
+Source: [`packages/host/remote-access/src/gateway.ts:30`](../packages/host/remote-access/src/gateway.ts)
 
 <a id="eddym06traceagent-host-skill-manager"></a>
 

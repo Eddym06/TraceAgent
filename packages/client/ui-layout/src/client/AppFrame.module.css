@@ -208,12 +208,13 @@
   border-radius: 0 20px 20px 0;
   background: var(--ta-surface-2);
   border-right: 0.5px solid var(--ta-line-2);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.42);
   transform: translateX(-104%);
   transition: transform var(--ta-dur-slow) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Only the open drawer casts a shadow: its blur is wider than the closed offset and would darken the screen edge. */
 .frame[data-drawer-open] .mobileDrawer {
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.42);
   transform: none;
 }
 

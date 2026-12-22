@@ -20,7 +20,7 @@ export interface TailnetStepsProps {
   readonly t: Translate
 }
 
-type StepStatus = 'done' | 'current' | 'todo'
+type StepStatus = 'done' | 'current' | 'waiting' | 'todo'
 
 function Step({ index, status, title, children }: {
   index: number
@@ -149,7 +149,7 @@ function Machine(props: Omit<TailnetStepsProps, 'children'>): ReactNode {
         <>
           <p className={css.stepText}>{t('phaseNeedsLogin')}</p>
           <div className={css.actions}>{button('sign-in', t('signIn'))}</div>
-          {tailnet.accounts.map(account => (
+          {tailnet.accounts.filter(account => !account.current).map(account => (
             <button
               key={account.id} type="button" className={css.choice} disabled={busy !== null}
               onClick={() => { act({ action: 'switch', account: account.id }) }}
@@ -210,7 +210,7 @@ export function TailnetSteps(props: TailnetStepsProps): ReactNode {
         <Machine {...props} />
         {tailnet.error === undefined ? null : <p className={css.error} role="alert">{t('tailscaleSaid', { reason: tailnet.error })}</p>}
       </Step>
-      <Step index={2} status={connected ? (phoneFound ? 'done' : 'current') : 'todo'} title={t('stepPhone')}>
+      <Step index={2} status={connected ? (phoneFound ? 'done' : 'waiting') : 'todo'} title={t('stepPhone')}>
         {phoneFound
           ? (
             <ul className={css.phones}>
@@ -235,24 +235,25 @@ export function TailnetSteps(props: TailnetStepsProps): ReactNode {
       <Step index={3} status={connected ? 'current' : 'todo'} title={t('stepOpen')}>
         {!connected ? <p className={css.hint}>{t('stepOpenLater')}</p> : (
           <>
-            {tailnet.pending?.action === 'enable-https' ? <Waiting pending={tailnet.pending} busy={busy} act={act} t={t} /> : null}
-            {tailnet.phase === 'port-taken'
-              ? (
-                <>
-                  <p className={css.stepText}>{t('portTaken')}</p>
-                  <div className={css.actions}>
-                    <button type="button" className={css.ghostLink} disabled={busy !== null} onClick={() => { act({ action: 'replace' }) }}>
-                      {t('replacePort')}
-                    </button>
-                  </div>
-                </>
-              )
-              : (
-                <>
-                  {tailnet.httpsReady || tailnet.phase === 'published' ? null : <p className={css.hint}>{t('httpsFirstTime')}</p>}
-                  {children}
-                </>
-              )}
+            {tailnet.pending?.action === 'enable-https'
+              ? <Waiting pending={tailnet.pending} busy={busy} act={act} t={t} />
+              : tailnet.phase === 'port-taken'
+                ? (
+                  <>
+                    <p className={css.stepText}>{t('portTaken')}</p>
+                    <div className={css.actions}>
+                      <button type="button" className={css.ghostLink} disabled={busy !== null} onClick={() => { act({ action: 'replace' }) }}>
+                        {t('replacePort')}
+                      </button>
+                    </div>
+                  </>
+                )
+                : (
+                  <>
+                    {tailnet.httpsReady || tailnet.phase === 'published' ? null : <p className={css.hint}>{t('httpsFirstTime')}</p>}
+                    {children}
+                  </>
+                )}
           </>
         )}
       </Step>

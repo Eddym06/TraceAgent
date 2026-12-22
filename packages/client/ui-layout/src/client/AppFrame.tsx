@@ -323,7 +323,8 @@ export function AppFrame({
               {...(drawerOpen ? {} : { inert: '' })}
               onClick={(event) => {
                 const target = event.target as HTMLElement
-                if (target.closest('button, [role="treeitem"], a') !== null) actions.toggleSidebar()
+                // React also delivers clicks from dialogs the sidebar portals elsewhere; only a tap inside the drawer closes it.
+                if (event.currentTarget.contains(target) && target.closest('button, [role="treeitem"], a') !== null) actions.toggleSidebar()
               }}
             >
               {sidebar}

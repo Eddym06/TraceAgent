@@ -274,8 +274,12 @@ describe('RemoteAccessAction Tailscale steps', () => {
   it('asks for HTTPS in the last step', async () => {
     show({ httpsReady: false, pending: { action: 'enable-https', url: 'https://login.tailscale.com/f/serve?node=n' } })
     expect(await screen.findByRole('link', { name: en.openHttpsPage })).toBeTruthy()
-    expect(screen.getByText(en.httpsFirstTime)).toBeTruthy()
+    // The pairing controls wait until the permission is given.
+    expect(screen.queryByRole('button', { name: en.generate })).toBeNull()
     expect(screen.getByText(ANA.account)).toBeTruthy()
+    cleanup()
+    show({ httpsReady: false })
+    expect(await screen.findByText(en.httpsFirstTime)).toBeTruthy()
   })
 
   it('changes account, adds one, and signs out', async () => {

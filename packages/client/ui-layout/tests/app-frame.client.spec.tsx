@@ -66,6 +66,7 @@ function mountFrame(windowWidth = frameWidth) {
   const slotCalls: { key: string; props: object; options: RenderOpts | undefined }[] = []
   const renderSlot: AppFrameProps['renderSlot'] = (key, owner, options) => {
     slotCalls.push({ key, props: owner, options })
+    if (key === 'sidebar') return <button type="button" data-testid="sidebar-content">row</button>
     return <div data-testid={`${key}-content`} data-entry-key={options?.entryKey} />
   }
   const useSessions: AppFrameProps['useSessions'] = sel => sel({
@@ -635,6 +636,22 @@ describe('AppFrame frame measurement lifecycle', () => {
     window.history.replaceState({}, '', '/?view=mobile')
     act(() => { window.dispatchEvent(new PopStateEvent('popstate')) })
     expect(drawer().hasAttribute('inert')).toBe(true)
+    window.history.replaceState({}, '', '/')
+  })
+
+  it('ignores clicks in a dialog the sidebar portals out of the drawer', () => {
+    window.history.replaceState({}, '', '/?view=mobile')
+    const { frame } = mountFrame()
+    resize(390)
+    const row = frame.querySelector<HTMLElement>('[data-testid="sidebar-content"]')!
+    act(() => { (frame.querySelector('[aria-label="sessions"]') as HTMLElement).click() })
+    act(() => { row.click() })
+    expect(frame.getAttribute('data-drawer-open')).toBeNull()
+
+    // A portal keeps the React ancestry while the DOM node sits elsewhere.
+    frame.appendChild(row)
+    act(() => { row.click() })
+    expect(frame.getAttribute('data-drawer-open')).toBeNull()
     window.history.replaceState({}, '', '/')
   })
 
