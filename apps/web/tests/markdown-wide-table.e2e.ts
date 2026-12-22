@@ -315,6 +315,16 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
   let swept: Promise<TableStop[]> | undefined
   const sweep = (): Promise<TableStop[]> => {
     swept ??= (async () => {
+      // The Overview island opens on mount and holds a column of its own;
+      // fold it so the sweep reads the transcript width the stops were
+      // chosen for (folded, the island releases its column).
+      const overview = page.locator('[data-sidebar-right-overview]')
+      if (await overview.getAttribute('data-open') !== null) {
+        await overview.locator('[data-overview-toggle]').click()
+        await expect.poll(() => overview.getAttribute('data-open')).toBeNull()
+        await expect.poll(() => overview.evaluate(element => element.getBoundingClientRect().width), { timeout: 5_000 })
+          .toBeLessThan(100)
+      }
       const stops: TableStop[] = []
       for (const width of WIDTHS) stops.push({ width, tables: await settleAt(width) })
       return stops

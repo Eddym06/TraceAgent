@@ -949,6 +949,11 @@ describe('web e2e: long Chat scroll contract', () => {
         `[data-chat-call-id="chat-scroll-${String(INPUTS_FIXTURE.turns).padStart(3, '0')}-1"] [data-sample="bash"]`,
       )
       await expandOwningTurnProcess(world.page, lastToolRow)
+      // The opened Turn grows through a height transition; End must measure
+      // the floor once that growth has finished.
+      await world.page.evaluate(async () => {
+        await Promise.allSettled(document.getAnimations().map(animation => animation.finished))
+      })
       await lastToolRow.focus()
       await world.page.keyboard.press('End')
       await expectBottom(world.page)
