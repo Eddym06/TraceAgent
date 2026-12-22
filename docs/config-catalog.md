@@ -3427,7 +3427,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/audio/tool-audio/src/index.ts:35`](../packages/audio/tool-audio/src/index.ts)
+Source: [`packages/audio/tool-audio/src/index.ts:38`](../packages/audio/tool-audio/src/index.ts)
 
 <a id="eddym06traceagent-tool-bash"></a>
 

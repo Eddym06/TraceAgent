@@ -73,7 +73,7 @@ After merging main with #47, the four audio tools are deferred in the base, head
 1. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain); this container has no Chromium, so it runs where the browser suite runs.
 2. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
 
-## Phase D: Web card (in progress, branch `feat/audio-web-card`)
+## Phase D: Web card (done on branch `feat/audio-web-card`, draft PR)
 
 Decisions (chosen here; the roadmap leaves them open):
 
@@ -81,7 +81,7 @@ Decisions (chosen here; the roadmap leaves them open):
 - The card draws the segments as a timeline bar (one coloured span per segment kind) instead of a sample waveform, because the tools return segments and levels, not samples, and a waveform would need a new, larger payload.
 - `ui-tool` gets an `audio` card field on `ToolRow` and an `audio-row` toolview for the four tools, with en and es labels.
 
-Steps:
+Steps (all done):
 
 1. `tool-audio`: `audioCardMeta` builder and `presentationMeta` on the four tools, with tests.
 2. `ui-tool`: `audio-card-model.ts` (validates the meta), `AudioCard.tsx` and its CSS module, the `audio` field on `ToolRow`, `audio-row.tsx`, locale keys, tests at 100%.
