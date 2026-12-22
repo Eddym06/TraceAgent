@@ -164,6 +164,17 @@ describe('SidebarRoot shell', () => {
     expect(b.toggleSidebar).toHaveBeenCalledOnce()
   })
 
+  it('collapses on the sidebar-left collapse event only while expanded', () => {
+    const expanded = mountShell()
+    window.dispatchEvent(new Event('traceagent:sidebar-left:collapse'))
+    expect(expanded.toggleSidebar).toHaveBeenCalledOnce()
+    cleanup()
+
+    const collapsed = mountShell({ collapsed: true })
+    window.dispatchEvent(new Event('traceagent:sidebar-left:collapse'))
+    expect(collapsed.toggleSidebar).not.toHaveBeenCalled()
+  })
+
   it('renders statically collapsed on a cold start (no crossfade classes)', () => {
     const b = mountShell({ collapsed: true })
     expect(b.regionOwner().wide).toBe(false)
