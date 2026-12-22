@@ -1676,6 +1676,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the fully resolved per-call mode and absolute workspace root.',
       },
       {
+        signature: 'trustReadRoot(directory: string): () => void',
+        description: 'Let the read tools enter a directory without asking, for content the deployment or the person installed for the agent, such as skill folders.',
+        parameters: [{ name: 'directory', description: 'directory outside any workspace.' }],
+        returns: 'the disposer that withdraws this owner\'s trust.',
+      },
+      {
         signature: 'async approveRead<A, C>(request: ReadAccessRequest<A, C>): Promise<void>',
         description: 'Gate a read, listing or search of a path outside the session\'s workspace. Under `danger-full-access` nothing is asked. Under a confined mode the workspace, the platform temp areas and every directory the user already approved in this session are read freely; anything else asks the user through the approval channel before the tool touches the disk, and an approval covers that directory (or the searched root) for the rest of the session. This governs the model-facing read tools only: a shell command is confined by its own sandbox backend.',
         parameters: [{ name: 'request', description: 'the path, its kind, the session and the approval ingredients.' }],

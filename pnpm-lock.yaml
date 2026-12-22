@@ -11296,6 +11296,9 @@ importers:
       '@eddym06/traceagent-home-paths':
         specifier: workspace:^
         version: link:../../util/home-paths
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
       '@eddym06/traceagent-skill':
         specifier: workspace:^
         version: link:../skill

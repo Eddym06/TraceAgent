@@ -951,3 +951,29 @@ describe('FileSystemSkillProvider', () => {
     }
   })
 })
+
+describe('installed skill roots', () => {
+  it('are offered to the sandbox as readable and withdrawn with the plugin', async () => {
+    const home = await tempDir('readable')
+    const trusted: string[] = []
+    const ctx = new Context()
+    ctx.provide('sandboxPolicy', {
+      trustReadRoot: (directory: string) => {
+        trusted.push(directory)
+        return () => { trusted.splice(trusted.indexOf(directory), 1) }
+      },
+    } as never)
+    await ctx.plugin(SkillRegistry)
+    const fiber = await ctx.plugin(SkillFileSystem, {
+      taHome: join(home, '.ta'), agentsHome: join(home, '.agents'), bundledSkillDir: join(home, 'bundled'), watch: false,
+    })
+    await expect.poll(() => [...trusted]).toEqual([join(home, '.ta', 'skills'), join(home, '.agents', 'skills'), join(home, 'bundled')])
+    await fiber.dispose()
+    expect(trusted).toEqual([])
+    const control = { invalidate: () => {}, signal: new AbortController().signal }
+    const isolated = new SkillFileSystem.FileSystemSkillProvider(ctx, control, {
+      includeDefaultRoots: false, customSkillDirs: [join(home, 'custom')],
+    })
+    expect(isolated.installedRoots()).toEqual([join(home, 'custom')])
+  })
+})

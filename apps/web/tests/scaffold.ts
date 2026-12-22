@@ -104,7 +104,7 @@ export const WELCOME_NOTICE_VERSION = '2026-12-22.1'
 export const WELCOME_NOTICE_COPY = {
   en: {
     title: 'Welcome to TraceAgent',
-    body: 'TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.\n\nIt can read and change files on this computer without asking each time. You can watch every step, undo changes, and limit its access next to the message box.',
+    body: 'TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.\n\nIt works inside the folder you choose and asks before going outside it. You can watch every step, undo its changes, and give it more or less access next to the message box.',
     continueLabel: 'Continue',
   },
 } as const

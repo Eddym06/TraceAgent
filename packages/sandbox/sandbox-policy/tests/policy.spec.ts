@@ -351,3 +351,28 @@ describe('approveRead', () => {
     expect(asked).toHaveLength(2)
   })
 })
+
+describe('trustReadRoot', () => {
+  it('reads an installed directory without asking until every owner withdraws it', async () => {
+    const root = resolve(realpathSync.native(tmpdir()), '..', 'traceagent-installed-fixture')
+    const path = join(root, 'guide', 'notes.md')
+    const reasons: string[] = []
+    const approval = {
+      approver: { request: async (request: { reason: string }) => { reasons.push(request.reason); return 'allowed-once' as const } },
+      agent: {},
+      callId: 'call-1',
+      toolName: 'read',
+    }
+    const ctx = await mounted({ mode: 'workspace-write', workspaceRoot: '/ws' })
+    const read = () => ctx.sandboxPolicy.approveRead({ path, directory: false, approval })
+    const first = ctx.sandboxPolicy.trustReadRoot(root)
+    const second = ctx.sandboxPolicy.trustReadRoot(root)
+    await read()
+    first()
+    await read()
+    expect(reasons).toHaveLength(0)
+    second()
+    await read()
+    expect(reasons).toHaveLength(1)
+  })
+})

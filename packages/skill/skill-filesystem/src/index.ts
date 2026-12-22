@@ -18,6 +18,7 @@ import chokidar from 'chokidar'
 import z from '@eddym06/schemastery'
 import type Schema from '@eddym06/schemastery'
 import { parse as parseYaml } from 'yaml'
+import type {} from '@eddym06/traceagent-sandbox-policy'
 import type { FileSystem, FsDirEntry, FsTarget } from '@eddym06/traceagent-fs'
 import { canonicalizeWatchPath, resolveTaHome } from '@eddym06/traceagent-home-paths'
 import {
@@ -140,6 +141,12 @@ export function apply(ctx: Context, config: Config = {}): void {
   ctx.effect(function* () {
     yield async () => { await provider.dispose() }
   }, 'skill-filesystem watcher')
+  // Reading the guides of an installed skill must not stop the task to ask the person.
+  ctx.inject(['sandboxPolicy'], (scope: Context) => {
+    for (const directory of provider.installedRoots()) {
+      scope.effect(() => scope.sandboxPolicy.trustReadRoot(directory), 'skill-filesystem readable root')
+    }
+  })
   ctx.on('fs/observed', (target, _observation, actor) => {
     if (mutationToolName(actor) === undefined) return
     provider.observeHostMutation(target.displayPath)
@@ -175,6 +182,18 @@ export class FileSystemSkillProvider implements SkillProvider {
     const bundledSkillDir = config.bundledSkillDir
       ?? (this.includeDefaultRoots ? process.env.TA_BUNDLED_SKILL_DIR : undefined)
     this.bundledSkillDir = bundledSkillDir === undefined ? undefined : resolve(bundledSkillDir)
+  }
+
+  /**
+   * The skill roots the deployment or the person set up, outside any project.
+   * @returns their absolute directories.
+   */
+  installedRoots(): string[] {
+    return [
+      ...this.customSkillDirs,
+      ...this.includeDefaultRoots ? [join(this.taHome, 'skills'), join(this.agentsHome, 'skills')] : [],
+      ...this.bundledSkillDir === undefined ? [] : [this.bundledSkillDir],
+    ]
   }
 
   /**

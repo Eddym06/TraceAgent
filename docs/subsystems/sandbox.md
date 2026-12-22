@@ -207,6 +207,14 @@ The sandbox-policy service (`ctx.sandboxPolicy`). Owns the deployment default mo
 resolve(request: SandboxPolicyRequest = {}): SandboxExecutionPolicy
 
 /**
+ * Let the read tools enter a directory without asking, for content the
+ * deployment or the person installed for the agent, such as skill folders.
+ * @param directory - directory outside any workspace.
+ * @returns the disposer that withdraws this owner's trust.
+ */
+trustReadRoot(directory: string): () => void
+
+/**
  * Gate a read, listing or search of a path outside the session's workspace.
  * Under `danger-full-access` nothing is asked. Under a confined mode the
  * workspace, the platform temp areas and every directory the user already

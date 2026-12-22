@@ -183,6 +183,9 @@ export class SandboxPolicyService extends Service {
   readonly defaultMode: SandboxMode
   /** The absolute `workspace-write` fallback root for calls without a session cwd. */
   readonly workspaceRoot: string
+  /** Product-owned directories read without asking; a path repeats once per owner. */
+  private readonly trustedReadRoots: string[] = []
+
   constructor(ctx: Context, config: Config) {
     super(ctx, 'sandboxPolicy')
     // schemastery (static Config) already filled `mode`; the cast records that
@@ -240,6 +243,21 @@ export class SandboxPolicyService extends Service {
   }
 
   /**
+   * Let the read tools enter a directory without asking, for content the
+   * deployment or the person installed for the agent, such as skill folders.
+   * @param directory - directory outside any workspace.
+   * @returns the disposer that withdraws this owner's trust.
+   */
+  trustReadRoot(directory: string): () => void {
+    const root = canonicalPath(directory)
+    this.trustedReadRoots.push(root)
+    return () => {
+      const at = this.trustedReadRoots.indexOf(root)
+      if (at >= 0) this.trustedReadRoots.splice(at, 1)
+    }
+  }
+
+  /**
    * Gate a read, listing or search of a path outside the session's workspace.
    * Under `danger-full-access` nothing is asked. Under a confined mode the
    * workspace, the platform temp areas and every directory the user already
@@ -258,7 +276,7 @@ export class SandboxPolicyService extends Service {
     const target = canonicalTarget(resolvePath(request.path))
     const granted = session === undefined ? [] : this.readGrantsOf(session)
     const free = [request.workspaceRoot ?? policy.workspaceRoot, '/tmp', tmpdir()].map(canonicalPath)
-    if ([...free, ...granted].some(root => isInside(root, target))) return
+    if ([...free, ...this.trustedReadRoots, ...granted].some(root => isInside(root, target))) return
     const directory = request.directory ? target : dirname(target)
     await approveEscalation(
       {
