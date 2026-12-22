@@ -827,7 +827,10 @@ describe('web e2e: long Chat scroll contract', () => {
 
       await world.page.getByRole('tab', { name: 'Trajectory', exact: true }).click()
       await world.page.getByLabel('Trajectory timeline').waitFor({ timeout: 30_000 })
-      await world.page.setViewportSize({ width: 700, height: 900 })
+      // 900px sits under the sidebar's auto-collapse width (1024) but above
+      // the phone presentation (768 and below), which swaps the desktop
+      // header and sidebar for the single-column mobile chrome.
+      await world.page.setViewportSize({ width: 900, height: 900 })
       // The narrow breakpoint auto-collapses the sidebar. Re-open it because
       // this scenario switches sessions while pinning the narrow Chat scroll owner.
       await world.page.getByRole('button', { name: 'Open sidebar', exact: true }).click()
