@@ -319,6 +319,58 @@ describe('connection client apply', () => {
     }
   })
 
+  it('retries at once when the page returns to the front while down', async () => {
+    vi.useFakeTimers()
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+    vi.stubGlobal('document', page)
+    ;(globalThis as Win).location = { hostname: 'localhost', search: '?fixture' }
+    const handle = await mount()
+    let calls = 0
+    let down = false
+    let drop = (): void => {}
+    handle.registerGenerationSource((signal, ready) => new Promise<void>((resolve, reject) => {
+      calls++
+      if (down) {
+        reject(new Error('unreachable'))
+        return
+      }
+      ready({ home: '/h' })
+      drop = () => { down = true; resolve() }
+      signal.addEventListener('abort', () => { resolve() }, { once: true })
+    }))
+    const loop = handle.start({}, {
+      backoffBaseMs: 60_000,
+      backoffFactor: 2,
+      backoffMaxMs: 60_000,
+      generationReadyTimeoutMs: 500,
+    })
+    try {
+      await vi.advanceTimersByTimeAsync(0)
+      // Looking at a connected page changes nothing.
+      page.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(0)
+      expect(calls).toBe(1)
+
+      drop()
+      await vi.advanceTimersByTimeAsync(10)
+      page.visibilityState = 'hidden'
+      page.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(10)
+      expect(calls).toBe(1)
+
+      down = false
+      page.visibilityState = 'visible'
+      page.dispatchEvent(new Event('visibilitychange'))
+      await vi.advanceTimersByTimeAsync(10)
+      expect(calls).toBe(2)
+      expect(handle.state.getSnapshot()).toBe('connected')
+    } finally {
+      loop.stop()
+      warnSpy.mockRestore()
+    }
+  })
+
   it('does not announce a generation synchronously stopped by a generation subscriber', async () => {
     ;(globalThis as Win).location = { hostname: 'localhost', search: '?fixture' }
     const handle = await mount()

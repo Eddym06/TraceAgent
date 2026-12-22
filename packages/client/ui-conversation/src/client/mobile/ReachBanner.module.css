@@ -1,0 +1,31 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 10px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--ta-warn);
+  border-radius: var(--ta-radius-lg);
+  background: var(--ta-surface-2);
+  color: var(--ta-ink-2);
+  font-size: var(--ta-text-xs);
+  line-height: 18px;
+  animation: arrive 240ms var(--ta-ease-out) both;
+}
+
+.banner b {
+  color: var(--ta-ink);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+}

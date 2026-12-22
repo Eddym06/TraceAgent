@@ -120,6 +120,11 @@ export class ConnectionController {
     this.retryDelay?.abort(MANUAL_RECONNECT)
   }
 
+  /** Retry now when the page comes back to the front while the connection is down, instead of waiting out the backoff. */
+  wake(): void {
+    if (this.lastState !== 'connected') this.reconnect()
+  }
+
   /**
    * Suspend automatic retries while offline and restart backoff when the network returns.
    * @param available - whether the browser reports network access.

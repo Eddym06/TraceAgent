@@ -55,7 +55,7 @@
 
 /* Modal card: liquid glass surface with crisp internal hierarchy. */
 .dialog.dialog {
-  width: min(472px, 100%);
+  width: min(500px, 100%);
   padding: 0;
   gap: 0;
   animation: enter 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -78,30 +78,20 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  max-height: min(84vh, 780px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 20px;
+}
+
+.card > * {
+  flex: none;
 }
 
 .header {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.badge {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 0.5px solid var(--ta-line-1);
-  border-radius: var(--ta-radius-lg);
-  background: var(--ta-surface-2);
-  color: var(--ta-ink-2);
-}
-
-.badge[data-phase='paired'] {
-  color: var(--ta-ok);
 }
 
 .headings {
@@ -209,44 +199,6 @@
   color: var(--ta-ink-2);
 }
 
-/* Unified reachability & tunnel status box: replaces stacked prose lines. */
-.statusBox {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 0.5px solid var(--ta-line-2);
-  border-radius: var(--ta-radius-lg);
-  background: var(--ta-surface-2);
-}
-
-.statusRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.reachDot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--ta-radius-pill);
-  corner-shape: round;
-  background: var(--ta-ok);
-}
-
-.statusBox[data-reach='local'] .reachDot {
-  background: var(--ta-warn);
-}
-
-.reach {
-  margin: 0;
-  font-size: var(--ta-text-xs);
-  line-height: 18px;
-  font-weight: 500;
-  color: var(--ta-ink);
-}
-
 .tunnelLine {
   margin: 0;
   font-size: var(--ta-text-xs);
@@ -271,20 +223,6 @@
   font-size: var(--ta-text-xs);
   line-height: 18px;
   color: var(--ta-err);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.label {
-  font-size: var(--ta-text-xs);
-  line-height: 18px;
-  font-weight: 500;
-  color: var(--ta-ink-2);
 }
 
 .joinRow {
@@ -315,8 +253,12 @@
 }
 
 .connect {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   height: 36px;
+  text-decoration: none;
   padding: 0 16px;
   border: 0.5px solid var(--ta-line-control);
   border-radius: var(--ta-radius-lg);
@@ -349,16 +291,322 @@
   outline-offset: 2px;
 }
 
-/* Pairing card: link + copy on the left, clean QR plate on the right. */
-.pairing {
+/* The path a message takes: this computer, the private network, the phone. */
+.route {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  grid-template-columns: auto minmax(40px, 1fr) auto;
+  gap: 10px;
   align-items: center;
-  padding: 12px;
+}
+
+.node {
+  padding: 5px 12px;
+  border: 0.5px solid var(--ta-line-1);
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--ta-surface-2);
+  color: var(--ta-ink-2);
+  font-size: var(--ta-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.wire {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, var(--ta-line-1) 0 5px, transparent 5px 10px);
+}
+
+.wire i {
+  position: absolute;
+  inset: 0;
+  background: var(--ta-ok);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 420ms var(--ta-ease-out);
+}
+
+.route[data-live] .wire i {
+  transform: scaleX(1);
+}
+
+.route[data-live] .node {
+  border-color: var(--ta-ok);
+  color: var(--ta-ink);
+}
+
+/* Guided steps: a rail of markers with the current one open. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 26px;
+  bottom: 2px;
+  left: 11.5px;
+  width: 1px;
+  background: var(--ta-line-2);
+}
+
+.step[data-status='done']::before {
+  background: var(--ta-ok);
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0.5px solid var(--ta-line-control);
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  color: var(--ta-ink-3);
+  font-size: var(--ta-text-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.step[data-status='current'] .marker {
+  border-color: var(--ta-ink);
+  background: var(--ta-ink);
+  color: var(--ta-canvas);
+}
+
+.step[data-status='done'] .marker {
+  border-color: var(--ta-ok);
+  color: var(--ta-ok);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: var(--ta-text-sm);
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--ta-ink);
+}
+
+.step[data-status='todo'] .stepTitle {
+  color: var(--ta-ink-3);
+}
+
+.stepText {
+  margin: 0;
+  font-size: var(--ta-text-xs);
+  line-height: 18px;
+  color: var(--ta-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ghostLink,
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 0.5px solid var(--ta-line-control);
+  border-radius: var(--ta-radius-md);
+  background: transparent;
+  color: var(--ta-ink);
+  font: inherit;
+  font-size: var(--ta-text-xs);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--ta-dur-fast, 140ms) ease,
+    transform var(--ta-dur-fast, 140ms) var(--ta-ease-out);
+}
+
+.choice {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ghostLink:hover:not(:disabled),
+.choice:hover:not(:disabled) {
+  background: var(--ta-hover);
+}
+
+.ghostLink:active:not(:disabled),
+.choice:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.ghostLink:focus-visible,
+.choice:focus-visible,
+.fallback summary:focus-visible {
+  outline: var(--ta-ring-width) solid var(--ta-focus);
+  outline-offset: 1px;
+}
+
+.ghostLink:disabled,
+.choice:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.account,
+.accountPanel,
+.waiting {
+  border: 0.5px solid var(--ta-line-2);
+  border-radius: var(--ta-radius-lg);
+  background: var(--ta-surface-2);
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.account .memberDate {
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--ta-layer-2);
+  color: var(--ta-ink);
+  font-size: var(--ta-text-xs);
+  font-weight: 700;
+}
+
+.accountPanel,
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border: 1.5px solid var(--ta-line-1);
+  border-top-color: var(--ta-ink);
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.phones {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phones li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink);
+}
+
+.phones i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--ta-ink-3);
+}
+
+.phones li[data-online] i {
+  background: var(--ta-ok);
+}
+
+/* The link to scan arrives as one piece: code first, then its text form. */
+.pairing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  padding: 14px;
   border: 0.5px solid var(--ta-line-1);
   border-radius: var(--ta-radius-lg);
   background: var(--ta-surface-2);
+  animation: enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.scanHint {
+  margin: 0;
+  color: var(--ta-ink);
+  font-size: var(--ta-text-xs);
+  font-weight: 500;
+  text-align: center;
+}
+
+.fallback {
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink-2);
+}
+
+.fallback summary {
+  width: fit-content;
+  cursor: pointer;
+  line-height: 24px;
+}
+
+.fallbackRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding-top: 8px;
 }
 
 .linkRow {
@@ -462,6 +710,7 @@
 
 .qrFrame {
   display: grid;
+  align-self: center;
   place-items: center;
   padding: 6px;
   border: 0.5px solid var(--ta-line-1);
@@ -471,8 +720,8 @@
 
 .qr {
   display: block;
-  width: 132px;
-  height: 132px;
+  width: 184px;
+  height: 184px;
 }
 
 .qrPaper {
@@ -631,16 +880,14 @@
   cursor: default;
 }
 
-@media (max-width: 430px) {
-  .pairing {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .trigger,
   .dialog.dialog,
+  .pairing,
+  .wire i,
+  .spinner,
+  .ghostLink,
+  .choice,
   .close,
   .input,
   .connect,

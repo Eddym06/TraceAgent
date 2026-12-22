@@ -1,5 +1,5 @@
 ---
-description: "Remote service that pairs a phone or another browser with this installation — one token per device, a persisted roster, revocation, and the public tunnel that carries it — behind the remote-control composer action."
+description: "Remote service that pairs a phone or another browser with this installation — one token per device, a persisted roster, revocation, and the tailnet publication or public tunnel that carries it — behind the remote-control composer action."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `remoteAccess` Remote is this installation's device roster for phone control, plus the public tunnel a phone on another network needs. Pairing creates a device with its own token, opens the tunnel when the deployment has no configured public address, and returns the root URL that carries the token; opening it on the phone exchanges the token for a cookie bound to that device. Revoking deletes the record and unregisters the token, so that phone is refused while every other device keeps working, and revoking the last one closes the tunnel.
+The `remoteAccess` Remote is this installation's device roster for phone control, plus the address a phone opens. The main route is Tailscale: the server keeps listening on loopback and `tailscale serve` puts a stable HTTPS address in front of it that only the tailnet's devices reach. A Cloudflare quick tunnel is the temporary alternative. Pairing creates a device with its own token and returns the root URL that carries it; revoking deletes the record, so that phone is refused while every other device keeps working.
 
 ## Table of Contents
 
@@ -25,27 +25,36 @@ The `remoteAccess` Remote is this installation's device roster for phone control
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount `@eddym06/traceagent-host-remote-access` in a profile that serves the web client and has the web server; the `web-app` bundle already does. Clients call three Remote methods under the `remoteAccess` namespace:
+Mount `@eddym06/traceagent-host-remote-access` in a profile that serves the web client and has the web server; the `web-app` bundle already does. Clients call four Remote methods under the `remoteAccess` namespace:
 
 | Method | Effect |
 |---|---|
-| `getState` | Returns the address a pairing link would use, whether that address is reachable only from this machine, every paired device, the tunnel's state, and whether this build can open one. |
-| `pairDevice` | Opens the public tunnel when this deployment has no configured public address, then creates one device with its own token and returns the link to open on it. The label defaults to `defaultLabel` and then to `Remote device`. |
-| `revokeDevice` | Removes one device. Its token stops exchanging and its existing cookies stop verifying at the next request; removing the last device also closes the tunnel. |
+| `getState` | Returns the address a link would use, the paired devices, the tunnel, and where this machine stands with Tailscale (`tailnet`). |
+| `pairDevice` | Takes the route (`via`): `tailscale` publishes this server first, `tunnel` opens the public tunnel, `direct` uses the configured or browsed address. Creates one device and returns its link; a route that cannot carry it creates none. |
+| `revokeDevice` | Removes one device. The last removal closes the tunnel and removes the publication. |
+| `tailnetAction` | `sign-in`, `connect`, `switch` (with an account id), `sign-out`, `publish`, `replace` (take a busy HTTPS port), or `cancel` a waiting command. |
 
-A refused call returns `ok: false` with an `error` string instead of throwing, so the popup shows the reason inline.
+A refused call returns `ok: false` with an `error` string and, for Tailscale refusals, a `code`.
 
 ### The pairing link
 
-The link is `<base>/?token=<device token>`. `base` is the running tunnel's origin; otherwise the origin the caller is browsing through when the request names one, so a desktop opened over a tailnet hands the phone that same address; otherwise it comes from the `publicUrl` config, then from the web server's own address, using this machine's first non-internal IPv4 address when the server listens on every interface. A configured `publicUrl` (set with `--public-url`) wins over a loopback origin: opening the desktop on `127.0.0.1` then still prints a link a phone can open. A link built on a loopback address works only on this machine, and `getState` reports that as `reach: local` so the popup can say so. A phone on another network needs the server reachable there: create the link (which opens the built-in tunnel), or reach it through a tailnet or an all-interface bind with the matching `trustedHosts` authority.
+The link is `<base>/?token=<device token>`. For `tailscale` the base is `https://<machine>.<tailnet>.ts.net`, which does not change between starts. For `tunnel` it is the tunnel's origin. For `direct` it is the origin the caller browses through when another device could open it, otherwise the `publicUrl` config (set with `--public-url`), otherwise the web server's own address.
+
+### Tailscale
+
+The host runs the `tailscale` CLI through `ctx.subprocess`, found on PATH or in the installer's folder. Each reading is `status --json`, `switch --list --json`, and `serve status --json`; nothing is cached, so an installation or sign-in done elsewhere shows on the next reading. `login`, `up`, and a first `serve` that needs HTTPS allowed print a page and wait: the state reports it as `pending` until the person finishes, cancels, or `pendingTimeoutMs` passes. An abandoned `login` switches back to the previous account.
+
+The port is published with `tailscale serve --bg --https=443 http://127.0.0.1:<port>`. A port that already serves something else, or that is public through Funnel, is reported as `port-taken` and left alone unless the person replaces it. The published port is recorded, so a later run on another port (the desktop app listens on a random one) moves the entry. While `serve` points at this server, its tailnet name is accepted by the `/api` Host/Origin fence; `serve` keeps the `Host` header and sends `x-forwarded-proto: https`, so the session cookie is marked `Secure`.
+
+The `tailscale` config keys are `command`, `httpsPort`, `commandTimeoutMs`, `urlTimeoutMs`, `pendingTimeoutMs`, `graceMs`, and `authUrlPattern`.
 
 ### Trust
 
 The token is the device's credential, 32 random bytes compared in constant time by `client-connection`. Treat the link like a password: anyone who opens it becomes that device. One link per device keeps revocation meaningful; revoking one phone never signs out the others or the desktop session.
 
-### Reaching a phone on another network
+### The temporary tunnel
 
-Creating a link is what opens the public tunnel, unless the deployment configures a `publicUrl` or tailnet address of its own. The plugin spawns `cloudflared tunnel --url http://127.0.0.1:<port> --no-autoupdate` through `ctx.subprocess`, reads the printed `https://<name>.trycloudflare.com` origin, and adds that hostname to the `/api` Host/Origin fence for as long as the tunnel runs. The pairing link and QR then name the tunnel instead of `127.0.0.1`, and the session cookie is marked `Secure` because the tunnel terminates HTTPS. A quick tunnel needs no account or login.
+Pairing with `via: tunnel` opens the public tunnel. The plugin spawns `cloudflared tunnel --url http://127.0.0.1:<port> --no-autoupdate` through `ctx.subprocess`, reads the printed `https://<name>.trycloudflare.com` origin, and adds that hostname to the `/api` Host/Origin fence for as long as the tunnel runs. The link and QR then name the tunnel, and the session cookie is marked `Secure` because the tunnel terminates HTTPS. A quick tunnel needs no account or login.
 
 The tunnel lives while at least one device is paired: a second link reuses the running tunnel, revoking one device leaves it up, and revoking the last device ends it. The hostname is ephemeral, so a tunnel opened after a stop prints a new address while the devices stay paired; share the link a fresh pairing returns. While it runs the tunnel is public, and the device token is the only credential, so revoke devices you no longer use instead of leaving them paired.
 
@@ -90,9 +99,12 @@ Every start and stop bumps an epoch. A start that finishes after the last device
 | [`src/index.ts`](src/index.ts) | Plugin entry: `Config`, load-time tunnel validation, and the load-then-provide `apply` |
 | [`src/gateway.ts`](src/gateway.ts) | `RemoteAccessGateway`, the credential record, reachability, tunnel lifetime |
 | [`src/tunnel.ts`](src/tunnel.ts) | Tunnel config and spec resolution, the child process, origin parsing |
+| [`src/tailscale.ts`](src/tailscale.ts) | CLI location, `--json` parsing, `serve` judgement |
+| [`src/tailnet.ts`](src/tailnet.ts) | State, waiting commands, publication, `/api` grant |
 | [`src/types.ts`](src/types.ts) | Wire types shared with the composer action |
 | [`tests/gateway.spec.ts`](tests/gateway.spec.ts) | Roster reads, pairing, revocation, reachability, tunnel lifetime |
 | [`tests/tunnel.spec.ts`](tests/tunnel.spec.ts) | Launch resolution and load-time validation |
+| [`tests/tailnet.spec.ts`](tests/tailnet.spec.ts) | Every Tailscale state and change, against a fake CLI |
 
 ### Storage
 
@@ -122,8 +134,10 @@ No model request carries the roster or a device token, so pairing and revocation
 - **No expiry on a device token** - a paired device keeps its credential until someone revokes it; the browser cookie expires on `cookieMaxAgeDays`, but the next link exchange mints a new one.
 - **Revocation is process-local** - the running server drops the token immediately; another process reading the same record (a CLI in a second process) is not re-read until the plugin reloads.
 - **No rate limit or audit trail** - tokens are 32 random bytes, so guessing is infeasible, but failed attempts are not counted and connections are not logged.
-- **Pairing requires a reachable address** - a loopback `baseUrl` produces a link only this machine can open; the tunnel is what makes it reachable elsewhere, and a build without a subprocess provider has none.
-- **The tunnel hostname changes on every start** - a quick tunnel has no stable name, so a phone keeps its session but needs the link from a fresh pairing after the tunnel restarts. A named Cloudflare tunnel or a tailnet is the stable alternative, configured through the same `tunnel` keys.
+- **The publication outlives the server** - `tailscale serve --bg` keeps the entry after TraceAgent exits, so the tailnet address answers with a proxy error until it runs again, and another program that later takes the same loopback port would be reachable from the tailnet until the entry is removed.
+- **A tailnet change made outside TraceAgent** - the `/api` grant follows it at the next reading, not at once.
+- **Linux may refuse `serve` without an operator** - the CLI asks for `sudo tailscale set --operator=$USER`; its message is shown as it is.
+- **The tunnel hostname changes on every start** - a quick tunnel has no stable name, so a phone keeps its session but needs the link from a fresh pairing after the tunnel restarts. The tailnet route or a named Cloudflare tunnel (same `tunnel` keys) is stable.
 - **The tunnel is not restarted automatically** - if `cloudflared` exits, the popup reports it and the next created link opens a new one.
 
 <a id="dev-note"></a>

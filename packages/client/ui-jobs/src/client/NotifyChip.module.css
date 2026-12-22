@@ -1,0 +1,34 @@
+/* Sized like the header's other phone chip, with a touch-height target. */
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0.5px solid var(--ta-line-control);
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: var(--ta-surface-2);
+  color: var(--ta-ink);
+  font: inherit;
+  font-size: var(--ta-text-2xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--ta-dur-fast, 140ms) var(--ta-ease-out);
+}
+
+.chip:active {
+  transform: scale(0.94);
+}
+
+.chip:focus-visible {
+  outline: var(--ta-ring-width) solid var(--ta-focus);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    transition: none;
+  }
+}

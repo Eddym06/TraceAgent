@@ -33,14 +33,19 @@ export function apply(ctx: ClientContext): void {
       if (!result.ok) throw new Error(`remoteAccess.getState failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
-    async pair(label) {
-      const result = await ctx.remote.remoteAccess.pairDevice({ label, baseUrl: globalThis.location.origin })
+    async pair(label, via) {
+      const result = await ctx.remote.remoteAccess.pairDevice({ label, via, baseUrl: globalThis.location.origin })
       if (!result.ok) throw new Error(`remoteAccess.pairDevice failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
     async revoke(id) {
       const result = await ctx.remote.remoteAccess.revokeDevice({ id })
       if (!result.ok) throw new Error(`remoteAccess.revokeDevice failed: ${result.error.code}: ${result.error.message}`)
+      return result.value
+    },
+    async tailnet(input) {
+      const result = await ctx.remote.remoteAccess.tailnetAction(input)
+      if (!result.ok) throw new Error(`remoteAccess.tailnetAction failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
   }

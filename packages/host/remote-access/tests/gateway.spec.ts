@@ -6,7 +6,9 @@ import { remoteMethods } from '@eddym06/traceagent-typert-protocol'
 import type { CredentialProvider, CredentialRecord } from '@eddym06/traceagent-credentials'
 import type { SubprocessHandle, SubprocessOutcome, SubprocessSpawnSpec } from '@eddym06/traceagent-subprocess'
 import { apply } from '../src/index.ts'
-import { RemoteAccessGateway, loadDevices } from '../src/gateway.ts'
+import { RemoteAccessGateway, loadDevices, loadPublished } from '../src/gateway.ts'
+import type { TailscaleConfig } from '../src/tailscale.ts'
+import { DNS, HTTPS_PAGE, fakeTailscale } from './fake-tailscale.ts'
 import type { TunnelConfig } from '../src/tunnel.ts'
 
 vi.mock('node:os', () => ({
@@ -34,6 +36,8 @@ interface BenchOptions {
   readonly failWrites?: boolean
   readonly tunnel?: TunnelConfig
   readonly subprocess?: unknown
+  readonly published?: CredentialRecord
+  readonly tailscale?: TailscaleConfig
 }
 
 /** One child the fake provider spawned, with the controls a tunnel test needs. */
@@ -49,7 +53,10 @@ interface FakeChild {
 function fakeSubprocess() {
   const children: FakeChild[] = []
   const runtime = {
-    resolveExecutable: vi.fn((program: string) => Promise.resolve(`/usr/local/bin/${program}`)),
+    // Tailscale is not installed on the machines these tests describe.
+    resolveExecutable: vi.fn((program: string) => (program.includes('tailscale')
+      ? Promise.reject(new Error('not found'))
+      : Promise.resolve(`/usr/local/bin/${program}`))),
     spawn: vi.fn((spec: SubprocessSpawnSpec): SubprocessHandle => {
       const stdout = new PassThrough()
       const stderr = new PassThrough()
@@ -83,15 +90,23 @@ function fakeSubprocess() {
 async function bench(options: BenchOptions = {}) {
   const ctx = new Context()
   contexts.push(ctx)
-  let stored = options.record
+  const records = new Map<string, CredentialRecord | undefined>([
+    ['remote-access/devices', options.record],
+    ['remote-access/tailscale', options.published],
+  ])
+  const stored = () => records.get('remote-access/devices')
   const credentials = {
-    readRecord: () => Promise.resolve(stored),
-    modifyRecord: (_key: unknown, mutate: (current: CredentialRecord | undefined) => Promise<CredentialRecord | undefined>) => {
+    readRecord: (key: string) => Promise.resolve(records.get(key)),
+    modifyRecord: (key: string, mutate: (current: CredentialRecord | undefined) => Promise<CredentialRecord | undefined>) => {
       if (options.failWrites === true) return Promise.reject(new Error('write denied'))
-      return mutate(stored).then((next) => {
-        stored = next
+      return mutate(records.get(key)).then((next) => {
+        records.set(key, next)
         return next
       })
+    },
+    deleteRecord: (key: string) => {
+      records.delete(key)
+      return Promise.resolve()
     },
   } as unknown as CredentialProvider
   const registered = new Map<string, string>()
@@ -113,13 +128,14 @@ async function bench(options: BenchOptions = {}) {
     ...(options.publicUrl === undefined ? {} : { publicUrl: options.publicUrl }),
     ...(options.defaultLabel === undefined ? {} : { defaultLabel: options.defaultLabel }),
     ...(options.tunnel === undefined ? {} : { tunnel: options.tunnel }),
+    ...(options.tailscale === undefined ? {} : { tailscale: options.tailscale }),
   })
   const gateway = await vi.waitFor(() => {
     const service = ctx.get('remoteAccess') as RemoteAccessGateway | undefined
     if (service === undefined) throw new Error('the gateway is not provided yet')
     return service
   })
-  return { gateway, registered, connection, grants, stored: () => stored }
+  return { gateway, registered, connection, grants, stored, records }
 }
 
 describe('loadDevices', () => {
@@ -156,7 +172,7 @@ describe('RemoteAccessGateway', () => {
   it('publishes the three device methods', async () => {
     const { gateway } = await bench()
     expect(remoteMethods(gateway).map(entry => entry.method).sort())
-      .toEqual(['getState', 'pairDevice', 'revokeDevice'])
+      .toEqual(['getState', 'pairDevice', 'revokeDevice', 'tailnetAction'])
   })
 
   it('reports the loopback address before anything is paired', async () => {
@@ -167,6 +183,7 @@ describe('RemoteAccessGateway', () => {
       devices: [],
       tunnel: { status: 'off' },
       tunnelAvailable: false,
+      tailnet: { phase: 'unavailable', accounts: [], phones: [], httpsReady: false },
     })
   })
 
@@ -191,7 +208,7 @@ describe('RemoteAccessGateway', () => {
 
   it('pairs a device with its own token and registers it', async () => {
     const { gateway, registered, stored } = await bench({ defaultLabel: 'Remote device' })
-    const result = await gateway.pairDevice({ label: '  My   phone  ' })
+    const result = await gateway.pairDevice({ via: 'direct', label: '  My   phone  ' })
     expect(result.ok).toBe(true)
     if (!result.ok) throw new Error('pairing failed')
     expect(result.pairing.device.label).toBe('My phone')
@@ -207,19 +224,19 @@ describe('RemoteAccessGateway', () => {
 
   it('falls back to the configured default label and then the built-in one', async () => {
     const configured = await bench({ defaultLabel: 'Fallback' })
-    const first = await configured.gateway.pairDevice({})
+    const first = await configured.gateway.pairDevice({ via: 'direct' })
     expect(first.ok && first.pairing.device.label).toBe('Fallback')
 
     const bare = await bench()
-    const second = await bare.gateway.pairDevice({ label: '   ' })
+    const second = await bare.gateway.pairDevice({ via: 'direct', label: '   ' })
     expect(second.ok && second.pairing.device.label).toBe('Remote device')
-    const third = await bare.gateway.pairDevice({ label: 7 as unknown as string })
+    const third = await bare.gateway.pairDevice({ via: 'direct', label: 7 as unknown as string })
     expect(third.ok && third.pairing.device.label).toBe('Remote device')
   })
 
   it('reports a save failure without registering the device', async () => {
     const { gateway, registered } = await bench({ failWrites: true })
-    expect(await gateway.pairDevice({ label: 'phone' }))
+    expect(await gateway.pairDevice({ via: 'direct', label: 'phone' }))
       .toEqual({ ok: false, error: 'the device record could not be saved' })
     expect(registered.size).toBe(0)
     expect((await gateway.getState({})).devices).toEqual([])
@@ -289,7 +306,7 @@ describe('RemoteAccessGateway', () => {
 
   it('builds the pairing link on the caller origin', async () => {
     const { gateway } = await bench()
-    const result = await gateway.pairDevice({ label: 'phone', baseUrl: 'https://abc.trycloudflare.com' })
+    const result = await gateway.pairDevice({ via: 'direct', label: 'phone', baseUrl: 'https://abc.trycloudflare.com' })
     if (!result.ok) throw new Error('pairing failed')
     expect(result.pairing.url).toMatch(/^https:\/\/abc\.trycloudflare\.com\/\?token=/u)
   })
@@ -342,7 +359,7 @@ describe('RemoteAccessGateway tunnel', () => {
     fake: ReturnType<typeof fakeSubprocess>,
     label = 'phone',
   ) {
-    const pending = gateway.pairDevice({ label })
+    const pending = gateway.pairDevice({ via: 'tunnel', label })
     await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
     fake.children[0]!.stdout.write(`INF |  ${ORIGIN}  |\n`)
     return pending
@@ -351,7 +368,7 @@ describe('RemoteAccessGateway tunnel', () => {
   it('pairs without a tunnel when the build has no subprocess provider', async () => {
     const { gateway } = await bench()
     expect(await gateway.getState({})).toMatchObject({ tunnel: { status: 'off' }, tunnelAvailable: false })
-    const pairing = await gateway.pairDevice({ label: 'phone' })
+    const pairing = await gateway.pairDevice({ via: 'direct', label: 'phone' })
     expect(pairing.ok && pairing.pairing.url).toMatch(/^http:\/\/127\.0\.0\.1:3080\/\?token=/u)
     expect(await gateway.getState({})).toMatchObject({ tunnel: { status: 'off' } })
   })
@@ -384,7 +401,7 @@ describe('RemoteAccessGateway tunnel', () => {
     const { gateway, grants } = await bench({ subprocess: fake.runtime })
     const first = await pairThroughTunnel(gateway, fake, 'phone')
     if (!first.ok) throw new Error('the first pairing failed')
-    const second = await gateway.pairDevice({ label: 'tablet' })
+    const second = await gateway.pairDevice({ via: 'tunnel', label: 'tablet' })
     if (!second.ok) throw new Error('the second pairing failed')
     // A second link reuses the running tunnel instead of spawning another child.
     expect(fake.runtime.spawn).toHaveBeenCalledTimes(1)
@@ -401,11 +418,12 @@ describe('RemoteAccessGateway tunnel', () => {
     })
   })
 
-  it('hands out a link on the bound address when the tunnel prints no origin in time', async () => {
+  it('creates no device when the tunnel prints no origin in time', async () => {
     const fake = fakeSubprocess()
-    const { gateway } = await bench({ subprocess: fake.runtime, tunnel: { startTimeoutMs: 5 } })
-    const pairing = await gateway.pairDevice({ label: 'phone' })
-    expect(pairing.ok && pairing.pairing.url).toMatch(/^http:\/\/127\.0\.0\.1:3080\/\?token=/u)
+    const { gateway, registered } = await bench({ subprocess: fake.runtime, tunnel: { startTimeoutMs: 5 } })
+    expect(await gateway.pairDevice({ via: 'tunnel', label: 'phone' }))
+      .toEqual({ ok: false, error: 'printed no public address within 5 ms', code: 'failed' })
+    expect(registered.size).toBe(0)
     expect(fake.children[0]!.terminated()).toBe(true)
     expect(await gateway.getState({})).toMatchObject({
       tunnel: { status: 'error', error: 'printed no public address within 5 ms' },
@@ -415,15 +433,13 @@ describe('RemoteAccessGateway tunnel', () => {
   it('reports a child that exits before printing an origin', async () => {
     const fake = fakeSubprocess()
     const { gateway } = await bench({ subprocess: fake.runtime })
-    const pending = gateway.pairDevice({ label: 'phone' })
+    const pending = gateway.pairDevice({ via: 'tunnel', label: 'phone' })
     await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
     const child = fake.children[0]!
     child.stderr.write('ERR failed to unmarshal quick Tunnel\n')
     child.finish(1)
-    expect(await pending).toMatchObject({ ok: true })
-    expect(await gateway.getState({})).toMatchObject({
-      tunnel: { status: 'error', error: 'exited with code 1: ERR failed to unmarshal quick Tunnel' },
-    })
+    expect(await pending)
+      .toEqual({ ok: false, error: 'exited with code 1: ERR failed to unmarshal quick Tunnel', code: 'failed' })
   })
 
   it('reports a tunnel that exits on its own and withdraws its grant', async () => {
@@ -444,8 +460,8 @@ describe('RemoteAccessGateway tunnel', () => {
   it('shares one start between two links created together', async () => {
     const fake = fakeSubprocess()
     const { gateway } = await bench({ subprocess: fake.runtime })
-    const first = gateway.pairDevice({ label: 'phone' })
-    const second = gateway.pairDevice({ label: 'tablet' })
+    const first = gateway.pairDevice({ via: 'tunnel', label: 'phone' })
+    const second = gateway.pairDevice({ via: 'tunnel', label: 'tablet' })
     await vi.waitFor(() => { expect(fake.children).toHaveLength(1) })
     fake.children[0]!.stdout.write(`${ORIGIN}\n`)
     for (const result of [await first, await second]) expect(result).toMatchObject({ ok: true })
@@ -455,7 +471,7 @@ describe('RemoteAccessGateway tunnel', () => {
   it('uses the configured public address instead of opening a tunnel', async () => {
     const fake = fakeSubprocess()
     const { gateway } = await bench({ subprocess: fake.runtime, publicUrl: 'https://pc.tailnet.ts.net' })
-    const pairing = await gateway.pairDevice({ label: 'phone' })
+    const pairing = await gateway.pairDevice({ via: 'direct', label: 'phone' })
     expect(pairing.ok && pairing.pairing.url)
       .toMatch(/^https:\/\/pc\.tailnet\.ts\.net\/\?token=/u)
     expect(fake.runtime.spawn).not.toHaveBeenCalled()
@@ -465,7 +481,7 @@ describe('RemoteAccessGateway tunnel', () => {
   it('uses an origin the caller already reached from another network', async () => {
     const fake = fakeSubprocess()
     const { gateway } = await bench({ subprocess: fake.runtime })
-    const pairing = await gateway.pairDevice({ label: 'phone', baseUrl: 'https://pc.tailnet.ts.net' })
+    const pairing = await gateway.pairDevice({ via: 'direct', label: 'phone', baseUrl: 'https://pc.tailnet.ts.net' })
     expect(pairing.ok && pairing.pairing.url)
       .toMatch(/^https:\/\/pc\.tailnet\.ts\.net\/\?token=/u)
     expect(fake.runtime.spawn).not.toHaveBeenCalled()
@@ -495,5 +511,94 @@ describe('RemoteAccessGateway tunnel', () => {
     await ctx.fiber.dispose()
     expect(withdraw).toHaveBeenCalled()
     expect(fake.children[0]!.terminated()).toBe(true)
+  })
+})
+
+describe('RemoteAccessGateway over Tailscale', () => {
+  const published = { kind: 'grant', payload: { version: 1, port: 3080 } } as CredentialRecord
+
+  it('publishes for the first link and unpublishes with the last device', async () => {
+    const fake = fakeTailscale()
+    const { gateway, grants, records } = await bench({ subprocess: fake.runtime })
+    const first = await gateway.pairDevice({ via: 'tailscale', label: 'phone' })
+    if (!first.ok) throw new Error(first.error)
+    expect(first.pairing.url).toMatch(new RegExp(`^https://${DNS}/\\?token=`, 'u'))
+    expect(grants.has(DNS)).toBe(true)
+    expect(records.get('remote-access/tailscale')).toEqual(published)
+    expect(await gateway.getState({ baseUrl: 'http://127.0.0.1:3080' })).toMatchObject({
+      reach: 'network', baseUrl: `https://${DNS}`, tailnet: { phase: 'published' },
+    })
+    const second = await gateway.pairDevice({ via: 'tailscale', label: 'tablet' })
+    if (!second.ok) throw new Error(second.error)
+
+    await gateway.revokeDevice({ id: first.pairing.device.id })
+    expect(fake.machine.served).toBeDefined()
+    await gateway.revokeDevice({ id: second.pairing.device.id })
+    expect(fake.machine.served).toBeUndefined()
+    expect(records.has('remote-access/tailscale')).toBe(false)
+  })
+
+  it('accepts a published phone right after a restart', async () => {
+    const fake = fakeTailscale({ served: 'http://127.0.0.1:3080' })
+    const { grants } = await bench({ subprocess: fake.runtime, published })
+    await vi.waitFor(() => { expect(grants.has(DNS)).toBe(true) })
+  })
+
+  it('creates no device while the tailnet cannot carry it', async () => {
+    const cases = [
+      [fakeTailscale({ installed: false }), 'not-ready', 'Tailscale is not connected yet'],
+      [fakeTailscale({ served: 'http://127.0.0.1:9' }), 'port-taken', 'another program already uses the Tailscale HTTPS address'],
+    ] as const
+    for (const [fake, code, error] of cases) {
+      const { gateway, registered } = await bench({ subprocess: fake.runtime })
+      expect(await gateway.pairDevice({ via: 'tailscale' })).toEqual({ ok: false, code, error })
+      expect(registered.size).toBe(0)
+    }
+  })
+
+  it('refuses when the publication disappears before the link is built', async () => {
+    const fake = fakeTailscale({ served: 'http://127.0.0.1:3080' })
+    const { gateway } = await bench({ subprocess: fake.runtime })
+    let reads = 0
+    fake.runtime.spawn.mockImplementation((spawn => (spec: Parameters<typeof spawn>[0]) => {
+      const handle = spawn(spec)
+      if (spec.argv.join(' ').endsWith('serve status --json') && ++reads > 1) fake.machine.served = undefined
+      return handle
+    })(fake.runtime.spawn.getMockImplementation()!))
+    expect(await gateway.pairDevice({ via: 'tailscale' })).toMatchObject({ ok: false, code: 'not-ready' })
+  })
+
+  it('runs each change the popup asks for', async () => {
+    const fake = fakeTailscale({
+      certs: false,
+      onWaiting: (child) => {
+        if (child.args === 'up' || child.args === 'login') child.finish(0)
+        else child.stdout.write(`${HTTPS_PAGE}\n`)
+      },
+    })
+    const { gateway } = await bench({ subprocess: fake.runtime, tailscale: { urlTimeoutMs: 30 } })
+    expect(await gateway.tailnetAction({ action: 'connect' })).toEqual({ ok: true })
+    expect(await gateway.tailnetAction({ action: 'sign-in' })).toEqual({ ok: true })
+    expect(await gateway.tailnetAction({ action: 'switch', account: 'fd0a' })).toEqual({ ok: true })
+    expect(await gateway.tailnetAction({ action: 'switch' })).toMatchObject({ ok: false, code: 'not-ready' })
+    expect(await gateway.tailnetAction({ action: 'publish' })).toEqual({
+      ok: false, code: 'pending', error: 'Tailscale is waiting for your approval in the browser',
+    })
+    expect(await gateway.tailnetAction({ action: 'cancel' })).toEqual({ ok: true })
+    fake.machine.certs = true
+    fake.machine.served = 'http://127.0.0.1:9'
+    expect(await gateway.tailnetAction({ action: 'replace' })).toEqual({ ok: true })
+    fake.machine.replies.set('logout', { code: 1, stderr: 'no\n' })
+    expect(await gateway.tailnetAction({ action: 'sign-out' }))
+      .toEqual({ ok: false, code: 'failed', error: 'no' })
+  })
+
+  it('logs a failed restore and refuses a corrupt publication record', async () => {
+    const fake = fakeTailscale()
+    fake.runtime.resolveExecutable.mockImplementation(() => { throw new Error('boom') })
+    await bench({ subprocess: fake.runtime, published })
+    await expect(loadPublished({
+      readRecord: () => Promise.resolve({ kind: 'grant', payload: { version: 1 } } as CredentialRecord),
+    } as unknown as CredentialProvider)).rejects.toThrow('publication record')
   })
 })

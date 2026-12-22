@@ -18,6 +18,8 @@ import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-client-locale/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-session/client'
+import { notify } from './notify.ts'
+import { NotifyChip } from './NotifyChip.tsx'
 import { en, NS, es, type JobKey } from './locales.ts'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
@@ -27,6 +29,7 @@ declare module '@eddym06/traceagent-client-ui-slots' {
   }
 }
 
+export type { NotifyChipProps } from './NotifyChip.tsx'
 export type { TasksSectionInjected, TasksSectionProps } from './TasksSection.tsx'
 export type { BackgroundChipInjected, BackgroundChipProps } from './BackgroundChip.tsx'
 
@@ -103,6 +106,16 @@ export function apply(ctx: ClientContext): void {
     }, BackgroundChip),
   ), 'ui-job: phone background chip')
 
+  ctx.effect(() => ctx.slots.inject(
+    'conversation.session.header.mobile',
+    () => ctx.slots.register({
+      name: 'conversation.session.header.mobile',
+      id: 'notify-chip',
+      order: 20,
+      locale: NS,
+    }, NotifyChip),
+  ), 'ui-job: phone notification button')
+
   // Browser notifications for settled jobs.
   // Track the last-seen status per job id so we fire exactly once per transition.
   const seenStatuses = new Map<string, string>()
@@ -126,11 +139,7 @@ export function apply(ctx: ClientContext): void {
             : job.status === 'failed'
               ? t('notify.failed', { label: job.label })
               : t('notify.killed', { label: job.label })
-          try {
-            new Notification(t('notify.title'), { body, tag: job.id })
-          } catch {
-            // Notification constructor can throw in some restricted contexts.
-          }
+          notify(t('notify.title'), { body, tag: job.id })
         }
       }
     })
@@ -149,12 +158,7 @@ export function apply(ctx: ClientContext): void {
         if (before !== true || summary.running) continue
         if (typeof document !== 'undefined' && document.visibilityState === 'visible') continue
         chime()
-        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') continue
-        try {
-          new Notification(t('notify.title'), { body: t('notify.turnDone', { title: summary.displayTitle }), tag: `turn:${id}` })
-        } catch {
-          // Notification constructor can throw in some restricted contexts.
-        }
+        notify(t('notify.title'), { body: t('notify.turnDone', { title: summary.displayTitle }), tag: `turn:${id}` })
       }
     })
   }, 'ui-job: turn-finished notifications')
@@ -177,17 +181,12 @@ export function apply(ctx: ClientContext): void {
           notifiedKeys.add(interaction.key)
           if (!hidden && (activeSessionId === undefined || activeSessionId === sessionId)) continue
           chime()
-          if (typeof Notification === 'undefined' || Notification.permission !== 'granted') continue
           const toolName = (interaction as { toolName?: string }).toolName ?? ''
           const title = byId[sessionId]?.displayTitle
           const body = title !== undefined && title !== ''
             ? t('notify.approvalNeeded', { toolName, title })
             : t('notify.approvalTool', { toolName })
-          try {
-            new Notification(t('notify.title'), { body, tag: interaction.key })
-          } catch {
-            // Notification constructor can throw in some restricted contexts.
-          }
+          notify(t('notify.title'), { body, tag: interaction.key })
         }
         for (const key of [...notifiedKeys]) {
           if (!activeKeys.has(key)) notifiedKeys.delete(key)

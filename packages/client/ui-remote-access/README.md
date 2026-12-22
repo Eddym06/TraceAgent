@@ -1,5 +1,5 @@
 ---
-description: "Phone icon in the traceagent web composer, next to the access selector, opening a popup that pairs a phone or another browser with its own token, shows the public tunnel the link opened, and lists the devices already paired."
+description: "Phone icon in the traceagent web composer, next to the access selector, opening a popup that guides a person through Tailscale on the computer and the phone, pairs the phone with its own token, and lists the devices already paired."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-A phone icon sits beside the access selector in the composer. It opens the **Remote control** popup, where the installation pairs a phone or another browser: name the device, press **Create link**, and open the link on that device. Creating the link opens a public tunnel, and revoking the last device closes it. The popup shows whether the link is reachable, the link with a copy button, and every paired device with its pairing date and a **Revoke** button. The icon carries a green dot while at least one device is paired.
+A phone icon sits beside the access selector in the composer. It opens a popup that walks a person from nothing installed to their phone opening this server: Tailscale on the computer, Tailscale on the phone, then a QR code. It also offers a temporary public tunnel as the other way to connect, and lists every paired device with a **Revoke** button. The icon carries a green dot while at least one device is paired.
 
 ## Table of Contents
 
@@ -25,35 +25,43 @@ A phone icon sits beside the access selector in the composer. It opens the **Rem
 <a id="use-this-package"></a>
 ## Use this package
 
-Look for the phone icon in the composer's tool row. Selecting it opens the popup; the icon reads the roster once when the page loads, and the popup reloads it every four seconds while it is open and immediately after every pairing or revocation.
+Look for the phone icon in the composer's tool row. The popup reads the state when the page loads, every three seconds while it is open, and after every change, so an installation or a sign-in done outside TraceAgent appears without a restart.
 
-### Pairing a device
+### The three steps
 
-Type a name and press **Create link**. The popup shows the link with a **Copy** button, a styled QR code that opens the same link, and the note that the link acts as that device's password. Creating the link also opens the public tunnel, so the QR and the copy row carry the public address a phone on another network opens; a deployment with its own `publicUrl` or tailnet address prints that instead. Open the link on the phone, or scan the code, to sign that device in; it then sees the same sessions as this browser.
+| Step | What the popup shows |
+|---|---|
+| This computer | Not installed (download link), not running, signed out (**Sign in**, or an account already on this machine), waiting for an administrator, disconnected (**Connect**), starting, MagicDNS off, or the signed-in account and this machine's tailnet name with **Change account** |
+| The phone | The phones the tailnet already has and whether each is connected, or how to add one |
+| Open TraceAgent | A device name and **Show QR**; the page Tailscale asks to approve HTTPS on the first time; a warning when another program holds the HTTPS port |
 
-### The public tunnel
+**Change account** switches to another account on the machine, adds one, or signs out, and warns that links opened under the previous address stop working.
 
-The popup reports the tunnel as one line above the name field: the public origin while it runs, the reason it stopped when it fails, or a note that this build cannot open one and a link therefore only works on the operator's own network. There is no switch, because the tunnel follows the roster: the first link opens it, another link reuses it, and revoking the last device closes it. A quick tunnel prints a new address whenever one opens, so share the link a fresh pairing returns; the popup says so while it runs.
+### Other ways to connect
+
+The collapsed section offers a temporary Cloudflare tunnel, labelled as changing its address on every start, and, when the server is already reachable at a network address, a link for that address.
 
 ### Revoking a device
 
-Each row in **Paired devices** carries the device name, the pairing date, and **Revoke**. Revoking deletes that device's record and token, so the phone is refused at its next request while every other device and this browser keep their sessions. Revoking the last device also closes the public tunnel.
+Each row in **Paired devices** carries the device name, the pairing date, and **Revoke**. Revoking deletes that device's record and token, so the phone is refused at its next request while every other device keeps its session. Revoking the last device closes the tunnel and removes the tailnet publication.
 
 ## Understand the implementation
 
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The plugin registers one `conversation.input.left` entry with id `remote-access` and its own locale namespace. The injected face wraps three Remote calls and turns a transport failure into a thrown error, which the popup shows as its unavailable notice; refusals carried by the Remote (`ok: false`) are shown inline with their reason. The trigger's dot is derived from the roster length, and the roster is reloaded on open, on a four-second timer, and after each mutation. Pairing and revocation are the only controls: the tunnel state the host reports is rendered, never toggled.
+The plugin registers one `conversation.input.left` entry with id `remote-access` and its own locale namespace. The injected face wraps four Remote calls and turns a transport failure into a thrown error. Refusals carry a code that the popup words in the reader's language; a CLI failure is shown in Tailscale's own words. The popup renders the host's state and never infers it, so every step it shows is one the host observed.
 
 ### Source map
 
 | File | Contents |
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | Slot registration and the injected Remote face |
-| [`src/client/RemoteAccessAction.tsx`](src/client/RemoteAccessAction.tsx) | Trigger, tunnel line, and popup |
+| [`src/client/RemoteAccessAction.tsx`](src/client/RemoteAccessAction.tsx) | Trigger, popup, other routes, and roster |
+| [`src/client/TailnetSteps.tsx`](src/client/TailnetSteps.tsx) | The three guided steps and the account panel |
+| [`src/client/PairingLink.tsx`](src/client/PairingLink.tsx) | QR code and copyable link |
 | [`src/client/locales.ts`](src/client/locales.ts) | English and Spanish copy |
-| [`tests/remote-access.client.spec.tsx`](tests/remote-access.client.spec.tsx) | Pairing, revocation, tunnel line, copy, refresh, plugin registration |
+| [`tests/remote-access.client.spec.tsx`](tests/remote-access.client.spec.tsx) | Pairing, revocation, every Tailscale state, account changes, plugin registration |
 
 </details>
 
@@ -78,8 +86,8 @@ The popup, the roster, and the pairing link never enter a model request, so pair
 
 - **The QR carries the secret link** - anyone who photographs the screen can pair their own device with that token; treat the popup like a password prompt.
 - **No rename or expiry** - a device keeps the name it was given and its credential until it is revoked.
-- **The tunnel address changes per start** - a quick tunnel has no stable name, so the popup cannot keep a working link between starts; it warns instead.
-- **The tunnel cannot be closed while a device is paired** - the popup offers no switch; revoke the devices to end the public path.
+- **The phone step cannot see a phone before it joins the tailnet** - it lists what Tailscale reports.
+- **The temporary tunnel address changes per start** - a quick tunnel has no stable name.
 
 <a id="dev-note"></a>
 ### Dev Note

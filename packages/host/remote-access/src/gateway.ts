@@ -19,9 +19,11 @@ import type {} from '@eddym06/traceagent-host-webserver'
 import type {} from '@eddym06/traceagent-client-connection'
 import type {} from '@eddym06/traceagent-subprocess'
 import { TunnelProcess, resolveTunnelSpec, type TunnelConfig } from './tunnel.ts'
+import { Tailnet, type PublishedPort, type TailnetOutcome } from './tailnet.ts'
+import { resolveTailscaleSpec, type TailscaleConfig } from './tailscale.ts'
 import type {
   RemoteAccessState, RemoteAccessStateInput, RemoteActionResult, RemoteDevice, RemoteDeviceInput,
-  RemotePairingResult, RemotePairingInput, RemoteTunnelState,
+  RemotePairingResult, RemotePairingInput, RemoteRefusal, RemoteRoute, RemoteTunnelState, TailnetActionInput,
 } from './types.ts'
 
 /** Plugin configuration. */
@@ -35,10 +37,13 @@ export interface RemoteAccessConfig {
   defaultLabel?: string
   /** The public tunnel this installation can open on request. */
   tunnel?: TunnelConfig
+  /** How this installation uses Tailscale. */
+  tailscale?: TailscaleConfig
 }
 
 const DEVICE_RECORD = credentialKey('remote-access', 'devices')
 const STORED_VERSION = 1
+const PUBLISH_RECORD = credentialKey('remote-access', 'tailscale')
 const TOKEN_BYTES = 32
 const MAX_LABEL_LENGTH = 48
 const FALLBACK_LABEL = 'Remote device'
@@ -87,6 +92,27 @@ function parseStored(record: CredentialRecord | undefined): StoredDevice[] {
   })
 }
 
+function parsePublished(record: CredentialRecord | undefined): PublishedPort | undefined {
+  if (record === undefined) return undefined
+  if (record.kind !== 'grant' || !isRecord(record.payload) || record.payload.version !== STORED_VERSION
+    || !Number.isSafeInteger(record.payload.port)) {
+    throw new Error('remote-access: publication record has an unsupported format')
+  }
+  return { port: record.payload.port as number }
+}
+
+const REFUSALS: Readonly<Record<RemoteRefusal, string>> = {
+  'pending': 'Tailscale is waiting for your approval in the browser',
+  'port-taken': 'another program already uses the Tailscale HTTPS address',
+  'not-ready': 'Tailscale is not connected yet',
+  'failed': 'Tailscale refused the change',
+}
+
+function refusal(outcome: Extract<TailnetOutcome, { ok: false }>): { ok: false; error: string; code: RemoteRefusal } {
+  const error = outcome.code === 'failed' ? outcome.detail : REFUSALS[outcome.code]
+  return { ok: false, error, code: outcome.code }
+}
+
 function publicDevice(device: StoredDevice): RemoteDevice {
   return { id: device.id, label: device.label, createdAt: device.createdAt }
 }
@@ -114,6 +140,15 @@ export async function loadDevices(credentials: CredentialProvider): Promise<Stor
   return parseStored(await credentials.readRecord(DEVICE_RECORD))
 }
 
+/**
+ * Load the recorded tailnet publication; a corrupt record fails the plugin load loudly.
+ * @param credentials - installation credential store.
+ * @returns the port this installation last published, if it did.
+ */
+export async function loadPublished(credentials: CredentialProvider): Promise<PublishedPort | undefined> {
+  return parsePublished(await credentials.readRecord(PUBLISH_RECORD))
+}
+
 /** Remote-only service holding this installation's device roster. */
 export class RemoteAccessGateway extends TypertRemoteService {
   static inject = ['credentials', 'webServer', 'connection']
@@ -130,8 +165,11 @@ export class RemoteAccessGateway extends TypertRemoteService {
    * @param ctx - the providing plugin's context.
    * @param config - optional public URL and default label.
    * @param devices - roster read before the service was provided.
+   * @param published - tailnet publication recorded by an earlier run.
    */
-  constructor(ctx: Context, config: RemoteAccessConfig, devices: readonly StoredDevice[]) {
+  constructor(
+    ctx: Context, config: RemoteAccessConfig, devices: readonly StoredDevice[], published?: PublishedPort,
+  ) {
     super(ctx, 'remoteAccess')
     this.config = config
     this.devices = [...devices]
@@ -142,6 +180,35 @@ export class RemoteAccessGateway extends TypertRemoteService {
     // disposed; withdrawing the fence grant and the public address here means
     // no request is accepted for a tunnel that is already going away.
     ctx.effect(() => () => { void this.closeTunnel() }, 'remote-access: tunnel lifetime')
+    this.published = published
+    this.tailnet = new Tailnet({
+      runtime: () => ctx.get('subprocess'),
+      port: () => ctx.webServer.port,
+      trust: authority => ctx.connection.trustAuthority(authority),
+      published: () => this.published,
+      remember: next => this.remember(next),
+    }, resolveTailscaleSpec(config.tailscale ?? {}))
+    ctx.effect(() => () => { void this.tailnet.dispose() }, 'remote-access: tailnet lifetime')
+    // A published phone must be accepted from its first request after a
+    // restart, before anyone opens the popup on the desktop.
+    if (published !== undefined) {
+      void this.tailnet.state().catch((error: unknown) => { ctx.logger.warn(error) })
+    }
+  }
+
+  private readonly tailnet: Tailnet
+
+  private published: PublishedPort | undefined
+
+  private async remember(next: PublishedPort | undefined): Promise<void> {
+    if (next?.port === this.published?.port) return
+    this.published = next
+    if (next === undefined) {
+      await this.ctx.credentials.deleteRecord(PUBLISH_RECORD)
+      return
+    }
+    const payload = { version: STORED_VERSION, port: next.port }
+    await this.ctx.credentials.modifyRecord(PUBLISH_RECORD, () => Promise.resolve({ kind: 'grant', payload }))
   }
 
   private readonly config: RemoteAccessConfig
@@ -223,15 +290,43 @@ export class RemoteAccessGateway extends TypertRemoteService {
    * @returns the roster, the address a pairing link would use, and the tunnel state.
    */
   @Remote('getState')
-  getState(input: RemoteAccessStateInput): Promise<RemoteAccessState> {
-    const { base, reach } = this.baseFor(input.baseUrl)
-    return Promise.resolve({
+  async getState(input: RemoteAccessStateInput): Promise<RemoteAccessState> {
+    const tailnet = await this.tailnet.state()
+    const { base, reach } = this.tunnelOrigin === undefined && tailnet.url !== undefined
+      ? { base: tailnet.url, reach: 'network' as const }
+      : this.baseFor(input.baseUrl)
+    return {
       reach,
       baseUrl: base,
       devices: this.devices.map(publicDevice),
       tunnel: this.tunnelState,
       tunnelAvailable: this.ctx.get('subprocess') !== undefined,
-    })
+      tailnet,
+    }
+  }
+
+  /**
+   * Change this machine's Tailscale setup.
+   * @param input - the change, and the account for a switch.
+   * @returns success, or why the change did not happen.
+   */
+  @Remote('tailnetAction')
+  async tailnetAction(input: TailnetActionInput): Promise<RemoteActionResult> {
+    const outcome = await this.change(input)
+    return outcome.ok ? { ok: true } : refusal(outcome)
+  }
+
+  private async change(input: TailnetActionInput): Promise<TailnetOutcome> {
+    switch (input.action) {
+      case 'sign-in': return this.tailnet.signIn()
+      case 'connect': return this.tailnet.connect()
+      case 'sign-out': return this.tailnet.signOut()
+      case 'switch': return this.tailnet.switchAccount(input.account ?? '')
+      case 'publish': return this.tailnet.publish()
+      case 'replace': return this.tailnet.publish(true)
+      case 'cancel': await this.tailnet.cancel()
+        return { ok: true }
+    }
   }
 
   /**
@@ -317,34 +412,44 @@ export class RemoteAccessGateway extends TypertRemoteService {
   }
 
   /**
-   * Resolve the address a new link names, opening the public tunnel when the
-   * installation has no address a phone could already reach. A tunnel that
-   * cannot start is reported through `tunnelState`; the link then names
-   * whatever address the server is reachable at.
+   * Resolve the address a new link names. The tailnet route publishes this
+   * server first; the tunnel route opens the public tunnel; the direct route
+   * uses the configured public address or the caller's own origin.
+   * @param via - the route the person chose.
    * @param baseUrl - origin the caller browses through.
-   * @returns the base URL for the link.
+   * @returns the base URL for the link, or why there is none.
    */
-  private async linkBase(baseUrl: string | undefined): Promise<string> {
-    const current = this.baseFor(baseUrl)
-    const configured = this.config.publicUrl?.trim()
-    // A configured public address or an origin the caller already reached from
-    // another network is that answer; a quick tunnel would replace a working
-    // address with a name that changes on every start.
-    const reachable = current.reach === 'network' || (configured !== undefined && configured !== '')
-    if (reachable || this.ctx.get('subprocess') === undefined) return current.base
-    await this.openTunnel()
-    return this.baseFor(baseUrl).base
+  private async linkBase(
+    via: RemoteRoute, baseUrl: string | undefined,
+  ): Promise<{ ok: true; base: string } | { ok: false; error: string; code: RemoteRefusal }> {
+    switch (via) {
+      case 'direct':
+        return { ok: true, base: this.baseFor(baseUrl).base }
+      case 'tunnel': {
+        await this.openTunnel()
+        const origin = this.tunnelOrigin
+        if (origin !== undefined) return { ok: true, base: origin }
+        return { ok: false, error: this.tunnelState.error ?? 'the tunnel did not start', code: 'failed' }
+      }
+      case 'tailscale': {
+        const outcome = await this.tailnet.publish()
+        if (!outcome.ok) return refusal(outcome)
+        const url = await this.tailnet.address()
+        return url === undefined ? refusal({ ok: false, code: 'not-ready' }) : { ok: true, base: url }
+      }
+    }
   }
 
   /**
    * Create one device with its own token and return the link to open on it.
-   * Creating the link is what opens the public tunnel the phone reaches.
-   * @param input - optional reader-facing label.
+   * Creating the link is what publishes or opens the address the phone reaches.
+   * @param input - the route, and an optional reader-facing label.
    * @returns the pairing, or the reason it could not be created.
    */
   @Remote('pairDevice')
   async pairDevice(input: RemotePairingInput): Promise<RemotePairingResult> {
-    const base = await this.linkBase(input.baseUrl)
+    const address = await this.linkBase(input.via, input.baseUrl)
+    if (!address.ok) return address
     const previous = this.devices
     const device: StoredDevice = {
       id: randomUUID(),
@@ -360,7 +465,7 @@ export class RemoteAccessGateway extends TypertRemoteService {
     }
     this.devices = next
     this.ctx.connection.registerDevice(device.id, device.secret)
-    const url = new URL(base)
+    const url = new URL(address.base)
     url.pathname = '/'
     url.search = ''
     url.hash = ''
@@ -370,7 +475,8 @@ export class RemoteAccessGateway extends TypertRemoteService {
 
   /**
    * Revoke one device: its token stops authenticating at the next request. The
-   * tunnel exists for the phones that use it, so the last revocation closes it.
+   * tunnel and the tailnet address exist for the phones that use them, so the
+   * last revocation closes both.
    * @param input - the device to remove.
    * @returns whether it was removed.
    */
@@ -386,7 +492,10 @@ export class RemoteAccessGateway extends TypertRemoteService {
     }
     this.devices = next
     this.ctx.connection.unregisterDevice(input.id)
-    if (next.length === 0) await this.closeTunnel()
+    if (next.length === 0) {
+      await this.closeTunnel()
+      if (this.published !== undefined) await this.tailnet.unpublish()
+    }
     return { ok: true }
   }
 }

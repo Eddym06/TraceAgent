@@ -158,6 +158,27 @@ interface ConnectionOwner {
   readonly source: ConnectionGenerationSource
   readonly controller: ConnectionController
   readonly stopNetworkWatch: () => void
+  readonly stopVisibilityWatch: () => void
+}
+
+interface BrowserVisibilityTarget {
+  readonly visibilityState?: string
+  addEventListener(type: 'visibilitychange', listener: () => void): void
+  removeEventListener(type: 'visibilitychange', listener: () => void): void
+}
+
+/**
+ * A phone suspends the page while locked, so the retry timer can be far out
+ * when the person looks again.
+ */
+function watchPageVisibility(controller: ConnectionController): () => void {
+  const page = (globalThis as { readonly document?: BrowserVisibilityTarget }).document
+  if (page === undefined) return () => {}
+  const changed = (): void => {
+    if (page.visibilityState === 'visible') controller.wake()
+  }
+  page.addEventListener('visibilitychange', changed)
+  return () => { page.removeEventListener('visibilitychange', changed) }
 }
 
 interface BrowserNetworkTarget {
@@ -225,6 +246,7 @@ export function apply(ctx: Context): void {
     if (owner !== current) return
     owner = undefined
     current.stopNetworkWatch()
+    current.stopVisibilityWatch()
     current.controller.stop()
     publishGeneration(undefined)
     publishState(undefined)
@@ -284,7 +306,13 @@ export function apply(ctx: Context): void {
           sinks.onStateChange?.(state)
         },
       }, { ...recovery, ...config })
-      const current = { token, source, controller, stopNetworkWatch: watchBrowserNetwork(controller) }
+      const current = {
+        token,
+        source,
+        controller,
+        stopNetworkWatch: watchBrowserNetwork(controller),
+        stopVisibilityWatch: watchPageVisibility(controller),
+      }
       owner = current
       controller.start()
       return {

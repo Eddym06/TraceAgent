@@ -11,6 +11,7 @@ import { conversationPhase } from '../contract/snapshot.ts'
 import { resolveActiveView } from '../view-selection.ts'
 import { useMobilePresentation } from '@eddym06/traceagent-client-ui-primitives'
 import { MobileHeader } from '../mobile/MobileHeader.tsx'
+import { ReachBanner } from '../mobile/ReachBanner.tsx'
 import { StatusStrip } from '../mobile/StatusStrip.tsx'
 import { statusView } from '../mobile/status.ts'
 import { parseSessionDeepLink } from './session-deep-link.ts'
@@ -98,6 +99,7 @@ export function ConversationSessionHeader({
           trailing={renderSlot('conversation.session.header.mobile', {})}
           t={t}
         />
+        <ReachBanner connection={connection} t={t} />
         <StatusStrip
           state={status.state}
           headline={headline}
