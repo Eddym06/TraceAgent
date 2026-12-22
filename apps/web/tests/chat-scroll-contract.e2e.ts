@@ -593,6 +593,21 @@ describe('web e2e: long Chat scroll contract', () => {
         await route.continue()
       })
 
+      // The paced reply finishes in about three seconds, which is less than
+      // scrolling to the top of a long history can take on a busy runner.
+      // Hold the reply after its first few deltas until the reader's anchor
+      // is taken, so the rest of it streams while history is still held.
+      const anchorTaken = Promise.withResolvers<undefined>()
+      const releaseStream = world.scaffold.ctx.on('llm/stream', async function* (_options, next) {
+        let deltas = 0
+        for await (const chunk of next()) {
+          if (chunk.type === 'text-delta') {
+            deltas += 1
+            if (deltas === 8) await anchorTaken.promise
+          }
+          yield chunk
+        }
+      })
       const settled = world.scaffold.whenTurnSettled(60_000)
       try {
         const composer = world.page.locator('[data-composer-input][contenteditable="true"]').last()
@@ -608,6 +623,7 @@ describe('web e2e: long Chat scroll contract', () => {
         await wheelTranscript(world.page, 420)
         const readerAnchor = await visibleFlowAnchor(world.page)
         const chunksAfterAnchor = world.assistantFrames.filter(frame => frame.type === 'chunk').length
+        anchorTaken.resolve(undefined)
         await expect.poll(
           () => world.assistantFrames.filter(frame => frame.type === 'chunk').length,
           { timeout: 10_000 },
@@ -618,6 +634,8 @@ describe('web e2e: long Chat scroll contract', () => {
         await nextPaint(world.page)
         await expectSameFlowTop(world.page, readerAnchor)
       } finally {
+        anchorTaken.resolve(undefined)
+        releaseStream()
         releaseHistory()
       }
 
