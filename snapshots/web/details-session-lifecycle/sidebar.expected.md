@@ -10,14 +10,14 @@
   ],
   "columns": [
     280,
-    644,
-    756
+    862,
+    538
   ],
   "columnTransition": "grid-template-columns",
   "expanded": true,
   "mode": "push",
-  "panelContentWidth": 756,
-  "panelOuterWidth": 757,
+  "panelContentWidth": 538,
+  "panelOuterWidth": 539,
   "coversViewport": false,
   "resizeHandleWidth": 8,
   "expandedDirectories": [],
@@ -39,7 +39,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -58,8 +58,8 @@
   ],
   "columns": [
     280,
-    644,
-    756
+    862,
+    538
   ],
   "columnTransition": "none",
   "expanded": true,
@@ -87,7 +87,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -135,7 +135,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -191,8 +191,8 @@
   ],
   "columns": [
     280,
-    644,
-    756
+    862,
+    538
   ],
   "columnTransition": "none",
   "expanded": true,
@@ -220,7 +220,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -239,14 +239,14 @@
   ],
   "columns": [
     280,
-    644,
-    756
+    862,
+    538
   ],
   "columnTransition": "grid-template-columns",
   "expanded": true,
   "mode": "push",
-  "panelContentWidth": 756,
-  "panelOuterWidth": 757,
+  "panelContentWidth": 538,
+  "panelOuterWidth": 539,
   "coversViewport": false,
   "resizeHandleWidth": 8,
   "expandedDirectories": [
@@ -276,14 +276,14 @@
   ],
   "columns": [
     280,
-    644,
-    756
+    862,
+    538
   ],
   "columnTransition": "grid-template-columns",
   "expanded": true,
   "mode": "push",
-  "panelContentWidth": 756,
-  "panelOuterWidth": 757,
+  "panelContentWidth": 538,
+  "panelOuterWidth": 539,
   "coversViewport": false,
   "resizeHandleWidth": 8,
   "expandedDirectories": [],
@@ -305,7 +305,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -353,7 +353,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -401,7 +401,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -419,9 +419,7 @@
     1000
   ],
   "columns": [
-    56,
-    711,
-    0
+    767
   ],
   "columnTransition": "none",
   "expanded": true,
@@ -449,7 +447,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
@@ -497,7 +495,7 @@
       "active": false,
       "tabs": [
         {
-          "title": "Files",
+          "title": "Start",
           "selected": true
         }
       ]
