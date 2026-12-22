@@ -70,5 +70,5 @@ After merging main with #47, the four audio tools are deferred in the base, head
 
 ## Pending, in this order
 
-1. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain); this container has no Chromium, so it runs where the browser suite runs.
+1. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain): written as `packages/browser/tool-browser/tests/audio-listen.spec.ts` on the branch `test/audio-listen-chromium`. This container has no Chromium, so it runs only in CI, in the coverage jobs, next to `mute.spec.ts`.
 2. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
