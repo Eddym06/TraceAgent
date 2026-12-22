@@ -49,9 +49,9 @@
                 # sits above the profile's static prefix (system prompt and
                 # tool schemas) and below what those images add on top, so
                 # only the visual tokens cross the threshold and one
-                # compaction clears it. Replay passes from 24000 to 26000;
+                # compaction clears it. Replay passes from 20000 to 22000;
                 # resize it when the shipped tool set grows.
-                contextWindow: 25000
+                contextWindow: 21000
                 imageRequestTokens: 384
 
 - id: attachment-local
