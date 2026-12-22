@@ -1,0 +1,100 @@
+/* The audio card: the level facts on one wrapping line, the segment timeline
+   as a bar of coloured spans with a list under it, then the timed transcript.
+   Same row indent as the other card bodies in ToolRow.module.css. */
+.audio {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 4px 4px;
+  font: var(--ta-type-sm);
+  color: var(--ta-ink-2);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+}
+
+.fact {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.fact dt {
+  color: var(--ta-ink-3);
+}
+
+.fact dd {
+  margin: 0;
+  color: var(--ta-ink);
+  font-family: var(--ta-font-mono);
+}
+
+.fact[data-alert] dd {
+  color: var(--ta-err);
+}
+
+.sectionLabel {
+  color: var(--ta-ink-3);
+}
+
+/* The bar spans the whole analysed duration; each segment is placed by its
+   start and width in percent, so the bar needs no samples. */
+.timeline {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border: 0.5px solid var(--ta-line-1);
+  border-radius: var(--ta-radius-sm);
+  background: var(--ta-surface-1);
+}
+
+.span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--ta-ink-4);
+}
+
+.span[data-kind='silence'] {
+  background: transparent;
+}
+
+.span[data-kind='tone'] {
+  background: var(--ta-accent);
+}
+
+.span[data-kind='speech'] {
+  background: var(--ta-ok);
+}
+
+.span[data-kind='noise'] {
+  background: var(--ta-warn);
+}
+
+.segments,
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.time {
+  margin-right: 8px;
+  color: var(--ta-ink-3);
+  font-family: var(--ta-font-mono);
+}
+
+.line {
+  overflow-wrap: anywhere;
+  color: var(--ta-ink);
+}
+
+.note {
+  color: var(--ta-ink-3);
+}
