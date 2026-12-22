@@ -368,7 +368,7 @@ describe('web e2e: clickable links gallery', () => {
       /^Fetch /,
       /^Read docs\/guide\.md/,
       /^Edit src\/tokens\.css/,
-      /^Grep linkColor/,
+      /^Search linkColor/,
       /Run the lint gate|pnpm run lint/,
     ]) {
       const toggle = page.getByRole('button', { name: row }).first()

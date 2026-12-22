@@ -1,8 +1,41 @@
-- dialog "Add an API key to get started":
-  - heading "Add an API key to get started" [level=2]
-  - paragraph: Configure the official DeepSeek provider to start building.
-  - text: API key
-  - textbox "API key":
-    - /placeholder: Enter your API key
-  - button "Configure later"
-  - button "Save and continue" [disabled]
+- dialog "Settings":
+  - navigation:
+    - text: Settings
+    - button "General":
+      - img
+      - text: General
+    - button "Models":
+      - img
+      - text: Models
+    - button "Plugins":
+      - img
+      - text: Plugins
+    - button "Memory":
+      - img
+      - text: Memory
+    - button "Agent presets":
+      - img
+      - text: Agent presets
+    - button "Personalization":
+      - img
+      - text: Personalization
+  - button "Open configuration file"
+  - button "Close":
+    - img
+    - text: Close
+  - heading "Models" [level=2]
+  - paragraph: Enter your API keys to use models from the following providers.
+  - list:
+    - listitem:
+      - text: DeepSeek deepseek-official API key
+      - textbox "API key":
+        - /placeholder: Enter your API key
+      - group: Customized settings
+      - button "Cancel"
+      - button "Apply"
+  - button "Add provider":
+    - img
+    - text: Add provider
+  - button "Add a custom provider":
+    - img
+    - text: Add a custom provider

@@ -116,7 +116,7 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     const paragraphs = system.split('\n\n')
     expect(paragraphs.slice(0, 2)).toEqual([
       'You are an AI agent powered by TraceAgent.',
-      'You are a coding agent powered by the deepseek-v4-flash model.',
+      'You are TraceAgent in Agent mode, powered by the deepseek-v4-flash model.',
     ])
     const suffix = paragraphs.slice(-3).join('\n\n')
       .split(REPO_ROOT).join('{{sourceRoot}}')
@@ -190,24 +190,14 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     await compareOrRefreshGolden(UI_EXPANDED_EXPECTED, expanded, MODE)
   })
 
-  it.skipIf(MODE === 'record')('renders the system prompt disclosure inside the expanded Turn process', async () => {
+  it.skipIf(MODE === 'record')('keeps the system prompt out of the expanded Turn process', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-round-trip-system-prompt'))
+    // An in-history system prompt is not drawn in the transcript; it stays in
+    // the session log (checked above) and the trajectory view
+    // (.agents/notes/implemented/*/2026-12-15-faithful-trace-and-agent-feedback.md).
     await expandTurnProcesses(page)
-    const disclosure = page.getByRole('button', { name: 'System prompt', exact: true })
-    const body = page.locator('[data-system-prompt-body]')
-    await expect.poll(() => disclosure.count(), { timeout: 10_000 }).toBe(1)
-    await expect.poll(() => disclosure.getAttribute('aria-expanded')).toBe('false')
-    expect(await body.count()).toBe(0)
-
-    await disclosure.click()
-    await expect.poll(() => disclosure.getAttribute('aria-expanded')).toBe('true')
-    const opaque = body.locator('[data-context-text]')
-    await expect.poll(() => opaque.count(), { timeout: 5_000 }).toBe(1)
-    expect(await opaque.textContent()).toContain('You are an AI agent powered by TraceAgent.')
-
-    await disclosure.click()
-    await expect.poll(() => disclosure.getAttribute('aria-expanded')).toBe('false')
-    await expect.poll(() => body.count()).toBe(0)
+    expect(await page.getByRole('button', { name: 'System prompt', exact: true }).count()).toBe(0)
+    expect(await page.locator('[data-system-prompt-body]').count()).toBe(0)
   })
 
   it.skipIf(MODE === 'record')('expands and collapses the reasoning fold from its click target', async () => {
