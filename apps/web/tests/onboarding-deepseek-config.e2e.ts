@@ -71,18 +71,28 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.en.continueLabel }).click()
     await welcome.waitFor({ state: 'detached', timeout: 15_000 })
 
-    const credentialStep = page.getByRole('dialog', { name: 'Add an API key to get started' })
-    await credentialStep.waitFor({ timeout: 15_000 })
-    const keyInput = credentialStep.getByLabel('API key', { exact: true })
+    // First launch no longer follows the welcome with an API-key step
+    // (.agents/notes/implemented/feature/2026-10-28-remove-api-key-onboarding.md),
+    // so the key goes in through the DeepSeek setup card in Models.
+    expect(await page.getByRole('dialog', { name: 'Add an API key to get started' }).count()).toBe(0)
+    expect(await page.locator('#root').evaluate(root => (root as HTMLElement).inert)).toBe(false)
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    const setup = page.getByRole('dialog', { name: 'Settings' })
+    await setup.waitFor({ timeout: 10_000 })
+    await setup.getByRole('button', { name: 'Models' }).click()
+    const keyInput = setup.getByRole('textbox', { name: 'API key', exact: true })
     await keyInput.waitFor({ timeout: 10_000 })
     const initial = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(MISSING_EXPECTED, initial, MODE)
 
     const secret = `ta_onboarding_${randomBytes(12).toString('hex')}`
     await keyInput.fill(secret)
-    await credentialStep.getByRole('button', { name: 'Save and continue' }).click()
-    await credentialStep.waitFor({ state: 'detached', timeout: 15_000 })
-    expect(await page.locator('#root').evaluate(root => (root as HTMLElement).inert)).toBe(false)
+    await setup.getByRole('button', { name: 'Apply', exact: true }).click()
+    await expect.poll(
+      async () => setup.getByRole('textbox', { name: 'API key', exact: true }).count(),
+      { timeout: 15_000 },
+    ).toBe(0)
+    await closeSettings(page)
 
     const stored = await readFile(join(scaffold.harnessHome, '.credentials.yaml'), 'utf8')
     expect(stored.includes(`DEEPSEEK_API_KEY: ${secret}`)).toBe(true)
@@ -212,7 +222,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     const defaultModels = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(DEFAULT_MODELS_EXPECTED, defaultModels, MODE)
     await settings.getByLabel('Display name 1').fill('Configured Flash')
-    await settings.getByRole('button', { name: 'Save', exact: true }).click()
+    await settings.getByRole('button', { name: 'Apply', exact: true }).click()
     await settings.getByLabel('Model ID 1').waitFor({ state: 'detached', timeout: 15_000 })
     const savedDefaults = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
     expect(savedDefaults).toContain('id: deepseek-flash')
@@ -243,7 +253,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     ).toBe('Configured — enter a new value to replace')
     const modelEditor = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(MODELS_EXPECTED, modelEditor, MODE)
-    await settings.getByRole('button', { name: 'Save', exact: true }).click()
+    await settings.getByRole('button', { name: 'Apply', exact: true }).click()
     await customModelId.waitFor({ state: 'detached', timeout: 15_000 })
 
     const document = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
