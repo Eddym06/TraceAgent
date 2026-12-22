@@ -21,10 +21,13 @@ import type {} from '@eddym06/traceagent-system-prompt'
 import type {} from '@eddym06/traceagent-tool-browser'
 import { sessionWorkspacePath } from '@eddym06/traceagent-workspace-branch-view'
 import { eventLines, eventsText, formatDb, formatMs, inspectionText, jsonSafe, metricLines, transcriptLines } from './format.ts'
+import { audioCardMeta } from './card.ts'
 import { capturePage } from './listen.ts'
 import type { AudioPage, PageCapture } from './listen.ts'
 
 export { eventLine, eventLines, eventsText, formatDb, formatMs, headline, inspectionText, jsonSafe, metricLines, transcriptLines, truncationNote } from './format.ts'
+export { audioCardMeta } from './card.ts'
+export type { JsonValue } from './card.ts'
 export { capturePage, decodeFloat32 } from './listen.ts'
 export type { AudioPage, PageCapture } from './listen.ts'
 
@@ -283,7 +286,11 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   ctx.systemPrompt.section({ name: 'tool:audio', order: ctx.systemPrompt.getSectionOrder('TOOL_AUDIO'), text: SECTION })
 
-  const output = { schema: VALUE_SCHEMA, render: (_args: unknown, value: AudioToolValue) => [{ type: 'text' as const, text: value.text }] }
+  const output = {
+    schema: VALUE_SCHEMA,
+    render: (_args: unknown, value: AudioToolValue) => [{ type: 'text' as const, text: value.text }],
+    presentationMeta: (_args: unknown, value: AudioToolValue) => audioCardMeta(value.json),
+  }
   const fileParameters = { path: { type: 'string', required: true, description: 'The audio file (.wav, .mp3, .m4a, .ogg, .flac, .webm).' } } as const
   const fileCall = (tool: string) => (args: unknown) => ({ card: 'generic' as const, title: `${tool}: ${(args as FileArgs).path}`, kind: 'read' as const })
 
