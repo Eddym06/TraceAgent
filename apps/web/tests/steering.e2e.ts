@@ -394,19 +394,12 @@ describe('web e2e: empty-draft Cmd+Enter steers the whole queue', () => {
     ).toBe(2)
     releaseReplay.resolve(undefined)
     expect(await page.locator('[data-queue-dock]').count()).toBe(0)
-    // The reasoning row streams independently of the steering handoff. Wait
-    // for the block to settle so the mid snapshot does not race its transient
-    // visually-hidden Running label while the question keeps the turn open.
-    // The running Turn folds its steps under the live segment pill and does
-    // not mount them while folded, so open the pill to watch the block settle,
-    // then fold it again for the snapshot.
+    // While the Turn runs, its reasoning stays folded (hidden until found)
+    // under the live segment pill, so the mid snapshot cannot catch the
+    // reasoning row's transient Running label; it is read with the pill folded.
     const livePill = page.locator('[data-turn-segment][data-live="true"]').first()
     await livePill.waitFor({ timeout: 10_000 })
-    if (await livePill.getAttribute('aria-expanded') !== 'true') await livePill.click()
-    // The reasoning stays folded (hidden until found) inside the open pill, so
-    // its settle is read from the mounted row, not from its visibility.
-    await page.locator('[data-variant="think"][data-state="ok"]').first().waitFor({ state: 'attached', timeout: 10_000 })
-    await livePill.click()
+    if (await livePill.getAttribute('aria-expanded') === 'true') await livePill.click()
     await expect.poll(() => livePill.getAttribute('aria-expanded')).toBe('false')
     const mid = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(STEER_ALL_MID, mid, MODE)
