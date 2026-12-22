@@ -321,7 +321,8 @@ describe('web e2e: long Chat interaction contract', () => {
 
     await new Promise<void>(resolve => setTimeout(resolve, 3_000))
     const diagFork = await page.evaluate(() => (globalThis as { __diagForkError?: string }).__diagForkError)
-    process.stdout.write(`DIAG-FORK-ERROR ${String(diagFork)}\n`)
+    const diagStages = await page.evaluate(() => (globalThis as { __diagFork?: string[] }).__diagFork)
+    process.stdout.write(`DIAG-FORK-ERROR ${String(diagFork)} STAGES ${JSON.stringify(diagStages)}\n`)
     const currentCrumb = page.getByRole('navigation', { name: 'Session hierarchy' })
       .getByRole('button').last()
     await expect.poll(() => currentCrumb.textContent(), { timeout: 15_000 })
