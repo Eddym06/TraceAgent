@@ -668,10 +668,11 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
       loadOverlayPatches('Schedule catalog overlay roster', WEB_PATCH),
       loadOverlayPatches('Schedule catalog overlay roster', OVERLAY),
     ])
-    expect(base.find(entry => entry.id === 'ui-schedule')).toMatchObject({
-      name: '@eddym06/traceagent-client-ui-schedule',
-      disabled: true,
-    })
+    // The Web bundle ships the read-only catalog row on: the shipped modes
+    // mount the host Schedule services (web-app cordis.patch.yml).
+    const baseRow = base.find(entry => entry.id === 'ui-schedule')
+    expect(baseRow).toMatchObject({ name: '@eddym06/traceagent-client-ui-schedule' })
+    expect(baseRow?.disabled ?? false).toBe(false)
     expect(scheduled.find(entry => entry.id === 'ui-schedule')).toMatchObject({
       name: '@eddym06/traceagent-client-ui-schedule',
       disabled: false,
