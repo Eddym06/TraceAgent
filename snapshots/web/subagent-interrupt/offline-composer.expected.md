@@ -31,7 +31,7 @@
   - textbox "Parent session offline; sending is unavailable but you can still stop the run" [disabled]
   - button "Add files or run commands" [disabled]:
     - img
-  - 'button "Mode: Agent"'
+  - 'button "Mode: Agent"': Agent
   - button "Remote control":
     - img
   - button "Dictate" [disabled]

@@ -474,14 +474,6 @@ class EnvDoctorOutput(TypedDict):
     status: Literal["ok", "problems"]
     text: str
 
-class ExitPlanModeArgs(TypedDict):
-    # The complete plan, as markdown, starting with a # heading that names it.
-    plan: str
-    # Additional keys beyond those declared are allowed.
-
-class ExitPlanModeOutput(TypedDict):
-    approved: Literal[True]
-
 class FileInfoArgs(TypedDict):
     # Path to inspect.
     path: str
@@ -1255,8 +1247,6 @@ class Tools(Protocol):
         """Change part of an existing UTF-8 text file by replacing literal text. Read the file first, unless you created or edited it in this session. old_string must match the file exactly, including indentation, without the line numbers that read adds, and must occur exactly once unless replace_all is true: include enough surrounding lines to make it unique. Returns a confirmation, not the new content. When it fails, the file is unchanged."""
     async def env_doctor(self, args: EnvDoctorArgs) -> EnvDoctorOutput:
         """Check this machine's development setup, with a focus on Windows: tool versions and copies on PATH, PATH entries, shells, PowerShell's execution policy, line endings, and long paths. Changes nothing."""
-    async def exit_plan_mode(self, args: ExitPlanModeArgs) -> ExitPlanModeOutput:
-        """Use only in plan mode. Present your plan for the user's review and, on approval, leave plan mode. Send the COMPLETE plan as markdown, starting with a # heading that names it. The user may approve (carry out the plan from your next step) or keep planning — their feedback comes back in the tool result; revise and present again."""
     async def file_info(self, args: FileInfoArgs) -> FileInfoOutput:
         """Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content."""
     async def get_goal(self, args: dict[str, Any]) -> GetGoalOutput1 | GetGoalOutput2:

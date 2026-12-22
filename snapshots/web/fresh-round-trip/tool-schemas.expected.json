@@ -686,22 +686,6 @@
       }
     },
     {
-      "name": "exit_plan_mode",
-      "description": "Use only in plan mode. Present your plan for the user's review and, on approval, leave plan mode. Send the COMPLETE plan as markdown, starting with a # heading that names it. The user may approve (carry out the plan from your next step) or keep planning — their feedback comes back in the tool result; revise and present again.",
-      "parameters": {
-        "type": "object",
-        "properties": {
-          "plan": {
-            "type": "string",
-            "description": "The complete plan, as markdown, starting with a # heading that names it."
-          }
-        },
-        "required": [
-          "plan"
-        ]
-      }
-    },
-    {
       "name": "file_info",
       "description": "Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content.",
       "parameters": {
@@ -1341,6 +1325,39 @@
         },
         "required": [
           "files"
+        ]
+      }
+    },
+    {
+      "name": "profile_update",
+      "description": "Record what you have learned about the person you work for. Writes one dimension of their profile, replacing its text; an empty value removes it. The profile is shown to you in every future conversation and they can read and edit it in Settings.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "description": "Which part of the profile.",
+            "enum": [
+              "name",
+              "language",
+              "role",
+              "technical_level",
+              "goals",
+              "communication",
+              "work_style",
+              "likes",
+              "dislikes",
+              "context"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "The complete new text for it, short and factual, merged with what was there."
+          }
+        },
+        "required": [
+          "dimension",
+          "value"
         ]
       }
     },

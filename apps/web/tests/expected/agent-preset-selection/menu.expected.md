@@ -1,16 +1,15 @@
 - 'dialog "Mode: Agent"':
-  - button "Agent Sandbox" [pressed]
+  - text: Mode
+  - button "Agent Does the whole job on its own" [pressed]
+  - button "Manual Asks before each new tool or site"
+  - button "Creator Changes TraceAgent itself, with full access"
+  - button "Refusing mode Resolves, then refuses to start."
+  - text: Access
   - radiogroup "Access for Agent":
-    - radio "Full Access"
+    - radio "Full Access" [checked]
     - radio "Semi Access"
-    - radio "Sandbox" [checked]
-  - button "Plan Sandbox"
-  - radiogroup "Access for Plan":
-    - radio "Full Access"
-    - radio "Semi Access"
-    - radio "Sandbox" [checked]
-  - button "Creator"
-  - button "Refusing mode"
+    - radio "Sandbox"
+  - paragraph: Runs everything without asking, except the commands you set to confirm first.
   - separator
   - button "Customize instructions…"
   - button "Turn limit Off"

@@ -4,6 +4,9 @@
     - button "General":
       - img
       - text: General
+    - button "Your profile":
+      - img
+      - text: Your profile
     - button "Models":
       - img
       - text: Models
@@ -24,32 +27,12 @@
     - img
     - text: Close
   - heading "Agent presets" [level=2]
-  - paragraph: Choose Manual, Plan, Agent, or Creator for each new task. You can also create custom modes from any of these presets.
+  - paragraph: Choose Agent, Manual, or Creator for each new task. You can also create custom modes from any of these presets.
   - text: Allow switching Agent modes Beta
-  - paragraph: Choose Manual, Plan, Agent, or Creator for a new task. Existing conversations keep the mode they started with.
+  - paragraph: Choose Agent, Manual, or Creator for a new task. Existing conversations keep the mode they started with.
   - switch "Allow switching Agent modes" [checked]
   - heading "Built-in" [level=3]
   - list:
-    - listitem:
-      - 'button "Set as default: Manual"':
-        - text: Manual Built-in Step-by-step agent that works alongside you and asks permission before edits or commands.
-        - code: manual
-      - 'button "View: Manual"':
-        - img
-        - text: View
-      - 'button "Duplicate: Manual"':
-        - img
-        - text: Duplicate
-    - listitem:
-      - 'button "Set as default: Plan"':
-        - text: Plan Built-in Explores the project and produces a decision-complete plan before any change is made.
-        - code: plan
-      - 'button "View: Plan"':
-        - img
-        - text: View
-      - 'button "Duplicate: Plan"':
-        - img
-        - text: Duplicate
     - listitem:
       - 'button "New task default: Agent" [disabled] [pressed]':
         - text: "Agent Built-in New task default Autonomous lead agent: explores, edits, runs commands, uses skills and MCP servers, and delegates to subagents. Reach is set by the access selector."
@@ -58,6 +41,16 @@
         - img
         - text: View
       - 'button "Duplicate: Agent"':
+        - img
+        - text: Duplicate
+    - listitem:
+      - 'button "Set as default: Manual"':
+        - text: Manual Built-in Works like Agent, and asks the first time it uses a new tool or opens a new site.
+        - code: manual
+      - 'button "View: Manual"':
+        - img
+        - text: View
+      - 'button "Duplicate: Manual"':
         - img
         - text: Duplicate
     - listitem:

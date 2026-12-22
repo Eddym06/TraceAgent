@@ -1,5 +1,7 @@
 - dialog "Welcome to TraceAgent":
   - heading "Welcome to TraceAgent" [level=2]
-  - paragraph: TraceAgent is an early preview of a coding agent you can follow step by step. Every action it takes is recorded, timed, and open to inspection, so you can see what it did and why.
-  - paragraph: Expect rough edges while it evolves quickly. Your feedback shapes what comes next.
-  - button "Continue"
+  - paragraph: TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.
+  - note:
+    - strong: Before you start
+    - paragraph: "It starts with Full access: it can change files and run commands anywhere on this computer without asking you. You can watch every step and undo its file changes. To be asked first, or to limit it, use the mode button next to the message box."
+  - button "Got it, start"
