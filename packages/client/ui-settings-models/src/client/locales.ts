@@ -204,8 +204,8 @@ export const es: Record<keyof typeof en, string> = {
   onboardingTitle: 'Un paso antes de empezar',
   onboardingDescription: 'TraceAgent necesita una clave de API para pensar: una contraseña privada del proveedor de IA, que se cobra en tu propia cuenta. Se guarda solo en este equipo.',
   onboardingGetKey: 'Crear una clave en DeepSeek (se abre en otra pestaña)',
-  onboardingLater: 'Configurar más tarde',
-  onboardingSave: 'Guardar y continuar',
+  onboardingLater: 'Más tarde',
+  onboardingSave: 'Guardar',
   onboardingSaving: 'Guardando…',
   keyRequired: 'Introduce una clave de API para continuar.',
 }
