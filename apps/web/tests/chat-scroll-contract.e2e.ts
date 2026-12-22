@@ -593,6 +593,21 @@ describe('web e2e: long Chat scroll contract', () => {
         await route.continue()
       })
 
+      // The paced reply finishes in about three seconds, which is less than
+      // scrolling to the top of a long history can take on a busy runner.
+      // Hold the reply after its first few deltas until the reader's anchor
+      // is taken, so the rest of it streams while history is still held.
+      const anchorTaken = Promise.withResolvers<undefined>()
+      const releaseStream = world.scaffold.ctx.on('llm/stream', async function* (_options, next) {
+        let deltas = 0
+        for await (const chunk of next()) {
+          if (chunk.type === 'text-delta') {
+            deltas += 1
+            if (deltas === 8) await anchorTaken.promise
+          }
+          yield chunk
+        }
+      })
       const settled = world.scaffold.whenTurnSettled(60_000)
       try {
         const composer = world.page.locator('[data-composer-input][contenteditable="true"]').last()
@@ -608,6 +623,7 @@ describe('web e2e: long Chat scroll contract', () => {
         await wheelTranscript(world.page, 420)
         const readerAnchor = await visibleFlowAnchor(world.page)
         const chunksAfterAnchor = world.assistantFrames.filter(frame => frame.type === 'chunk').length
+        anchorTaken.resolve(undefined)
         await expect.poll(
           () => world.assistantFrames.filter(frame => frame.type === 'chunk').length,
           { timeout: 10_000 },
@@ -618,6 +634,8 @@ describe('web e2e: long Chat scroll contract', () => {
         await nextPaint(world.page)
         await expectSameFlowTop(world.page, readerAnchor)
       } finally {
+        anchorTaken.resolve(undefined)
+        releaseStream()
         releaseHistory()
       }
 
@@ -827,7 +845,10 @@ describe('web e2e: long Chat scroll contract', () => {
 
       await world.page.getByRole('tab', { name: 'Trajectory', exact: true }).click()
       await world.page.getByLabel('Trajectory timeline').waitFor({ timeout: 30_000 })
-      await world.page.setViewportSize({ width: 700, height: 900 })
+      // 900px sits under the sidebar's auto-collapse width (1024) but above
+      // the phone presentation (768 and below), which swaps the desktop
+      // header and sidebar for the single-column mobile chrome.
+      await world.page.setViewportSize({ width: 900, height: 900 })
       // The narrow breakpoint auto-collapses the sidebar. Re-open it because
       // this scenario switches sessions while pinning the narrow Chat scroll owner.
       await world.page.getByRole('button', { name: 'Open sidebar', exact: true }).click()
