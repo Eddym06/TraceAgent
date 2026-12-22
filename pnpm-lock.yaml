@@ -9357,9 +9357,15 @@ importers:
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt
+      '@eddym06/traceagent-timeout':
+        specifier: workspace:^
+        version: link:../../util/timeout
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-util-values':
+        specifier: workspace:^
+        version: link:../../util/values
 
   packages/plan/plan-mode:
     dependencies:

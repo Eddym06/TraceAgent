@@ -55,11 +55,11 @@ async function harness() {
 }
 
 describe('AgentMemoryManagerGateway', () => {
-  it('publishes the four methods under the agentMemoryManager namespace', async () => {
+  it('publishes its methods under the agentMemoryManager namespace', async () => {
     const { gateway } = await harness()
     expect(gateway.typertRemote).toMatchObject({ serviceKey: 'agentMemoryManager', namespace: 'agentMemoryManager' })
     expect(remoteMethods(gateway).map(entry => entry.method).sort())
-      .toEqual(['forgetEntry', 'listEntries', 'listWorkspaces', 'rememberEntry'])
+      .toEqual(['forgetEntry', 'getProfile', 'listEntries', 'listWorkspaces', 'rememberEntry', 'setProfileEnabled', 'setProfileTrait'])
   })
 
   it('lists workspaces in registry order with just id and title', async () => {

@@ -11,12 +11,14 @@ import { Remote, RemoteError, TypertRemoteService } from '@eddym06/traceagent-ty
 import type {} from '@eddym06/traceagent-agent-memory'
 import {
   MemoryCapacityError, MemoryEntryNotFoundError, MemoryTextInvalidError,
+  PROFILE_DIMENSIONS, profileEnabled, readProfile, setProfileEnabled, setProfileTrait,
 } from '@eddym06/traceagent-agent-memory'
 import type { Workspace, WorkspaceId } from '@eddym06/traceagent-workspace'
 import { WorkspaceId as brandWorkspaceId } from '@eddym06/traceagent-workspace'
 import type {
   AgentMemoryEntryRow, AgentMemoryForgetInput, AgentMemoryForgetResult,
   AgentMemoryRememberInput, AgentMemoryRememberResult, AgentMemoryWorkspaceInput, AgentMemoryWorkspaceRow,
+  UserProfileEnabledInput, UserProfileTraitInput, UserProfileView,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -41,6 +43,43 @@ export class AgentMemoryManagerGateway extends TypertRemoteService {
     const workspace = this.ctx.workspaceRegistry.get(workspaceId as WorkspaceId)
     if (workspace === undefined) throw workspaceNotFound(workspaceId)
     return workspace
+  }
+
+  private profileView(): UserProfileView {
+    const store = this.ctx.agentMemory
+    return { enabled: profileEnabled(store), traits: readProfile(store), dimensions: [...PROFILE_DIMENSIONS] }
+  }
+
+  /**
+   * Read the user profile.
+   * @returns what is recorded and whether it is in use.
+   */
+  @Remote('getProfile')
+  getProfile(): Promise<UserProfileView> {
+    return Promise.resolve(this.profileView())
+  }
+
+  /**
+   * Correct or remove one dimension of the profile.
+   * @param input - the dimension and its new text.
+   * @returns the profile after the change.
+   */
+  @Remote('setProfileTrait')
+  async setProfileTrait(input: UserProfileTraitInput): Promise<UserProfileView> {
+    const dimension = PROFILE_DIMENSIONS.find(candidate => candidate === input.dimension)
+    if (dimension !== undefined) await setProfileTrait(this.ctx.agentMemory, dimension, input.value)
+    return this.profileView()
+  }
+
+  /**
+   * Switch the profile on or off.
+   * @param input - the new state.
+   * @returns the profile after the change.
+   */
+  @Remote('setProfileEnabled')
+  async setProfileEnabled(input: UserProfileEnabledInput): Promise<UserProfileView> {
+    await setProfileEnabled(this.ctx.agentMemory, input.enabled)
+    return this.profileView()
   }
 
   /**

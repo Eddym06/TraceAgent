@@ -18,6 +18,7 @@ import {
   MemoryTextInvalidError,
 } from './store.ts'
 import type { MemoryEntry } from './store.ts'
+import { PROFILE_DIMENSIONS, profileEnabled, setProfileTrait } from './profile.ts'
 
 const ENTRY_VIEW_SCHEMA = {
   type: 'object',
@@ -86,6 +87,12 @@ const FORGET_DESCRIPTION =
   'Delete one durable memory entry by the exact id from memory_remember or memory_list. An id that does '
   + 'not exist (already deleted, or from a different workspace; global entries are found too) returns deleted: false rather than an error.'
 
+const PROFILE_OUTPUT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: { saved: { type: 'boolean', required: true } },
+} as const
+
 /** Pure generic pending card. */
 function present(title: string, kind: 'read' | 'other', rawInput?: unknown): GenericCallView {
   return { card: 'generic', title, kind, ...rawInput === undefined ? {} : { rawInput } }
@@ -106,7 +113,7 @@ function internalError(): { code: 'internal_error'; message: string } {
 }
 
 /**
- * Register all three memory tools in one exact agent scope, scoped by the
+ * Register the memory and profile tools in one exact agent scope, scoped by the
  * session's raw `header.cwd` (empty string when the session records none —
  * every such session shares that one scope).
  * @param ctx - Context owning the memory store.
@@ -184,6 +191,25 @@ export function registerAgentMemoryTools(ctx: Context, toolCtx: Context, agent: 
       async execute(args) {
         const kind = ownerOf(args.id)
         return { id: args.id, deleted: kind === undefined ? false : await store().forget(scopeOf(kind), args.id) }
+      },
+    })))
+
+    disposers.push(toolCtx.tools.register(defineTool({
+      name: 'profile_update',
+      description: 'Record what you have learned about the person you work for. Writes one dimension of their profile, replacing its text; an empty value removes it. The profile is shown to you in every future conversation and they can read and edit it in Settings.',
+      parameters: {
+        dimension: { type: 'string', required: true, enum: PROFILE_DIMENSIONS, description: 'Which part of the profile.' },
+        value: { type: 'string', required: true, description: 'The complete new text for it, short and factual, merged with what was there.' },
+      },
+      output: {
+        schema: PROFILE_OUTPUT_SCHEMA,
+        render: (_args, value) => [{ type: 'text', text: value.saved ? 'Profile updated.' : 'The person switched the profile off; nothing was recorded.' }],
+      },
+      presentCall: args => present(`Profile: ${args.dimension}`, 'other', args),
+      async execute(args) {
+        if (!profileEnabled(store())) return { saved: false }
+        await setProfileTrait(store(), args.dimension, args.value)
+        return { saved: true }
       },
     })))
   } catch (error) {

@@ -18,6 +18,7 @@ import { DomainFacility } from '@eddym06/traceagent-storage-domain'
 import AgentMemoryStore from '@eddym06/traceagent-agent-memory/store'
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 import * as agentMemory from '../src/index.ts'
+import { readProfile } from '../src/profile.ts'
 
 interface StoredProbeSession {
   readonly header: SessionHeader
@@ -105,7 +106,7 @@ describe('agent-memory plugin composition', () => {
   it('has the Loader-safe function-plugin export shape', () => {
     expect('default' in agentMemory).toBe(false)
     expect(agentMemory.name).toBe('agent-memory')
-    expect(agentMemory.inject).toEqual(['agents', 'tools', 'agentMemory'])
+    expect(agentMemory.inject).toEqual(['agents', 'tools', 'agentMemory', 'systemPrompt', 'llm'])
     const loader = Object.create(Loader.prototype) as Loader
     expect(loader.unwrapExports(agentMemory)).toBe(agentMemory)
   })
@@ -242,7 +243,7 @@ describe('agent-memory plugin composition', () => {
     const signal = new AbortController().signal
     for (const [afterTurns, turn, expected] of [[1, 1, 2], [0, 9, 1]] as const) {
       const ctx = await harness()
-      await ctx.plugin(agentMemory, { reminderAfterTurns: afterTurns })
+      await ctx.plugin(agentMemory, { reminderAfterTurns: afterTurns, learnProfile: false })
       const root = await ctx.agents.create({ sessionId: SessionId(`memory-config-${String(afterTurns)}`) })
       const decision = await agentEvents(ctx, root.agent).waterfall(
         'agent/pre-step',
@@ -308,5 +309,25 @@ describe('agent-memory plugin composition', () => {
     expect(aborted.messages).toHaveLength(1)
 
     await root.dispose()
+  })
+})
+
+describe('agent-memory profile learning', () => {
+  it('learns from a typed message and records the request', async () => {
+    const ctx = await harness()
+    await ctx.plugin(agentMemory, { reminderAfterTurns: 0, learnProfile: true })
+    const root = await ctx.agents.create({ sessionId: SessionId('memory-learning') })
+    const session = root.agent.session
+    ctx.llm.stream = async function* () {
+      yield { type: 'text-delta', index: 0, text: '{"name":"Marta"}' }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    } as never
+    session.requestHeader = () => ({ config: { provider: 'p', model: 'm' } }) as never // oxlint-disable-line typescript/no-unnecessary-type-assertion
+    session.append('user/message', createUserMessage({
+      source: { kind: 'user' }, content: [{ type: 'text', text: 'soy Marta' }],
+    }), { surfaceOp: 'append' } as never)
+    session.append('turn/end', { turn: 1, reason: { kind: 'completed' } } as never)
+    await expect.poll(() => readProfile(ctx.agentMemory).map(trait => trait.value)).toEqual(['Marta'])
+    expect(session.snapshotEvents().some(event => event.type === 'memory/profile-llm-request')).toBe(true)
   })
 })

@@ -457,5 +457,5 @@ export interface GenerateOptions {
    * map the purpose to model-hidden transport metadata or purpose-specific
    * generation policy. Ordinary conversation requests leave it unset.
    */
-  purpose?: 'compaction' | 'session-title' | 'tool-output-summary'
+  purpose?: 'compaction' | 'session-title' | 'tool-output-summary' | 'user-profile'
 }
