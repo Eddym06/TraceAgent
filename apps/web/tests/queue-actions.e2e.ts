@@ -347,6 +347,12 @@ describe('web e2e: queue row actions', () => {
     }
     await expectAlignedAbove('[data-goal-bar] > div')
     await page.setViewportSize({ width: 640, height: 1000 })
+    // Let the narrower column finish laying out before the panels are compared.
+    await expect.poll(() => page.evaluate(() => {
+      const queue = document.querySelector('[data-queue-dock] > div')?.getBoundingClientRect().width
+      const goal = document.querySelector('[data-goal-bar] > div')?.getBoundingClientRect().width
+      return queue === undefined || goal === undefined ? Number.NaN : Math.round(Math.abs(queue - goal))
+    }), { timeout: 5_000 }).toBe(0)
     await expectAlignedAbove('[data-goal-bar] > div')
     await page.setViewportSize({ width: 1680, height: 1000 })
 
