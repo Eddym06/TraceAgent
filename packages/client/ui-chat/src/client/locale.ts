@@ -422,7 +422,6 @@ export const en = {
   'digest.otherSessions.running.other': '{count} still running',
   'markdown.terminal.run': 'Run',
   'markdown.terminal.badge': 'Terminal',
-  'markdown.terminal.editor': 'Command',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -841,5 +840,4 @@ export const es: Record<keyof typeof en, string> = {
   'digest.otherSessions.running.other': '{count} siguen en curso',
   'markdown.terminal.run': 'Ejecutar',
   'markdown.terminal.badge': 'Terminal',
-  'markdown.terminal.editor': 'Comando',
 }

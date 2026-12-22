@@ -36,6 +36,39 @@
     # designed; unset keeps the schema default (native). Remove the env seam
     # once the web UI owns the choice per session.
     mode: !!js process.env.TA_TOOLS_MODE
+    # A patch replaces the row's whole config, so the base's deferred-tool list
+    # is restated here; without it this surface would load every tool up front.
+    defer:
+      - run_chain
+      - scout
+      - api_lookup
+      - trace_resolve
+      - data_peek
+      - audio_inspect
+      - audio_events
+      - audio_transcribe
+      - audio_browser_listen
+      - bisect
+      - ci_doctor
+      - probe
+      - perf_profile
+      - codemod
+      - migrate_check
+      - test_impact
+      - snapshot_review
+      - env_doctor
+      # Advanced tool-browser actions (core browse/observe/click/type/scroll stay hot).
+      - browser_select
+      - browser_fill_form
+      - browser_console
+      - browser_network
+      - browser_perf
+      - browser_tabs
+      - browser_upload
+      - browser_drag
+      - browser_eval
+      - browser_cdp
+      - browser_dialog
 
 # ── web-only host rows, the transport layer, and the browser roster ─────────
 

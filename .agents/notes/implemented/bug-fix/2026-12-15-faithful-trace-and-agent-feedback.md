@@ -16,7 +16,7 @@ The edited-files bar is the one place that lists modified files and offers Undo;
 
 ## Alternatives considered
 
-Loading rarely used tools on demand was rejected: the tool list is part of the cached request prefix, so changing it mid-session discards reuse, while the whole list is a small share of the model's context window.
+Loading rarely used tools on demand was rejected: the tool list is part of the cached request prefix, so changing it mid-session discards reuse, while the whole list is a small share of the model's context window. Superseded by [deferred tool loading](../../proposed/architecture/2026-12-19-deferred-tool-loading.md): the core tools keep a fixed order and a tool switched on with `enable_tools` is appended after them, so the cached prefix is never reordered, and the CLI and Web defer the rarely used tools from the first turn.
 
 Removing `sandbox_permissions` and `justification` from the schemas under `danger-full-access` was rejected for the same reason: a mode switch would change the tool list.
 

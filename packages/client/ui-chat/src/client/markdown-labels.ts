@@ -30,7 +30,6 @@ export function markdownLabels(
         terminalRun: {
           runLabel: t('markdown.terminal.run'),
           badgeLabel: t('markdown.terminal.badge'),
-          editorLabel: t('markdown.terminal.editor'),
           onRun: onRunTerminalCommand,
         },
       }),
