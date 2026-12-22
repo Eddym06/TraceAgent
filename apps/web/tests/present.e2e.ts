@@ -54,7 +54,9 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
     await mkdir(DIR, { recursive: true })
     scaffold = await launchWebScaffold({
       extraOverlayPath: fileURLToPath(new URL('./present.overlay.yml', import.meta.url)),
-      agentPresets: { roots: [], default: 'ptc' }, compareReplaySession: true,
+      // PTC is a tools mode: the retired PTC preset resolves to Agent, which
+      // offers no run_code, so the mode is set on the tools plugin directly.
+      toolsMode: 'ptc', compareReplaySession: true,
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE }),
     })
     disposeApproval = scaffold.ctx.on('approval/request', () => Promise.resolve('allowed-once'), { prepend: true })
