@@ -18,6 +18,7 @@ import { checkUrl } from './policy.ts'
 import type { BrowserPolicy } from './policy.ts'
 import { METRICS_SCRIPT } from './metrics.ts'
 import { AUDIO_TAP_SCRIPT } from './page/audio-tap.ts'
+import { viewerMute } from './page/viewer-mute.ts'
 import { TabTraffic, pageErrorEntry } from './traffic.ts'
 import type { HumanAction } from './human-actions.ts'
 import { makeGrid, pointIn, regionOf } from './grid.ts'
@@ -516,6 +517,10 @@ export class BrowserSession {
     page.on('request', (request) => { tab.traffic.begin(request) })
     page.on('response', (response) => { tab.traffic.settle(response) })
     page.on('requestfailed', (request) => { tab.traffic.fail(request, request.failure()?.errorText ?? '') })
+    page.on('domcontentloaded', () => {
+      if (this.muted) void this.applyMute(page, true)
+    })
+    if (this.muted) void this.applyMute(page, true)
     page.on('framenavigated', (frame) => {
       if (frame !== page.mainFrame()) return
       tab.log.annotate('ta:nav', { url: frame.url() })
@@ -652,27 +657,22 @@ export class BrowserSession {
    */
   async setMuted(muted: boolean): Promise<'done'> {
     this.muted = muted
-    await Promise.all(Array.from(this.tabs.values(), async (tab) => {
-      try {
-        await tab.page.evaluate((nextMuted: boolean) => {
-          for (const el of document.querySelectorAll('audio, video')) {
-            const media = el as HTMLMediaElement
-            if (nextMuted) {
-              if (!media.hasAttribute('data-ta-prev-muted')) {
-                media.setAttribute('data-ta-prev-muted', media.muted ? '1' : '0')
-              }
-              media.muted = true
-            } else if (media.hasAttribute('data-ta-prev-muted')) {
-              media.muted = media.getAttribute('data-ta-prev-muted') === '1'
-              media.removeAttribute('data-ta-prev-muted')
-            }
-          }
-        }, muted)
-      } catch {
-        // Ignore tabs that closed or navigated mid-evaluation.
-      }
-    }))
+    await Promise.all(Array.from(this.tabs.values(), async (tab) => { await this.applyMute(tab.page, muted) }))
     return 'done'
+  }
+
+  /**
+   * Apply the viewer's mute state to one page: every `<audio>` and `<video>` element now in it, and (while muted)
+   * every element that starts playing later, through a capturing `play` listener on the document.
+   * @param page - the tab's page.
+   * @param muted - the state to apply.
+   */
+  private async applyMute(page: Page, muted: boolean): Promise<void> {
+    try {
+      await page.evaluate(viewerMute, muted)
+    } catch {
+      // Ignore tabs that closed or navigated mid-evaluation; a navigation reapplies the state on its own.
+    }
   }
 
   /**
