@@ -1,5 +1,5 @@
 /**
- * Browser theme registry over the `--dsw-*` token stylesheets. The service
+ * Browser theme registry over the `--ta-*` token stylesheets. The service
  * owns the live theme preference (light/dark/system), resolves `system` through
  * `prefers-color-scheme`, and publishes immutable snapshots; it never touches
  * the DOM — ui-layout's presenter consumes the resolved snapshot. The Host
@@ -50,7 +50,7 @@ declare module '@eddym06/traceagent-client-ui-slots' {
   }
 }
 
-/** Theme token dictionary: --dsw-alias-* overrides keyed by variable name. */
+/** Theme token dictionary: --ta-* overrides keyed by variable name. */
 export type ThemeTokens = Record<string, string>
 
 /**
@@ -134,24 +134,26 @@ const BUILTIN_THEMES: readonly ThemeDefinition[] = Object.freeze([
 ])
 
 const BUILTIN_INSPECT_TOKENS: readonly ThemeTokenInspection[] = Object.freeze([
-  { name: '--dsw-alias-bg-base', description: 'Application base background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-base' },
-  { name: '--dsw-alias-bg-layer-1', description: 'Primary raised surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-layer-1' },
-  { name: '--dsw-alias-bg-layer-2', description: 'Secondary nested surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-layer-2' },
-  { name: '--dsw-alias-bg-overlay', description: 'Overlay and popover background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-bg-overlay' },
-  { name: '--dsw-alias-border-l1', description: 'Primary subtle border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-border-l1' },
-  { name: '--dsw-alias-border-l2', description: 'Secondary stronger border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-border-l2' },
-  { name: '--dsw-alias-brand-primary', description: 'Primary brand accent.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-brand-primary' },
-  { name: '--dsw-alias-label-primary', description: 'Primary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-label-primary' },
-  { name: '--dsw-alias-label-secondary', description: 'Secondary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-label-secondary' },
-  { name: '--dsw-alias-state-error-primary', description: 'Primary error state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-state-error-primary' },
-  { name: '--dsw-alias-state-success-primary', description: 'Primary success state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-state-success-primary' },
-  { name: '--dsw-alias-state-warn-primary', description: 'Primary warning state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-alias-state-warn-primary' },
-  { name: '--dsw-specific-sidebar-fill', description: 'Sidebar column and title-row background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--dsw-specific-sidebar-fill' },
+  { name: '--ta-canvas', description: 'Application base background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-canvas' },
+  { name: '--ta-surface-1', description: 'Primary raised surface background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-surface-1' },
+  { name: '--ta-surface-2', description: 'Secondary surface: the sidebar column, chips and quiet fills.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-surface-2' },
+  { name: '--ta-layer-2', description: 'Nested panel background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-layer-2' },
+  { name: '--ta-overlay', description: 'Overlay and popover background.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-overlay' },
+  { name: '--ta-line-1', description: 'Subtle hairline border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-line-1' },
+  { name: '--ta-line-2', description: 'Stronger hairline border.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-line-2' },
+  { name: '--ta-accent', description: 'Accent for primary buttons and active states.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-accent' },
+  { name: '--ta-signal', description: 'Signal for keyboard focus, selection and live agent activity.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-signal' },
+  { name: '--ta-link', description: 'Link and file reference text.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-link' },
+  { name: '--ta-ink', description: 'Primary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-ink' },
+  { name: '--ta-ink-2', description: 'Secondary text color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-ink-2' },
+  { name: '--ta-err', description: 'Error state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-err' },
+  { name: '--ta-ok', description: 'Success state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-ok' },
+  { name: '--ta-warn', description: 'Warning state color.', valueType: 'CSS color', requiresLightAndDark: true, cssVariable: '--ta-warn' },
 ])
 
 /**
  * Theme registry and preference owner. `light`/`dark` are built in (the base
- * stylesheets carry both palettes); third-party themes register alias-layer
+ * stylesheets carry both palettes); third-party themes register `--ta-*`
  * overrides. Reads go through {@link getTheme}; preference writes only
  * through {@link setTheme}; continuous sync only through the `theme/change`
  * event. {@link overrideTokens} stacks partial token layers over the active

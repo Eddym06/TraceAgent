@@ -1,31 +1,7 @@
-/* TraceAgent identity layer. Loaded after every inherited sheet, it rebinds
- * the inherited `--dsw-*` tokens (names unchanged, so every consumer keeps
- * working) to the TraceAgent palette and adds the `--ta-*` tokens for type,
- * motion, and surfaces. The palette is graphite surfaces with one teal
- * "signal" accent and a teal → cyan → blue trace gradient. */
+/* TraceAgent identity layer, loaded last: brand gradients, glass surfaces, component tokens and
+ * the base type settings, all built on the --ta-* tokens of traceagent-tokens.css. */
 
 body {
-  /* Brand ramp: former deepseek-* slots remapped to neutral graphite/slate
-     so legacy consumers stay free of cyan/teal accents. */
-  --dsw-static-deepseek-50: rgb(245, 246, 248);
-  --dsw-static-deepseek-100: rgb(232, 235, 240);
-  --dsw-static-deepseek-200: rgb(209, 214, 222);
-  --dsw-static-deepseek-300: rgb(172, 179, 190);
-  --dsw-static-deepseek-400: rgb(120, 128, 142);
-  --dsw-static-deepseek-450: rgb(92, 100, 114);
-  --dsw-static-deepseek-500: rgb(63, 68, 81);
-  --dsw-static-deepseek-600: rgb(48, 52, 63);
-  --dsw-static-deepseek-700-delete: rgb(38, 42, 51);
-  --dsw-static-deepseek-800: rgb(28, 31, 38);
-  --dsw-static-deepseek-900: rgb(18, 20, 25);
-
-  /* Graphite light neutrals: a cooler, quieter sidebar and fill than the inherited blue-grey. */
-  --dsw-static-neutral-bluish-50: rgb(246, 248, 248);
-  --dsw-static-neutral-bluish-60: rgb(242, 245, 245);
-  --dsw-static-neutral-bluish-75: rgb(236, 240, 240);
-  --dsw-static-neutral-bluish-100: rgb(229, 234, 234);
-  --dsw-static-neutral-bluish-1000: rgb(12, 16, 17);
-
   /* Trace inks: sleek neutral graphite to silver stops. */
   --ta-ink-a: light-dark(#3f4451, #9aa1ae);
   --ta-ink-b: light-dark(#2e323d, #c5cbd6);
@@ -39,16 +15,6 @@ body {
     color-mix(in srgb, var(--ta-ink-b) 5%, transparent) 50%,
     color-mix(in srgb, var(--ta-ink-c) 6%, transparent)
   );
-
-  /* Legacy names for the official --ta-font-sans and --ta-font-mono (traceagent-tokens.css). */
-  --dsw-font-family: var(--ta-font-sans);
-  --ds-font-family-code: var(--ta-font-mono);
-
-  /* Motion scale: defined once in traceagent-tokens.css (--ta-dur-1..4, --ta-ease-*); the names below alias it. */
-  --ds-ease-in-out: var(--ta-ease-out);
-  --ds-transition-duration-fast: var(--ta-dur-fast);
-  --ds-transition-duration: var(--ta-dur-base);
-  --ds-transition-duration-slow: var(--ta-dur-slow);
 
   /* Surfaces: translucent glass for floating layers, lit on the top edge. */
   --ta-glass-blur: blur(14px) saturate(1.7);
@@ -97,32 +63,11 @@ body {
   --ta-input-border: var(--ta-line-control);
   --ta-input-border-focus: var(--ta-ink);
 
-  font-family: var(--dsw-font-family);
+  font-family: var(--ta-font-sans);
   font-optical-sizing: auto;
   font-feature-settings: 'cv11', 'ss03', 'calt';
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-}
-
-body[data-ds-dark-theme] {
-  --dsw-static-deepseek-50: rgb(24, 27, 34);
-  --dsw-static-deepseek-100: rgb(32, 36, 45);
-  --dsw-static-deepseek-200: rgb(48, 54, 66);
-  --dsw-static-deepseek-300: rgb(88, 96, 112);
-  --dsw-static-deepseek-400: rgb(176, 184, 198);
-  --dsw-static-deepseek-450: rgb(200, 205, 214);
-  --dsw-static-deepseek-500: rgb(214, 219, 228);
-  --dsw-static-deepseek-600: rgb(228, 232, 239);
-  --dsw-static-deepseek-800: rgb(32, 36, 45);
-  --dsw-static-deepseek-900: rgb(20, 23, 29);
-
-  /* Deep graphite surfaces with a faint cool cast, so the teal signal is the only chroma. */
-  --dsw-static-neutral-bluish-950: rgb(10, 12, 14);
-  --dsw-static-neutral-bluish-900: rgb(15, 18, 21);
-  --dsw-static-neutral-bluish-875: rgb(19, 23, 26);
-  --dsw-static-neutral-bluish-850: rgb(24, 28, 32);
-  --dsw-static-neutral-bluish-800: rgb(33, 38, 43);
-  --dsw-static-neutral-bluish-750: rgb(46, 52, 58);
 }
 
 /* Numerals align in every metric, table, and counter. */
@@ -138,7 +83,7 @@ code,
 pre,
 kbd,
 samp {
-  font-family: var(--ds-font-family-code);
+  font-family: var(--ta-font-mono);
   font-feature-settings: 'calt', 'liga';
 }
 

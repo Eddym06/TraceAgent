@@ -623,6 +623,22 @@
         "$type": "color",
         "$value": "oklch(0.709 0.159 293.5)"
       },
+      "content-font-delta": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size) - 14px)"
+      },
+      "content-font-delta-secondary": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size-secondary) - 13px)"
+      },
+      "content-font-size": {
+        "$type": "dimension",
+        "$value": "14px"
+      },
+      "content-font-size-secondary": {
+        "$type": "other",
+        "$value": "min(calc(var(--ta-content-font-size) - 1px), max(13px, calc(var(--ta-content-font-size) - 2px)))"
+      },
       "elevation-0": {
         "$type": "other",
         "$value": "none"
@@ -975,6 +991,38 @@
         "$type": "other",
         "$value": "500 14px/22px var(--ta-font-sans)"
       },
+      "type-prose": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h1": {
+        "$type": "other",
+        "$value": "700 calc(21px + var(--ta-content-font-delta)) / calc(30px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h2": {
+        "$type": "other",
+        "$value": "700 calc(19px + var(--ta-content-font-delta)) / calc(28px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h3": {
+        "$type": "other",
+        "$value": "700 calc(18px + var(--ta-content-font-delta)) / calc(26px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h4": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-strong": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-table": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
+      },
+      "type-prose-table-head": {
+        "$type": "other",
+        "$value": "500 var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
+      },
       "type-sm": {
         "$type": "other",
         "$value": "13px/20px var(--ta-font-sans)"
@@ -1068,6 +1116,22 @@
       "chart-violet": {
         "$type": "color",
         "$value": "oklch(0.709 0.159 293.5)"
+      },
+      "content-font-delta": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size) - 14px)"
+      },
+      "content-font-delta-secondary": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size-secondary) - 13px)"
+      },
+      "content-font-size": {
+        "$type": "dimension",
+        "$value": "14px"
+      },
+      "content-font-size-secondary": {
+        "$type": "other",
+        "$value": "min(calc(var(--ta-content-font-size) - 1px), max(13px, calc(var(--ta-content-font-size) - 2px)))"
       },
       "elevation-0": {
         "$type": "other",
@@ -1421,6 +1485,38 @@
         "$type": "other",
         "$value": "500 14px/22px var(--ta-font-sans)"
       },
+      "type-prose": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h1": {
+        "$type": "other",
+        "$value": "700 calc(21px + var(--ta-content-font-delta)) / calc(30px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h2": {
+        "$type": "other",
+        "$value": "700 calc(19px + var(--ta-content-font-delta)) / calc(28px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h3": {
+        "$type": "other",
+        "$value": "700 calc(18px + var(--ta-content-font-delta)) / calc(26px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h4": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-strong": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-table": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
+      },
+      "type-prose-table-head": {
+        "$type": "other",
+        "$value": "500 var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
+      },
       "type-sm": {
         "$type": "other",
         "$value": "13px/20px var(--ta-font-sans)"
@@ -1514,6 +1610,22 @@
       "chart-violet": {
         "$type": "color",
         "$value": "oklch(0.709 0.159 293.5)"
+      },
+      "content-font-delta": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size) - 14px)"
+      },
+      "content-font-delta-secondary": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size-secondary) - 13px)"
+      },
+      "content-font-size": {
+        "$type": "dimension",
+        "$value": "14px"
+      },
+      "content-font-size-secondary": {
+        "$type": "other",
+        "$value": "min(calc(var(--ta-content-font-size) - 1px), max(13px, calc(var(--ta-content-font-size) - 2px)))"
       },
       "elevation-0": {
         "$type": "other",
@@ -1867,6 +1979,38 @@
         "$type": "other",
         "$value": "500 14px/22px var(--ta-font-sans)"
       },
+      "type-prose": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h1": {
+        "$type": "other",
+        "$value": "700 calc(21px + var(--ta-content-font-delta)) / calc(30px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h2": {
+        "$type": "other",
+        "$value": "700 calc(19px + var(--ta-content-font-delta)) / calc(28px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h3": {
+        "$type": "other",
+        "$value": "700 calc(18px + var(--ta-content-font-delta)) / calc(26px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h4": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-strong": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-table": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
+      },
+      "type-prose-table-head": {
+        "$type": "other",
+        "$value": "500 var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
+      },
       "type-sm": {
         "$type": "other",
         "$value": "13px/20px var(--ta-font-sans)"
@@ -1960,6 +2104,22 @@
       "chart-violet": {
         "$type": "color",
         "$value": "oklch(0.709 0.159 293.5)"
+      },
+      "content-font-delta": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size) - 14px)"
+      },
+      "content-font-delta-secondary": {
+        "$type": "other",
+        "$value": "calc(var(--ta-content-font-size-secondary) - 13px)"
+      },
+      "content-font-size": {
+        "$type": "dimension",
+        "$value": "14px"
+      },
+      "content-font-size-secondary": {
+        "$type": "other",
+        "$value": "min(calc(var(--ta-content-font-size) - 1px), max(13px, calc(var(--ta-content-font-size) - 2px)))"
       },
       "elevation-0": {
         "$type": "other",
@@ -2312,6 +2472,38 @@
       "type-md-strong": {
         "$type": "other",
         "$value": "500 14px/22px var(--ta-font-sans)"
+      },
+      "type-prose": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h1": {
+        "$type": "other",
+        "$value": "700 calc(21px + var(--ta-content-font-delta)) / calc(30px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h2": {
+        "$type": "other",
+        "$value": "700 calc(19px + var(--ta-content-font-delta)) / calc(28px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h3": {
+        "$type": "other",
+        "$value": "700 calc(18px + var(--ta-content-font-delta)) / calc(26px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-h4": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-strong": {
+        "$type": "other",
+        "$value": "600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans)"
+      },
+      "type-prose-table": {
+        "$type": "other",
+        "$value": "var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
+      },
+      "type-prose-table-head": {
+        "$type": "other",
+        "$value": "500 var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans)"
       },
       "type-sm": {
         "$type": "other",

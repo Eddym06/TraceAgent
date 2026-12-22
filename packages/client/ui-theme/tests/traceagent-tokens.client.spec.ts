@@ -12,7 +12,6 @@ import { describe, expect, it } from 'vitest'
 const STYLES = new URL('../src/styles/', import.meta.url)
 const read = (name: string): string => readFileSync(fileURLToPath(new URL(name, STYLES)), 'utf8')
 const tokens = read('traceagent-tokens.css')
-const platform = read('design-platform.css')
 
 type Vars = Record<string, string>
 
@@ -84,11 +83,9 @@ function contrast(foreground: string, background: string, vars: Vars): number {
 }
 
 describe('semantic layer', () => {
-  it('redefines every alias the inherited palette defines, and only from the semantic layer', () => {
-    const inherited = [...new Set([...platform.matchAll(/(--dsw-(?:alias|specific)-[\w-]+):/g)].map(match => match[1] as string))]
-    const mapped = new Set(Object.keys(light).filter(name => name.startsWith('--dsw-')))
-    expect(inherited.filter(name => !mapped.has(name))).toEqual([])
-    for (const name of mapped) expect(inherited, `${name} is not an inherited alias`).toContain(name)
+  it('is the only token layer: it names no legacy --dsw-* or --ds-* variable', () => {
+    expect(tokens.match(/--dsws?-[\w-]+/g) ?? []).toEqual([])
+    expect(tokens.match(/--ds-[\w-]+/g) ?? []).toEqual([])
   })
 
   it('defines every semantic variable a mapping or a palette refers to', () => {

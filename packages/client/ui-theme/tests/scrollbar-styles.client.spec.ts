@@ -1,12 +1,11 @@
 /**
- * Scrollbar stylesheet contract, asserted against the CSS text on disk: every
- * --dsw-alias-scrollbar-* token design-platform.css defines has a consumer,
- * scrollbar.css binds the base-surface pair through the rebindable
- * indirection, the WebKit geometry reads the shared width, thumb-border, and
- * track-margin variables, and elevated surfaces rebind the colour indirection
- * in complete pairs. The expected token set is scanned out of
- * design-platform.css, so adding, renaming, or dropping a scrollbar token
- * moves these assertions with it.
+ * Scrollbar stylesheet contract, asserted against the CSS text on disk: the
+ * --ta-scroll/--ta-scroll-hover pair is defined in both palettes and read by
+ * scrollbar.css through the rebindable indirection, the WebKit geometry reads
+ * the shared width, thumb-border, and track-margin variables, and a surface
+ * that rebinds the colour indirection does so in a complete pair, either to
+ * the same token pair or to `transparent`. Base and elevated surfaces share
+ * one thumb pair, so no surface owes a rebind for its elevation.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -16,35 +15,35 @@ import { atRuleBlock, type CssRule, packageStylesheets, parseRules, varReference
 const STYLES = new URL('../src/styles/', import.meta.url)
 const read = (name: string): string => readFileSync(fileURLToPath(new URL(name, STYLES)), 'utf8')
 
-const platformCss = read('design-platform.css')
+const tokensCss = read('traceagent-tokens.css')
 const scrollbarCss = read('scrollbar.css')
 
 /** Body attribute selecting the dark palette; ui-layout's ThemePresenter sets it. */
 const DARK_ATTRIBUTE = '[data-ds-dark-theme]'
-/** Alias tokens under test: the prefix the elevation pairs share. */
-const TOKEN_PREFIX = '--dsw-alias-scrollbar-'
+/** The thumb colour tokens: exact names, since `--ta-scrollbar-*` shares their prefix. */
+const SCROLL_TOKEN = /^--ta-scroll(?:-hover)?$/
 /** Prefix of the rebindable indirection scrollbar.css owns. */
 const INDIRECTION_PREFIX = '--ta-scrollbar-'
-/** The elevation-aware colour variables surfaces rebind as one pair. */
+/** The colour variables a surface rebinds as one pair. */
 const COLOUR_INDIRECTIONS = new Set([
   `${INDIRECTION_PREFIX}thumb`,
   `${INDIRECTION_PREFIX}thumb-hover`,
 ])
 /** The one non-token rebind value: a surface that draws no thumb at all. */
 const HIDDEN_THUMB = 'transparent'
-/** The elevation rebind, spelled per property: value-wholeness, not token shape. */
+/** The token rebind, spelled per property: value-wholeness, not token shape. */
 const ELEVATED_REBIND = new Map([
   ['--ta-scrollbar-thumb', '--ta-scroll'],
   ['--ta-scrollbar-thumb-hover', '--ta-scroll-hover'],
 ].map(([property, token]) => [property!, `var(${token!})`]))
 
 /**
- * Tokens a stylesheet reads through its rendering declarations, following its
- * own custom-property definitions transitively so a token reached only through
- * an indirection counts. The walk starts from the standard-property
+ * Thumb tokens a stylesheet reads through its rendering declarations, following
+ * its own custom-property definitions transitively so a token reached only
+ * through an indirection counts. The walk starts from the standard-property
  * declarations, so a defined-but-unread indirection contributes nothing.
  * @param rules - parsed rules of one stylesheet.
- * @returns every `--dsw-*` token the sheet's rendering declarations depend on.
+ * @returns every thumb token the sheet's rendering declarations depend on.
  */
 function tokensRendered(rules: CssRule[]): Set<string> {
   const definitions = new Map<string, string>()
@@ -59,7 +58,7 @@ function tokensRendered(rules: CssRule[]): Set<string> {
   const visited = new Set<string>()
   while (pending.length > 0) {
     for (const name of varReferences(pending.pop()!)) {
-      if (name.startsWith('--dsw-')) reached.add(name)
+      if (SCROLL_TOKEN.test(name)) reached.add(name)
       if (visited.has(name)) continue
       visited.add(name)
       const definition = definitions.get(name)
@@ -69,7 +68,7 @@ function tokensRendered(rules: CssRule[]): Set<string> {
   return reached
 }
 
-const platformRules = parseRules(platformCss)
+const tokenRules = parseRules(tokensCss)
 const scrollbarRules = parseRules(scrollbarCss)
 const sorted = (names: Iterable<string>): string[] => [...names].sort()
 
@@ -82,17 +81,18 @@ function declaration(rules: CssRule[], property: string, selectorPart: string): 
 }
 
 /**
- * Scrollbar tokens defined by the rules whose selectors carry (or do not
- * carry) the dark palette attribute.
+ * Thumb tokens defined by the plain-palette rules whose selectors carry (or do
+ * not carry) the dark palette attribute; high-contrast blocks are ignored.
  * @param dark - true to scan the dark blocks, false to scan the light blocks.
- * @returns the scrollbar token names defined there.
+ * @returns the thumb token names defined there.
  */
 function definedTokens(dark: boolean): Set<string> {
   const names = new Set<string>()
-  for (const rule of platformRules) {
+  for (const rule of tokenRules) {
+    if (rule.selectors.some(selector => selector.includes('data-ta-contrast'))) continue
     if (rule.selectors.every(selector => selector.includes(DARK_ATTRIBUTE)) !== dark) continue
     for (const [property] of rule.declarations) {
-      if (property.startsWith(TOKEN_PREFIX)) names.add(property)
+      if (SCROLL_TOKEN.test(property)) names.add(property)
     }
   }
   return names
@@ -102,148 +102,50 @@ const lightTokens = definedTokens(false)
 const darkTokens = definedTokens(true)
 const allTokens = new Set([...lightTokens, ...darkTokens])
 
-/** Every scrollbar token any package stylesheet references, mapped to the files referencing it. */
+/** Every thumb token any package stylesheet references, mapped to the files referencing it. */
 const referencedTokens = new Map<string, string[]>()
-/** Every indirection property any package stylesheet outside ui-theme declares, mapped to its declaring rules. */
+/** Every indirection rebind any package stylesheet outside scrollbar.css declares. */
 const rebindRules: { file: string; rule: CssRule }[] = []
-/**
- * What one stylesheet contributes to the elevated-surface question: which
- * elevated surfaces it paints, whether any rule scrolls, and whether it
- * rebinds. Kept per file rather than per rule because the elevated card and the
- * descendant that actually scrolls are separate rules in the same sheet, and
- * CSS text does not express which contains which.
- */
-interface SheetSurfaces {
-  /** Elevated surface tokens this sheet paints anywhere. */
-  elevated: Set<string>
-  /** True when some rule declares `overflow*: auto|scroll`. */
-  scrolls: boolean
-  /**
-   * True when some rule rebinds the indirection to an ELEVATION. A rule that
-   * only hides the bar (`transparent`) does not count: it states no elevation,
-   * so a sheet that hides its bars and also scrolls on an elevated surface
-   * still owes the l2 pair for whatever draws a thumb there.
-   */
-  rebindsElevation: boolean
-}
-const sheetSurfaces = new Map<string, SheetSurfaces>()
-
-/** Properties whose `auto`/`scroll` value makes a rule a scroll container. */
-const OVERFLOW_PROPERTIES = ['overflow', 'overflow-x', 'overflow-y']
-/** Properties that paint a surface, and so identify the elevation a rule sits on. */
-const SURFACE_PROPERTIES = ['background', 'background-color']
-/**
- * Token families that name a SURFACE — a background an element is drawn on, and
- * so something a scrollbar can sit against. `--dsw-alias-button-*`,
- * `--dsw-alias-interactive-*`, and `--dsw-alias-markdown-*` reach the same dark
- * elevation rungs while naming a control or an inline span, which no scroll
- * container renders its bar against (ChatView's floating `.toBottom` pill,
- * CodeBlock's banner). Family, not geometry: a floating button legitimately
- * carries a radius, a shadow, and a fixed size, so shape cannot separate them.
- */
-const SURFACE_TOKEN_PATTERN = /^--dsw-(?:alias-bg-|specific-)/
-
-/**
- * The palette's own dark elevation ladder, resolved from `design-platform.css`:
- * `bg-layer-2` and `bg-layer-3` are the rungs above the base surfaces, and the
- * l1/l2 scrollbar split encodes exactly that step. Reading it from the palette
- * rather than from the sheets that happen to rebind is what lets the check flag
- * a surface NOBODY has rebound yet.
- * @returns surface tokens whose dark value sits on an elevated rung.
- */
-function elevatedRungs(): Set<string> {
-  const definitions = new Map<string, string>()
-  for (const rule of platformRules) {
-    // Dark declarations come later in the sheet and overwrite the light ones,
-    // which is the palette this distinction exists in.
-    for (const [property, value] of rule.declarations) definitions.set(property, value)
-  }
-  const resolve = (name: string): string => {
-    const seen = new Set<string>()
-    let current = name
-    while (definitions.has(current) && !seen.has(current)) {
-      seen.add(current)
-      const value = definitions.get(current)!
-      const [reference] = varReferences(value)
-      if (reference === undefined) return value
-      current = reference
-    }
-    return current
-  }
-  const rungs = new Set([resolve('--dsw-alias-bg-layer-2'), resolve('--dsw-alias-bg-layer-3')])
-  const tokens = new Set<string>()
-  for (const name of definitions.keys()) {
-    if (SURFACE_TOKEN_PATTERN.test(name) && rungs.has(resolve(name))) tokens.add(name)
-  }
-  return tokens
-}
-
-const elevatedSurfaces = elevatedRungs()
 
 for (const file of packageStylesheets()) {
   const rules = parseRules(readFileSync(file, 'utf8'))
-  const surfaces: SheetSurfaces = { elevated: new Set(), scrolls: false, rebindsElevation: false }
   for (const rule of rules) {
     let rebinds = false
-    let rebindsElevation = false
-    const ruleSurfaces: string[] = []
     for (const [property, value] of rule.declarations) {
-      if (COLOUR_INDIRECTIONS.has(property) && file !== fileURLToPath(new URL('scrollbar.css', STYLES))) {
-        rebinds = true
-        if (value !== HIDDEN_THUMB) rebindsElevation = true
-      }
-      if (OVERFLOW_PROPERTIES.includes(property) && /\b(?:auto|scroll)\b/.test(value)) surfaces.scrolls = true
-      if (SURFACE_PROPERTIES.includes(property)) ruleSurfaces.push(...varReferences(value))
+      if (COLOUR_INDIRECTIONS.has(property) && file !== fileURLToPath(new URL('scrollbar.css', STYLES))) rebinds = true
       for (const token of varReferences(value)) {
-        if (!token.startsWith(TOKEN_PREFIX)) continue
+        if (!SCROLL_TOKEN.test(token)) continue
         referencedTokens.set(token, [...referencedTokens.get(token) ?? [], file])
       }
     }
-    for (const token of ruleSurfaces) {
-      if (elevatedSurfaces.has(token)) surfaces.elevated.add(token)
-    }
     if (rebinds) rebindRules.push({ file, rule })
-    if (rebindsElevation) surfaces.rebindsElevation = true
   }
-  sheetSurfaces.set(file, surfaces)
 }
 
-describe('design-platform.css scrollbar tokens', () => {
-  it('defines the same scrollbar token set in the light and the dark block', () => {
+describe('thumb colour tokens', () => {
+  it('defines the same thumb token pair in the light and the dark palette', () => {
     // A token present only in the light block silently keeps its light value
     // under the dark palette, since the dark block only overrides.
-    expect(allTokens.size).toBeGreaterThan(0)
-    expect(sorted(lightTokens)).toEqual(sorted(allTokens))
-    expect(sorted(darkTokens)).toEqual(sorted(allTokens))
+    expect(sorted(lightTokens)).toEqual(['--ta-scroll', '--ta-scroll-hover'])
+    expect(sorted(darkTokens)).toEqual(sorted(lightTokens))
   })
 
-  it('resolves every scrollbar token to a static scale value, not to another alias', () => {
-    // The alias layer is the only indirection in the token sheet: an alias
-    // pointing at a second alias makes the dark override order-dependent.
-    for (const rule of platformRules) {
+  it('writes each thumb token as a literal colour, not as another variable', () => {
+    // A thumb token pointing at a second variable makes the dark override order-dependent.
+    for (const rule of tokenRules) {
       for (const [property, value] of rule.declarations) {
-        if (!property.startsWith(TOKEN_PREFIX)) continue
-        for (const reference of varReferences(value)) {
-          expect(reference, `${property}: ${value}`).toMatch(/^--dsw-static-/)
-        }
+        if (SCROLL_TOKEN.test(property)) expect(varReferences(value), `${property}: ${value}`).toEqual([])
       }
     }
   })
 })
 
-describe('scrollbar token consumers', () => {
-  it('every defined scrollbar token is referenced by some package stylesheet', () => {
-    // Before scrollbar.css existed these tokens had no consumer at all and
-    // every scroll container rendered the unthemed UA bar. A fifth token, or a
-    // rename on one side only, leaves the new name unreferenced here.
-    // Components rebind the elevated l2 pair through its official names, --ta-scroll and
-    // --ta-scroll-hover (the rebind test pins that spelling); the --dsw l2 aliases remain for
-    // stylesheets outside this repository.
-    const migrated = new Set(['--dsw-alias-scrollbar-bg-l2', '--dsw-alias-scrollbar-hover-l2'])
-    expect(sorted(referencedTokens.keys())).toEqual(sorted([...allTokens].filter(token => !migrated.has(token))))
+describe('thumb token consumers', () => {
+  it('every defined thumb token is referenced by some package stylesheet', () => {
+    expect(sorted(referencedTokens.keys())).toEqual(sorted(allTokens))
   })
 
-  it('every referenced scrollbar token is defined in design-platform.css', () => {
+  it('every referenced thumb token is defined in the token sheet', () => {
     // A dangling var() renders the UA default instead of failing loudly, so a
     // rename has to move the reference and the definition together.
     for (const [token, files] of referencedTokens) {
@@ -255,15 +157,14 @@ describe('scrollbar token consumers', () => {
 describe('scrollbar.css base-surface binding', () => {
   const rendered = tokensRendered(scrollbarRules)
 
-  it('renders the l1 pair through the rebindable indirection', () => {
-    // l1 is the base-surface default the indirection resolves to; the
-    // indirection only counts as bound when a rendering declaration reads it.
-    expect(rendered).toContain(`${TOKEN_PREFIX}bg-l1`)
-    expect(rendered).toContain(`${TOKEN_PREFIX}hover-l1`)
+  it('renders the thumb pair through the rebindable indirection', () => {
+    // The indirection only counts as bound when a rendering declaration reads it.
+    expect(rendered).toContain('--ta-scroll')
+    expect(rendered).toContain('--ta-scroll-hover')
   })
 
   it('routes the standard property and the WebKit thumb through the same indirection', () => {
-    // A rebind on an elevated container has to move the Firefox and the WebKit
+    // A rebind on a container has to move the Firefox and the WebKit
     // rendering together, which only holds while both read the same variable.
     const thumbColor = declaration(scrollbarRules, 'scrollbar-color', 'body')
     expect(thumbColor).toBeDefined()
@@ -335,7 +236,7 @@ describe('scrollbar.css selectors', () => {
     .flatMap(rule => rule.selectors)
 
   it('declares scrollbar-color only where the body-scoped tokens are visible', () => {
-    // design-platform.css defines the alias tokens on `body`, and custom
+    // traceagent-tokens.css defines the thumb tokens on `body`, and custom
     // properties inherit downward only: the same declaration on `html` or
     // `:root` resolves to the guaranteed-invalid value, which computes
     // scrollbar-color to `auto` and drops the theming entirely.
@@ -345,9 +246,9 @@ describe('scrollbar.css selectors', () => {
     }
   })
 
-  it('defines the indirection where the alias tokens are visible', () => {
+  it('defines the indirection where the thumb tokens are visible', () => {
     const definesIndirection = ([property, value]: [string, string]): boolean =>
-      property.startsWith(INDIRECTION_PREFIX) && value.includes(TOKEN_PREFIX)
+      property.startsWith(INDIRECTION_PREFIX) && varReferences(value).some(name => SCROLL_TOKEN.test(name))
     const hosts = scrollbarRules
       .filter(rule => rule.declarations.some(definesIndirection))
       .flatMap(rule => rule.selectors)
@@ -452,7 +353,7 @@ describe('elevated surface rebinds', () => {
     }
   })
 
-  it('rebinds the pair to one target: the l2 elevation pair, or transparent', () => {
+  it('rebinds the pair to one target: the thumb token pair, or transparent', () => {
     // The rule as a whole, not each declaration on its own. Per-declaration
     // checking accepts a MIXED rule — `thumb: transparent` beside
     // `thumb-hover: var(--ta-scroll-hover)` — which repaints the
@@ -472,47 +373,6 @@ describe('elevated surface rebinds', () => {
       for (const [property, value] of rebinds) {
         expect(value, `${where}: ${property}`).toBe(ELEVATED_REBIND.get(property))
       }
-    }
-  })
-
-  it('resolves the elevated surface set from the palette ladder', () => {
-    // The set has to come from the palette, not from the sheets that happen to
-    // rebind: derived from rebinds it can only confirm what someone already
-    // remembered, and a surface nobody has rebound yet — the case the check
-    // exists for — would define itself as unelevated. Anchoring it here means a
-    // new palette token on an elevated rung is in scope the moment it is
-    // defined. `--dsw-specific-tip` is the regression that proved the point: it
-    // resolves to the same dark rung as the menu surface, and the Todo panel
-    // scrolled on it unrebound while a rebind-derived set stayed green.
-    expect(elevatedSurfaces).toContain('--dsw-alias-bg-layer-2')
-    expect(elevatedSurfaces).toContain('--dsw-alias-bg-layer-3')
-    expect(elevatedSurfaces).toContain('--dsw-specific-menu')
-    expect(elevatedSurfaces).toContain('--dsw-specific-input-major')
-    expect(elevatedSurfaces).toContain('--dsw-specific-tip')
-    // Base surfaces stay out, or every scroll container would be in scope and
-    // the check would say nothing.
-    expect(elevatedSurfaces).not.toContain('--dsw-alias-bg-base')
-    expect(elevatedSurfaces).not.toContain('--dsw-alias-bg-layer-1')
-  })
-
-  it('every sheet that scrolls on an elevated surface rebinds', () => {
-    // The failure this closes: a scroll container on an elevated surface that
-    // nobody remembered to rebind renders the l1 thumb, which differs from l2
-    // only in the dark palette and only for that one surface — invisible both in
-    // review and in a light-palette screenshot. Four sheets shipped that way
-    // (ui-primitives Menu, InputBar, QuestionComposer, TodoPanel) and review
-    // caught them by hand, which is what this replaces.
-    //
-    // Surface-level, not element-level: the elevated card and the descendant
-    // that scrolls are separate rules, and CSS text does not say which contains
-    // which. What keeps that from over-reporting is the token FAMILY: only
-    // `--dsw-alias-bg-*` and `--dsw-specific-*` name a surface, so a floating
-    // button or an inline code span reaching the same rung is out of scope
-    // (ChatView's `.toBottom`, CodeBlock's banner). Geometry cannot make that
-    // call — a floating button carries a radius, a shadow, and a fixed size.
-    for (const [file, surfaces] of sheetSurfaces) {
-      if (!surfaces.scrolls || surfaces.rebindsElevation) continue
-      expect([...surfaces.elevated], `${file} scrolls on an elevated surface without rebinding`).toEqual([])
     }
   })
 })

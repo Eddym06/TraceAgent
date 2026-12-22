@@ -2,10 +2,8 @@
  * TraceAgent design tokens. One semantic layer (`--ta-*`) written in OKLCH, so
  * lightness is perceptually even across hues and every pair below was chosen
  * for contrast against its surface (text on canvas ≥ 4.5:1, borders and the
- * focus ring ≥ 3:1 in high contrast). The `--dsw-alias-*` / `--dsw-specific-*`
- * variables that component styles already consume are redefined from this
- * layer at the end of the sheet, so the whole interface takes the palette
- * without editing each component.
+ * focus ring ≥ 3:1 in high contrast). Every component style reads these tokens
+ * directly; there is no other token layer.
  *
  * Switches, all on `body`:
  *   [data-ds-dark-theme]        dark palette (set by the theme presenter)
@@ -442,6 +440,31 @@ body {
   --ta-type-code-block: 11px/19px var(--ta-font-mono);
   --ta-type-code-block-sm: 11px/16px var(--ta-font-mono);
 
+  /* Body font size: --ta-content-font-size is written to body by theme
+     bootstrap and ThemePresenter (integer px, 12–17, default 14). Headings and
+     body variants move by the same pixel delta (--ta-content-font-delta) to
+     preserve hierarchy. One level down (think, tool/bash row titles and
+     summaries, Markdown tables, in-stream secondary notes, etc.) uniformly reads
+     --ta-content-font-size-secondary: for settings ≤14 it is the setting minus
+     1, and above 14 the setting minus 2 (12→11, 13→12, 14→13, 15→13, 16→14,
+     17→15). max(13px,·) makes low settings take −1 rather than −2; it is not a
+     floor—at 12 the level bottoms out at 11px. small and code are dense
+     secondary text and stay fixed. */
+  /* Default reading size; the theme writes the user's setting inline on body, which wins. */
+  --ta-content-font-size: 14px;
+  --ta-content-font-delta: calc(var(--ta-content-font-size) - 14px);
+  --ta-content-font-size-secondary: min(calc(var(--ta-content-font-size) - 1px), max(13px, calc(var(--ta-content-font-size) - 2px)));
+  --ta-content-font-delta-secondary: calc(var(--ta-content-font-size-secondary) - 13px);
+  /* Prose styles follow that reading size. */
+  --ta-type-prose: var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-strong: 600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h1: 700 calc(21px + var(--ta-content-font-delta)) / calc(30px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h2: 700 calc(19px + var(--ta-content-font-delta)) / calc(28px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h3: 700 calc(18px + var(--ta-content-font-delta)) / calc(26px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-h4: 600 var(--ta-content-font-size) / calc(24px + var(--ta-content-font-delta)) var(--ta-font-sans);
+  --ta-type-prose-table: var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans);
+  --ta-type-prose-table-head: 500 var(--ta-content-font-size-secondary, 13px) / calc(22px + var(--ta-content-font-delta-secondary, 0px)) var(--ta-font-sans);
+
   --ta-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ta-ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
   --ta-ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -482,11 +505,6 @@ body {
   --ta-elevation-stroke-color: var(--ta-line-4);
   --ta-elevation-0: none;
 
-  /* The inherited components animate with these; route them through the tokens. */
-  --ds-ease-in-out: var(--ta-ease-standard);
-  --ds-transition-duration-fast: var(--ta-dur-1);
-  --ds-transition-duration: var(--ta-dur-2);
-  --ds-transition-duration-slow: var(--ta-dur-3);
 
   accent-color: var(--ta-accent);
 }
@@ -527,100 +545,8 @@ body[data-ta-density='spacious'] { --ta-density: 1.15; }
   color: var(--ta-ink);
 }
 
-/* ---- Semantic layer → the aliases component styles consume ------------------ */
+/* ---- Page base ------------------------------------------------------------ */
 body {
-  --dsw-alias-bg-base: var(--ta-canvas);
-  --dsw-alias-bg-layer-1: var(--ta-surface-1);
-  --dsw-alias-bg-layer-2: var(--ta-layer-2);
-  --dsw-alias-bg-layer-3: var(--ta-layer-3);
-  --dsw-alias-bg-mask-1: var(--ta-mask-1);
-  --dsw-alias-bg-mask-2: var(--ta-mask-2);
-  --dsw-alias-bg-mask-3: var(--ta-mask-3);
-  --dsw-alias-bg-mask-photo: var(--ta-mask-photo, oklch(0.15 0.02 265 / 0.88));
-  --dsw-alias-bg-mask-drop: var(--ta-mask-drop);
-  --dsw-alias-bg-module-platform: var(--ta-surface-2);
-  --dsw-alias-bg-multi-select: var(--ta-surface-2);
-  --dsw-alias-bg-overlay: var(--ta-overlay);
-  --dsw-alias-bg-skeleton: var(--ta-skeleton);
-  --dsw-alias-border-inverted2: transparent;
-  --dsw-alias-border-inverted: transparent;
-  --dsw-alias-border-l1: var(--ta-line-1);
-  --dsw-alias-border-l2-darkmode-thin: var(--ta-line-1);
-  --dsw-alias-border-l2: var(--ta-line-2);
-  --dsw-alias-border-l3: var(--ta-line-3);
-  --dsw-alias-border-l4: var(--ta-line-4);
-  --dsw-alias-brand-primary-invert: var(--ta-on-ink);
-  --dsw-alias-brand-primary-new-colorprimary-new-color: var(--ta-accent);
-  --dsw-alias-brand-primary: var(--ta-ink);
-  --dsw-alias-brand-text: var(--ta-ink);
-  --dsw-alias-button-contrast-fill: var(--ta-ink-2);
-  --dsw-alias-button-elevated-fill: var(--ta-surface-1);
-  --dsw-alias-button-floating-fill: var(--ta-surface-1);
-  --dsw-alias-button-floating-hover: var(--ta-surface-2);
-  --dsw-alias-button-ghost-active-border: var(--ta-ink-4);
-  --dsw-alias-button-ghost-active-fill: var(--ta-surface-3);
-  --dsw-alias-button-ghost-active-hover: var(--ta-overlay);
-  --dsw-alias-button-info-fill: var(--ta-accent);
-  --dsw-alias-button-info-hover: var(--ta-accent-hover);
-  --dsw-alias-button-primary-dimmed: var(--ta-surface-3);
-  --dsw-alias-button-primary-fill: var(--ta-ink);
-  --dsw-alias-button-primary-hover: var(--ta-ink-hover);
-  --dsw-alias-button-tool-bar-fill-invisible: oklch(0.2 0.02 265 / 0.36);
-  --dsw-alias-button-tool-bar-fill: var(--ta-toolbar-fill);
-  --dsw-alias-button-tool-bar-hover: var(--ta-toolbar-hover);
-  --dsw-alias-interactive-bg-active: var(--ta-active);
-  --dsw-alias-interactive-bg-hover-accent: var(--ta-hover-accent);
-  --dsw-alias-interactive-bg-hover-danger: var(--ta-err-soft);
-  --dsw-alias-interactive-bg-hover-solid: var(--ta-surface-2);
-  --dsw-alias-interactive-bg-hover: var(--ta-hover);
-  --dsw-alias-label-caption: var(--ta-ink-4);
-  --dsw-alias-label-dimmed: var(--ta-ink-5);
-  --dsw-alias-label-primary-bluish: var(--ta-accent-strong);
-  --dsw-alias-label-primary-dimmed: var(--ta-ink);
-  --dsw-alias-label-primary-foreground: var(--ta-on-ink);
-  --dsw-alias-label-primary-inverted: var(--ta-on-ink);
-  --dsw-alias-label-primary: var(--ta-ink);
-  --dsw-alias-label-secondary: var(--ta-ink-2);
-  --dsw-alias-label-tertiary: var(--ta-ink-3);
-  --dsw-alias-link: var(--ta-link);
-  --dsw-alias-markdown-citation: var(--ta-surface-3);
-  --dsw-alias-markdown-code-block-banner: var(--ta-surface-2);
-  --dsw-alias-markdown-code-block: var(--ta-sunken);
-  --dsw-alias-markdown-code-segment-selected: var(--ta-surface-1);
-  --dsw-alias-markdown-code-segment-unselected: var(--ta-surface-3);
-  --dsw-alias-markdown-inline-code: var(--ta-surface-2);
-  --dsw-alias-markdown-placeholder: var(--ta-surface-2);
-  --dsw-alias-markdown-tag: var(--ta-surface-3);
-  --dsw-alias-scrollbar-bg-l1: var(--ta-scroll);
-  --dsw-alias-scrollbar-bg-l2: var(--ta-scroll);
-  --dsw-alias-scrollbar-hover-l1: var(--ta-scroll-hover);
-  --dsw-alias-scrollbar-hover-l2: var(--ta-scroll-hover);
-  --dsw-alias-state-business-primary: var(--ta-accent);
-  --dsw-alias-state-business-tertiary: var(--ta-accent-soft);
-  --dsw-alias-state-error-primary: var(--ta-err);
-  --dsw-alias-state-error-secondary: var(--ta-err-2);
-  --dsw-alias-state-success-primary: var(--ta-ok);
-  --dsw-alias-state-success-secondary: var(--ta-ok-2);
-  --dsw-alias-state-success-tertiary: var(--ta-ok-soft);
-  --dsw-alias-state-warn-label: var(--ta-warn-label);
-  --dsw-alias-state-warn-primary: var(--ta-warn);
-  --dsw-alias-state-warn-secondary: var(--ta-warn-2);
-  --dsw-alias-state-warn-tertiary: var(--ta-warn-soft);
-  --dsw-alias-toast-bg: var(--ta-toast);
-  --dsw-alias-tooltip-bg: var(--ta-tooltip);
-  /* The sent message is a neutral surface; colour is reserved for what the agent is doing. */
-  --dsw-specific-bubble-highlight: var(--ta-hover-accent);
-  --dsw-specific-bubble: var(--ta-surface-3);
-  --dsw-specific-input-major: var(--ta-surface-1);
-  --dsw-specific-login-input: var(--ta-surface-2);
-  --dsw-specific-menu: var(--ta-layer-3);
-  --dsw-specific-selector: var(--ta-surface-3);
-  --dsw-specific-sidebar-fill: var(--ta-surface-2);
-  --dsw-specific-sidebar-nav-item-active-accent: var(--ta-accent-soft);
-  --dsw-specific-sidebar-nav-item-active: var(--ta-surface-3);
-  --dsw-specific-sidebar-nav-item-hover: var(--ta-hover);
-  --dsw-specific-tip: var(--ta-surface-2);
-
   background-color: var(--ta-canvas);
   color: var(--ta-ink);
 }

@@ -1,21 +1,19 @@
-/* Scrollbar skin: the sole consumer of the four --dsw-alias-scrollbar-*
- * tokens. Without it every scrolling region renders the UA scrollbar, which
- * ignores the theme — a light native bar over the dark palette.
+/* Scrollbar skin. Without it every scrolling region renders the UA scrollbar, which ignores the
+ * theme — a light native bar over the dark palette.
  *
- * The rules sit on `body`, not `html`: design-platform.css declares the
- * --dsw-alias-* tokens on `body` (and the dark overrides on
- * `body[data-ds-dark-theme]`), and custom properties only inherit downward,
- * so an `html` rule resolves them to the guaranteed-invalid value and
- * `scrollbar-color` falls back to `auto`.
+ * The rules sit on `body`, not `html`: traceagent-tokens.css declares --ta-scroll and
+ * --ta-scroll-hover on `body` (and their dark values on `body[data-ds-dark-theme]`), and custom
+ * properties only inherit downward, so an `html` rule would resolve them to the guaranteed-invalid
+ * value and `scrollbar-color` would fall back to `auto`.
  *
- * Surfaces pick their elevation by rebinding --ta-scrollbar-thumb{,-hover}:
- * the l1 pair here is the base-surface default, and an elevated surface
- * (menu, popover, dialog) rebinds to the l2 pair on its own container. A
- * scroll container may also rebind the three geometry variables below. */
+ * Surfaces pick their thumb by rebinding --ta-scrollbar-thumb{,-hover}: the pair here is the
+ * base-surface default, and an elevated surface (menu, popover, dialog) rebinds it to
+ * --ta-scroll/--ta-scroll-hover on its own container, or to transparent. A scroll container may
+ * also rebind the three geometry variables below. */
 
 body {
-  --ta-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l1);
-  --ta-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l1);
+  --ta-scrollbar-thumb: var(--ta-scroll);
+  --ta-scrollbar-thumb-hover: var(--ta-scroll-hover);
   --ta-scrollbar-thumb-border: 0px;
   --ta-scrollbar-track-margin: 0px;
   /* The WebKit bar's layout width, mirrored by the ::-webkit-scrollbar rule
