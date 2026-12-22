@@ -78,6 +78,8 @@ export const MODULE_PROXIES: Record<string, string> = {
   '@earendil-works/pi-ai': './node/external_packages/pi-ai.ts',
   // The Claude Code subagent launches a child process the worker cannot start.
   '@anthropic-ai/claude-agent-sdk': './node/external_packages/claude-agent-sdk.ts',
+  // The agentic browser tool launches Chromium, a process the worker cannot start.
+  'playwright-core': './node/external_packages/playwright-core.ts',
   // Constructible fakes whose methods are never reached.
   'ws': './node/external_packages/ws.ts',
 }

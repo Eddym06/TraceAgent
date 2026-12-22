@@ -13,6 +13,7 @@ export const REPLACED_EXTERNAL_PACKAGES: readonly string[] = [
   '@eddym06/node-addon-system/flock',
   'koffi',
   'node-pty',
+  'playwright-core',
   'sharp',
   'ws',
 ]

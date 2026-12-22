@@ -397,9 +397,15 @@ describe('web e2e: empty-draft Cmd+Enter steers the whole queue', () => {
     // The reasoning row streams independently of the steering handoff. Wait
     // for the block to settle so the mid snapshot does not race its transient
     // visually-hidden Running label while the question keeps the turn open.
-    // The running Turn folds its steps under the live segment pill, so the
-    // settled block is waited for in the document, not on screen.
-    await page.locator('[data-variant="think"][data-state="ok"]').first().waitFor({ state: 'attached', timeout: 10_000 })
+    // The running Turn folds its steps under the live segment pill and does
+    // not mount them while folded, so open the pill to watch the block settle,
+    // then fold it again for the snapshot.
+    const livePill = page.locator('[data-turn-segment][data-live="true"]').first()
+    await livePill.waitFor({ timeout: 10_000 })
+    if (await livePill.getAttribute('aria-expanded') !== 'true') await livePill.click()
+    await page.locator('[data-variant="think"][data-state="ok"]').first().waitFor({ timeout: 10_000 })
+    await livePill.click()
+    await expect.poll(() => livePill.getAttribute('aria-expanded')).toBe('false')
     const mid = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(STEER_ALL_MID, mid, MODE)
 

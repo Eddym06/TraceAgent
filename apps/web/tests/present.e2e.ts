@@ -139,7 +139,9 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
       }
       expect(await opened()).toHaveLength(beforePreview)
       expect(downloads).toEqual([])
-      await page.getByRole('button', { name: 'Collapse right sidebar', exact: true }).click()
+      // Both the header's corner toggle and the panel's own strip toggle are
+      // named "Collapse right sidebar"; use the panel's own control.
+      await page.locator('[data-sidebar-right-toggle]').click()
       const beforeReveal = (await opened()).length
       await row.getByRole('button', { name: 'More file actions for report.txt', exact: true }).click()
       const revealResponse = page.waitForResponse(response => response.url().includes('action=reveal') && response.request().method() === 'POST')

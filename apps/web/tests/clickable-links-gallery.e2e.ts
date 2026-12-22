@@ -399,34 +399,38 @@ describe('web e2e: clickable links gallery', () => {
     await assertFixtureInventory(SNAPSHOT_DIR, ['ui.expected.md'])
 
     // The link language itself — ARIA records none of it, so pin the computed
-    // styles: link-blue 500-weight text, no underline at rest, dotted underline
-    // on hover, and a leading currentColor glyph. Light theme, so the link
-    // alias resolves to deepseek-500.
-    const LINK_BLUE = 'rgb(65, 118, 230)'
+    // styles (MarkdownText.module.css): steel-grey 500-weight text in the link
+    // alias with a leading currentColor glyph; prose anchors and file mentions
+    // carry a dotted underline at rest that turns solid on hover, while the
+    // search-source and fetch-URL links stay bare at rest.
+    const LINK = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--ta-link)'
+      document.body.append(probe)
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
     const styleOf = async (target: ReturnType<Page['locator']>, property: string): Promise<string> =>
       target.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), property)
     const guideLink = markdown.locator(`a[href="${GUIDE_URL}"]`).first()
-    const chip = page.locator('button[aria-label="Open site/report.html"]').first()
-    for (const [name, link] of [
-      ['markdown anchor', guideLink],
-      ['file mention', mentions.first()],
-      ['search source', sourceLink.first()],
-      ['fetch url', page.locator(`a[href="${FETCH_URL}"]`).first()],
-      ['produced chip', chip],
+    for (const [name, link, atRest] of [
+      ['markdown anchor', guideLink, 'underline'],
+      ['file mention', mentions.first(), 'underline'],
+      ['search source', sourceLink.first(), 'none'],
+      ['fetch url', page.locator(`a[href="${FETCH_URL}"]`).first(), 'none'],
     ] as const) {
-      expect.soft(await styleOf(link, 'color'), `${name} color`).toBe(LINK_BLUE)
+      expect.soft(await styleOf(link, 'color'), `${name} color`).toBe(LINK)
       expect.soft(await styleOf(link, 'font-weight'), `${name} weight`).toBe('500')
-      expect.soft(await styleOf(link, 'text-decoration-line'), `${name} at rest`).toBe('none')
+      expect.soft(await styleOf(link, 'text-decoration-line'), `${name} at rest`).toBe(atRest)
       expect.soft(await link.locator('svg').count(), `${name} glyph`).toBe(1)
     }
+    expect(await styleOf(guideLink, 'text-decoration-style')).toBe('dotted')
     await guideLink.hover()
     expect(await styleOf(guideLink, 'text-decoration-line')).toBe('underline')
-    expect(await styleOf(guideLink, 'text-decoration-style')).toBe('dotted')
-    expect(await styleOf(guideLink, 'text-underline-offset')).toBe('3px')
-    await chip.hover()
-    expect(await styleOf(chip, 'text-decoration-style')).toBe('dotted')
-    expect(await styleOf(chip, 'background-color')).toBe('rgba(0, 0, 0, 0)')
-    // The excluded grey affordance: tool-row file links keep their own color.
-    expect(await styleOf(page.locator('button[class*="fileLink"]').first(), 'color')).not.toBe(LINK_BLUE)
+    expect(await styleOf(guideLink, 'text-decoration-style')).toBe('solid')
+    expect(await styleOf(guideLink, 'text-underline-offset')).toBe('4px')
+    // The excluded grey affordance: tool-row file links keep their own ink.
+    expect(await styleOf(page.locator('button[class*="fileLink"]').first(), 'color')).not.toBe(LINK)
   }, 90_000)
 })
