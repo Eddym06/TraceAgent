@@ -1,2 +1,9 @@
+- menuitem "Background Tasks 1" [expanded]:
+  - img
+  - text: Background Tasks 1
+  - img
 - list "Background jobs":
-  - listitem: "bash sleep 45 signal: SIGTERM {{duration}}"
+  - listitem:
+    - button "sleep 45 cancelled {{duration}}":
+      - img
+      - text: sleep 45 cancelled {{duration}}

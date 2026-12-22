@@ -46,8 +46,11 @@ describe('web e2e: startup auto-selection', () => {
     // hitbox precedes the group, not the text span.
     const fishHitbox = headline.locator('xpath=../preceding-sibling::span[1]')
     const fish = fishHitbox.locator('svg')
+    // The headline text wears the brand gradient (transparent ink clipped to
+    // its background), so the fish matches the headline block's own ink.
+    const headlineBlock = headline.locator('xpath=ancestor::*[contains(@class, "headline")][1]')
     expect(await fish.evaluate(node => getComputedStyle(node).color))
-      .toBe(await headline.evaluate(node => getComputedStyle(node).color))
+      .toBe(await headlineBlock.evaluate(node => getComputedStyle(node).color))
     await fishHitbox.hover()
     expect(await fish.evaluate(node => getComputedStyle(node).animationName)).not.toBe('none')
     await page.evaluate(() => {

@@ -1,54 +1,78 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Use the ask_user_question tool to" [disabled]
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: "Use the ask_user_question tool to ask me exactly one multi-select question with id \"color\", question \"Which color do you prefer?\", header \"Pick one\", and two options: label \"Blue\" with description \"A cool recessive hue that reads as calm and trustworthy in long reading sessions and dense dashboards.\", and label \"Green\" with description \"A restful mid-spectrum hue with the highest perceived brightness, easiest on the eye over long sessions.\" Set multi_select to true. After I answer, reply with the single word DONE and stop. {{clock}}"
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
+    - img
+  - button "Think The user wants me to use the ask_user_question tool with specific parameters. Let me do exactly that.":
+    - img
+    - img
+    - text: Think The user wants me to use the ask_user_question tool with specific parameters. Let me do exactly that.
+  - button "Ask question cancelled" [expanded]:
+    - img
+    - text: Ask question cancelled
+  - paragraph: This question set was cancelled before answers were submitted.
+  - list:
+    - listitem: Which color do you prefer?
+  - button "Inspect"
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 1 step · {{throughput}} tok/s":
+    - img
+    - text: 1 turn 1 step{{throughput}} tok/s
   - img
-  - img
-  - text: System prompt
-- text: "Use the ask_user_question tool to ask me exactly one multi-select question with id \"color\", question \"Which color do you prefer?\", header \"Pick one\", and two options: label \"Blue\" with description \"A cool recessive hue that reads as calm and trustworthy in long reading sessions and dense dashboards.\", and label \"Green\" with description \"A restful mid-spectrum hue with the highest perceived brightness, easiest on the eye over long sessions.\" Set multi_select to true. After I answer, reply with the single word DONE and stop. {{clock}}"
-- button "Copy":
-  - img
-- button "Edit message" [disabled]:
-  - img
-- button "Re-run this turn" [disabled]:
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- button "Think The user wants me to use the ask_user_question tool with specific parameters. Let me do exactly that.":
-  - img
-  - img
-  - text: Think The user wants me to use the ask_user_question tool with specific parameters. Let me do exactly that.
-- button "Ask question cancelled" [expanded]:
-  - img
-  - text: Ask question cancelled
-- paragraph: This question set was cancelled before answers were submitted.
-- list:
-  - listitem: Which color do you prefer?
-- button "Inspect"
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- switch "Sandbox" [checked]
-- button "InterAgent":
-  - img
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "3% of context used"
-- button "Send message" [disabled]
-- button "1 turn 1 step · {{throughput}} tok/s":
-  - img
-  - text: 1 turn 1 step{{throughput}} tok/s
-- button "4.4K tok · Cache hit 97%":
-  - img
-  - text: 4.4K tokCache hit 97%
+  - text: In place · undoable
+  - button "4.4K tok · Cache hit 97%":
+    - img
+    - text: 4.4K tokCache hit 97%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context 3%":
+      - text: Context 3%
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img
