@@ -128,11 +128,12 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     expect(typedBox).not.toBeNull()
     expect(launchedInput).not.toBeNull()
     expect(typedInput).not.toBeNull()
-    expect(Math.abs((launchedBox!.x - launchedInput!.x) - (typedBox!.x - typedInput!.x))).toBeLessThan(1)
+    const boxes = JSON.stringify({ launchedBox, launchedInput, typedBox, typedInput })
+    expect(Math.abs((launchedBox!.x - launchedInput!.x) - (typedBox!.x - typedInput!.x)), boxes).toBeLessThan(1)
     expect(Math.abs(
       (launchedBox!.y + launchedBox!.height - launchedInput!.y)
         - (typedBox!.y + typedBox!.height - typedInput!.y),
-    )).toBeLessThan(1)
+    ), boxes).toBeLessThan(1)
     await writeComposerDraft(page, input, '/cpt')
     await expect.poll(() => menu.getByRole('option').allTextContents()).toEqual([
       'CompactCompact older conversation history',
@@ -321,16 +322,17 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
         await input.press('Enter')
         if (MODE !== 'record') {
           // While the Turn runs, its live segment pill narrates the thinking
-          // and the reasoning text itself stays folded (hidden until found)
-          // even with the pill open, at this phone width as on desktop.
+          // and the reasoning text is not laid out at all (a step holding only
+          // folded reasoning leaves no row behind), at this phone width as on
+          // desktop. The stream is held right after the reasoning, so the pill
+          // is read while the reasoning is the newest activity.
           const livePill = page.locator('[data-turn-segment][data-live="true"]').first()
           await livePill.waitFor({ timeout: 10_000 })
-          if (await livePill.getAttribute('aria-expanded') !== 'true') await livePill.click()
-          const liveReasoning = page.locator('[data-variant="think"][data-state="running"]')
-          await liveReasoning.waitFor({ state: 'attached', timeout: 10_000 })
-          expect(await liveReasoning.evaluate(element => element.closest('[data-turn-process-inline]')?.getAttribute('hidden')))
-            .toBe('until-found')
-          expect(await liveReasoning.isVisible()).toBe(false)
+          await expect.poll(() => livePill.textContent(), { timeout: 10_000 }).toMatch(/Thinking/)
+          expect(await page.locator('[data-variant="think"]').count()).toBe(0)
+          const pillBox = await livePill.boundingBox()
+          expect(pillBox).not.toBeNull()
+          expect(pillBox!.x + pillBox!.width).toBeLessThanOrEqual(480)
         }
         observedReasoning.resolve(undefined)
         return await settled
