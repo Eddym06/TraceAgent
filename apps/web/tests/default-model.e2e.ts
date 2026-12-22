@@ -18,7 +18,7 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { SessionId } from '@eddym06/traceagent-session'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { EN_BROWSER_LOCALE, connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { EN_BROWSER_LOCALE, connectFreshWorkspace, saveFailureShot, useCompactModelMenu } from './support.ts'
 
 /** Points the shipped shared Agent default at this scenario's own route. */
 const OVERLAY = fileURLToPath(new URL('./default-model.overlay.yml', import.meta.url))
@@ -104,9 +104,11 @@ describe('web e2e: the composer model switch is the default for later sessions',
 
     const trigger = page.getByRole('button', { name: /^Select model/ })
     await trigger.waitFor({ timeout: 15_000 })
+    const restoreViewport = await useCompactModelMenu(page)
     await trigger.click()
     await page.getByRole('menuitem', { name: /Model/ }).click()
     await page.getByRole('menuitemradio', { name: 'Acme Large' }).click()
+    await restoreViewport()
 
     // The switch is what sets the default: the shared Agent-route settings section
     // now names it, beside the provider profiles the Models page writes.
@@ -153,9 +155,11 @@ describe('web e2e: the composer model switch is the default for later sessions',
     // would leave the composer asking for the one thing it prevents.
     const seat = page.getByRole('button', { name: /^Select model/ })
     expect(await seat.isEnabled()).toBe(true)
+    const restoreViewport = await useCompactModelMenu(page)
     await seat.click()
     await page.getByRole('menuitem', { name: /Model/ }).click()
     await page.getByRole('menuitemradio').first().click()
+    await restoreViewport()
     await expect.poll(async () => box.isEnabled(), { timeout: 15_000 }).toBe(true)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)

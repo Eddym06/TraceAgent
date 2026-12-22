@@ -13,31 +13,35 @@
 - button "Add workspace":
   - img
 - tree "Sessions":
-  - treeitem "workspace" [expanded]:
-    - img
-    - text: workspace
-  - treeitem "New Session" [selected]
+  - group "workspace":
+    - treeitem "workspace" [expanded]:
+      - img
+      - img
+      - text: workspace
+    - treeitem "New Session" [selected]
 - button "Settings":
   - img
   - text: Settings
-- text: See every step your agent takes Preview
-- button "Choose workspace":
-  - img
-  - text: workspace
-  - img
-- button "Agent":
-  - img
-  - text: Agent
-  - img
-- textbox "Describe what you want to build, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Full access"': Full access
-- button "Plan mode on, press to turn off": Plan
-- 'button "Mode: Agent"': Agent
-- button "InterAgent":
-  - img
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Send message" [disabled]
+- main:
+  - text: Every step, traced Preview
+  - textbox "Describe what you want to build, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - button "Choose workspace":
+    - img
+    - text: workspace
+    - img
+  - button "Plan mode on, press to turn off": Plan
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - group "Try one of these":
+    - button "Explore the project"
+    - button "Fix a failure"
+    - button "Add tests"
+    - button "Review my changes"

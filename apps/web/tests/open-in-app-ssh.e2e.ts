@@ -63,7 +63,9 @@ describe.skipIf(MODE === 'record')('web e2e: Open In under SSH', () => {
     expect(await page.getByRole('button', { name: /^Open workspace in / }).count()).toBe(0)
     expect(await page.getByRole('button', { name: 'Choose an app to open in', exact: true }).count()).toBe(0)
     expect(await page.evaluate(() => localStorage.getItem('ta.open-in-app.choice'))).toBe('"vscode"')
-    const snapshot = (await captureStableAria(page, 'role=banner', scaffold.workspaceCwd))
+    // The Session header now sits inside the conversation's main region, so
+    // it is no longer a page-level banner landmark; select the element itself.
+    const snapshot = (await captureStableAria(page, '[class*="centerCol"] header', scaffold.workspaceCwd))
       .split(SEED_ID).join('{{seededId}}')
     await compareOrRefreshGolden(join(SNAPSHOT_DIR, 'header.expected.md'), snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])

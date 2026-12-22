@@ -20,7 +20,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { closeSettings, connectFreshWorkspace, expandOwningTurnProcess, flowGapAbove, newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/turn-tail-actions', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -135,7 +135,9 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     // The marker IS the synchronization: the second call is provably parked,
     // so the first step's message and tool result are already durable.
     await expect.poll(() => existsSync(marker), { timeout: 20_000 }).toBe(true)
-    expect(await page.locator('[data-turn-process]').count()).toBe(0)
+    // The Turn's header is mounted but held hidden while it runs: the live
+    // activity pill is the status, so the header shows only at turn/end.
+    expect(await page.locator('[data-turn-process]').isVisible()).toBe(false)
     await expect.poll(
       () => page.getByRole('status').filter({ hasText: 'Deep diving...' }).isVisible(),
       { timeout: 10_000 },
@@ -221,12 +223,18 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     const process = page.locator('[data-turn-process]')
     await expect.poll(() => process.count(), { timeout: 10_000 }).toBe(1)
     expect(await process.getAttribute('aria-expanded')).toBe('false')
-    expect(await process.evaluate(element => getComputedStyle(element).borderBottomWidth)).toBe('1px')
-    const processBottom = await process.evaluate(element =>
-      element.closest<HTMLElement>('[data-chat-flow-kind="turn-process"]')?.getBoundingClientRect().bottom)
-    const answerTop = await page.getByText('DONE', { exact: true }).evaluate(element =>
-      element.closest<HTMLElement>('[data-chat-flow-kind="assistant-step"]')?.getBoundingClientRect().top)
-    expect(answerTop).toBe((processBottom ?? 0) + 8)
+    // The header is a borderless pill now; its answer follows it by the
+    // compact 8px flow gap rather than across a rule.
+    expect(await process.evaluate(element => getComputedStyle(element).borderBottomWidth)).toBe('0px')
+    // The narration and its segment pill stay shown under the header, so the
+    // answer's 8px gap is to the row right above it, not to the header.
+    const answer = page.getByText('DONE', { exact: true })
+    expect(await answer.evaluate(element =>
+      element.closest('[data-chat-flow-key]')?.hasAttribute('data-turn-process-answer'))).toBe(true)
+    const processBottom = await process.evaluate(element => element.getBoundingClientRect().bottom)
+    const answerTop = await answer.evaluate(element => element.getBoundingClientRect().top)
+    expect(answerTop).toBeGreaterThan(processBottom)
+    expect(await flowGapAbove(answer)).toBe(8)
     await process.focus()
     const completed = await captureStableAria(page, '[class*="centerCol"]', scaffold!.workspaceCwd)
     await compareOrRefreshGolden(COMPLETED_EXPECTED, completed, MODE)
@@ -247,9 +255,9 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Settings' })
-    await dialog.getByRole('button', { name: 'Compact', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Compact', exact: true }).and(page.locator('[aria-haspopup="menu"]')).click()
     await page.getByRole('menuitem', { name: 'Normal', exact: true }).click()
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
 
     await expect.poll(() => process.count(), { timeout: 10_000 }).toBe(0)
     await tool.waitFor({ state: 'visible', timeout: 10_000 })
@@ -258,9 +266,9 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const restored = page.getByRole('dialog', { name: 'Settings' })
-    await restored.getByRole('button', { name: 'Normal', exact: true }).click()
+    await restored.getByRole('button', { name: 'Normal', exact: true }).and(page.locator('[aria-haspopup="menu"]')).click()
     await page.getByRole('menuitem', { name: 'Compact', exact: true }).click()
-    await page.keyboard.press('Escape')
+    await closeSettings(page)
     await process.waitFor({ timeout: 10_000 })
     expect(await process.getAttribute('aria-expanded')).toBe('false')
     expect(await tool.isVisible()).toBe(false)
@@ -273,6 +281,18 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-turn-tail-actions-focused'))
     const { settled } = await sendPrompt()
     const tool = page.getByRole('button', { name: 'Bash Print alpha to stdout' })
+    // A running Turn folds its steps under its segment pill, so the reader
+    // opens it to reach the tool row while the Turn still runs.
+    // The pill that owns the tool hangs after the tool's own segment, which
+    // may not be the first pill the Turn shows.
+    const toolSeat = page.locator('[data-chat-flow-kind="tool-call"]').first()
+    await toolSeat.waitFor({ state: 'attached', timeout: 30_000 })
+    await expect.poll(() => toolSeat.evaluate((element) => {
+      let seat = element.nextElementSibling
+      while (seat !== null && !(seat instanceof HTMLElement && seat.dataset.segmentPill !== undefined)) seat = seat.nextElementSibling
+      return seat !== null
+    }), { timeout: 30_000 }).toBe(true)
+    await expandOwningTurnProcess(page, toolSeat)
     await tool.waitFor({ timeout: 30_000 })
     await tool.focus()
     expect(await tool.evaluate(element => element.ownerDocument.activeElement === element)).toBe(true)
@@ -280,7 +300,20 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     await expect.poll(() => page.getByText('DONE', { exact: true }).count(), { timeout: 10_000 }).toBe(1)
     const process = page.locator('[data-turn-process]')
     await expect.poll(() => process.count(), { timeout: 10_000 }).toBe(1)
-    expect(await process.getAttribute('aria-expanded')).toBe('true')
+    // The settled Turn keeps its segment pills under the header, so the
+    // segment the reader opened while it ran stays open on its own: the
+    // focused tool row neither folds away nor loses focus, and the header
+    // itself stays closed.
+    const owningPill = await toolSeat.evaluate((element) => {
+      let seat = element.nextElementSibling
+      while (seat !== null && !(seat instanceof HTMLElement && seat.dataset.segmentPill !== undefined)) seat = seat.nextElementSibling
+      return seat instanceof HTMLElement ? seat.dataset.segmentPill : undefined
+    })
+    expect(owningPill).toBeDefined()
+    expect(await page.locator(`[data-segment-pill="${owningPill}"] [data-turn-segment]`).getAttribute('aria-expanded'))
+      .toBe('true')
+    expect(await process.getAttribute('aria-expanded')).toBe('false')
+    expect(await tool.isVisible()).toBe(true)
     expect(await tool.evaluate(element => element.ownerDocument.activeElement === element)).toBe(true)
     const focused = await captureStableAria(page, '[class*="centerCol"]', scaffold!.workspaceCwd)
     await compareOrRefreshGolden(FOCUSED_EXPECTED, focused, MODE)

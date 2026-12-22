@@ -15,7 +15,7 @@ import {
   type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot,
+  connectFreshWorkspace, expandOwningTurnProcess, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot,
 } from './support.ts'
 
 const MODE = webSnapshotMode()
@@ -87,6 +87,8 @@ describe.skipIf(MODE === 'record')('web e2e: durable workflow run in Chat', () =
     await input.press('Enter')
 
     const workflow = page.locator('[data-workflow-run][data-run-status="running"]')
+    await workflow.waitFor({ state: 'attached', timeout: 30_000 })
+    await expandOwningTurnProcess(page, workflow)
     await workflow.waitFor({ timeout: 30_000 })
     const disclosures = workflow.locator('[data-disclosure-row]')
     await disclosures.nth(1).waitFor({ timeout: 15_000 })
@@ -117,6 +119,10 @@ describe.skipIf(MODE === 'record')('web e2e: durable workflow run in Chat', () =
     const lightColor = await member.locator('[data-member-label]').evaluate(element => getComputedStyle(element).color)
     await page.setViewportSize({ width: 560, height: 800 })
     await page.evaluate(() => { document.body.setAttribute('data-ds-dark-theme', '') })
+    // Crossing into the phone presentation lays the transcript out again, and
+    // the running Turn comes back folded under its live pill; reopen it.
+    await expandOwningTurnProcess(page, workflow)
+    await member.waitFor({ timeout: 15_000 })
     // Exercise keyboard focus after the responsive layout has changed.
     await phaseDisclosure.focus()
     await phaseDisclosure.press('Tab')
@@ -166,6 +172,9 @@ describe.skipIf(MODE === 'record')('web e2e: durable workflow run in Chat', () =
       document.body.removeAttribute('data-ds-dark-theme')
     })
     await page.setViewportSize({ width: 1280, height: 800 })
+    // Leaving the phone presentation lays the transcript out once more.
+    await expandOwningTurnProcess(page, workflow)
+    await member.waitFor({ timeout: 15_000 })
 
     await member.click()
     await page.getByText(CHILD_PROMPT, { exact: true }).waitFor({ timeout: 15_000 })

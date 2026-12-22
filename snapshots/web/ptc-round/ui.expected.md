@@ -1,77 +1,104 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - 'button "Using ONE run_code program: run" [disabled]'
-  - img
-  - text: PTC mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: "Using ONE run_code program: run bash `echo CODE_ROUND_OK`, then read the file missing.txt catching its error in the program. Return an object with both outcomes. Then reply DONE and stop. {{clock}}"
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - button "{{date}} · {{clock}}" [expanded]:
+    - text: {{date}} · {{clock}}
+    - img
+  - 'button "Think The user wants me to write a single `run_code` program that:"':
+    - img
+    - img
+    - text: "Think The user wants me to write a single `run_code` program that:"
+  - button "Code Run bash echo and catch missing file read":
+    - img
+    - img
+    - text: Code Run bash echo and catch missing file read
+  - button "Bash Echo CODE_ROUND_OK" [expanded]:
+    - img
+    - text: Bash Echo CODE_ROUND_OK
+  - text: Done workspace echo CODE_ROUND_OK
+  - button "Copy"
+  - text: CODE_ROUND_OK
+  - button "Inspect"
+  - text: Failed
+  - 'button "Read Error: cannot read \"{{cwd}}/workspace/missing.txt\": not found"':
+    - img
+    - text: "Read Error: cannot read \"{{cwd}}/workspace/missing.txt\": not found"
+  - button "Think The program ran successfully. Let me now reply DONE as instructed.":
+    - img
+    - img
+    - text: Think The program ran successfully. Let me now reply DONE as instructed.
+  - paragraph: DONE
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 2 steps · {{throughput}} tok/s":
+    - img
+    - text: 1 turn 2 steps{{throughput}} tok/s
   - img
-  - img
-  - text: System prompt
-- text: "Using ONE run_code program: run bash `echo CODE_ROUND_OK`, then read the file missing.txt catching its error in the program. Return an object with both outcomes. Then reply DONE and stop. {{clock}}"
-- button "Copy":
-  - img
-- button "1 tool call" [expanded]:
-  - text: 1 tool call
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- 'button "Think The user wants me to write a single `run_code` program that:"':
-  - img
-  - img
-  - text: "Think The user wants me to write a single `run_code` program that:"
-- button "Code Run bash echo and catch missing file read":
-  - img
-  - img
-  - text: Code Run bash echo and catch missing file read
-- button "Bash Echo CODE_ROUND_OK" [expanded]:
-  - img
-  - text: Bash Echo CODE_ROUND_OK
-- text: Done workspace echo CODE_ROUND_OK
-- button "Copy"
-- text: CODE_ROUND_OK
-- button "Inspect"
-- text: Failed
-- 'button "Read Error: cannot read \"{{cwd}}/workspace/missing.txt\": not found"':
-  - img
-  - text: "Read Error: cannot read \"{{cwd}}/workspace/missing.txt\": not found"
-- button "Think The program ran successfully. Let me now reply DONE as instructed.":
-  - img
-  - img
-  - text: Think The program ran successfully. Let me now reply DONE as instructed.
-- paragraph: DONE
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "7% of context used"
-- button "Send message" [disabled]
-- button "1 turn 2 steps · {{throughput}} tok/s":
-  - img
-  - text: 1 turn 2 steps{{throughput}} tok/s
-- button "17.5K tok · Cache hit 52%":
-  - img
-  - text: 17.5K tokCache hit 52%
+  - text: In place · partial
+  - button "17.5K tok · Cache hit 52%":
+    - img
+    - text: 17.5K tokCache hit 52%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context 7%":
+      - text: Context 7%
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

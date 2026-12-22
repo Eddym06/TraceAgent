@@ -134,6 +134,11 @@ describe.skipIf(MODE === 'record')('web e2e: document preview through Files', ()
 
     const column = page.locator('[data-rightbar-col]')
     await page.locator('[data-sidebar-right-expand]').click()
+    // A first open seats the Start guide; its Workspace files entry swaps the
+    // guide for the Files tab (the shipped right Sidebar spec does the same).
+    const filesEntry = column.locator('[data-sidebar-right-guide-entry="files"]')
+    await filesEntry.waitFor({ state: 'visible', timeout: 15_000 })
+    await filesEntry.click()
     await column.locator('[data-files-state="tree"]').waitFor({ state: 'visible' })
     await column.locator('[data-files-reload]').click()
     const filesTab = column.locator('[data-dockkit-tab]').filter({ has: page.getByText('Files', { exact: true }) })

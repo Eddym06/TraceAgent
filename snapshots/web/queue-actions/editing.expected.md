@@ -1,50 +1,77 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Reply with a one-sentence description" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message":
+    - img
+  - button "Re-run this turn":
+    - img
+  - paragraph: partial
+  - status: Deep diving...
+  - button "2 queued messages" [disabled] [expanded]
+  - list:
+    - listitem:
+      - text: Queue item to remove
+      - button "Edit queued message":
+        - img
+      - button "Remove queued message":
+        - img
+      - button "Steer queued message":
+        - img
+    - listitem:
+      - textbox "Edit queued message": Edited queue item
+      - button "Save queued message":
+        - img
+      - button "Cancel editing":
+        - img
+  - textbox "Cmd/Ctrl+Enter steers all queued messages"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Stop generating"
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - img
-  - img
-  - text: System prompt
-- text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
-- button "Copy":
-  - img
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- paragraph: partial
-- status: Deep diving...
-- button "2 queued messages" [disabled] [expanded]
-- list:
-  - listitem:
-    - text: Queue item to remove
-    - button "Edit queued message":
+  - text: In place · undoable
+  - complementary "Overview":
+    - button "Overview" [expanded]:
       - img
-    - button "Remove queued message":
+      - text: Overview
       - img
-    - button "Steer queued message":
+    - menuitem "Review":
       - img
-  - listitem:
-    - textbox "Edit queued message": Edited queue item
-    - button "Save queued message":
+      - text: Review
+    - menuitem "Files":
       - img
-    - tooltip "Save queued message"
-    - button "Cancel editing":
+      - text: Files
+    - menuitem "Git Control":
       - img
-- textbox "Cmd/Ctrl+Enter steers all queued messages"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Stop generating"
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

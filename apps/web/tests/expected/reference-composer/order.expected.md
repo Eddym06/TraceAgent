@@ -1,24 +1,56 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Reference order target" [disabled]
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- text: Research notes what changed? Referenced session · Research notes {{clock}}
-- button "Copy":
-  - img
-- button "Session recall Research notes":
-  - img
-  - text: Session recall Research notes
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Send message" [disabled]
+  - text: Research notes what changed? Referenced session · Research notes {{clock}}
+  - button "Copy":
+    - img
+  - button "Edit message" [disabled]:
+    - img
+  - button "Re-run this turn" [disabled]:
+    - img
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

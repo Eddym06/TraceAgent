@@ -325,7 +325,7 @@ async function bootPreview(origin: string, browser: Browser): Promise<void> {
       interface PreviewTransport {
         fetch(input: string, init: RequestInit): Promise<Response>
       }
-      const transport = (globalThis as typeof globalThis & { __TRACEAGENT_TRANSPORT__?: PreviewTransport }).__TRACEAGENT_TRANSPORT__
+      const transport = (globalThis as typeof globalThis & { __TA_TRANSPORT__?: PreviewTransport }).__TA_TRANSPORT__
       if (transport === undefined) throw new Error('preview transport is absent after boot')
       const response = await transport.fetch('/api/session/list', {
         method: 'POST',
@@ -436,6 +436,12 @@ async function bootPreview(origin: string, browser: Browser): Promise<void> {
       /watchFile|failed to watch|node-addon-system\.probe|sandbox backend is usable|SANDBOX_UNAVAILABLE/i.test(line))).toEqual([])
   } catch (error) {
     await saveFailureShot(page, 'preview-boot')
+    // The reporter folds a multi-line message into stack frames and drops the
+    // lines that are not frames, which are the plugin's own failure; print each
+    // page error as one JSON line so the real cause reaches the log.
+    // Playwright splits the thrown text at its first stack frame, so the
+    // activation errors appended after the AggregateError land in `stack`.
+    for (const pageError of pageErrors) console.error(`page error: ${JSON.stringify(pageError.stack ?? pageError.message)}`)
     throw pageErrors.length === 0
       ? error
       : new AggregateError([error, ...pageErrors], 'preview boot failed, with uncaught page errors')
@@ -472,8 +478,8 @@ async function bootEmptyPreview(origin: string, browser: Browser): Promise<void>
     await page.getByRole('textbox', { name: 'Choose workspace' }).waitFor({ timeout: HERO_TIMEOUT_MS })
     const sessionCount = await page.evaluate(async () => {
       const transport = (globalThis as typeof globalThis & {
-        __TRACEAGENT_TRANSPORT__?: { fetch(input: string, init: RequestInit): Promise<Response> }
-      }).__TRACEAGENT_TRANSPORT__
+        __TA_TRANSPORT__?: { fetch(input: string, init: RequestInit): Promise<Response> }
+      }).__TA_TRANSPORT__
       if (transport === undefined) throw new Error('empty preview transport is absent after boot')
       const response = await transport.fetch('/api/session/list', {
         method: 'POST',
@@ -491,15 +497,23 @@ async function bootEmptyPreview(origin: string, browser: Browser): Promise<void>
     })
     expect(sessionCount).toBe(0)
     expect(pageErrors.map(error => error.message)).toEqual([])
-    // Two accepted static-host 404s, sorted (the boot fetches race): the HMR
-    // event stream has no server here, and the open-in-app availability read
+    // Three accepted static-host 404s, sorted (the boot fetches race): the HMR
+    // event stream has no server here, the open-in-app availability read
     // has no host routes — the controller publishes an empty list and the
-    // header renders no button, which is that surface's designed degradation.
-    expect([...failedResponses].sort()).toEqual(['/open-in-app/apps', '/plugins/events'])
+    // header renders no button, which is that surface's designed degradation —
+    // and the update check has no host either, so the Overview keeps its
+    // restart-to-update button hidden.
+    expect([...failedResponses].sort()).toEqual(['/_ta/updater', '/open-in-app/apps', '/plugins/events'])
     expect(consoleErrors.filter(line => !line.includes('Failed to load resource: the server responded with a status of 404')))
       .toEqual([])
   } catch (error) {
     await saveFailureShot(page, 'preview-boot-empty')
+    // The reporter folds a multi-line message into stack frames and drops the
+    // lines that are not frames, which are the plugin's own failure; print each
+    // page error as one JSON line so the real cause reaches the log.
+    // Playwright splits the thrown text at its first stack frame, so the
+    // activation errors appended after the AggregateError land in `stack`.
+    for (const pageError of pageErrors) console.error(`page error: ${JSON.stringify(pageError.stack ?? pageError.message)}`)
     throw pageErrors.length === 0
       ? error
       : new AggregateError([error, ...pageErrors], 'empty preview boot failed, with uncaught page errors')

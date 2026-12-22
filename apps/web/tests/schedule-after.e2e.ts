@@ -219,6 +219,25 @@ function assistantKey(event: SessionEvent<'assistant/message'>): string {
   return conversationContextKey('assistant-step', `${String(event.data.turn)}:${String(event.data.step)}`)
 }
 
+/**
+ * Create an Agent composed like a Web Session: the default mode is mounted,
+ * which brings the Schedule services with it.
+ */
+async function createModeAgent(
+  scaffold: WebScaffold,
+  sessionId: SessionId,
+  cwd: string,
+  provider: string,
+): Promise<AgentHandle> {
+  const preset = (await scaffold.ctx.agentPresets.resolve(undefined)).id
+  return await scaffold.ctx.agents.create({
+    sessionId,
+    meta: { cwd, agentPreset: preset },
+    agentOptions: { provider, model: MODEL },
+    setup: async (agentCtx) => { await scaffold.ctx.agentPresets.mount(agentCtx, preset) },
+  })
+}
+
 /** Wait until opening a persisted Session publishes its live Agent. */
 async function liveAgent(scaffold: WebScaffold, sessionId: SessionId): Promise<Agent> {
   const deadline = Date.now() + 30_000
@@ -265,7 +284,9 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
   const everyAdapter = new EveryReminderAdapter()
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
+    // The shipped modes mount the Schedule services themselves, so the
+    // custom-profile overlay would register its tools a second time.
+    scaffold = await launchWebScaffold()
     scaffold.ctx.effect(
       () => scaffold.ctx.llm.registerAdapter([AFTER_PROVIDER], afterAdapter),
       'Schedule Web After adapter',
@@ -297,11 +318,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     const workspace = await scaffold.ctx.workspaceRegistry.resolveByPath(cwd)
     if (workspace === undefined) throw new Error('connected Web workspace was not registered')
 
-    afterHandle = await scaffold.ctx.agents.create({
-      sessionId: SessionId('schedule-after-web-e2e'),
-      meta: { cwd },
-      agentOptions: { provider: AFTER_PROVIDER, model: MODEL },
-    })
+    afterHandle = await createModeAgent(scaffold, SessionId('schedule-after-web-e2e'), cwd, AFTER_PROVIDER)
     afterHandle.agent.session.append('session/title', {
       title: 'Scheduled After follow-up',
       messageSeqs: [],
@@ -330,11 +347,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     await afterHandle.agent.whenIdle()
     await expect(scaffold.ctx.sessions.flush(afterHandle.agent.session)).resolves.toBe(true)
 
-    everyHandle = await scaffold.ctx.agents.create({
-      sessionId: SessionId('schedule-every-web-e2e'),
-      meta: { cwd },
-      agentOptions: { provider: EVERY_PROVIDER, model: MODEL },
-    })
+    everyHandle = await createModeAgent(scaffold, SessionId('schedule-every-web-e2e'), cwd, EVERY_PROVIDER)
     everyHandle.agent.session.append('session/title', {
       title: 'Fixed-rate reminder batch',
       messageSeqs: [],
@@ -376,11 +389,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     await everyHandle.agent.whenIdle()
     await expect(scaffold.ctx.sessions.flush(everyHandle.agent.session)).resolves.toBe(true)
 
-    atHandle = await scaffold.ctx.agents.create({
-      sessionId: SessionId('schedule-at-web-e2e'),
-      meta: { cwd },
-      agentOptions: { provider: AT_PROVIDER, model: MODEL },
-    })
+    atHandle = await createModeAgent(scaffold, SessionId('schedule-at-web-e2e'), cwd, AT_PROVIDER)
     atHandle.agent.session.append('session/title', {
       title: 'Explicit local-time reminder',
       messageSeqs: [],
@@ -605,9 +614,7 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
 
   beforeAll(async () => {
     const fixture = await readFile(CATALOG_FIXTURE, 'utf8')
-    scaffold = await launchWebScaffold({
-      extraOverlayPath: OVERLAY,
-    })
+    scaffold = await launchWebScaffold()
     await seedSession(scaffold, fixture, CATALOG_SESSION_ID, 'standard')
     const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
     await workspace.attachSession(CATALOG_SESSION_ID)
@@ -668,10 +675,11 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
       loadOverlayPatches('Schedule catalog overlay roster', WEB_PATCH),
       loadOverlayPatches('Schedule catalog overlay roster', OVERLAY),
     ])
-    expect(base.find(entry => entry.id === 'ui-schedule')).toMatchObject({
-      name: '@eddym06/traceagent-client-ui-schedule',
-      disabled: true,
-    })
+    // The Web bundle ships the read-only catalog row on: the shipped modes
+    // mount the host Schedule services (web-app cordis.patch.yml).
+    const baseRow = base.find(entry => entry.id === 'ui-schedule')
+    expect(baseRow).toMatchObject({ name: '@eddym06/traceagent-client-ui-schedule' })
+    expect(baseRow?.disabled ?? false).toBe(false)
     expect(scheduled.find(entry => entry.id === 'ui-schedule')).toMatchObject({
       name: '@eddym06/traceagent-client-ui-schedule',
       disabled: false,

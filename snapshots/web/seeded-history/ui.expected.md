@@ -1,58 +1,85 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Use the read tool twice" [disabled]
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- navigation "Turn navigation":
-  - button "Jump to turn 1"
-  - button "Jump to turn 2"
-- button "System prompt":
-  - img
-  - img
-  - text: System prompt
-- text: "Use the read tool twice in one assistant message: read a.txt and b.txt. Then reply with the single word DONE and stop. {{clock}}"
-- button "Copy":
-  - img
-- button "Edit message" [disabled]:
-  - img
-- button "Re-run this turn" [disabled]:
-  - img
-- button "2 tool calls":
-  - text: 2 tool calls
-  - img
-- paragraph: DONE
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- button "compact Compacted 5 history items (~{{tokens}} tokens)"
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Full access"': Full access
-- switch "Sandbox"
-- button "InterAgent":
-  - img
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Send message" [disabled]
-- button "1 turn 2 steps · {{throughput}} tok/s":
-  - img
-  - text: 1 turn 2 steps{{throughput}} tok/s
-- button "16K tok · Cache hit 98%":
-  - img
-  - text: 16K tokCache hit 98%
+  - navigation "Turn navigation":
+    - button "Jump to turn 1"
+    - button "Jump to turn 2"
+  - text: "Use the read tool twice in one assistant message: read a.txt and b.txt. Then reply with the single word DONE and stop. {{clock}}"
+  - button "Copy":
+    - img
+  - button "Edit message" [disabled]:
+    - img
+  - button "Re-run this turn" [disabled]:
+    - img
+  - button "{{date}} · {{clock}}":
+    - text: {{date}} · {{clock}}
+    - img
+  - button "read 2 files":
+    - text: read 2 files
+    - img
+  - paragraph: DONE
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - button "compact Compacted 5 history items (~{{tokens}} tokens)"
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 2 steps · {{throughput}} tok/s":
+    - img
+    - text: 1 turn 2 steps{{throughput}} tok/s
+  - button "16K tok · Cache hit 98%":
+    - img
+    - text: 16K tokCache hit 98%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

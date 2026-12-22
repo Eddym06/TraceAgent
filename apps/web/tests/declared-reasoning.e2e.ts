@@ -13,7 +13,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { EN_BROWSER_LOCALE, connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { EN_BROWSER_LOCALE, connectFreshWorkspace, saveFailureShot, useCompactModelMenu } from './support.ts'
 
 /** Starts the shipped default on this scenario's declared reasoning model. */
 const OVERLAY = fileURLToPath(new URL('./declared-reasoning.overlay.yml', import.meta.url))
@@ -64,6 +64,7 @@ describe.skipIf(MODE === 'record')('web e2e: declared reasoning efforts reach th
     onTestFailed(() => saveFailureShot(page, 'web-e2e-declared-reasoning'))
     const trigger = page.getByRole('button', { name: /^Select model/ })
     await trigger.waitFor({ timeout: 15_000 })
+    const restoreViewport = await useCompactModelMenu(page)
     await trigger.click()
     await page.getByRole('menuitem', { name: /Effort/ }).click()
 
@@ -85,6 +86,7 @@ describe.skipIf(MODE === 'record')('web e2e: declared reasoning efforts reach th
     ).toContain('reasoningEffort: high')
     await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 })
       .toBe('Select model, current Acme Think, reasoning effort High')
+    await restoreViewport()
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 

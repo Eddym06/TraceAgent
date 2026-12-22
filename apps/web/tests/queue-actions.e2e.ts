@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, onTestFailed, vi } from 'vitest'
 import { deriveReplayScript, parseSessionLog, type ReplayEntry } from '@eddym06/traceagent-llm-replay'
 import type { SessionEvent } from '@eddym06/traceagent-session'
 import {
-  assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria, compareOrRefreshGolden,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
@@ -24,7 +24,6 @@ const COLLAPSED_EXPECTED = join(SNAPSHOT_DIR, 'collapsed.expected.md')
 const EDITING_EXPECTED = join(SNAPSHOT_DIR, 'editing.expected.md')
 const LAYOUT_EXPECTED = join(SNAPSHOT_DIR, 'layout.expected.md')
 const PRESERVED_EXPECTED = join(SNAPSHOT_DIR, 'preserved.expected.md')
-const PRESERVED_EXPANDED_EXPECTED = join(SNAPSHOT_DIR, 'preserved-expanded.expected.md')
 const UI_EXPECTED = join(SNAPSHOT_DIR, 'ui.expected.md')
 const SENDING_EXPECTED = join(SNAPSHOT_DIR, 'sending.expected.md')
 const FAILED_EXPECTED = join(SNAPSHOT_DIR, 'failed.expected.md')
@@ -182,6 +181,10 @@ describe('web e2e: queue row actions', () => {
       expect(metrics!.rightInset).toBeCloseTo(metrics!.dockInset, 1)
     }, { timeout: 10_000 })
     await page.setViewportSize({ width: 1680, height: 1000 })
+    await page.locator('[data-sidebar-collapsed="true"]').waitFor({ state: 'detached' })
+    // Crossing the phone breakpoint lays the composer out again, and a fresh
+    // dock opens collapsed, so the list is reopened before its rows are used.
+    if (await queueHeader.getAttribute('aria-expanded') !== 'true') await queueHeader.click()
 
     const editRow = page.locator('[data-queue-dock] li', { hasText: EDIT })
     await editRow.getByRole('button', { name: 'Edit queued message' }).click()
@@ -253,12 +256,10 @@ describe('web e2e: queue row actions', () => {
     await expect.poll(() => page.getByRole('tooltip').count()).toBe(0)
     const preservedSnapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(PRESERVED_EXPECTED, preservedSnapshot, MODE)
-    const expanded = await captureExpandedTurnProcessAria(
-      page,
-      '[class*="centerCol"]',
-      scaffold.workspaceCwd,
-    )
-    await compareOrRefreshGolden(PRESERVED_EXPANDED_EXPECTED, expanded, MODE)
+    // The stopped Turn holds only its injected context and the partial answer.
+    // Context is not a step to unfold, so the Turn shows no process header and
+    // the preserved snapshot above is already the whole Turn.
+    expect(await page.locator('[data-turn-process]').count()).toBe(0)
 
     const settled = scaffold.whenTurnSettled()
     await input.fill(WAKE)
@@ -274,7 +275,7 @@ describe('web e2e: queue row actions', () => {
     expect(tripwire.warnings).toEqual([])
   }, 120_000)
 
-  it.skipIf(MODE === 'record')('orders Todo before Goal and Queue on one responsive card column', async () => {
+  it.skipIf(MODE === 'record')('stacks the context panels on one responsive card column, with Todo yielding to Goal', async () => {
     overrideDir = await mkdtemp(join(tmpdir(), 'ta-web-context-layout-'))
     const readyFile = join(overrideDir, '.hang-ready')
     const overridePath = join(overrideDir, 'replay.override.json')
@@ -307,7 +308,11 @@ describe('web e2e: queue row actions', () => {
         { content: 'Align the panel widths', status: 'in_progress' },
       ],
     })
-    await page.locator('[data-testid="todo-panel"]').waitFor({ timeout: 10_000 })
+    // While a goal shows, its strip carries the tasks and the Todo panel steps aside.
+    await page.locator('[data-goal-bar]').getByRole('button', { name: 'Show or hide the task list' })
+      .waitFor({ timeout: 10_000 })
+    expect(await page.locator('[data-goal-bar]').getByText('1/2', { exact: true }).count()).toBe(1)
+    expect(await page.locator('[data-testid="todo-panel"]').count()).toBe(0)
 
     for (const text of ['Layout queue first', 'Layout queue second']) {
       // A just-submitted composer is read-only for the prompt round-trip.
@@ -327,38 +332,43 @@ describe('web e2e: queue row actions', () => {
     )
     await compareOrRefreshGolden(LAYOUT_EXPECTED, layoutSnapshot, MODE)
 
-    const expectAlignedContextPanels = async () => {
+    // Each panel above the queue sits higher and shares the queue's left edge and width.
+    const expectAlignedAbove = async (upperSelector: string) => {
       // Sample one layout: the responsive grid can move between separate browser round trips.
-      const [queuePanelBox, todoBox, goalBox] = await page.evaluate(() => [
-        '[data-queue-dock] > div', '[data-testid="todo-panel"]', '[data-goal-bar] > div',
-      ].map((selector) => {
+      const [queuePanelBox, upperBox] = await page.evaluate(selectors => selectors.map((selector) => {
         const box = document.querySelector(selector)?.getBoundingClientRect()
         return box === undefined ? null : { x: box.x, y: box.y, width: box.width }
-      }))
+      }), ['[data-queue-dock] > div', upperSelector])
       expect(queuePanelBox).not.toBeNull()
-      expect(todoBox).not.toBeNull()
-      expect(goalBox).not.toBeNull()
-      expect(todoBox!.y).toBeLessThan(goalBox!.y)
-      expect(goalBox!.y).toBeLessThan(queuePanelBox!.y)
-      expect(todoBox!.x).toBeCloseTo(goalBox!.x, 1)
-      expect(todoBox!.x).toBeCloseTo(queuePanelBox!.x, 1)
-      expect(todoBox!.width).toBeCloseTo(goalBox!.width, 1)
-      expect(todoBox!.width).toBeCloseTo(queuePanelBox!.width, 1)
+      expect(upperBox).not.toBeNull()
+      expect(upperBox!.y).toBeLessThan(queuePanelBox!.y)
+      expect(upperBox!.x).toBeCloseTo(queuePanelBox!.x, 1)
+      expect(upperBox!.width).toBeCloseTo(queuePanelBox!.width, 1)
     }
-    await expectAlignedContextPanels()
+    await expectAlignedAbove('[data-goal-bar] > div')
     await page.setViewportSize({ width: 640, height: 1000 })
-    await expectAlignedContextPanels()
+    // Let the narrower column finish laying out before the panels are compared.
+    await expect.poll(() => page.evaluate(() => {
+      const queue = document.querySelector('[data-queue-dock] > div')?.getBoundingClientRect().width
+      const goal = document.querySelector('[data-goal-bar] > div')?.getBoundingClientRect().width
+      return queue === undefined || goal === undefined ? Number.NaN : Math.round(Math.abs(queue - goal))
+    }), { timeout: 5_000 }).toBe(0)
+    await expectAlignedAbove('[data-goal-bar] > div')
     await page.setViewportSize({ width: 1680, height: 1000 })
 
-    await queueHeader.click()
+    // With the goal cleared the Todo panel comes back in the same column.
+    await page.getByRole('button', { name: 'Clear goal' }).click()
+    await expect.poll(() => page.locator('[data-goal-bar]').count(), { timeout: 10_000 }).toBe(0)
+    await page.locator('[data-testid="todo-panel"]').waitFor({ timeout: 10_000 })
+    await expectAlignedAbove('[data-testid="todo-panel"]')
+
+    if (await queueHeader.getAttribute('aria-expanded') !== 'true') await queueHeader.click()
     const removeButtons = page.getByRole('button', { name: 'Remove queued message' })
     await expect.poll(() => removeButtons.count(), { timeout: 10_000 }).toBe(2)
     await removeButtons.first().click()
     await expect.poll(() => removeButtons.count(), { timeout: 10_000 }).toBe(1)
     await removeButtons.first().click()
     await expect.poll(() => page.locator('[data-queue-dock]').count(), { timeout: 10_000 }).toBe(0)
-    await page.getByRole('button', { name: 'Clear goal' }).click()
-    await expect.poll(() => page.locator('[data-goal-bar]').count(), { timeout: 10_000 }).toBe(0)
     await page.getByRole('button', { name: 'Stop generating' }).click()
     await settled
 
@@ -372,7 +382,7 @@ describe('web e2e: queue row actions', () => {
       SNAPSHOT_DIR,
       [
         'collapsed.expected.md', 'editing.expected.md', 'layout.expected.md',
-        'preserved.expected.md', 'preserved-expanded.expected.md', 'ui.expected.md',
+        'preserved.expected.md', 'ui.expected.md',
         'sending.expected.md', 'failed.expected.md',
       ],
     )

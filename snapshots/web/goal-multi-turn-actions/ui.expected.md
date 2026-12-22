@@ -1,132 +1,186 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "workspace" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- navigation "Turn navigation":
-  - button "Jump to turn 1"
-  - button "Jump to turn 2"
-- group "Command input": /goal 做两个turn，每个turn输出随机一个包的文件结构。注意你做完一个turn之后，直接输出内容，停止，我们的系统会帮你再开一个turn，你看着做一个类似的
-- 'button "goal Goal created Status: active Objective: 做两个turn，每个turn输出随机一个包的文件结构。注意你做完一个turn之后，直接输出内容，停止，我们的系统会帮你再开一个turn，你看着做一个类似的 Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"':
-  - img
-  - img
-  - text: "goal Goal created Status: active Objective: 做两个turn，每个turn输出随机一个包的文件结构。注意你做完一个turn之后，直接输出内容，停止，我们的系统会帮你再开一个turn，你看着做一个类似的 Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"
-- button "System prompt":
-  - img
-  - img
-  - text: System prompt
-- button "6 tool calls":
-  - text: 6 tool calls
-  - img
-- paragraph:
-  - strong: Turn 1 / 2
-  - text: — 随机选中的包：
-  - code: packages/context/session-reference
-  - text: 📦
-- button "Copy"
-- code: session-reference ├── README.md ├── package.json ├── src │ ├── index.ts │ └── uri.ts └── tests └── session-reference.spec.ts
-- button "Copy"
-- code: "session-reference/ ├── README.md # 包说明文档 ├── package.json # 包元数据与依赖声明 ├── src/ │ ├── index.ts # 入口，导出公共 API │ └── uri.ts # 会话引用 URI 相关实现 └── tests/ └── session-reference.spec.ts # 单元测试"
-- paragraph: 这是一个很典型的轻量 TypeScript 包结构：入口 + 实现 + 测试。这一轮到此结束，等系统开启下一个 turn。
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- button "System prompt":
-  - img
-  - img
-  - text: System prompt
-- button "5 tool calls · 2 messages":
-  - text: 5 tool calls · 2 messages
-  - img
-- paragraph: 两个 turn 都完成了 ✅
-- paragraph:
-  - strong: 总结：
-- list:
-  - listitem:
-    - strong: Turn 1
-    - text: — 随机选中
+  - navigation "Turn navigation":
+    - button "Jump to turn 1"
+    - button "Jump to turn 2"
+  - group "Command input": /goal 做两个turn，每个turn输出随机一个包的文件结构。注意你做完一个turn之后，直接输出内容，停止，我们的系统会帮你再开一个turn，你看着做一个类似的
+  - 'button "goal Goal created Status: active Objective: 做两个turn，每个turn输出随机一个包的文件结构。注意你做完一个turn之后，直接输出内容，停止，我们的系统会帮你再开一个turn，你看着做一个类似的 Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"':
+    - img
+    - img
+    - text: "goal Goal created Status: active Objective: 做两个turn，每个turn输出随机一个包的文件结构。注意你做完一个turn之后，直接输出内容，停止，我们的系统会帮你再开一个turn，你看着做一个类似的 Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"
+  - button "{{date}} · {{clock}}":
+    - text: {{date}} · {{clock}}
+    - img
+  - button "ran 5 commands · 1 tool call":
+    - text: ran 5 commands · 1 tool call
+    - img
+  - paragraph:
+    - strong: Turn 1 / 2
+    - text: — 随机选中的包：
     - code: packages/context/session-reference
-    - text: ，输出了文件结构：
-    - button "Copy"
-    - code: session-reference/ ├── README.md ├── package.json ├── src/ │ ├── index.ts │ └── uri.ts └── tests/ └── session-reference.spec.ts
-  - listitem:
-    - strong: Turn 2
-    - text: — 随机选中
+    - text: 📦
+  - button "Copy"
+  - code: session-reference ├── README.md ├── package.json ├── src │ ├── index.ts │ └── uri.ts └── tests └── session-reference.spec.ts
+  - button "Copy"
+  - code: "session-reference/ ├── README.md # 包说明文档 ├── package.json # 包元数据与依赖声明 ├── src/ │ ├── index.ts # 入口，导出公共 API │ └── uri.ts # 会话引用 URI 相关实现 └── tests/ └── session-reference.spec.ts # 单元测试"
+  - paragraph: 这是一个很典型的轻量 TypeScript 包结构：入口 + 实现 + 测试。这一轮到此结束，等系统开启下一个 turn。
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - button "{{date}} · {{clock}}":
+    - text: {{date}} · {{clock}}
+    - img
+  - button "ran 3 commands":
+    - text: ran 3 commands
+    - img
+  - 'button "Think This is turn 2 of 2. I''ve output the file structure for `packages/llm/token-meter`. Both turns are done. I should output the content, stop, and then mark the goal as complete since both turns are finished."':
+    - img
+    - img
+    - text: "Think This is turn 2 of 2. I've output the file structure for `packages/llm/token-meter`. Both turns are done. I should output the content, stop, and then mark the goal as complete since both turns are finished."
+  - paragraph:
+    - strong: Turn 2 / 2
+    - text: — 随机选中的包：
     - code: packages/llm/token-meter
-    - text: ，输出了文件结构：
-    - button "Copy"
-    - code: token-meter/ ├── README.md ├── package.json ├── src/ │ └── index.ts └── tests/ └── token-meter.spec.ts
-- paragraph:
-  - strong: 验证方式：
-  - text: 两个包的随机选择都通过
-  - code: python3 random.choice
-  - text: 从工作区的
-  - code: packages/
-  - text: 目录下实际枚举的 4 个候选包中抽取（
-  - code: ui-conversation
-  - text: 、
-  - code: session-reference
-  - text: 、
-  - code: token-meter
-  - text: 、
-  - code: skill-filesystem
-  - text: ），文件结构则用
-  - code: find
-  - text: 实际列出文件后整理输出，均已排除
-  - code: node_modules
-  - text: 和
-  - code: .git
-  - text: 。第二次随机抽到了与 turn 1 相同的包，为避免重复换抽了另一个。
-- paragraph:
-  - strong: 说明：
-  - text: 本轮没有产生任何文件修改或提交——任务本身就是"输出文件结构"，所有产物都在上面的消息文本里。
-- paragraph:
-  - text: 如果你还想看剩下两个包（
-  - code: ui-conversation
-  - text: 、
-  - code: skill-filesystem
-  - text: ）的结构，或者其他格式的输出（比如带文件大小的树形图），随时告诉我。
-- button "Copy":
+    - text: 📦
+  - button "Copy"
+  - code: token-meter ├── README.md ├── package.json ├── src │ └── index.ts └── tests └── token-meter.spec.ts
+  - button "Copy"
+  - code: "token-meter/ ├── README.md # 包说明文档 ├── package.json # 包元数据与依赖声明 ├── src/ │ └── index.ts # 入口，导出公共 API（token 计量逻辑） └── tests/ └── token-meter.spec.ts # 单元测试"
+  - paragraph:
+    - text: 两个 turn 都完成了（turn 1：
+    - code: session-reference
+    - text: ，turn 2：
+    - code: token-meter
+    - text: ）。这一轮到此结束。
+  - button "1 tool call":
+    - text: 1 tool call
+    - img
+  - paragraph: 两个 turn 均已完成，目标达成，标记 goal 为完成。
+  - button "1 tool call":
+    - text: 1 tool call
+    - img
+  - paragraph: 两个 turn 都完成了 ✅
+  - paragraph:
+    - strong: 总结：
+  - list:
+    - listitem:
+      - strong: Turn 1
+      - text: — 随机选中
+      - code: packages/context/session-reference
+      - text: ，输出了文件结构：
+      - button "Copy"
+      - code: session-reference/ ├── README.md ├── package.json ├── src/ │ ├── index.ts │ └── uri.ts └── tests/ └── session-reference.spec.ts
+    - listitem:
+      - strong: Turn 2
+      - text: — 随机选中
+      - code: packages/llm/token-meter
+      - text: ，输出了文件结构：
+      - button "Copy"
+      - code: token-meter/ ├── README.md ├── package.json ├── src/ │ └── index.ts └── tests/ └── token-meter.spec.ts
+  - paragraph:
+    - strong: 验证方式：
+    - text: 两个包的随机选择都通过
+    - code: python3 random.choice
+    - text: 从工作区的
+    - code: packages/
+    - text: 目录下实际枚举的 4 个候选包中抽取（
+    - code: ui-conversation
+    - text: 、
+    - code: session-reference
+    - text: 、
+    - code: token-meter
+    - text: 、
+    - code: skill-filesystem
+    - text: ），文件结构则用
+    - code: find
+    - text: 实际列出文件后整理输出，均已排除
+    - code: node_modules
+    - text: 和
+    - code: .git
+    - text: 。第二次随机抽到了与 turn 1 相同的包，为避免重复换抽了另一个。
+  - paragraph:
+    - strong: 说明：
+    - text: 本轮没有产生任何文件修改或提交——任务本身就是"输出文件结构"，所有产物都在上面的消息文本里。
+  - paragraph:
+    - text: 如果你还想看剩下两个包（
+    - code: ui-conversation
+    - text: 、
+    - code: skill-filesystem
+    - text: ）的结构，或者其他格式的输出（比如带文件大小的树形图），随时告诉我。
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "2 turns 12 steps · {{throughput}} tok/s":
+    - img
+    - text: 2 turns 12 steps{{throughput}} tok/s
   - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- tooltip "Branch into a new conversation"
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "9% of context used"
-- button "Send message" [disabled]
-- button "2 turns 12 steps · {{throughput}} tok/s":
-  - img
-  - text: 2 turns 12 steps{{throughput}} tok/s
-- button "115K tok · Cache hit 91%":
-  - img
-  - text: 115K tokCache hit 91%
+  - text: In place · partial
+  - button "115K tok · Cache hit 91%":
+    - img
+    - text: 115K tokCache hit 91%
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context 9%":
+      - text: Context 9%
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

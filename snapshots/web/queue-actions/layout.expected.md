@@ -1,50 +1,79 @@
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "workspace" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- group "Command input": /goal Keep the composer context panels aligned
-- 'button "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"':
+  - group "Command input": /goal Keep the composer context panels aligned
+  - 'button "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"':
+    - img
+    - img
+    - text: "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"
+  - paragraph: partial
+  - status: Deep diving...
   - img
+  - text: Ongoing Goal Keep the composer context panels aligned
+  - button "Show or hide the task list":
+    - text: 1/2
+    - progressbar "1/2"
+    - img
+  - button "Pause goal":
+    - img
+  - button "Edit goal":
+    - img
+  - button "Clear goal":
+    - img
+  - list "Task list":
+    - listitem:
+      - img "Completed"
+      - text: Confirm the panel order
+    - listitem:
+      - img "In progress"
+      - text: Align the panel widths
+  - button "2 queued messages"
+  - textbox "Cmd/Ctrl+Enter steers all queued messages"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current DeepSeek-V4-Flash":
+    - text: DeepSeek-V4-Flash
+    - img
+  - button "Dictate"
+  - button "Stop generating"
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - img
-  - text: "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"
-- button "System prompt":
-  - img
-  - img
-  - text: System prompt
-- button "Context injection goal":
-  - img
-  - img
-  - text: Context injection goal
-- button "Context injection @eddym06/traceagent-system-prompt":
-  - img
-  - img
-  - text: Context injection @eddym06/traceagent-system-prompt
-- paragraph: partial
-- status: Deep diving...
-- region "To-dos":
-  - button "To-dos 1 completed · 1 in progress"
-- img
-- text: Ongoing Goal Keep the composer context panels aligned
-- button "Pause goal":
-  - img
-- button "Edit goal":
-  - img
-- button "Clear goal":
-  - img
-- button "2 queued messages"
-- textbox "Cmd/Ctrl+Enter steers all queued messages"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current DeepSeek-V4-Flash":
-  - text: DeepSeek-V4-Flash
-  - img
-- button "Stop generating"
+  - text: In place · undoable
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img

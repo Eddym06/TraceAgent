@@ -82,6 +82,28 @@ export function cpus(): CpuInfo[] {
   return []
 }
 
+/** Bytes in one GiB, the unit `navigator.deviceMemory` reports in. */
+const GIB = 1024 ** 3
+
+/**
+ * Total memory.
+ * @returns the device memory the browser reports (rounded GiB), or 4 GiB when it reports none.
+ */
+export function totalmem(): number {
+  const reported = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  return (typeof reported === 'number' && reported > 0 ? reported : 4) * GIB
+}
+
+/**
+ * Free memory. A worker cannot read the machine's free memory, so it reports
+ * all of it free; a memory-pressure reader then sees no pressure rather than
+ * a made-up shortage.
+ * @returns the same value as {@link totalmem}.
+ */
+export function freemem(): number {
+  return totalmem()
+}
+
 /**
  * Network interfaces.
  * @returns an empty record — the worker webserver binds the loopback literal, so
@@ -114,5 +136,5 @@ type NodeFace = Partial<Omit<typeof import('node:os'), 'constants'>> & Record<'c
 /** CommonJS default export: the members `require()` hands a caller of this module. */
 export default {
   EOL, tmpdir, homedir, platform, type, arch, release, hostname, availableParallelism, cpus,
-  networkInterfaces, constants,
+  totalmem, freemem, networkInterfaces, constants,
 } satisfies NodeFace

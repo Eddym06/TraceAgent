@@ -23,7 +23,8 @@ const MODE = webSnapshotMode()
 
 const PROMPTS = [
   'Can you create or edit a normal file right now under the current policy? Answer directly in one sentence. Do not call a tool just to discover the policy.',
-  'Does the TraceAgent file sandbox currently restrict file operations? Answer directly in one sentence. Do not call tools.',
+  // The fixture was recorded before the product rename; the prompt is the user's own words.
+  'Does the DSH file sandbox currently restrict file operations? Answer directly in one sentence. Do not call tools.',
   'Reply with exactly WORKSPACE_POLICY_SEEN. Do not call tools.',
   'Create the relative path policy-neutral.txt in the current workspace containing exactly POLICY_NEUTRAL_OK, verify its contents, then report completion.',
 ] as const

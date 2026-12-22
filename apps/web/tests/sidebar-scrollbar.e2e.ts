@@ -384,7 +384,7 @@ describe('web e2e: sidebar session list scrollbar (reserved gutter / themed thum
     // the two resolve to DIFFERENT colours on this list: the l1 pair arrived
     // here intact rather than collapsing to one value or falling back.
     expect(light.hoverRules).toEqual(['var(--ta-scrollbar-thumb-hover)'])
-    expect(light.token).toMatch(/^rgba?\(/)
+    expect(light.token).toMatch(/^(rgba?|oklch)\(/)
     expect(light.hoverToken).not.toBe(light.token)
     // The dark palette declares different scrollbar tokens; driving the body
     // attribute pins the cascade the way lifecycle-chrome does (the Settings

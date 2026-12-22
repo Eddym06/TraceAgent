@@ -989,10 +989,12 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string)
         .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
         // The `time-context` section states the wall clock sampled for this step and the
         // browser zone it was read in. Both change on every run, and the generic session
-        // scrubber deliberately leaves model-visible text alone, so tokenize them here.
+        // scrubber deliberately leaves model-visible text alone, so tokenize them here. Step 1
+        // measures from the preceding model-visible message and later steps from the preceding
+        // step context; both durations are wall-clock time and change on every run.
         .replace(/(Time sampled while preparing turn \d+, step \d+: )[^\n"]+/g, '$1{{clock}}')
         .replace(/(Browser time zone for this request: )[^.\n"]+/g, '$1{{clientTimeZone}}')
-        .replace(/(Elapsed since the preceding model-visible message: )[^.\n"]+/g, '$1{{elapsed}}')
+        .replace(/(Elapsed since the preceding (?:model-visible message|step context): )[^.\n"]+/g, '$1{{elapsed}}')
       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
       return normalized
     })) as { type?: unknown; data?: { endpoint?: unknown } }
@@ -1414,6 +1416,9 @@ function normalizeAria(snapshot: string, workspaceCwd: string, age: boolean): st
       duration => duration.startsWith('~') ? duration : '{{duration}}',
     )
     .replace(/\b\d[\d,]*(?:\.\d+)? ms\b/g, '{{duration}}')
+    // The composer's Total time chip counts wall-clock seconds while the turn
+    // runs, so a replay that settles a second sooner or later reads differently.
+    .replace(/(Total time: )\d+(?::\d{2})+("'?: )\d+(?::\d{2})+/g, '$1{{elapsed}}$2{{elapsed}}')
     .replace(/\d+(?:\.\d+)?(?= tok\/s(?!\w))/g, '{{throughput}}')
     // Seeded compaction prices realized file paths, whose length differs
     // between local worktrees and CI scratch directories.

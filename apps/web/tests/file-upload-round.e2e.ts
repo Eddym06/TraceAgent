@@ -18,7 +18,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, useCompactModelMenu } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/file-upload-round', import.meta.url))
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/file-upload-round/session.v3.jsonl', import.meta.url))
@@ -39,8 +39,7 @@ const IMAGE_NAMES = Array.from({ length: 10 }, (_unused, index) => `reference-${
 /** Browser-measured relations for the mixed composer attachment rail. */
 interface DraftRailGeometry {
   readonly fileIconBox: string
-  readonly fileIconColor: string
-  readonly fileIconUsesSolidFill: boolean
+  readonly fileIconNamesType: boolean
   readonly order: readonly string[]
   readonly oneGroup: boolean
   readonly oneRow: boolean
@@ -58,8 +57,7 @@ function renderDraftRailGeometry(geometry: DraftRailGeometry): string {
     `- selection order: ${geometry.order.join(' > ')}`,
     `- one attachment group: ${String(geometry.oneGroup)}`,
     `- file icon dimensions: ${geometry.fileIconBox}`,
-    `- file icon color: ${geometry.fileIconColor}`,
-    `- file icon uses a solid fill: ${String(geometry.fileIconUsesSolidFill)}`,
+    `- file icon is a file-type image: ${String(geometry.fileIconNamesType)}`,
     `- all cards share one row: ${String(geometry.oneRow)}`,
     `- every card is 64px high: ${String(geometry.equalHeight)}`,
     `- the file card is wider than an image: ${String(geometry.fileWider)}`,
@@ -71,8 +69,7 @@ function renderDraftRailGeometry(geometry: DraftRailGeometry): string {
 /** Browser-measured relations for one durable mixed-attachment message. */
 interface HistoryAttachmentGeometry {
   readonly fileIconBox: string
-  readonly fileIconColor: string
-  readonly fileIconUsesSolidFill: boolean
+  readonly fileIconNamesType: boolean
   readonly order: readonly string[]
   readonly oneGroup: boolean
   readonly oneRow: boolean
@@ -91,8 +88,7 @@ function renderHistoryAttachmentGeometry(geometry: HistoryAttachmentGeometry): s
     `- source order: ${geometry.order.join(' > ')}`,
     `- one attachment group: ${String(geometry.oneGroup)}`,
     `- file icon dimensions: ${geometry.fileIconBox}`,
-    `- file icon color: ${geometry.fileIconColor}`,
-    `- file icon uses a solid fill: ${String(geometry.fileIconUsesSolidFill)}`,
+    `- file icon is a file-type image: ${String(geometry.fileIconNamesType)}`,
     `- file and image share one row: ${String(geometry.oneRow)}`,
     `- both cards are 64px high: ${String(geometry.equalHeight)}`,
     `- the image is a 64px tile: ${String(geometry.imageIsTile)}`,
@@ -141,11 +137,14 @@ describe('web e2e: generic file upload through the real assembly', () => {
     const input = page.locator('[data-composer-input]').first()
     await input.waitFor({ timeout: 10_000 })
     const modelTrigger = page.getByRole('button', { name: /^Select model, current/ })
+    // A wide desktop viewport opens the model inspector; the menu path is the compact one.
+    const restoreViewport = await useCompactModelMenu(page)
     await modelTrigger.click()
     await page.getByRole('menuitem', { name: /^Model\b/ }).click()
     await page.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash-Vision-Exp' }).click()
     await expect.poll(() => modelTrigger.getAttribute('aria-label'), { timeout: 10_000 })
       .toContain('DeepSeek-V4-Flash-Vision-Exp')
+    await restoreViewport()
     const imageBytes = await readFile(IMAGE_FIXTURE)
     // Pick through the composer's hidden file input: the upload RPC runs
     // immediately and the pending card appears before any prompt is typed.
@@ -157,19 +156,20 @@ describe('web e2e: generic file upload through the real assembly', () => {
     const rail = page.getByRole('group', { name: 'Pending attachments' })
     await expect.poll(() => rail.locator(':scope > *').count(), { timeout: 10_000 })
       .toBe(IMAGE_NAMES.length + 1)
-    await rail.locator('svg[viewBox="0 0 28 28"]').waitFor({ timeout: 15_000 })
+    // The file card's type icon is a Material file-type image, not an attached picture.
+    await rail.locator('img[data-material-icon]').waitFor({ timeout: 15_000 })
     const geometry = await rail.evaluate((element): DraftRailGeometry => {
       const cards = [...element.children] as HTMLElement[]
       const boxes = cards.map(card => card.getBoundingClientRect())
-      const imageWidth = boxes[cards.findIndex(card => card.querySelector('img') !== null)]?.width ?? 0
+      const picture = (card: Element): HTMLImageElement | null => card.querySelector('img:not([data-material-icon])')
+      const imageWidth = boxes[cards.findIndex(card => picture(card) !== null)]?.width ?? 0
       const fileCard = cards.find(card => card.querySelector('[title="poem.txt"]') !== null)!
       const fileWidth = fileCard.getBoundingClientRect().width
-      const fileIcon = fileCard.querySelector('svg[viewBox="0 0 28 28"]')!
+      const fileIcon = fileCard.querySelector('img[data-material-icon]')!
       return {
         fileIconBox: `${fileIcon.getBoundingClientRect().width} × ${fileIcon.getBoundingClientRect().height}`,
-        fileIconColor: getComputedStyle(fileIcon).color,
-        fileIconUsesSolidFill: fileIcon.querySelector('path')?.getAttribute('fill') === 'currentColor',
-        order: cards.map(card => card.querySelector('img')?.getAttribute('alt')
+        fileIconNamesType: (fileIcon.getAttribute('data-material-icon') ?? '') !== '',
+        order: cards.map(card => picture(card)?.getAttribute('alt')
           ?? card.querySelector<HTMLElement>('[title]')?.title ?? ''),
         oneGroup: document.querySelectorAll('[role="group"][aria-label="Pending attachments"]').length === 1,
         oneRow: boxes.every(box => Math.abs(box.top - (boxes[0]?.top ?? box.top)) < 0.5),
@@ -261,16 +261,16 @@ describe('web e2e: generic file upload through the real assembly', () => {
           : card
       })
       const boxes = renderedCards.map(card => card.getBoundingClientRect())
-      const imageIndex = cards.findIndex(card => card.querySelector('img') !== null)
+      const picture = (card: Element): HTMLImageElement | null => card.querySelector('img:not([data-material-icon])')
+      const imageIndex = cards.findIndex(card => picture(card) !== null)
       const fileIndex = cards.findIndex(card => card.getAttribute('title') === 'poem.txt')
       const imageBox = boxes[imageIndex]
       const fileBox = boxes[fileIndex]
-      const fileIcon = cards[fileIndex]!.querySelector('svg')!
+      const fileIcon = cards[fileIndex]!.querySelector('img[data-material-icon]')!
       return {
         fileIconBox: `${fileIcon.getBoundingClientRect().width} × ${fileIcon.getBoundingClientRect().height}`,
-        fileIconColor: getComputedStyle(fileIcon).color,
-        fileIconUsesSolidFill: fileIcon.querySelector('path')?.getAttribute('fill') === 'currentColor',
-        order: cards.map(card => card.getAttribute('title') ?? card.querySelector('img')?.getAttribute('alt') ?? ''),
+        fileIconNamesType: (fileIcon.getAttribute('data-material-icon') ?? '') !== '',
+        order: cards.map(card => card.getAttribute('title') ?? picture(card)?.getAttribute('alt') ?? ''),
         oneGroup: document.querySelectorAll('[data-message-attachments]').length === 1,
         oneRow: boxes.every(box => Math.abs(box.top - (boxes[0]?.top ?? box.top)) < 0.5),
         equalHeight: boxes.every(box => Math.abs(box.height - 64) < 0.5),

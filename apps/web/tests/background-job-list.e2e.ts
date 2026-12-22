@@ -77,11 +77,15 @@ describe.skipIf(MODE === 'record')('web e2e: background job list', () => {
     await scaffold?.close()
   })
 
-  it('shows a running background job in the session header without a refresh', async () => {
+  it('shows a running background job in the Overview without a refresh', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-background-job-running'))
-    // Polling for zero would pass at t=0 before delivery and prove nothing.
-    const trigger = page.getByRole('button', { name: '1 background job running' })
-    expect(await trigger.count()).toBe(0)
+    // The desktop Session header no longer carries a jobs button: running
+    // jobs are listed in the right Sidebar's Overview, under Background Tasks.
+    const tasks = page.locator('[data-overview-row-id="tasks"]')
+    const count = tasks.locator('[title$="running"]')
+    await tasks.waitFor({ timeout: 15_000 })
+    // Polling for one would pass only after delivery; read the empty state first.
+    expect(await count.textContent()).toBe('0')
 
     const started = await scaffold.ctx.tools.execute({
       signal: new AbortController().signal,
@@ -95,13 +99,15 @@ describe.skipIf(MODE === 'record')('web e2e: background job list', () => {
     if (matched === null) throw new Error(`background bash reported no job id: ${reported}`)
     jobId = JobId(matched[0])
 
-    await trigger.waitFor({ timeout: 15_000 })
-    await trigger.click()
+    await expect.poll(() => count.getAttribute('title'), { timeout: 15_000 }).toBe('1 background job running')
+    expect(await count.textContent()).toBe('1')
+    if (await tasks.getAttribute('aria-expanded') !== 'true') await tasks.click()
     const row = page.getByRole('list', { name: 'Background jobs' }).getByRole('listitem').first()
     await row.waitFor({ timeout: 10_000 })
     await expect.poll(() => row.textContent()).toContain(COMMAND)
+    expect(await row.getAttribute('data-job-status')).toBe('running')
 
-    const snapshot = await captureStableAria(page, '[class*="menu"]', scaffold.workspaceCwd)
+    const snapshot = await captureStableAria(page, '[data-overview-section="tasks"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(RUNNING_EXPECTED, snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
@@ -111,10 +117,14 @@ describe.skipIf(MODE === 'record')('web e2e: background job list', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-background-job-settled'))
     expect(scaffold.ctx.jobs.kill(jobId, agent, 'web e2e cancellation')).toBe('requested')
 
-    const idle = page.getByRole('button', { name: '1 background job', exact: true })
-    await idle.waitFor({ timeout: 20_000 })
+    const row = page.getByRole('list', { name: 'Background jobs' }).getByRole('listitem').first()
+    await expect.poll(() => row.getAttribute('data-job-status'), { timeout: 20_000 }).toBe('killed')
+    await expect.poll(() => row.textContent()).toContain('cancelled')
+    const count = page.locator('[data-overview-row-id="tasks"] [title$="running"]')
+    expect(await count.getAttribute('title')).toBe('0 background jobs running')
+    expect(await count.textContent()).toBe('1')
 
-    const snapshot = await captureStableAria(page, '[class*="menu"]', scaffold.workspaceCwd)
+    const snapshot = await captureStableAria(page, '[data-overview-section="tasks"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(SETTLED_EXPECTED, snapshot, MODE)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])

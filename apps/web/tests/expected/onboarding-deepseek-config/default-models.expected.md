@@ -16,6 +16,9 @@
     - button "Agent presets":
       - img
       - text: Agent presets
+    - button "Personalization":
+      - img
+      - text: Personalization
   - button "Open configuration file"
   - button "Close":
     - img

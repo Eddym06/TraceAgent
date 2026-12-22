@@ -51,6 +51,7 @@ import * as systemFlock from './external_packages/node-addon-system-flock.ts'
 import * as koffi from './external_packages/koffi.ts'
 import * as nodePty from './external_packages/node-pty.ts'
 import * as piAi from './external_packages/pi-ai.ts'
+import * as playwrightCore from './external_packages/playwright-core.ts'
 import * as ripgrep from './external_packages/ripgrep.ts'
 import * as claudeAgentSdk from './external_packages/claude-agent-sdk.ts'
 import * as sharp from './external_packages/sharp.ts'
@@ -95,6 +96,7 @@ const EXTERNALS: Record<string, StaticModuleFactory> = {
   'koffi': () => koffi,
   'sharp': () => sharp,
   'node-pty': () => nodePty,
+  'playwright-core': () => playwrightCore,
   'ws': () => ws,
   '@vscode/ripgrep': () => ripgrep,
   '@earendil-works/pi-ai': () => piAi,

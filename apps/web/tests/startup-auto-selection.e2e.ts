@@ -42,18 +42,22 @@ describe('web e2e: startup auto-selection', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-first-workspace-stable-tree'))
     await page.locator(`${ROOT_PHASE}[data-phase="hero"]`).waitFor({ timeout: 15_000 })
     const headline = page.getByText('Every step, traced', { exact: true })
-    // The headline text sits in its own span inside the title group; the fish
-    // hitbox precedes the group, not the text span.
-    const fishHitbox = headline.locator('xpath=../preceding-sibling::span[1]')
-    const fish = fishHitbox.locator('svg')
-    expect(await fish.evaluate(node => getComputedStyle(node).color))
-      .toBe(await headline.evaluate(node => getComputedStyle(node).color))
-    await fishHitbox.hover()
-    expect(await fish.evaluate(node => getComputedStyle(node).animationName)).not.toBe('none')
+    // The headline text sits in its own span inside the title group; the brand
+    // mark precedes the group. The headline text wears the brand gradient
+    // (transparent ink clipped to its background), so the mark matches the
+    // headline block's own ink. The mark draws itself once when the hero
+    // appears (EmptyHero's TraceGlyph); it has no hover animation any more.
+    const markSeat = headline.locator('xpath=../preceding-sibling::span[1]')
+    const mark = markSeat.locator('svg').first()
+    const headlineBlock = headline.locator('xpath=ancestor::*[contains(@class, "headline")][1]')
+    expect(await mark.evaluate(node => getComputedStyle(node).color))
+      .toBe(await headlineBlock.evaluate(node => getComputedStyle(node).color))
+    // The inert editor shares the chip's "Choose workspace" label and comes
+    // first in the DOM, so the chip is named by its button role.
     await page.evaluate(() => {
       const refs = {
         root: document.querySelector('div[data-phase="hero"]'),
-        workspaceChip: document.querySelector('[aria-label="Choose workspace"]'),
+        workspaceChip: document.querySelector('button[aria-label="Choose workspace"]'),
         scrollBody: document.querySelector('[data-conversation-scroll]'),
         composerSeat: document.querySelector('[data-composer-seat]'),
         composer: document.querySelector('[data-composer-input]'),
@@ -71,7 +75,7 @@ describe('web e2e: startup auto-selection', () => {
       return {
         phase: document.querySelector('div[data-phase]')?.getAttribute('data-phase'),
         root: document.querySelector('div[data-phase="hero"]') === before.root,
-        workspaceChip: document.querySelector('[aria-label="Choose workspace"]') === before.workspaceChip,
+        workspaceChip: document.querySelector('button[aria-label="Choose workspace"]') === before.workspaceChip,
         scrollBody: document.querySelector('[data-conversation-scroll]') === before.scrollBody,
         composerSeat: document.querySelector('[data-composer-seat]') === before.composerSeat,
         composer: document.querySelector('[data-composer-input]') === before.composer,

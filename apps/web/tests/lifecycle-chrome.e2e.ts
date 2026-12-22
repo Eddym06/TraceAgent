@@ -13,7 +13,7 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import type { Browser, Page, WebSocketRoute } from 'playwright'
+import type { Browser, Locator, Page, WebSocketRoute } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished } from 'vitest'
 import type { SessionEvent } from '@eddym06/traceagent-session'
@@ -43,6 +43,26 @@ const MODE = webSnapshotMode()
 
 const PROMPT = 'Reply with the single word LIGHTHOUSE and stop.'
 const REPLAY_PACE_MS = 100
+
+/**
+ * Read an element's box once it stops moving: two readings an animation frame
+ * apart must agree, so an opening transition is not measured mid-flight.
+ * @param target - element to measure.
+ * @returns its settled box, or null when it is not rendered.
+ */
+async function settledBox(target: Locator): Promise<{ x: number; y: number; width: number; height: number } | null> {
+  let previous = await target.boundingBox()
+  await expect.poll(async () => {
+    await target.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)))
+    const next = await target.boundingBox()
+    const same = previous !== null && next !== null
+      && previous.x === next.x && previous.y === next.y
+      && previous.width === next.width && previous.height === next.height
+    previous = next
+    return same
+  }, { timeout: 5_000, interval: 50 }).toBe(true)
+  return previous
+}
 
 describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', () => {
   let scaffold: WebScaffold
@@ -89,19 +109,31 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     expect(snapshot).toContain('text: Commands')
     expect(snapshot).not.toContain('text: Skills')
     expect(snapshot).not.toContain('text: Subagents')
-    const launchedBox = await menu.boundingBox()
+    // The menu and the hero composer both animate into place, so each box is
+    // read once it holds still across animation frames.
+    const launchedBox = await settledBox(menu)
+    // The hero composer moves once it holds a draft, so the two menus are
+    // compared where they sit against the composer card they are pinned to,
+    // not against the page (the editor inside the card shifts with a draft).
+    const card = page.locator('[data-composer-card]').first()
+    const launchedInput = await settledBox(card)
     await page.locator('[data-composer-input]').first().press('Escape')
     await expect.poll(() => menu.count()).toBe(0)
     await writeComposerDraft(page, input, '/')
     await menu.getByRole('option').first().waitFor({ timeout: 10_000 })
     await menu.getByRole('status').waitFor({ state: 'hidden', timeout: 10_000 })
-    const typedBox = await menu.boundingBox()
+    const typedBox = await settledBox(menu)
+    const typedInput = await settledBox(card)
     expect(launchedBox).not.toBeNull()
     expect(typedBox).not.toBeNull()
-    expect(Math.abs(launchedBox!.x - typedBox!.x)).toBeLessThan(1)
+    expect(launchedInput).not.toBeNull()
+    expect(typedInput).not.toBeNull()
+    const boxes = JSON.stringify({ launchedBox, launchedInput, typedBox, typedInput })
+    expect(Math.abs((launchedBox!.x - launchedInput!.x) - (typedBox!.x - typedInput!.x)), boxes).toBeLessThan(1)
     expect(Math.abs(
-      launchedBox!.y + launchedBox!.height - typedBox!.y - typedBox!.height,
-    )).toBeLessThan(1)
+      (launchedBox!.y + launchedBox!.height - launchedInput!.y)
+        - (typedBox!.y + typedBox!.height - typedInput!.y),
+    ), boxes).toBeLessThan(1)
     await writeComposerDraft(page, input, '/cpt')
     await expect.poll(() => menu.getByRole('option').allTextContents()).toEqual([
       'CompactCompact older conversation history',
@@ -205,7 +237,8 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       await activePage.getByRole('button', { name: 'Add files or run commands' }).click()
       const menu = activePage.getByRole('listbox', { name: 'Trigger suggestions' })
       await menu.waitFor({ timeout: 10_000 })
-      await menu.getByRole('option', { name: 'Plan Enter or leave plan mode' }).click()
+      // The plus launcher lists each row by its slash command, not its description.
+      await menu.getByRole('option', { name: 'Plan /plan' }).click()
       await expect.poll(() => input.textContent()).toBe('/plan ')
       await input.press('Enter')
       const planButton = activePage.getByRole('button', { name: 'Plan mode on, press to turn off' })
@@ -288,17 +321,18 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       try {
         await input.press('Enter')
         if (MODE !== 'record') {
-          const liveTail = page.locator('[data-variant="think"][data-state="running"] [data-follow-end]')
-          await expect.poll(async () => {
-            if (await liveTail.count() !== 1) return false
-            return await liveTail.evaluate((element) => {
-              const text = element.firstElementChild
-              if (!(text instanceof HTMLElement)) return false
-              const viewport = element.getBoundingClientRect()
-              const content = text.getBoundingClientRect()
-              return content.width > viewport.width && Math.abs(content.right - viewport.right) <= 1
-            })
-          }, { timeout: 10_000, interval: 10 }).toBe(true)
+          // While the Turn runs, its live segment pill narrates the thinking
+          // and the reasoning text is not laid out at all (a step holding only
+          // folded reasoning leaves no row behind), at this phone width as on
+          // desktop. The stream is held right after the reasoning, so the pill
+          // is read while the reasoning is the newest activity.
+          const livePill = page.locator('[data-turn-segment][data-live="true"]').first()
+          await livePill.waitFor({ timeout: 10_000 })
+          await expect.poll(() => livePill.textContent(), { timeout: 10_000 }).toMatch(/Thinking/)
+          expect(await page.locator('[data-variant="think"]').count()).toBe(0)
+          const pillBox = await livePill.boundingBox()
+          expect(pillBox).not.toBeNull()
+          expect(pillBox!.x + pillBox!.width).toBeLessThanOrEqual(480)
         }
         observedReasoning.resolve(undefined)
         return await settled
@@ -464,7 +498,7 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
       await compareOrRefreshGolden(CONNECTION_ERROR_EXPECTED, snapshot, MODE)
       const style = await indicator.evaluate((element) => {
         const probe = document.createElement('span')
-        probe.style.color = 'var(--ta-warn-label)'
+        probe.style.color = 'var(--ta-state-waiting-text)'
         probe.style.backgroundColor = 'var(--ta-warn-soft)'
         document.body.append(probe)
         const actual = getComputedStyle(element)

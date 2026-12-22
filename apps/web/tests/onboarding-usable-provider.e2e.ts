@@ -44,16 +44,15 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
 
   it('closes the setup card without discarding the add card beside it', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-onboarding-setup-card-cancel'))
-    const credentialStep = page.getByRole('dialog', { name: CREDENTIAL_STEP })
-    await credentialStep.waitFor({ timeout: 15_000 })
-    await credentialStep.getByRole('button', { name: 'Configure later' }).click()
-    await credentialStep.waitFor({ state: 'detached', timeout: 15_000 })
+    // First launch no longer takes over with an API-key step
+    // (.agents/notes/implemented/feature/2026-10-28-remove-api-key-onboarding.md):
+    // the app stays usable and the DeepSeek setup card waits in Models.
+    expect(await page.getByRole('dialog', { name: CREDENTIAL_STEP }).count()).toBe(0)
+    expect(await page.locator('#root').evaluate(root => (root as HTMLElement).inert)).toBe(false)
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const settings = page.getByRole('dialog', { name: 'Settings' })
     await settings.waitFor({ timeout: 10_000 })
-    // Dismissing the onboarding step leaves Settings closed, so enter the
-    // Models section explicitly before exercising its normal cards.
     await settings.getByRole('button', { name: 'Models' }).click()
     const setupKey = settings.getByRole('textbox', { name: 'API key', exact: true })
     await setupKey.waitFor({ timeout: 10_000 })
@@ -89,7 +88,7 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
     onTestFailed(() => saveFailureShot(page, 'web-e2e-onboarding-other-provider'))
     const settings = page.getByRole('dialog', { name: 'Settings' })
     await settings.getByRole('textbox', { name: 'API key', exact: true }).fill('sk-e2e-minimax')
-    await settings.getByRole('button', { name: 'Save', exact: true }).click()
+    await settings.getByRole('button', { name: 'Apply', exact: true }).click()
     await settings.getByText('Saved minimax-cn.', { exact: true }).waitFor({ timeout: 15_000 })
 
     // Only minimax-cn is reachable; DeepSeek still holds no credential.
@@ -103,8 +102,7 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
     await page.reload({ waitUntil: 'load' })
     acknowledgeReloadConnectionLoss(tripwire, warningsBefore)
     await page.waitForSelector('[class*="frame"]', { timeout: 15_000 })
-    // The regression: the step read only the official route's credential, so a
-    // fully configured user was taken over on every blank session.
+    // Nothing takes over a configured user on a blank session.
     await expect.poll(
       async () => page.getByRole('dialog', { name: CREDENTIAL_STEP }).count(),
       { timeout: 10_000 },

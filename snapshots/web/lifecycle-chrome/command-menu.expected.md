@@ -1,14 +1,17 @@
 - listbox "Trigger suggestions":
   - text: Add
-  - option "File" [selected]
-  - option "Goal Set or view the goal for a long-running task"
-  - option "Plan Enter or leave plan mode"
-  - option "Feedback Record feedback about this session"
+  - option "File /file" [selected]
+  - option "Goal /goal"
+  - option "Plan /plan"
+  - option "Feedback /feedback"
   - text: Commands
-  - option "Compact Compact older conversation history"
-  - option "Permission Switch the permission preset (sandbox mode + approval policy)"
-  - option "Model Select the model for this conversation"
-  - option "MCP Manage MCP servers"
-  - option "Skills skill Manage skills"
-  - option "Export Download this Session log as a ZIP archive"
-  - option "Sandbox List or revoke outside-workspace read approvals for this session"
+  - option "Compact /compact"
+  - option "Permission /permission"
+  - option "Model /model"
+  - option "MCP /mcp"
+  - option "Skills /skill"
+  - option "Export /export"
+  - option "autonomy /autonomy"
+  - option "limits /limits"
+  - option "Sandbox /sandbox"
+  - option "Memory /memory"

@@ -54,7 +54,9 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
     await mkdir(DIR, { recursive: true })
     scaffold = await launchWebScaffold({
       extraOverlayPath: fileURLToPath(new URL('./present.overlay.yml', import.meta.url)),
-      agentPresets: { roots: [], default: 'ptc' }, compareReplaySession: true,
+      // PTC is a tools mode: the retired PTC preset resolves to Agent, which
+      // offers no run_code, so the mode is set on the tools plugin directly.
+      toolsMode: 'ptc', compareReplaySession: true,
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE }),
     })
     disposeApproval = scaffold.ctx.on('approval/request', () => Promise.resolve('allowed-once'), { prepend: true })
@@ -137,7 +139,9 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
       }
       expect(await opened()).toHaveLength(beforePreview)
       expect(downloads).toEqual([])
-      await page.getByRole('button', { name: 'Collapse right sidebar', exact: true }).click()
+      // Both the header's corner toggle and the panel's own strip toggle are
+      // named "Collapse right sidebar"; use the panel's own control.
+      await page.locator('[data-sidebar-right-toggle]').click()
       const beforeReveal = (await opened()).length
       await row.getByRole('button', { name: 'More file actions for report.txt', exact: true }).click()
       const revealResponse = page.waitForResponse(response => response.url().includes('action=reveal') && response.request().method() === 'POST')
@@ -220,7 +224,8 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
           report.querySelector<HTMLButtonElement>('button[aria-label="Open report.txt in sidebar"]'),
           'report open action',
         )
-        const icon = requiredElement(report.querySelector<SVGElement>('svg'), 'report icon')
+        // The file glyph is a served Material Icon Theme image, not an inline SVG.
+        const icon = requiredElement(report.querySelector<HTMLImageElement>('img'), 'report icon')
         const secondCard = requiredElement(cards[1], 'second card')
         const answerRect = answer.getBoundingClientRect()
         const presentedRect = presentedRoot.getBoundingClientRect()
@@ -252,7 +257,13 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
       expect(geometry.descriptionFontSize).toBe('10px')
       expect(geometry.openFontSize).toBe('12px')
       await page.setViewportSize({ width: 480, height: 900 })
+      // Crossing into the phone presentation lays the transcript out again;
+      // read the row once it is mounted in the new layout.
       const row = page.locator('[data-presented-files-row]')
+      await row.waitFor({ timeout: 10_000 })
+      await page.evaluate(async () => {
+        await Promise.allSettled(document.getAnimations().map(animation => animation.finished))
+      })
       await row.scrollIntoViewIfNeeded()
       for (const card of await row.getByRole('button').all()) {
         const bounds = await card.boundingBox()

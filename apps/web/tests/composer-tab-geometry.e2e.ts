@@ -131,6 +131,17 @@ async function showTab(page: Page, tab: 'Chat' | 'Trajectory'): Promise<void> {
   await page.getByRole('tab', { name: tab, exact: true }).click()
   if (tab === 'Trajectory') await page.getByLabel('Trajectory timeline').waitFor({ timeout: 30_000 })
   else await page.locator('[data-conversation-scroll] [data-chat-anchor-key]:visible').first().waitFor({ timeout: 30_000 })
+  // Switching tabs fades the view area in and lets it rise 10px into place
+  // (ConversationSession). While it rises, its box reaches past the scroller's
+  // bottom and the scroller briefly shows a bar, so wait for that transition
+  // to end before reading anything.
+  await page.evaluate(async () => {
+    const host = document.querySelector('[data-conversation-scroll]')
+    // Finite ones only: a spinner loops forever and would never settle.
+    const running = (host === null ? [] : host.getAnimations({ subtree: true }))
+      .filter(animation => Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)))
+    await Promise.all(running.map(animation => animation.finished.catch(() => undefined)))
+  })
   // Both measurements are taken after a paint, so a rectangle read mid-transition
   // cannot be reported as a shift the cascade did not cause.
   await page.evaluate(() => new Promise<void>((settle) => {

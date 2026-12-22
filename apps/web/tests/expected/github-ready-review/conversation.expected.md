@@ -1,54 +1,81 @@
 - tree "Sessions":
-  - treeitem "{{workspace}}" [expanded]:
-    - img
-    - text: {{workspace}}
-  - treeitem "Review Eddym06/TraceAgent#314 Session actions for Review Eddym06/TraceAgent#314" [selected]:
-    - text: Review Eddym06/TraceAgent#314
-    - button "Session actions for Review Eddym06/TraceAgent#314":
+  - group "{{workspace}}":
+    - treeitem "{{workspace}}" [expanded]:
       - img
+      - img
+      - text: {{workspace}}
+    - treeitem "Review Eddym06/TraceAgent#314 Session actions for Review Eddym06/TraceAgent#314" [selected]:
+      - text: Review Eddym06/TraceAgent#314
+      - button "Session actions for Review Eddym06/TraceAgent#314":
+        - img
 
 ---
 
-- banner:
+- main:
   - navigation "Session hierarchy":
     - button "Review Eddym06/TraceAgent#314" [disabled]
-  - img
-  - text: Standard mode
-  - button "More actions":
+  - button "Download session log":
     - img
   - button "Open right sidebar":
     - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
-- button "System prompt":
+  - paragraph: "Review complete: no actionable findings."
+  - button "Copy":
+    - img
+  - button "Good response":
+    - img
+  - button "Bad response":
+    - img
+  - button "Branch into a new conversation":
+    - img
+  - button "Ran for {{duration}}":
+    - img
+    - text: Ran for {{duration}}
+  - text: {{clock}}
+  - textbox "Message or run a task, / commands, @ files or sessions"
+  - button "Add files or run commands":
+    - img
+  - 'button "Mode: Agent"'
+  - button "Remote control":
+    - img
+  - button "Select model, current github-webhook-review-test/reply":
+    - text: github-webhook-review-test/reply
+    - img
+  - button "Dictate"
+  - button "Send message" [disabled]
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
+  - button "1 turn 1 step":
+    - img
+    - text: 1 turn 1 step
   - img
-  - img
-  - text: System prompt
-- button "Thought for a while":
-  - text: Thought for a while
-  - img
-- paragraph: "Review complete: no actionable findings."
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- button "Ran for {{duration}}":
-  - img
-  - text: Ran for {{duration}}
-- text: {{clock}}
-- textbox "Message or run a task, / commands, @ files or sessions"
-- button "Add files or run commands":
-  - img
-- 'button "Access mode, current: Read Only"': Read Only
-- button "Select model, current github-webhook-review-test/reply":
-  - text: github-webhook-review-test/reply
-  - img
-- button "Send message" [disabled]
-- button "1 turn 1 step":
-  - img
-  - text: 1 turn 1 step
+  - text: In place · undoable
+  - complementary "Overview":
+    - button "Overview" [expanded]:
+      - img
+      - text: Overview
+      - img
+    - menuitem "Review":
+      - img
+      - text: Review
+    - menuitem "Files":
+      - img
+      - text: Files
+    - menuitem "Git Control":
+      - img
+      - text: Git Control
+    - menuitem "Terminal":
+      - img
+      - text: Terminal
+    - menuitem "Context":
+      - text: Context
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
+    - menuitem "Background Tasks 0":
+      - img
+      - text: Background Tasks 0
+      - img
