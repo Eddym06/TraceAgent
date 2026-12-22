@@ -300,7 +300,20 @@ describe('web e2e: assistant IconActions wait for the turn to end', () => {
     await expect.poll(() => page.getByText('DONE', { exact: true }).count(), { timeout: 10_000 }).toBe(1)
     const process = page.locator('[data-turn-process]')
     await expect.poll(() => process.count(), { timeout: 10_000 }).toBe(1)
-    expect(await process.getAttribute('aria-expanded')).toBe('true')
+    // The settled Turn keeps its segment pills under the header, so the
+    // segment the reader opened while it ran stays open on its own: the
+    // focused tool row neither folds away nor loses focus, and the header
+    // itself stays closed.
+    const owningPill = await toolSeat.evaluate((element) => {
+      let seat = element.nextElementSibling
+      while (seat !== null && !(seat instanceof HTMLElement && seat.dataset.segmentPill !== undefined)) seat = seat.nextElementSibling
+      return seat instanceof HTMLElement ? seat.dataset.segmentPill : undefined
+    })
+    expect(owningPill).toBeDefined()
+    expect(await page.locator(`[data-segment-pill="${owningPill}"] [data-turn-segment]`).getAttribute('aria-expanded'))
+      .toBe('true')
+    expect(await process.getAttribute('aria-expanded')).toBe('false')
+    expect(await tool.isVisible()).toBe(true)
     expect(await tool.evaluate(element => element.ownerDocument.activeElement === element)).toBe(true)
     const focused = await captureStableAria(page, '[class*="centerCol"]', scaffold!.workspaceCwd)
     await compareOrRefreshGolden(FOCUSED_EXPECTED, focused, MODE)
