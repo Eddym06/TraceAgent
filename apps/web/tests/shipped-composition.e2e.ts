@@ -91,6 +91,7 @@ const EXPECTED_TOOLS = [
   'patch',
   'ports',
   'present',
+  'profile_update',
   'propose_next_actions',
   'ralph',
   'read',
