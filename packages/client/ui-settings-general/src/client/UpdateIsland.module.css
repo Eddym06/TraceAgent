@@ -17,17 +17,120 @@
 }
 
 .island {
-  width: min(580px, 100%);
-  display: flex;
-  flex-direction: column;
+  width: min(940px, 100%);
+  max-height: min(760px, 86vh);
+  display: grid;
+  grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
   border-radius: var(--ta-modal-radius);
   border: 0.5px solid var(--ta-line-3);
   background: var(--ta-surface-1);
   color: var(--ta-ink);
-  box-shadow: 0 24px 56px oklch(0 0 0 / 0.34);
+  box-shadow:
+    var(--ta-lg-rim),
+    0 28px 64px oklch(0 0 0 / 0.42);
   overflow: hidden;
   transform-origin: center center;
   animation: island-enter 260ms var(--ta-ease-enter) both;
+}
+
+.island[data-has-media='false'] {
+  width: min(600px, 100%);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.contentColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 0.5px solid var(--ta-line-2);
+}
+
+.island[data-has-media='false'] .contentColumn {
+  border-right: none;
+}
+
+.mediaColumn {
+  position: relative;
+  min-width: 0;
+  min-height: 440px;
+  background: var(--ta-canvas);
+  overflow: hidden;
+}
+
+.mediaAsset {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mediaVignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 72%, oklch(0 0 0 / 0.42) 100%);
+}
+
+.mediaControls {
+  position: absolute;
+  right: var(--ta-space-3);
+  bottom: var(--ta-space-3);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mediaCtrlBtn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.5px solid oklch(1 0 0 / 0.22);
+  border-radius: var(--ta-radius-pill);
+  corner-shape: round;
+  background: oklch(0.12 0 0 / 0.62);
+  color: oklch(0.96 0 0);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 140ms var(--ta-ease-out), background-color 140ms ease;
+}
+
+.mediaCtrlBtn:hover {
+  background: oklch(0.18 0 0 / 0.80);
+}
+
+.mediaCtrlBtn:active {
+  transform: scale(0.92);
+}
+
+.mediaCtrlBtn:focus-visible {
+  outline: var(--ta-ring-width) solid var(--ta-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .island {
+    width: min(560px, 100%);
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .contentColumn {
+    border-right: none;
+    border-bottom: 0.5px solid var(--ta-line-2);
+  }
+
+  .mediaColumn {
+    min-height: 320px;
+    aspect-ratio: 9 / 12;
+  }
 }
 
 .island[data-closing='true'] {
@@ -123,8 +226,9 @@
 }
 
 .body {
+  flex: 1 1 auto;
   padding: var(--ta-space-5);
-  max-height: 58vh;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;

@@ -4,12 +4,31 @@ import { IconCloseOutline16, Portal } from '@eddym06/traceagent-client-ui-primit
 import type { SettingsKey } from './locales.ts'
 import css from './UpdateIsland.module.css'
 
+/** Optional visual showcase rendered in the right column of {@link UpdateIsland}. */
+export interface ReleaseNotesMedia {
+  type: 'video' | 'gif' | 'image'
+  src: string
+  /** Optional alternate video source (for example MP4 alongside WebM). */
+  fallbackSrc?: string
+  poster?: string
+  alt?: string
+}
+
 /** Release notes payload rendered inside {@link UpdateIsland}. */
 export interface ReleaseNotesPayload {
   file: string
   version: string
   markdown: string
   updatedAt?: string
+  media?: ReleaseNotesMedia | null
+}
+
+/** Default vertical showcase film shipped for the current TraceAgent release. */
+const DEFAULT_RELEASE_MEDIA: ReleaseNotesMedia = {
+  type: 'video',
+  src: '/release-media/traceagent-v1.10.0-glass.webm',
+  fallbackSrc: '/release-media/traceagent-v1.10.0-glass.mp4',
+  poster: '/release-media/traceagent-v1.10.0-glass-poster.jpg',
 }
 
 /** Custom browser event name to open {@link UpdateIsland} on demand. */
@@ -120,11 +139,18 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
   const [updating, setUpdating] = useState(false)
   const [hasSessionCorner, setHasSessionCorner] = useState(false)
   const [applyFailure, setApplyFailure] = useState<string | null>(null)
+  const [mediaFailed, setMediaFailed] = useState(false)
+  const [muted, setMuted] = useState(true)
+  const [playing, setPlaying] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
   // Notes the user already closed stay closed even if a poll answers before the host
   // has persisted the dismissal (or the dismissal request failed).
   const dismissed = useRef(new Set<string>())
   const closeTimer = useRef<number | undefined>(undefined)
   const closeButton = useRef<HTMLButtonElement | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
 
   useEffect(() => {
     let active = true
@@ -285,6 +311,24 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
 
   const versionBadge = notes.version ? `v${notes.version}` : t('updater.island.badge')
   const footerText = t('updater.island.badge')
+  const media = mediaFailed ? null : (notes.media ?? DEFAULT_RELEASE_MEDIA)
+  const togglePlay = () => {
+    const video = videoRef.current
+    if (!video) return
+    if (video.paused) {
+      void video.play().catch(() => { /* Autoplay blocked by host policy. */ })
+      setPlaying(true)
+    } else {
+      video.pause()
+      setPlaying(false)
+    }
+  }
+  const toggleMute = () => {
+    const video = videoRef.current
+    const nextMuted = !muted
+    if (video) video.muted = nextMuted
+    setMuted(nextMuted)
+  }
 
   return (
     <Portal>
@@ -292,42 +336,120 @@ export function UpdateIsland({ t }: { t: (key: SettingsKey) => string }): ReactN
         <section
           className={css.island}
           data-closing={closing ? 'true' : undefined}
+          data-has-media={media === null ? 'false' : 'true'}
           data-testid="update-island"
           role="dialog"
           aria-modal="true"
           aria-label={t('updater.island.title')}
         >
-          <header className={css.header}>
-            <div className={css.headerMeta}>
-              <span className={css.pulse} aria-hidden="true" />
-              <span className={css.badge}>{versionBadge}</span>
-              <h2 className={css.title}>{t('updater.island.title')}</h2>
-            </div>
-            <button
-              ref={closeButton}
-              type="button"
-              className={css.closeBtn}
-              aria-label={t('updater.island.close')}
-              onClick={handleClose}
-            >
-              <IconCloseOutline16 size={14} />
-            </button>
-          </header>
+          <div className={css.contentColumn}>
+            <header className={css.header}>
+              <div className={css.headerMeta}>
+                <span className={css.pulse} aria-hidden="true" />
+                <span className={css.badge}>{versionBadge}</span>
+                <h2 className={css.title}>{t('updater.island.title')}</h2>
+              </div>
+              <button
+                ref={closeButton}
+                type="button"
+                className={css.closeBtn}
+                aria-label={t('updater.island.close')}
+                onClick={handleClose}
+              >
+                <IconCloseOutline16 size={14} />
+              </button>
+            </header>
 
-          <div className={css.body}>
-            {renderMarkdownBlocks(notes.markdown, t('updater.island.empty'))}
+            <div className={css.body}>
+              {renderMarkdownBlocks(notes.markdown, t('updater.island.empty'))}
+            </div>
+
+            <footer className={css.footer}>
+              <span className={css.fileLabel}>{footerText}</span>
+              <button
+                type="button"
+                className={css.exitBtn}
+                onClick={handleClose}
+              >
+                {t('updater.island.exit')}
+              </button>
+            </footer>
           </div>
 
-          <footer className={css.footer}>
-            <span className={css.fileLabel}>{footerText}</span>
-            <button
-              type="button"
-              className={css.exitBtn}
-              onClick={handleClose}
-            >
-              {t('updater.island.exit')}
-            </button>
-          </footer>
+          {media !== null && (
+            <aside className={css.mediaColumn} data-testid="update-island-media">
+              {media.type === 'video' ? (
+                <>
+                  <video
+                    ref={videoRef}
+                    className={css.mediaAsset}
+                    autoPlay={playing}
+                    loop
+                    muted={muted}
+                    playsInline
+                    preload="metadata"
+                    poster={media.poster}
+                    aria-label={media.alt ?? t('updater.island.mediaAlt')}
+                    onPlay={() => { setPlaying(true) }}
+                    onPause={() => { setPlaying(false) }}
+                    onError={() => { setMediaFailed(true) }}
+                  >
+                    <source src={media.src} type="video/webm" />
+                    {media.fallbackSrc !== undefined && (
+                      <source src={media.fallbackSrc} type="video/mp4" />
+                    )}
+                  </video>
+                  <div className={css.mediaControls}>
+                    <button
+                      type="button"
+                      className={css.mediaCtrlBtn}
+                      aria-label={t(playing ? 'updater.island.pause' : 'updater.island.play')}
+                      aria-pressed={!playing}
+                      onClick={togglePlay}
+                    >
+                      {playing ? (
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                          <rect x="3.5" y="2.5" width="3.2" height="11" rx="1" />
+                          <rect x="9.3" y="2.5" width="3.2" height="11" rx="1" />
+                        </svg>
+                      ) : (
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                          <path d="M4.2 2.4a.6.6 0 0 0-.9.52v10.16a.6.6 0 0 0 .9.52l8.6-5.08a.6.6 0 0 0 0-1.04L4.2 2.4Z" />
+                        </svg>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      className={css.mediaCtrlBtn}
+                      aria-label={t(muted ? 'updater.island.unmute' : 'updater.island.mute')}
+                      aria-pressed={muted}
+                      onClick={toggleMute}
+                    >
+                      {muted ? (
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h2.4L9 3v10L5.4 10H3z" />
+                          <path d="M11.5 6l3 4m0-4l-3 4" />
+                        </svg>
+                      ) : (
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h2.4L9 3v10L5.4 10H3z" />
+                          <path d="M11.5 5.2a4 4 0 0 1 0 5.6" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <img
+                  className={css.mediaAsset}
+                  src={media.src}
+                  alt={media.alt ?? t('updater.island.mediaAlt')}
+                  onError={() => { setMediaFailed(true) }}
+                />
+              )}
+              <div className={css.mediaVignette} aria-hidden="true" />
+            </aside>
+          )}
         </section>
       </div>
     </Portal>
