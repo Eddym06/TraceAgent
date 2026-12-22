@@ -18,6 +18,7 @@ import type { ChangeEvent, CSSProperties, KeyboardEvent, MouseEvent, ReactNode }
 import clsx from 'clsx'
 import {
   IconPlusOutline16, IconWarningOutline16, Toast, Tooltip,
+  rememberPaste,
 } from '@eddym06/traceagent-client-ui-primitives'
 // Type-only: the `plan` projection key merge (the TodoDock posture — the
 // composer reads a host-computed value; the domain owns the key).
@@ -322,6 +323,7 @@ export const InputBar = memo(function InputBar({
       intakeFiles: (files) => { gate.current.intakeFiles(files) },
       pasteText: (text) => {
         if (gate.current.machineBusy || gate.current.locked) return
+        rememberPaste(text)
         keyboard.paste(text)
       },
     })

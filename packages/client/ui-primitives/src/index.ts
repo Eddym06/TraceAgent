@@ -58,6 +58,7 @@ export type {
   CodeFileType, FileType, FileTypeIconProps, FileTypeKind, FileTypeProjectContext,
 } from './FileTypeIcon.tsx'
 export { projectUserText, type UserTextReferences } from './user-text.tsx'
+export { markPasted, rememberPaste, splitPasted, type PastedSegment } from './pasted-text.ts'
 export { Tooltip } from './Tooltip.tsx'
 export type { TooltipSide } from './Tooltip.tsx'
 export { Toast } from './Toast.tsx'

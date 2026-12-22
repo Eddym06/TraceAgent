@@ -84,7 +84,8 @@ export async function learnProfile(ctx: Context, session: Session, typed: readon
   if (route === undefined || typed.length === 0 || !profileEnabled(store)) return
   const input = JSON.stringify({
     profile: Object.fromEntries(readProfile(store).map(trait => [trait.dimension, trait.value])),
-    messages: typed.join('\n\n').slice(0, MAX_INPUT_CHARS),
+    // Pasted blocks are material they brought, never evidence about them.
+    messages: typed.join('\n\n').replace(/<pasted_content>[\s\S]*?<\/pasted_content>/gu, '[pasted text]').slice(0, MAX_INPUT_CHARS),
   })
   const messages: Message[] = [createUserMessage({
     content: [{ type: 'text', text: input }],
