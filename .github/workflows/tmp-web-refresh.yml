@@ -1,0 +1,89 @@
+# TEMPORARY: refresh the web e2e goldens on a hosted runner that has Chromium.
+# Runs only on pushes to tmp/web-refresh-45, a scratch branch that never becomes a PR.
+name: tmp web refresh
+on:
+  push:
+    branches: [tmp/web-refresh-45]
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TA_SNAPSHOT: refresh
+    steps:
+      - name: Use runner-owned temporary storage
+        run: |
+          echo "TMPDIR=${{ runner.temp }}" >> "$GITHUB_ENV"
+          echo "PLAYWRIGHT_BROWSERS_PATH=${RUNNER_TEMP%/*}/ms-playwright" >> "$GITHUB_ENV"
+          echo "NODE_COMPILE_CACHE=${{ runner.temp }}/node-compile-cache" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.run_id }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install dependencies and prepare bubblewrap
+        run: |
+          pnpm install --frozen-lockfile
+          bash scripts/prepare-ci-bubblewrap.sh
+      - name: Install Playwright Chromium
+        run: pnpm --filter @eddym06/traceagent-web-frontend exec playwright install --with-deps chromium
+      - name: Build
+        run: pnpm run build
+      - name: Refresh serial web files
+        continue-on-error: true
+        run: |
+          pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/hmr-live.e2e.ts apps/web/tests/cordis-tool-round.e2e.ts \
+            --reporter=default --reporter=json --outputFile.json=web-serial.json
+      - name: Refresh the rest of the web suite
+        continue-on-error: true
+        run: |
+          pnpm exec vitest run --config vitest.web.config.ts \
+            --exclude=apps/web/tests/hmr-live.e2e.ts --exclude=apps/web/tests/cordis-tool-round.e2e.ts \
+            --fileParallelism --maxWorkers=3 \
+            --reporter=default --reporter=json --outputFile.json=web-pool.json
+      - name: Collect the refreshed files
+        if: always()
+        run: |
+          git add -A -- snapshots apps packages
+          git diff --cached --binary -- snapshots apps packages > web-refresh.patch
+          git diff --cached --stat -- snapshots apps packages | tail -5
+          echo "::group::refresh patch"
+          echo "BEGIN-WEB-REFRESH-PATCH"
+          gzip -9c web-refresh.patch | base64 -w 0
+          echo
+          echo "END-WEB-REFRESH-PATCH"
+          echo "::endgroup::"
+      - name: Print the failure screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          for f in .artifacts/*.png; do
+            [ -e "$f" ] || continue
+            if command -v convert >/dev/null; then
+              convert "$f" -resize '1100x3000>' -quality 60 "shots/$(basename "${f%.png}").jpg"
+            else
+              cp "$f" shots/
+            fi
+          done
+          ls shots | head -100
+          echo "::group::failure shots"
+          echo "BEGIN-WEB-FAILURE-SHOTS"
+          tar -czf - shots | base64 -w 0
+          echo
+          echo "END-WEB-FAILURE-SHOTS"
+          echo "::endgroup::"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-refresh
+          path: |
+            web-refresh.patch
+            web-serial.json
+            web-pool.json
+          if-no-files-found: warn
