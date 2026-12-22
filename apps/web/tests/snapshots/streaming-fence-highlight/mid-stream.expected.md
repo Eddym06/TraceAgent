@@ -30,7 +30,7 @@
     - img
   - button "Dictate"
   - button "Stop generating"
-  - 'button "Total time: 0:00"': 0:00
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - img
   - text: In place · undoable
   - complementary "Overview":
@@ -52,6 +52,10 @@
       - text: Terminal
     - menuitem "Context":
       - text: Context
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
       - img
     - menuitem "Background Tasks 0":
       - img

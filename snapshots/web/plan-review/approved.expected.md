@@ -79,6 +79,10 @@
     - menuitem "Context 4%":
       - text: Context 4%
       - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
     - menuitem "Background Tasks 0":
       - img
       - text: Background Tasks 0

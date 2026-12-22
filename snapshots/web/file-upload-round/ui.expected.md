@@ -51,7 +51,7 @@
     - img
   - button "Dictate"
   - button "Send message" [disabled]
-  - 'button "Total time: 0:00"': 0:00
+  - 'button "Total time: {{elapsed}}"': {{elapsed}}
   - button "1 turn 2 steps · {{throughput}} tok/s":
     - img
     - text: 1 turn 2 steps{{throughput}} tok/s
@@ -79,6 +79,10 @@
       - text: Terminal
     - menuitem "Context 1%":
       - text: Context 1%
+      - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
       - img
     - menuitem "Background Tasks 0":
       - img

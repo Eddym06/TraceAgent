@@ -78,6 +78,10 @@
     - menuitem "Context 0%":
       - text: Context 0%
       - img
+    - menuitem "Servers 0":
+      - img
+      - text: Servers 0
+      - img
     - menuitem "Background Tasks 0":
       - img
       - text: Background Tasks 0

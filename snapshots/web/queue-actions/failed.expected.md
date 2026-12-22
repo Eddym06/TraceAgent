@@ -3,8 +3,11 @@
   - paragraph: Queue submission to retry
 - button "Add files or run commands":
   - img
-- 'button "Access mode, current: Workspace Write"': Workspace Write
+- 'button "Mode: Agent"'
+- button "Remote control":
+  - img
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img
+- button "Dictate"
 - button "Queue message"
