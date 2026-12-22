@@ -44,6 +44,10 @@
       - api_lookup
       - trace_resolve
       - data_peek
+      - audio_inspect
+      - audio_events
+      - audio_transcribe
+      - audio_browser_listen
       - bisect
       - ci_doctor
       - probe
