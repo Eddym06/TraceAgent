@@ -386,11 +386,18 @@ describe('web e2e: shipped right Sidebar', () => {
       // The header button stays as a pressed toggle that collapses the panel
       // again, so its corner seat keeps the utilities where they were.
       await expect.poll(async () => await expand.getAttribute('aria-pressed')).toBe('true')
-      // The header row spans the frame, not the squeezed conversation, so the
-      // utilities' right edge does not move when the panel opens.
+      // The header belongs to the conversation column, so it moves with the
+      // squeeze; the toggle keeps its corner seat right after the utilities,
+      // and the whole row stays clear of the opened panel.
       const utilitiesAfter = await utilities.boundingBox()
-      if (utilitiesAfter === null) throw new Error('header is not rendered')
-      expect(Math.abs((utilitiesAfter.x + utilitiesAfter.width) - (rowBox.x + rowBox.width))).toBeLessThanOrEqual(1)
+      const expandAfter = await expand.boundingBox()
+      const columnBox = await column.boundingBox()
+      if (utilitiesAfter === null || expandAfter === null || columnBox === null) throw new Error('header is not rendered')
+      const gapBefore = expandBox.x - (rowBox.x + rowBox.width)
+      const gapAfter = expandAfter.x - (utilitiesAfter.x + utilitiesAfter.width)
+      expect(Math.abs(gapAfter - gapBefore)).toBeLessThanOrEqual(1)
+      expect(Math.round(expandAfter.y + expandAfter.height / 2)).toBe(Math.round(utilitiesAfter.y + utilitiesAfter.height / 2))
+      expect(expandAfter.x + expandAfter.width).toBeLessThanOrEqual(columnBox.x + 1)
 
       // The panel is in the column, not over it, and carries the seeded tab â€”
       // whose body arrives through the Files type's keyed registration, not from
