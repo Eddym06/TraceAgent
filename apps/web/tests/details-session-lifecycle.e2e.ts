@@ -352,7 +352,9 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
       await expect.poll(() => columns(page)).toEqual([767])
       expect(await sidebarSnapshot(page)).toMatchObject({ mode: 'fullscreen', resizeHandleWidth: 0, coversViewport: true })
       await checkpoint('A automatic fullscreen at 767px')
-      await column.locator('[data-sidebar-right-mode="push"]').click()
+      // The phone presentation hides the presentation switch; its collapse
+      // control leaves the automatic fullscreen and closes the panel.
+      await column.locator('[data-sidebar-right-toggle]').click()
       await expect.poll(() => column.locator('[data-sidebar-right-open]').count()).toBe(0)
       await page.setViewportSize(viewport)
       await expect.poll(() => columns(page)).toEqual([420, viewport.width - 420, 0])
