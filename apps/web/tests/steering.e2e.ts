@@ -403,7 +403,9 @@ describe('web e2e: empty-draft Cmd+Enter steers the whole queue', () => {
     const livePill = page.locator('[data-turn-segment][data-live="true"]').first()
     await livePill.waitFor({ timeout: 10_000 })
     if (await livePill.getAttribute('aria-expanded') !== 'true') await livePill.click()
-    await page.locator('[data-variant="think"][data-state="ok"]').first().waitFor({ timeout: 10_000 })
+    // The reasoning stays folded (hidden until found) inside the open pill, so
+    // its settle is read from the mounted row, not from its visibility.
+    await page.locator('[data-variant="think"][data-state="ok"]').first().waitFor({ state: 'attached', timeout: 10_000 })
     await livePill.click()
     await expect.poll(() => livePill.getAttribute('aria-expanded')).toBe('false')
     const mid = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)

@@ -224,7 +224,8 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
           report.querySelector<HTMLButtonElement>('button[aria-label="Open report.txt in sidebar"]'),
           'report open action',
         )
-        const icon = requiredElement(report.querySelector<SVGElement>('svg'), 'report icon')
+        // The file glyph is a served Material Icon Theme image, not an inline SVG.
+        const icon = requiredElement(report.querySelector<HTMLImageElement>('img'), 'report icon')
         const secondCard = requiredElement(cards[1], 'second card')
         const answerRect = answer.getBoundingClientRect()
         const presentedRect = presentedRoot.getBoundingClientRect()
