@@ -107,7 +107,7 @@ describe('WelcomeNotice', () => {
   it('uses the exact owner copy in both GUI locales', () => {
     expect(WELCOME_NOTICE_COPY.en).toEqual({
       title: 'Welcome to TraceAgent',
-      body: 'TraceAgent is an early preview of a coding agent you can follow step by step. Every action it takes is recorded, timed, and open to inspection, so you can see what it did and why.\n\nExpect rough edges while it evolves quickly. Your feedback shapes what comes next.',
+      body: 'TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.\n\nIt can read and change files on this computer without asking each time. You can watch every step, undo changes, and limit its access next to the message box.',
       continueLabel: 'Continue',
     })
     expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)
