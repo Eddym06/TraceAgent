@@ -16,6 +16,9 @@
     - button "Agent presets":
       - img
       - text: Agent presets
+    - button "Personalization":
+      - img
+      - text: Personalization
   - button "Open configuration file"
   - button "Close":
     - img
@@ -42,6 +45,14 @@
           - text: Subagent Control which models agents may choose for subagents.
           - img
       - listitem:
-        - 'button "Show settings: Web search"':
-          - text: Web search The DeepSeek search provider.
+        - 'button "Show settings: Search engine"':
+          - text: Search engine Which service answers web searches. Model providers search with the key already set under Models.
+          - img
+      - listitem:
+        - 'button "Show settings: DeepSeek search"':
+          - text: DeepSeek search The DeepSeek search provider.
+          - img
+      - listitem:
+        - 'button "Show settings: External agents"':
+          - text: External agents Let TraceAgent delegate work to other coding agents installed on this computer.
           - img

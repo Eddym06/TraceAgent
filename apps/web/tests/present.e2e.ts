@@ -257,7 +257,13 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
       expect(geometry.descriptionFontSize).toBe('10px')
       expect(geometry.openFontSize).toBe('12px')
       await page.setViewportSize({ width: 480, height: 900 })
+      // Crossing into the phone presentation lays the transcript out again;
+      // read the row once it is mounted in the new layout.
       const row = page.locator('[data-presented-files-row]')
+      await row.waitFor({ timeout: 10_000 })
+      await page.evaluate(async () => {
+        await Promise.allSettled(document.getAnimations().map(animation => animation.finished))
+      })
       await row.scrollIntoViewIfNeeded()
       for (const card of await row.getByRole('button').all()) {
         const bounds = await card.boundingBox()

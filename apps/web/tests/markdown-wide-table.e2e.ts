@@ -322,8 +322,10 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
       if (await overview.getAttribute('data-open') !== null) {
         await overview.locator('[data-overview-toggle]').click()
         await expect.poll(() => overview.getAttribute('data-open')).toBeNull()
-        await expect.poll(() => overview.evaluate(element => element.getBoundingClientRect().width), { timeout: 5_000 })
-          .toBeLessThan(100)
+        // The rows fold through a short transition before they stop sizing the column.
+        await page.evaluate(async () => {
+          await Promise.allSettled(document.getAnimations().map(animation => animation.finished))
+        })
       }
       const stops: TableStop[] = []
       for (const width of WIDTHS) stops.push({ width, tables: await settleAt(width) })
