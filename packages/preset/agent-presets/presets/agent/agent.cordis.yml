@@ -374,6 +374,11 @@
 - id: tool-ask-user
   name: '@eddym06/traceagent-tool-ask-user'
 
+# API keys, passwords, and other values the user types into a private form. The
+# vault is a host service, so the tools stay absent where no surface has it.
+- id: tool-envyclock
+  name: '@eddym06/traceagent-tool-envyclock'
+
 # One optional next step offered at the end of a short or moderate task. The
 # model decides whether to offer it: while it still works autonomously there is
 # nothing for the user to choose, so it stays silent.

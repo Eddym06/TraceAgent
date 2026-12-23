@@ -16,11 +16,20 @@ const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
   'manual.firstUse': 'reason.manualTool',
   'manual.newSite': 'reason.manualSite',
   'manual.firstUseAndSite': 'reason.manualBoth',
+  'envyclock.command': 'reason.envyclockCommand',
+  'envyclock.host': 'reason.envyclockHost',
+  'envyclock.forget': 'reason.envyclockForget',
 }
 
 /** The tool and site a Manual mode reason names, for its translated sentence. */
 function manualNames(toolName: string, reason: string | undefined): { tool: string; site: string } {
   return { tool: toolName, site: /first visit to (\S+)/.exec(reason ?? '')?.[1] ?? '' }
+}
+
+/** The stored values and the host an EnvyClock reason names, for its translated sentence. */
+function envyclockNames(reason: string | undefined): { names: string; host: string } {
+  const match = /^EnvyClock: (?:use|send|delete) ([A-Z0-9_, ]+?)(?: in a command| to (\S+))?$/.exec(reason ?? '')
+  return { names: match?.[1] ?? '', host: match?.[2] ?? '' }
 }
 
 const RISK_COPY: Record<ApprovalRiskLevel, ApprovalKey> = {
@@ -179,7 +188,9 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
               || (isTray && item.originSessionTitle !== undefined)
             // A fixed reason the Host names is shown in the reader's language; any other stays as written.
             const reason = item.reasonCode !== undefined && item.reasonCode in REASON_COPY
-              ? t(REASON_COPY[item.reasonCode] as ApprovalKey, manualNames(item.toolName, item.reason))
+              ? t(REASON_COPY[item.reasonCode] as ApprovalKey, {
+                ...manualNames(item.toolName, item.reason), ...envyclockNames(item.reason),
+              })
               : item.reason
             const headline = item.summary ?? reason ?? t('escalation', { toolName: item.toolName })
             return (

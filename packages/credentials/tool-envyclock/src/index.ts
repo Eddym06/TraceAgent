@@ -81,7 +81,9 @@ export function apply(ctx: Context, config: Config = {}): void {
    * Put one use of stored values in front of the user. The question is graded
    * high risk, so no preset or autonomy level answers it for them.
    */
-  const confirm = async (exec: ToolExecution, agent: Agent, reason: string, reasonCode: string): Promise<void> => {
+  const confirm = async (
+    exec: ToolExecution, agent: Agent, question: { readonly reason: string; readonly reasonCode: string; readonly reversible?: false },
+  ): Promise<void> => {
     const approval = ctx.get('approval')
     const outcome = approval === undefined
       ? 'unavailable'
@@ -89,10 +91,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         agent,
         toolName: exec.name,
         callId: exec.callId,
-        reason,
-        reasonCode,
+        ...question,
         risk: 'high',
-        reversible: false,
         signal: exec.signal,
       })
     if (outcome === 'allowed-once') return
@@ -222,7 +222,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       const entries = await ctx.envyclock.open(agent, names)
       const unasked = entries.filter(entry => entry.info.commands === 'ask').map(entry => entry.info.name)
       if (unasked.length > 0) {
-        await confirm(exec, agent, `EnvyClock: use ${listed(unasked)} in a command`, 'envyclock.command')
+        await confirm(exec, agent, { reason: `EnvyClock: use ${listed(unasked)} in a command`, reasonCode: 'envyclock.command' })
       }
       const endLoan = ctx.shellEnv.lend(exec, Object.fromEntries(entries.map(entry => [entry.info.name, entry.value])))
       try {
@@ -321,7 +321,7 @@ export function apply(ctx: Context, config: Config = {}): void {
       const entries = await ctx.envyclock.open(agent, plan.names)
       const unapproved = entries.filter(entry => !entry.info.hosts.includes(plan.host)).map(entry => entry.info.name)
       if (unapproved.length > 0) {
-        await confirm(exec, agent, `EnvyClock: send ${listed(unapproved)} to ${plan.host}`, 'envyclock.host')
+        await confirm(exec, agent, { reason: `EnvyClock: send ${listed(unapproved)} to ${plan.host}`, reasonCode: 'envyclock.host' })
       }
       const timeout = AbortSignal.timeout(args.timeoutMs ?? settings.requestTimeoutMs)
       try {
@@ -352,7 +352,7 @@ export function apply(ctx: Context, config: Config = {}): void {
     async execute(args, exec) {
       const agent = requireAgent(exec)
       const [entry] = await ctx.envyclock.open(agent, [args.name])
-      await confirm(exec, agent, `EnvyClock: delete ${args.name}`, 'envyclock.forget')
+      await confirm(exec, agent, { reason: `EnvyClock: delete ${args.name}`, reasonCode: 'envyclock.forget', reversible: false })
       await ctx.envyclock.remove((entry as NonNullable<typeof entry>).info)
       return { deleted: args.name }
     },

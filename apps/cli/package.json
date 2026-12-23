@@ -78,6 +78,7 @@
     "@eddym06/traceagent-tmux-context": "workspace:^",
     "@eddym06/traceagent-token-meter": "workspace:^",
     "@eddym06/traceagent-tool-ask-user": "workspace:^",
+    "@eddym06/traceagent-tool-envyclock": "workspace:^",
     "@eddym06/traceagent-tool-bash": "workspace:^",
     "@eddym06/traceagent-tool-bash-persistent": "workspace:^",
     "@eddym06/traceagent-tool-cordis": "workspace:^",

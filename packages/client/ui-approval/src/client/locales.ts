@@ -40,6 +40,9 @@ export const en = {
   'reason.manualTool': 'First time using {tool} in this conversation. If you allow it, I will not ask about it again here.',
   'reason.manualSite': 'First visit to {site} in this conversation. If you allow it, I will not ask about this site again here.',
   'reason.manualBoth': 'First time using {tool}, and first visit to {site}. If you allow it, I will not ask about either again here.',
+  'reason.envyclockCommand': 'This command wants to use {names}, saved in EnvyClock. The program receives the value and could show it or send it somewhere: check the command.',
+  'reason.envyclockHost': 'Send {names}, saved in EnvyClock, to {host}? You have not approved that site for this value.',
+  'reason.envyclockForget': 'Delete {names} from EnvyClock for good?',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -79,4 +82,7 @@ export const es: Record<keyof typeof en, string> = {
   'reason.manualTool': 'Primera vez que uso {tool} en esta conversación. Si lo permites, no volveré a preguntarte por esto aquí.',
   'reason.manualSite': 'Primera visita a {site} en esta conversación. Si lo permites, no volveré a preguntarte por este sitio aquí.',
   'reason.manualBoth': 'Primera vez que uso {tool} y primera visita a {site}. Si lo permites, no volveré a preguntarte por ninguno aquí.',
+  'reason.envyclockCommand': 'Este comando quiere usar {names}, guardado en EnvyClock. El programa recibe el valor y podría mostrarlo o enviarlo a otro sitio: revisa el comando.',
+  'reason.envyclockHost': '¿Enviar {names}, guardado en EnvyClock, a {host}? No has aprobado ese sitio para este dato.',
+  'reason.envyclockForget': '¿Eliminar {names} de EnvyClock para siempre?',
 }

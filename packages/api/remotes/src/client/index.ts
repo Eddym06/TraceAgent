@@ -19,6 +19,7 @@ import workspaceFilesRemote from '@eddym06/traceagent-api-workspace-files/remote
 import modelBenchmarksRemote from '@eddym06/traceagent-api-model-benchmarks/remote'
 import workspaceGitRemote from '@eddym06/traceagent-api-workspace-git/remote'
 import agentMemoryManagerRemote from '@eddym06/traceagent-host-agent-memory-manager/remote'
+import envyclockManagerRemote from '@eddym06/traceagent-host-envyclock-manager/remote'
 import externalAgentsRemote from '@eddym06/traceagent-host-external-agents/remote'
 import mcpManagerRemote from '@eddym06/traceagent-host-mcp-manager/remote'
 import skillManagerRemote from '@eddym06/traceagent-host-skill-manager/remote'
@@ -48,11 +49,13 @@ export type {} from '@eddym06/traceagent-api-workspace-git/remote'
 export type {} from '@eddym06/traceagent-api-model-benchmarks/remote'
 export type * from '@eddym06/traceagent-api-model-benchmarks/types'
 export type {} from '@eddym06/traceagent-host-agent-memory-manager/remote'
+export type {} from '@eddym06/traceagent-host-envyclock-manager/remote'
 export type {} from '@eddym06/traceagent-host-external-agents/remote'
 export type {} from '@eddym06/traceagent-host-mcp-manager/remote'
 export type {} from '@eddym06/traceagent-host-skill-manager/remote'
 export type {} from '@eddym06/traceagent-host-remote-access/remote'
 export type * from '@eddym06/traceagent-host-agent-memory-manager/types'
+export type * from '@eddym06/traceagent-host-envyclock-manager/types'
 export type * from '@eddym06/traceagent-host-external-agents/types'
 export type * from '@eddym06/traceagent-host-mcp-manager/types'
 export type * from '@eddym06/traceagent-host-skill-manager/types'
@@ -68,6 +71,7 @@ export type { ApiRemoteForwardedEvent } from '../types.ts'
 export type {} from '@eddym06/traceagent-commands/types'
 export type {} from '@eddym06/traceagent-cordis-host-runner/types'
 export type {} from '@eddym06/traceagent-credentials/types'
+export type {} from '@eddym06/traceagent-envyclock/types'
 export type {} from '@eddym06/traceagent-llm/types'
 export type {} from '@eddym06/traceagent-agent-presets/types'
 export type {} from '@eddym06/traceagent-settings/types'
@@ -175,7 +179,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       pluginInventoryRemote, messageFeedbackRemote, sessionFeedbackRemote, fileUploadsRemote, sessionReferencesRemote,
       subagentsRemote, sessionRemote, workspaceRemote, workspaceFilesRemote, workspaceGitRemote,
       agentMemoryManagerRemote, mcpManagerRemote, skillManagerRemote, remoteAccessRemote, modelBenchmarksRemote,
-      externalAgentsRemote,
+      externalAgentsRemote, envyclockManagerRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

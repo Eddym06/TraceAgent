@@ -123,6 +123,7 @@
     { "path": "./packages/client/ui-permission-presets" },
     { "path": "./packages/client/ui-settings-plugins" },
     { "path": "./packages/client/ui-user-questions" },
+    { "path": "./packages/client/ui-envyclock" },
     { "path": "./packages/client/ui-trajectory" },
     { "path": "./packages/session-query/session-log-export/tsconfig.client.json" },
     { "path": "./packages/client/ui-open-in-app" },
