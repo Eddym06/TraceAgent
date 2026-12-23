@@ -19,6 +19,8 @@ const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
   'envyclock.command': 'reason.envyclockCommand',
   'envyclock.host': 'reason.envyclockHost',
   'envyclock.forget': 'reason.envyclockForget',
+  'envyclock.test': 'reason.envyclockTest',
+  'envyclock.file': 'reason.envyclockFile',
 }
 
 /** The tool and site a Manual mode reason names, for its translated sentence. */
@@ -26,9 +28,9 @@ function manualNames(toolName: string, reason: string | undefined): { tool: stri
   return { tool: toolName, site: /first visit to (\S+)/.exec(reason ?? '')?.[1] ?? '' }
 }
 
-/** The stored values and the host an EnvyClock reason names, for its translated sentence. */
+/** The stored values and the host or file an EnvyClock reason names, for its translated sentence. */
 function envyclockNames(reason: string | undefined): { names: string; host: string } {
-  const match = /^EnvyClock: (?:use|send|delete) ([A-Z0-9_, ]+?)(?: in a command| to (\S+))?$/.exec(reason ?? '')
+  const match = /^EnvyClock: (?:use|send|delete|test|write) (.+?)(?: in a command| (?:to|with) (.+))?$/.exec(reason ?? '')
   return { names: match?.[1] ?? '', host: match?.[2] ?? '' }
 }
 

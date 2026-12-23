@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-`ta-envyclock` keeps values such as API keys and passwords in an encrypted folder and lets an agent work with their names. The user types a value into a form, the agent gets the name and what it is for, and host code uses the value on the agent's behalf. The vault also hides every stored value in tool results and in the session log, so a command that prints a key shows `[EnvyClock:NAME]`. It is not a barrier against a program that receives a value and deliberately disguises or sends it; [what it cannot prevent](#what-it-cannot-prevent) lists those cases.
+`ta-envyclock` keeps values such as API keys and passwords in an encrypted folder and lets an agent work with their names. The user types a value into a form, the agent gets its name, and host code uses it on the agent's behalf. Stored values and the secrets of the project's `.env` files show as `[EnvyClock:NAME]` in tool results and in the session log. A program that receives a value can still disguise or send it; [what it cannot prevent](#what-it-cannot-prevent) lists such cases.
 
 ## Table of Contents
 
@@ -23,7 +23,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount it in the host composition of a surface that can show the form; the `web-app` bundle already does. It provides `ctx.envyclock` and needs `ctx.agents`, `ctx.sessions`, and `ctx.tools`. The model reaches it through [tool-envyclock](../tool-envyclock/README.md).
+Mount it in the host composition of a surface that can show the form; the `web-app` bundle already does. It provides `ctx.envyclock` and needs `ctx.agents`, `ctx.sessions`, `ctx.sessionProjections`, and `ctx.tools`; with `ctx.fs` it also labels `.env` files. The model reaches it through [tool-envyclock](../tool-envyclock/README.md).
 
 ### Minimal configuration
 
@@ -56,13 +56,37 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 | An old value that a running program still prints after it was replaced or deleted | Masked until TraceAgent closes |
 | The user pastes a stored value in the chat | Masked before it enters the session log |
 | Reading the vault folder with a file or shell tool | Refused when the call names the folder |
+| Reading a `.env` file, by any tool | Its secret values show as labels; see [`.env` files](#env-files) |
 | An edited vault file that adds a host or drops the question | The value no longer opens |
+
+<a id="env-files"></a>
+### `.env` files
+
+The `.env` files of a session's workspace, `.env.local` and the like included, are found before its first tool call and whenever a call names one. Their secret values are hidden like the vault's, and the file tools show the file with labels:
+
+```dotenv
+# Main settings
+OPENAI_API_KEY=[EnvyClock:OPENAI_API_KEY]
+PORT=3000
+DATABASE_URL=postgres://app:[EnvyClock:DATABASE_URL.password]@db:5432/shop
+```
+
+- **The file on disk keeps its real values.** Programs read it as before. An agent edits the labelled text, and each label is written back as its value: unchanged where it stands, quoted anew where it moved.
+- **What is not a secret stays visible:** numbers, switches, names, paths, addresses without a login, comments, and templates such as `.env.example`. A value that is not recognized as a setting is hidden.
+- **Short or ordinary passwords** such as `postgres` are hidden beside their variable, not everywhere, because the word is in ordinary text too.
+- **A second value of the same name** gets a longer label, `[EnvyClock:NAME#2]` or `[EnvyClock:NAME@apps/web/.env]`. The vault's own names come first.
+- **A label works only as a value in a `.env` file.** A call that puts one into another file or into a command is refused.
+- **Putting a value of the vault into a file asks the user** and is refused where Git would commit the file.
 
 <a id="what-it-cannot-prevent"></a>
 ### What it cannot prevent
 
 - **A command that gets a value can do anything with it.** It can reverse it, split it, or send it to another site. That is why commands ask first unless the user turned the question off.
 - **Any program running as the same user can open the vault.** The folder check stops a call that names it, not a program that finds it.
+- **A secret in a `.env` file that looks like a setting is shown:** ordinary words under a name that says nothing, such as `LOGIN=admin:summer`.
+- **Agents that run outside TraceAgent's tools,** such as Codex or Claude Code sessions, read files themselves and see a `.env` file as it is.
+- **Undo history holds the real file.** Checkpoints keep a `.env` file with its values, on this computer.
+- **A file on another machine or in a container** is recognized by its form, and only when the call names it.
 - **A file that a command writes holds the plain value.** Reading it back through a tool is masked; the file is not. Output too long for a result is kept in such a file.
 - **While a value is still being printed, up to five of its characters can show** in the background tasks tab, or seven of an encoded form, until the rest arrives.
 - **A value typed in the chat before it was stored** is already in that session's log and was already sent to the model provider. Replace such a key at its service.
@@ -80,6 +104,7 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 - **Names are the interface.** Everything the service returns for display is an `EnvyClockEntryInfo`, which has no field for a value. Only `open()` returns values, for host code that uses them.
 - **Two masking layers.** A `tools/execute` wrapper mounted before all others masks results and errors, so nested callers and hooks see masked text. `ctx.sessions.filterText()` masks whatever else enters the log, and the log is the only source of model history. The background tasks tab reads job output through the same filter, with `ctx.sessions.filteredText()`.
 - **Refusing what cannot be hidden.** A value under six characters is refused, because masking it everywhere would garble ordinary output.
+- **Labels are a view, not a copy.** `ctx.fs.setTextView()` changes what text operations show and accept, so no labelled file exists on disk. Byte operations keep the real content, which makes copies and undo exact.
 - **The memory note belongs to the host.** After each change the service rewrites one note per notebook that lists names and purposes, so the agent remembers what exists without having to record it.
 - **A form does not stop the agent.** `request()` returns when a window can show the form. One agent's forms queue behind each other, and each start and end is an ignorable `envyclock/form` event, from which a reopened session learns which forms are gone.
 
@@ -90,6 +115,10 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 | [`src/index.ts`](src/index.ts) | `EnvyClockService`: open forms, storage rules, memory note, masking hooks, folder check |
 | [`src/vault.ts`](src/vault.ts) | The two files, encryption, and the cross-process writer lock |
 | [`src/redact.ts`](src/redact.ts) | The spellings of a value that masking recognizes |
+| [`src/dotenv.ts`](src/dotenv.ts) | Reading a `.env` file without losing a character, and which of its values are secret |
+| [`src/envfiles.ts`](src/envfiles.ts) | Finding the files, their labels, and the way back from labels to values |
+| [`src/diagnose.ts`](src/diagnose.ts) | What is wrong with a value, said without showing it |
+| [`src/ignored.ts`](src/ignored.ts) | Whether Git leaves a file out |
 | [`src/win32.ts`](src/win32.ts) | Windows data protection and the hidden attribute |
 | [`src/types.ts`](src/types.ts) | Client-safe form and listing types |
 
@@ -115,7 +144,7 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 
 #### What the model sees
 
-`[EnvyClock:NAME]` in place of a stored value, in tool results and in user messages.
+`[EnvyClock:NAME]` in place of a stored value or a secret of a `.env` file, in tool results and in user messages.
 
 #### Token effect
 
@@ -153,6 +182,7 @@ Follows `ta-agent-memory`: a session reads its notes when it starts.
 The cases a vault of this kind cannot prevent are under [What it cannot prevent](#what-it-cannot-prevent). The rest is deferred work:
 
 - **No system key store on macOS and Linux.** Keychain and Secret Service would keep the key out of the folder.
+- **A very large workspace is searched in part.** After 20,000 folders the search stops; a file beyond them is found when a call names it.
 - **Masking knows a fixed list of encodings.** A compressed, encrypted, or custom-encoded value passes through.
 - **A piece of a value can pass.** Two pieces with other text between them are recognized; a value cut into three pieces, or into pieces under six characters, is not. The scheme of an address, such as `postgres://`, is never masked by itself.
 

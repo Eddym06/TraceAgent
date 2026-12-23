@@ -1079,6 +1079,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the names asked for and never answered.',
       },
       {
+        signature: 'async checkEnvFiles(agent: Agent): Promise<EnvyClockFileCheck[]>',
+        description: 'Check the `.env` files of an agent\'s workspace without showing a value.',
+        parameters: [{ name: 'agent', description: 'the agent whose workspace applies.' }],
+        returns: 'each file with its findings, and whether Git leaves it out.',
+      },
+      {
         signature: 'async remove(place: Pick<EnvyClockEntryInfo, \'name\' | \'scope\' | \'workspace\'>): Promise<boolean>',
         description: 'Delete one value.',
         parameters: [{ name: 'place', description: 'its name, scope, and, for a workspace value, the folder.' }],
@@ -1196,6 +1202,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     summary: 'Abstract filesystem provider.',
     description: 'Abstract filesystem provider. Targets must preserve identity across aliases; reads expose regular UTF-8 text or typed errors, listings are stable and content-free, and mutations are atomic. Optional guards add stale protection without changing the unguarded provider contract.',
     methods: [
+      {
+        signature: 'setTextView(view: FsTextView): () => void',
+        description: 'Show some files to text operations in another spelling than the stored one. It applies to `readText`, `streamText`, `editText`, and `writeText`; byte operations keep the stored content, so copies, moves, and rollbacks are exact. One view exists at a time.',
+        parameters: [{ name: 'view', description: 'which files it covers, and both directions.' }],
+        returns: 'removes the view.',
+      },
+      {
+        signature: 'textViewOf(target: FsTarget): FsTextView | undefined',
+        description: 'The view that covers one file. What a covered file shows may change while its version stays the same, so its text must not be cached by version.',
+        parameters: [{ name: 'target', description: 'the resolved file.' }],
+        returns: 'the view, or undefined when the file is shown as stored.',
+      },
       {
         signature: 'abstract resolve(path: string, opts?: { cwd?: string; signal?: AbortSignal }): Promise<FsTarget>',
         description: 'Resolve a model/plugin-supplied path into a stable FsTarget. May perform I/O (a remote/sandboxed backend may need a round-trip to map a path to a stable identity), hence async even though the local backend only normalizes + realpaths.',
@@ -4922,12 +4940,20 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EndedBrowserSession {\n    readonly status: BrowserStatus;\n    readonly logs: ReadonlyMap<string, TabLog>;\n}',
   },
   {
+    name: 'EnvFileReport',
+    declaration: 'export interface EnvFileReport {\n    readonly path: string;\n    readonly name: string;\n    readonly problems: readonly (EnvProblem & {\n        readonly repair?: string;\n    })[];\n}',
+  },
+  {
+    name: 'EnvProblem',
+    declaration: 'export interface EnvProblem {\n    readonly variable: string;\n    readonly line: number;\n    readonly problem: string;\n    readonly remedy: \'edit\' | \'repair\' | \'user\';\n}',
+  },
+  {
     name: 'EnvyClockAnswer',
     declaration: 'export type EnvyClockAnswer = {\n    kind: \'declined\';\n} | {\n    kind: \'submitted\';\n    values: EnvyClockSubmittedValue[];\n    commands: EnvyClockCommandUse;\n};',
   },
   {
     name: 'EnvyClockAsk',
-    declaration: 'export interface EnvyClockAsk {\n    readonly name: string;\n    readonly label: string;\n    readonly purpose: string;\n    readonly scope: EnvyClockScope;\n    readonly hosts: readonly string[];\n    readonly optional: boolean;\n}',
+    declaration: 'export interface EnvyClockAsk {\n    readonly name: string;\n    readonly label: string;\n    readonly purpose: string;\n    readonly scope: EnvyClockScope;\n    readonly hosts: readonly string[];\n    readonly optional: boolean;\n    readonly problem?: string;\n}',
   },
   {
     name: 'EnvyClockCommandUse',
@@ -4936,6 +4962,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EnvyClockEntryInfo',
     declaration: 'export interface EnvyClockEntryInfo {\n    name: string;\n    scope: EnvyClockScope;\n    workspace?: string;\n    label: string;\n    purpose: string;\n    hosts: string[];\n    commands: EnvyClockCommandUse;\n    createdAt: string;\n    updatedAt: string;\n}',
+  },
+  {
+    name: 'EnvyClockFileCheck',
+    declaration: 'export interface EnvyClockFileCheck extends Omit<EnvFileReport, \'path\'> {\n    readonly leftOutOfGit: boolean;\n}',
   },
   {
     name: 'EnvyClockForm',
@@ -4959,7 +4989,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'EnvyClockRequestItem',
-    declaration: 'export interface EnvyClockRequestItem {\n    name: string;\n    label: string;\n    purpose: string;\n    scope: EnvyClockScope;\n    hosts: string[];\n    newHosts: string[];\n    optional: boolean;\n    stored: boolean;\n    commands: EnvyClockCommandUse;\n}',
+    declaration: 'export interface EnvyClockRequestItem {\n    name: string;\n    label: string;\n    purpose: string;\n    scope: EnvyClockScope;\n    hosts: string[];\n    newHosts: string[];\n    optional: boolean;\n    problem?: string;\n    stored: boolean;\n    commands: EnvyClockCommandUse;\n}',
   },
   {
     name: 'EnvyClockScope',
@@ -5080,6 +5110,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FsTargetKey',
     declaration: 'export type FsTargetKey = Branded<\'FsTargetKey\'>;',
+  },
+  {
+    name: 'FsTextView',
+    declaration: 'export interface FsTextView {\n    covers(target: FsTarget): boolean;\n    show(target: FsTarget, stored: string): string;\n    store(target: FsTarget, shown: string, stored: string | undefined): Promise<string> | string;\n}',
   },
   {
     name: 'FsVersion',

@@ -43,7 +43,7 @@ An automatic goal round is held back while a form is open; it would only find th
 
 **Store values in `ctx.credentials`.** Rejected: that file is plain text and is read by provider code; mixing user values into it would let a tool name a provider key.
 
-**Write a `.env` file.** Rejected for now: the agent can read a file in the workspace, so the value would be one `read` away. Programs get the same variables from `envyclock_run`.
+**Write a `.env` file.** Rejected at first, because the agent could read it back. [Labelled `.env` files](2026-12-23-envyclock-labels-env-files.md) removed that reason.
 
 **Mask only tool results.** Rejected: job notices, hooks, and user messages reach the log without passing through a tool result. A test without the log filter shows the leak.
 

@@ -36,6 +36,12 @@ export interface RedactedValue {
   readonly value: string
 }
 
+/** One value hidden only where it follows its variable's name, because it is too short or too ordinary to hide everywhere. */
+export interface NamedValue extends RedactedValue {
+  /** The variable the value follows. */
+  readonly variable: string
+}
+
 /**
  * The text shown in place of a value.
  * @param name - the value's name in the vault.
@@ -43,6 +49,10 @@ export interface RedactedValue {
  */
 export function maskFor(name: string): string {
   return `[EnvyClock:${name}]`
+}
+
+function literal(text: string): string {
+  return text.replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&')
 }
 
 /** Base64 of the value at each of the three byte offsets, cut to the characters that depend on the value alone. */
@@ -96,16 +106,43 @@ const COMMON_PIECE = /^(?:-----[^\n]*|[a-z][a-z\d+.-]*:\/{0,2})$/
 /** The name of an address scheme, which is also an ordinary word such as `postgres`. */
 const SCHEME_NAME = /^[a-z][a-z\d+.-]*$/
 
+/**
+ * Change every string of a JSON value. Object keys are left alone.
+ * @param value - the JSON.
+ * @param change - what to do with one string.
+ * @returns the changed JSON; the same reference when nothing changed.
+ */
+export function mapStrings<T extends JsonValue>(value: T, change: (text: string) => string): T {
+  const walk = (item: JsonValue): JsonValue => {
+    if (typeof item === 'string') return change(item)
+    if (item === null || typeof item !== 'object') return item
+    if (Array.isArray(item)) {
+      const next = item.map(walk)
+      return next.every((entry, index) => entry === item[index]) ? item : next
+    }
+    const entries = Object.entries(item).map(([key, entry]) => [key, walk(entry)] as const)
+    return entries.every(([key, entry]) => entry === item[key]) ? item : Object.fromEntries(entries)
+  }
+  return walk(value) as T
+}
+
 /** Hides a fixed set of values in text and JSON. An instance without values returns its input unchanged. */
 export class Redactor {
   /** The spellings by their first and by their last characters, the longest one first. */
   private readonly starts: ReadonlyMap<string, readonly Spelling[]>
   private readonly ends: ReadonlyMap<string, readonly Spelling[]>
+  /** An assignment of each variable whose value is hidden beside its name, and what to show for each value. */
+  private readonly assignments: RegExp | undefined
+  private readonly besideName = new Map<string, string>()
 
   /**
    * @param values - the values to hide; on a shared spelling the first one names the mask.
+   * @param named - the values to hide only beside their variable.
    */
-  constructor(values: readonly RedactedValue[]) {
+  constructor(values: readonly RedactedValue[], named: readonly NamedValue[] = []) {
+    for (const { variable, value, name } of named) this.besideName.set(`${variable}=${value}`, name)
+    const alternatives = named.map(({ variable, value }) => `${literal(variable)}(?:["']?\\s*[=:]\\s*["'\`]?)${literal(value)}`)
+    if (alternatives.length > 0) this.assignments = new RegExp(`(?<![\\w])(?:${alternatives.join('|')})(?![\\w])`, 'g')
     const known = new Map<string, Spelling>()
     for (const { name, value } of values) {
       for (const text of spellings(value)) {
@@ -129,8 +166,16 @@ export class Redactor {
    * @returns the masked text; the same string when nothing matched.
    */
   text(text: string): string {
-    if (this.starts.size === 0 || text.length < MIN_FRAGMENT_LENGTH) return text
-    return this.cutOff(this.whole(text))
+    const rest = this.assignments === undefined ? text : text.replaceAll(this.assignments, match => this.assignment(match))
+    if (this.starts.size === 0 || rest.length < MIN_FRAGMENT_LENGTH) return rest
+    return this.cutOff(this.whole(rest))
+  }
+
+  /** Mask the value of one assignment that {@link assignments} matched. */
+  private assignment(text: string): string {
+    const [, lead, value] = /^([^=:]+[=:]\s*["'`]?)([^]*)$/.exec(text) as unknown as [string, string, string]
+    const variable = /^[\w.-]+/.exec(lead) as RegExpExecArray
+    return lead + maskFor(this.besideName.get(`${variable[0]}=${value}`) as string)
   }
 
   /**
@@ -139,19 +184,8 @@ export class Redactor {
    * @returns the masked JSON; the same reference when nothing matched.
    */
   json<T extends JsonValue>(value: T): T {
-    if (this.starts.size === 0) return value
-    return this.walk(value) as T
-  }
-
-  private walk(value: JsonValue): JsonValue {
-    if (typeof value === 'string') return this.text(value)
-    if (value === null || typeof value !== 'object') return value
-    if (Array.isArray(value)) {
-      const next = value.map(item => this.walk(item))
-      return next.every((item, index) => item === value[index]) ? value : next
-    }
-    const entries = Object.entries(value).map(([key, item]) => [key, this.walk(item)] as const)
-    return entries.every(([key, item]) => item === value[key]) ? value : Object.fromEntries(entries)
+    if (this.starts.size === 0 && this.assignments === undefined) return value
+    return mapStrings(value, text => this.text(text))
   }
 
   /** Mask every spelling that is there in full. */

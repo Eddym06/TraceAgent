@@ -933,7 +933,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolEnvyClock)
     },
     note:
-      'The five tools take and return names of values the user typed into a private form; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow.',
+      'The seven tools take and return names of values the user typed into a private form or keeps in a .env file; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow. envyclock_env_check explains what is wrong in the .env files, and envyclock_test asks a known service whether it accepts a key.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

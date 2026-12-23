@@ -61,7 +61,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-test-impact` | `test_impact` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs`, `the bash or pwsh tool and git on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
 | `@eddym06/traceagent-tool-snapshot-review` | `snapshot_review` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written. |
 | `@eddym06/traceagent-tool-env-doctor` | `env_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the pwsh or bash tool at call time` | `tool/call`, `nested pwsh or bash tool calls`, `tool/result` | - | env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed. |
-| `@eddym06/traceagent-tool-envyclock` | `envyclock_forget`, `envyclock_http`, `envyclock_list`, `envyclock_request`, `envyclock_run` | `ctx.tools`, `ctx.systemPrompt`, `ctx.envyclock`, `ctx.shellEnv`, `ctx.approval at call time`, `the pwsh or bash tool at call time` | `tool/call`, `approval/request and approval/response when a use needs consent`, `nested pwsh or bash tool calls`, `tool/result` | - | The five tools take and return names of values the user typed into a private form; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow. |
+| `@eddym06/traceagent-tool-envyclock` | `envyclock_env_check`, `envyclock_forget`, `envyclock_http`, `envyclock_list`, `envyclock_request`, `envyclock_run`, `envyclock_test` | `ctx.tools`, `ctx.systemPrompt`, `ctx.envyclock`, `ctx.shellEnv`, `ctx.approval at call time`, `the pwsh or bash tool at call time` | `tool/call`, `approval/request and approval/response when a use needs consent`, `nested pwsh or bash tool calls`, `tool/result` | - | The seven tools take and return names of values the user typed into a private form or keeps in a .env file; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow. envyclock_env_check explains what is wrong in the .env files, and envyclock_test asks a known service whether it accepts a key. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -4589,6 +4589,19 @@ env_doctor runs one read-only script through the session's pwsh (or bash) tool a
 
 ## `@eddym06/traceagent-tool-envyclock`
 
+### `envyclock_env_check`
+
+Check the .env files of the project without showing a value: spaces and quotes that slipped in, missing or extra characters, a key of another service, two keys swapped, repeated, empty, or missing variables, and whether Git leaves the file out.
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
+
 ### `envyclock_forget`
 
 Delete a stored value for good, when the user asks for it. The user confirms the deletion.
@@ -4750,6 +4763,10 @@ Ask the user for API keys, passwords, tokens, or other personal values through a
           "optional": {
             "type": "boolean",
             "description": "Whether the user may leave it empty."
+          },
+          "problem": {
+            "type": "string",
+            "description": "What is wrong with the value there is now, in the user's language, such as \"Le falta 1 carácter\". Shown on the field."
           }
         },
         "required": [
@@ -4819,7 +4836,52 @@ Run one shell command that needs stored values. Each named value is an environme
 
 Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
 
-The five tools take and return names of values the user typed into a private form; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow.
+### `envyclock_test`
+
+Ask a service whether it accepts a stored key or one of a .env file, with a request that only reads and costs nothing. It tells an expired, a revoked, a mistyped, and a limited key apart. The user is asked first unless they approved the service for the value.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the value: the text after \"EnvyClock:\" in its label."
+    },
+    "service": {
+      "type": "string",
+      "description": "The service, when the name does not tell.",
+      "enum": [
+        "anthropic",
+        "openrouter",
+        "openai",
+        "deepseek",
+        "groq",
+        "mistral",
+        "gemini",
+        "huggingface",
+        "github",
+        "stripe",
+        "resend",
+        "sendgrid",
+        "slack",
+        "telegram",
+        "cloudflare",
+        "vercel",
+        "notion",
+        "npm"
+      ]
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
+
+The seven tools take and return names of values the user typed into a private form or keeps in a .env file; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow. envyclock_env_check explains what is wrong in the .env files, and envyclock_test asks a known service whether it accepts a key.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

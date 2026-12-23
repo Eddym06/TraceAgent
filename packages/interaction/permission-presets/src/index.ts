@@ -167,7 +167,7 @@ const EMPTY_KNOBS: PermissionProjectionState = {
 const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
   'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch',
   'ast_replace', 'codemod', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain', 'bisect', 'ci_doctor',
-  'probe', 'perf_profile', 'test_impact', 'env_doctor', 'envyclock_run', 'envyclock_http',
+  'probe', 'perf_profile', 'test_impact', 'env_doctor', 'envyclock_run', 'envyclock_http', 'envyclock_test',
 ])
 
 /** Shell tools whose command text the confirm rules read. */

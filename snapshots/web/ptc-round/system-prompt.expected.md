@@ -119,10 +119,12 @@ Check the [exit code: N] marker on every bash result; investigate failures befor
 
 ## EnvyClock
 EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.
-- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.
+- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat.
 - Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.
 - Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.
-- Results show [EnvyClock:NAME] where a value was hidden; never write that text into a file, and never try to print, encode, copy, or save a value.
+- Results show [EnvyClock:NAME] where a value was hidden. Never try to print, encode, copy, or save a value.
+- In .env files the same labels stand for the secret values. Read and edit those files with the file tools: rename, move, or remove lines freely and keep each label exactly as it is, because the real value is written in its place. A label works only as the value of NAME= in a .env file. Create such a file only when the project reads one, and make sure Git ignores it.
+- When a key fails or a .env file looks wrong, call envyclock_env_check, which names the problem without showing the value, then envyclock_test, which asks the service. Fix what you can with an edit; when the value itself is wrong, call envyclock_request with the same name and say in problem what is wrong with it.
 - If a service rejects a value, call envyclock_request with the same name so the user can replace it.
 
 Use run_chain instead of several bash or pwsh calls when you would run commands one after another or check several things at once. Each step has a rule: run "success" (the default) runs it only if no earlier step failed, "failure" only if one did, "always" either way; parallel: true starts a step together with the one before it, for independent commands such as a type check and a lint. The result is one summary line, one line per step, and the trimmed output of each step that failed, with its error lines kept. Recipes: git_status gives branch, upstream, and staged, unstaged, untracked, and conflicted files as a short list; verify runs the project's own type check, lint, and tests from its manifests; commit (message, optional paths to stage) commits and reports the hash and files. Every step goes through the same sandbox and approvals as a single shell command; a step that needs wider access is retried alone with that shell tool.
@@ -645,6 +647,8 @@ interface ToolArgsMap {
     /** The shell to check from; default pwsh when it is available. */
     shell?: "bash" | "pwsh";
   } & Record<string, JsonValue>;
+  /** Check the .env files of the project without showing a value: spaces and quotes that slipped in, missing or extra characters, a key of another service, two keys swapped, repeated, empty, or missing variables, and whether Git leaves the file out. */
+  envyclock_env_check: Record<string, JsonValue>;
   /** Delete a stored value for good, when the user asks for it. The user confirms the deletion. */
   envyclock_forget: {
     /** Name of the stored value. */
@@ -690,6 +694,8 @@ interface ToolArgsMap {
       scope?: "workspace" | "global";
       /** Whether the user may leave it empty. */
       optional?: boolean;
+      /** What is wrong with the value there is now, in the user's language, such as "Le falta 1 carácter". Shown on the field. */
+      problem?: string;
     })[];
   } & Record<string, JsonValue>;
   /** Run one shell command that needs stored values. Each named value is an environment variable of that command only. The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyClock:NAME] in the output. */
@@ -708,6 +714,13 @@ interface ToolArgsMap {
     run_in_background?: boolean;
     /** Start a server that stays up, in the background and without a time limit. */
     service?: boolean;
+  } & Record<string, JsonValue>;
+  /** Ask a service whether it accepts a stored key or one of a .env file, with a request that only reads and costs nothing. It tells an expired, a revoked, a mistyped, and a limited key apart. The user is asked first unless they approved the service for the value. */
+  envyclock_test: {
+    /** Name of the value: the text after "EnvyClock:" in its label. */
+    name: string;
+    /** The service, when the name does not tell. */
+    service?: "anthropic" | "openrouter" | "openai" | "deepseek" | "groq" | "mistral" | "gemini" | "huggingface" | "github" | "stripe" | "resend" | "sendgrid" | "slack" | "telegram" | "cloudflare" | "vercel" | "notion" | "npm";
   } & Record<string, JsonValue>;
   /** Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content. */
   file_info: {
@@ -1771,6 +1784,11 @@ interface ToolOutputMap {
     status: "ok" | "problems";
     text: string;
   };
+  envyclock_env_check: {
+    file: string;
+    leftOutOfGit: boolean;
+    problems: string[];
+  }[];
   envyclock_forget: {
     deleted: string;
   };
@@ -1792,6 +1810,11 @@ interface ToolOutputMap {
     output: string;
     exitCode: number | null;
     jobId?: string;
+  };
+  envyclock_test: {
+    service: string;
+    verdict: "works" | "expired" | "revoked" | "rejected" | "no-permission" | "limit" | "unclear";
+    status: number;
   };
   file_info: {
     path: string;

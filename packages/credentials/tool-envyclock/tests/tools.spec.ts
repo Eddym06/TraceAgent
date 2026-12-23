@@ -145,7 +145,7 @@ describe('what PTC mode puts in the system prompt', () => {
   it('holds no double braces, which the prompt would read as one of its variables', async () => {
     const { ctx } = await run([])
     const own = ctx.tools.schemas().filter(tool => tool.name.startsWith('envyclock_'))
-    expect(own).toHaveLength(5)
+    expect(own).toHaveLength(7)
     expect(JSON.stringify(own)).not.toContain('{{')
   })
 })

@@ -1002,6 +1002,10 @@
                 "optional": {
                   "type": "boolean",
                   "description": "Whether the user may leave it empty."
+                },
+                "problem": {
+                  "type": "string",
+                  "description": "What is wrong with the value there is now, in the user's language, such as \"Le falta 1 carácter\". Shown on the field."
                 }
               },
               "required": [

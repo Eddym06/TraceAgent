@@ -12,21 +12,28 @@
  * @module @eddym06/traceagent-envyclock
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { stat } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { Context, Service } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { z as zod } from 'zod'
 import type { Agent } from '@eddym06/traceagent-agent'
 import { GLOBAL_MEMORY_SCOPE, MAX_ENTRY_TEXT_LENGTH } from '@eddym06/traceagent-agent-memory'
+import type { FsTarget } from '@eddym06/traceagent-fs'
 import { resolveTaHome } from '@eddym06/traceagent-home-paths'
 import { HarnessError } from '@eddym06/traceagent-llm'
 import { scopeTarget } from '@eddym06/traceagent-scope'
 import type {} from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-session-projection'
-import type { ToolExecutionResult } from '@eddym06/traceagent-tools'
+import type { ToolDispatchExecution, ToolExecutionResult } from '@eddym06/traceagent-tools'
+import type {} from '@eddym06/traceagent-user-approval'
 import type { JsonValue } from '@eddym06/traceagent-util-values'
-import { MIN_VALUE_LENGTH, Redactor } from './redact.ts'
+import { maskAssignments } from './dotenv.ts'
+import { EnvFiles, isEnvFile, namesEnvFile } from './envfiles.ts'
+import type { EnvFileReport } from './envfiles.ts'
+import { leftOutOfGit } from './ignored.ts'
+import { mapStrings, maskFor, MIN_VALUE_LENGTH, Redactor } from './redact.ts'
 import type { RedactedValue } from './redact.ts'
 import type {
   EnvyClockAnswer, EnvyClockEntryInfo, EnvyClockProtection, EnvyClockRequestItem, EnvyClockScope,
@@ -75,6 +82,10 @@ export type EnvyClockErrorCode =
   | 'NOT_STORED'
   /** The user submitted a value the vault cannot hide. */
   | 'VALUE_TOO_SHORT'
+  /** The user did not allow a stored value to be written into a file. */
+  | 'NOT_ALLOWED'
+  /** Git would commit the file a stored value was about to be written into. */
+  | 'FILE_IN_GIT'
 
 /** Failure of a vault operation. Its message names values and never contains one. */
 export class EnvyClockError extends HarnessError {
@@ -103,6 +114,8 @@ export interface EnvyClockAsk {
   readonly hosts: readonly string[]
   /** Whether the user may leave it out. */
   readonly optional: boolean
+  /** What is wrong with the value there is now, for the user. */
+  readonly problem?: string
 }
 
 /** One form an agent shows. */
@@ -137,6 +150,12 @@ export type EnvyClockOutcome =
     readonly memoryProblem?: string
   }
 
+/** Findings about one `.env` file. */
+export interface EnvyClockFileCheck extends Omit<EnvFileReport, 'path'> {
+  /** Whether Git leaves the file out, as it must with a file that holds secrets. */
+  readonly leftOutOfGit: boolean
+}
+
 /** One form the user can answer while the agent goes on working. */
 export interface EnvyClockForm {
   /** Names it asks for, in form order. */
@@ -170,6 +189,18 @@ const RESERVED_PREFIX = /^(?:TA|LD|DYLD)_/
 
 /** A DNS name or address with an optional port, and nothing else of a URL. */
 const HOST_PATTERN = /^(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:]+\])(?::\d{1,5})?$/
+
+/** Arguments that name the file a tool reads or writes. */
+const FILE_ARGUMENT = /^(?:file_?)?path$|^file$/i
+
+/** Files a patch text changes. */
+const PATCHED_FILE = /^(?:\+\+\+ (?:b\/)?|\*\*\* (?:Add|Update) File: )(\S+)/gm
+
+/** Arguments a program runs or reads, where only a real value works. */
+const RUN_ARGUMENT = /^(?:command|setup|code|script|input|stdin|text)$/
+
+/** Arguments that search or explain, where a label is only mentioned. */
+const SEARCH_ARGUMENT = /^(?:pattern|query|description|reason)$/
 
 /** Arguments that name files or commands; text being written may mention the vault folder freely. */
 const PATH_ARGUMENT = /path|file|dir|cwd|root|command|setup|pattern|glob|url/i
@@ -239,6 +270,13 @@ export class EnvyClockService extends Service {
   private reportedFailure = false
   /** Forms that have not ended, by asking agent, oldest first; the user sees the first of each agent. */
   private readonly forms = new Map<Agent, readonly OpenForm[]>()
+  /** The settings files of the workspaces in use, whose secrets are hidden like the vault's. */
+  private readonly envFiles = new EnvFiles(
+    () => new Map(this.content.entries.map(({ info, value }) => [info.name, value])),
+    () => { this.hideValues() },
+  )
+  /** The tool call that is running, for a question about writing a stored value into a file. */
+  private readonly calls = new AsyncLocalStorage<ToolDispatchExecution>()
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'envyclock')
@@ -247,11 +285,26 @@ export class EnvyClockService extends Service {
     ctx.sessions.filterText(text => this.redactor.text(text))
     ctx.tools.guard(execution => this.vaultPathReason(execution.arguments))
     // Prepended, so every other wrapper, hook, and nested caller sees the masked result.
-    ctx.on('tools/execute', async (_execution, next) => {
-      const result = await next()
+    ctx.on('tools/execute', async (execution, next) => {
+      const root = execution.agent === undefined ? '' : workspaceOf(execution.agent)
+      const asked = JSON.stringify(execution.arguments)
+      // Before the call, so that its live output is masked, and after it, because it may have written a file.
+      await this.envFiles.refresh(root, asked)
+      const result = await this.calls.run(execution, () => next())
       await this.refreshMasking()
-      return this.maskResult(result)
+      const mentioned = asked + JSON.stringify(result.isError ? result.content : result.value)
+      await this.envFiles.refresh(root, mentioned)
+      return this.maskResult(result, namesEnvFile(asked))
     }, { prepend: true })
+    ctx.tools.guard(execution => this.misplacedLabel(execution.name, execution.arguments))
+    ctx.inject(['fs'], (scope) => {
+      scope.effect(() => scope.fs.setTextView({
+        covers: target => isEnvFile(target.displayPath) || isEnvFile(String(target.targetKey)),
+        show: (target, stored) => this.envFiles.show(String(target.targetKey), stored),
+        store: (target, shown, stored) => this.storeEnvFile(target, shown, stored),
+      }), 'envyclock: labelled settings files')
+    })
+    ctx.on('agent/created', ({ agent }) => { void this.envFiles.refresh(workspaceOf(agent), '') })
     ctx.sessionProjections.register({
       key: 'envyclockForms',
       stateVersion: 1,
@@ -315,6 +368,14 @@ export class EnvyClockService extends Service {
   async open(agent: Agent, names: readonly string[]): Promise<VaultEntry[]> {
     await this.refresh()
     const visible = new Map(visibleEntries(this.content.entries, workspaceOf(agent)).map(entry => [entry.info.name, entry]))
+    await this.envFiles.refresh(workspaceOf(agent), '')
+    for (const name of names) {
+      const known = this.envFiles.lookup(name)
+      if (visible.has(name) || known?.path === undefined || !this.envFiles.holds(workspaceOf(agent), known.path)) continue
+      // A value of a .env file has no approvals of its own, so every use is asked about.
+      const info = { name, scope: 'workspace', label: name, purpose: '', hosts: [], commands: 'ask', createdAt: '', updatedAt: '' } as const
+      visible.set(name, { info: { ...info, hosts: [] }, value: known.value })
+    }
     const missing = names.filter(name => !visible.has(name))
     if (missing.length > 0) {
       throw new EnvyClockError(
@@ -394,6 +455,19 @@ export class EnvyClockService extends Service {
   }
 
   /**
+   * Check the `.env` files of an agent's workspace without showing a value.
+   * @param agent - the agent whose workspace applies.
+   * @returns each file with its findings, and whether Git leaves it out.
+   */
+  async checkEnvFiles(agent: Agent): Promise<EnvyClockFileCheck[]> {
+    const root = workspaceOf(agent)
+    await this.envFiles.refresh(root, '.env')
+    return await Promise.all((await this.envFiles.check(root)).map(async ({ path, ...report }) => ({
+      ...report, leftOutOfGit: await leftOutOfGit(path),
+    })))
+  }
+
+  /**
    * Delete one value.
    * @param place - its name, scope, and, for a workspace value, the folder.
    * @returns whether it existed.
@@ -455,6 +529,7 @@ export class EnvyClockService extends Service {
       hosts: [...ask.hosts],
       newHosts: ask.hosts.filter(host => stored?.info.hosts.includes(host) !== true),
       optional: ask.optional,
+      ...ask.problem === undefined || ask.problem.trim() === '' ? {} : { problem: ask.problem.trim() },
       stored: stored !== undefined,
       commands: stored?.info.commands ?? 'ask',
     }
@@ -644,17 +719,97 @@ export class EnvyClockService extends Service {
   private adopt(content: VaultContent): void {
     for (const { info, value } of this.content.entries) this.retired.set(value, { name: info.name, value })
     this.content = content
-    const current = content.entries.map((entry): RedactedValue => ({ name: entry.info.name, value: entry.value }))
-    const values = [...current, ...this.retired.values()]
-    const key = this.vault.masterKey
-    this.redactor = new Redactor(key === undefined
-      ? values
-      : [...values, { name: 'vault key', value: key.toString('base64') }, { name: 'vault key', value: key.toString('hex') }])
+    // A label names one value, and the vault's names come first. This hides the values too.
+    this.envFiles.relabel()
   }
 
-  private maskResult(result: ToolExecutionResult): ToolExecutionResult {
+  private hideValues(): void {
+    const current = this.content.entries.map((entry): RedactedValue => ({ name: entry.info.name, value: entry.value }))
+    const values = [...current, ...this.envFiles.everywhere(), ...this.retired.values()]
+    const key = this.vault.masterKey
+    const keys = key === undefined
+      ? []
+      : [{ name: 'vault key', value: key.toString('base64') }, { name: 'vault key', value: key.toString('hex') }]
+    this.redactor = new Redactor([...values, ...keys], this.envFiles.besideName())
+  }
+
+  /**
+   * Turn the labelled content of a settings file into what goes on disk.
+   * @param target - the file.
+   * @param shown - its new content, with labels.
+   * @param stored - its current content, or undefined for a new file.
+   */
+  private async storeEnvFile(target: FsTarget, shown: string, stored: string | undefined): Promise<string> {
+    const path = String(target.targetKey)
+    const incoming = [...this.envFiles.resolve(path, stored ?? '', shown)].filter(([, known]) => known.path !== path)
+    if (incoming.length > 0 && !await leftOutOfGit(path)) {
+      throw new EnvyClockError(
+        `Git would commit "${target.displayPath}", so no stored value is written into it; add it to .gitignore first`,
+        'FILE_IN_GIT',
+      )
+    }
+    const agent = this.calls.getStore()?.agent
+    const foreign = incoming
+      .filter(([, known]) => known.path === undefined || agent === undefined || !this.envFiles.holds(workspaceOf(agent), known.path))
+      .map(([label]) => label)
+    if (foreign.length > 0) await this.askForFile(foreign, basename(path))
+    return this.envFiles.store(path, stored ?? '', shown)
+  }
+
+  /** Ask the user before a value of the vault, or of another project, is written into a file of this one. */
+  private async askForFile(names: readonly string[], file: string): Promise<void> {
+    const call = this.calls.getStore()
+    const approval = this.ctx.get('approval')
+    const outcome = call?.agent === undefined || approval === undefined
+      ? undefined
+      : await approval.request({
+        agent: call.agent,
+        toolName: call.name,
+        callId: call.callId,
+        reason: `EnvyClock: write ${names.join(', ')} to ${file}`,
+        reasonCode: 'envyclock.file',
+        risk: 'high',
+        // The edit itself goes through the checkpointed file tools.
+        reversible: true,
+        signal: call.signal,
+      })
+    if (outcome === 'allowed-once') return
+    throw new EnvyClockError(
+      `the user did not allow ${names.join(', ')} to be written into ${file}; programs can also receive it from envyclock_run`,
+      'NOT_ALLOWED',
+    )
+  }
+
+  /** Why a call may not run because it would put a label where only a real value works, or undefined. */
+  private misplacedLabel(tool: string, args: unknown): string | undefined {
+    if (tool.startsWith('envyclock_')) return undefined
+    /** The first label in a place that needs a real value; `path` is the file the surrounding edit names. */
+    const find = (value: unknown, key: string, path: string | undefined): string | undefined => {
+      if (typeof value === 'string') {
+        const files = path === undefined ? [...value.matchAll(PATCHED_FILE)].map(match => match[1] as string) : [path]
+        const wrong = files.length === 0 ? RUN_ARGUMENT.test(key) : !SEARCH_ARGUMENT.test(key) && !files.every(isEnvFile)
+        return wrong ? this.envFiles.labelsKnownIn(value)[0] : undefined
+      }
+      if (value === null || typeof value !== 'object') return undefined
+      const entries = Array.isArray(value) ? value.map(item => [key, item] as const) : Object.entries(value)
+      const own = entries.find(([name, item]) => typeof item === 'string' && FILE_ARGUMENT.test(name))?.[1] as string | undefined
+      for (const [name, item] of entries) {
+        const found = find(item, name, own ?? path)
+        if (found !== undefined) return found
+      }
+      return undefined
+    }
+    const label = find(args, '', undefined)
+    if (label === undefined) return undefined
+    return `${maskFor(label)} is a label, not the value: it works only as a value in a .env file, through the file tools. `
+      + 'Let the program read the variable from its environment, or use envyclock_run or envyclock_http'
+  }
+
+  private maskResult(result: ToolExecutionResult, namesFile: boolean): ToolExecutionResult {
     if (!result.isError) {
-      const value = this.redactor.json(result.value)
+      const known = this.redactor.json(result.value)
+      // A file on another machine, or in a container, was never read here; its assignments are recognized by their form.
+      const value = namesFile ? mapStrings(known, maskAssignments) : known
       // The registry renders a replaced value again, so its content and card data are masked with it.
       return value === result.value ? result : { ...result, value }
     }
