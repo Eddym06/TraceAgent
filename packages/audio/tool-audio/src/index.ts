@@ -171,6 +171,11 @@ export function analysisSpec(settings: Settings, maxDurationMs = settings.maxDur
   }
 }
 
+/** What turns transcription on; without it the agent can only repeat that a provider is missing. */
+const TRANSCRIPTION_SETUP = 'no transcription provider is configured. Tell the user the two ways to turn it on: '
+  + 'install whisper.cpp and set `whisperModel` of the audio-local plugin to a model file, '
+  + 'or enable the audio-remote plugin with an API key of a transcription service.'
+
 /**
  * The transcription spec the settings give.
  * @param settings - the tool settings.
@@ -332,7 +337,11 @@ export function apply(ctx: Context, config: Config = {}): void {
     async execute(args: TranscribeArgs, exec) {
       validateTranscribeArgs(args)
       const source = await readAudioFile(ctx, exec, args.path, settings)
-      const transcript = await ctx.audio.transcribe(source, transcriptionSpec(settings, args.language), exec.signal)
+      const spec = transcriptionSpec(settings, args.language)
+      const transcript = await ctx.audio.transcribe(source, spec, exec.signal).catch((error: unknown) => {
+        // Every other selection error already names the provider at fault.
+        throw (error as { code?: unknown }).code === 'AUDIO_PROVIDER_UNAVAILABLE' ? new Error(`audio_transcribe: ${TRANSCRIPTION_SETUP}`, { cause: error }) : error
+      })
       return { text: [args.path, ...transcriptLines(transcript)].join('\n'), json: toJson(transcript) }
     },
   }))
@@ -370,7 +379,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           transcript = result
           extra.push(...transcriptLines(result))
         } else {
-          extra.push('Transcript: no transcription provider is configured.')
+          extra.push(`Transcript: ${TRANSCRIPTION_SETUP}`)
         }
       }
       let clip: string | undefined
