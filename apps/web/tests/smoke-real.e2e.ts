@@ -509,8 +509,9 @@ describe('traceagent web keyless CLI smoke', () => {
       request.on('data', (chunk: string) => { body += chunk })
       request.on('end', () => {
         const parsed = JSON.parse(body) as { max_tokens?: number; messages?: unknown[] }
-        const titleRequest = parsed.max_tokens === 64
-        const mainRequest = !titleRequest && body.includes(promptMarker)
+        // The session title and the person's profile are side requests that quote the same message.
+        const sideRequest = parsed.max_tokens === 64 || body.includes('You keep the profile of a person')
+        const mainRequest = !sideRequest && body.includes(promptMarker)
         response.writeHead(200, { 'content-type': 'text/event-stream' })
         if (!mainRequest) {
           response.end([

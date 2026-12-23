@@ -39,7 +39,7 @@ The project is built around three goals:
   </tr>
   <tr>
     <td width="50%" align="center"><a href=".github/assets/readme/app-review.png"><img src=".github/assets/readme/app-review.png" alt="Chat next to the Files panel showing a one-line diff of src/paginate.js" /></a><br /><sub>Review: inspect the diff, then keep or undo it</sub></td>
-    <td width="50%" align="center"><a href=".github/assets/readme/app-presets.png"><img src=".github/assets/readme/app-presets.png" alt="Agent presets settings with the Manual, Plan, Agent and Creator modes" /></a><br /><sub>Presets: Manual, Plan, Agent and Creator</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-presets.png"><img src=".github/assets/readme/app-presets.png" alt="Agent presets settings with the Agent, Manual and Creator modes" /></a><br /><sub>Presets: Agent, Manual and Creator</sub></td>
   </tr>
 </table>
 
@@ -73,7 +73,7 @@ The web workspace opens at `http://127.0.0.1:3080`. Add a provider and key under
 - **Version control.** Diffs, staging, commits, pull, push and the commit graph are available from the Overview panel, together with the automatic safety copies TraceAgent keeps of edited files.
 - **Long-running work.** Slow commands move to the background, development servers stay up as managed services, and the agent resumes when a job finishes instead of blocking the turn.
 - **Commands from chat.** Shell blocks in a conversation can be copied or run. A run opens a live terminal with clickable URLs, background and stop controls, and its output is available to the agent.
-- **Presets.** Manual asks before edits and commands. Plan explores and produces a complete plan before changing anything. Agent works autonomously. Creator has full access for building plugins and modifying TraceAgent itself. Any preset can be duplicated into a custom mode.
+- **Presets.** Agent works autonomously and is the default. Manual asks the first time a conversation uses a tool that can change something, and the first time it opens a site. Creator has full access for building plugins and modifying TraceAgent itself. Any preset can be duplicated into a custom mode.
 - **Delegation.** Tasks can be handed to other coding agents installed on the machine, each with its own access level and model.
 - **Compact tool output.** Repeated lines are folded, progress bars keep only their final state, and very large outputs reach the model as summaries that preserve every error line.
 - **Plugin architecture.** Tools, model providers, skills, subagents, workflows and interface panels are plugins that can be inspected and configured at runtime under **Settings → Plugins**.

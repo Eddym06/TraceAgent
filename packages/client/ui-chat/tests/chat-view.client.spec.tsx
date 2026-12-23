@@ -1352,11 +1352,12 @@ describe('ChatView', () => {
   })
 
   it('renders terminal turn failures inline with their durable message and optional code', () => {
-    const h = makeHarness({ nodes: [user(1, 'try'), turnError(2, 'AUTH'), turnError(3)] })
+    const h = makeHarness({ nodes: [user(1, 'try'), turnError(2, 'AUTH'), turnError(3, 'CONTEXT_WINDOW_EXCEEDED'), turnError(4)] })
     const view = render(<h.ChatView {...h.props} />)
     const statuses = view.getAllByRole('status')
     expect(statuses.map(status => status.textContent)).toEqual([
-      'This turn failedAPI key is invalidAUTH',
+      'This turn failedAPI key is invalid. Change it in Settings → Models.AUTH',
+      'This turn failedThis conversation no longer fits this model. Start a new session, or choose a model with a larger context.CONTEXT_WINDOW_EXCEEDED',
       'This turn failedplugin exploded',
     ])
   })
@@ -2712,6 +2713,39 @@ describe('ChatView', () => {
     metrics.setHeight(1_040)
     act(() => { notify?.() })
     expect(scroller.scrollTop).toBe(680)
+  })
+
+  it('shows own words at once while a small scroll move still waits for its sample', () => {
+    vi.useFakeTimers()
+    try {
+      const h = makeHarness({ nodes: [user(1, 'q'), assistant(2, 'a')] })
+      const view = render(<h.ChatView {...h.props} />)
+      const scroller = view.container.querySelector('[class*="scroll"]') as HTMLDivElement
+      const column = view.container.querySelector('[data-chat-flow]') as HTMLDivElement
+      const metrics = installScrollMetrics(scroller, 1_000, 300)
+      scroller.scrollTop = 700
+      fireEvent.scroll(scroller)
+      expect(column.hasAttribute('data-following')).toBe(true)
+      // The composer shrinks and grows back as the message leaves it, which clamps the position a little short.
+      scroller.scrollTop = 692
+      fireEvent.scroll(scroller)
+      metrics.setHeight(1_120)
+      act(() => { h.setChat({ nodes: [user(1, 'q'), assistant(2, 'a'), user(3, 'mine')] }) })
+      expect(scroller.scrollTop).toBe(820)
+      metrics.setHeight(1_400)
+      act(() => { h.setChat({ nodes: [user(1, 'q'), assistant(2, 'a'), user(3, 'mine'), assistant(4, 'b')] }) })
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(scroller.scrollTop).toBe(1_100)
+      expect(view.queryByLabelText('Back to bottom')).toBeNull()
+      // The next reader move still gets its own sample.
+      scroller.scrollTop = 400
+      fireEvent.scroll(scroller)
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(view.getByLabelText('Back to bottom')).toBeTruthy()
+      expect(column.hasAttribute('data-following')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('clears an away sample when a back-to-bottom delivery restores pinned ownership', () => {

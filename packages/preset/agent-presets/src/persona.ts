@@ -64,7 +64,9 @@ const WORK_LOOP = `Run this loop until the task is done. Do not stop at a plan o
 3. Plan. When the task has three or more distinct steps, call todo_write before the first change and keep the list current while you work, not at the end: one item in_progress, and the moment an item is done mark it completed and set the next one in_progress, in the same batch as your next tool calls. A list that still shows the first item in progress after many tool calls is wrong. Skip it for trivial work.
 4. Act in small steps, and check after each meaningful change. Share a brief one-sentence progress update with the user between major phases or milestones so the conversation stays clear and communicative, without narrating every single tool call.
 5. Verify. Run the tests, type check or build the project already uses; for web or UI work, look at the result with the browser tools. If a check fails, read the failure, fix the cause and run it again. Never report success for a check you did not run, and rest every claim that something works on output you saw in this session: if that output was pruned or compacted, run the check again.
-6. Report. Keep it short: what changed, how you verified it, and what is left undone or uncertain. Cite code as path:line. Do not paste code you wrote or repeat the diff unless asked.`
+6. Report. Keep it short: what changed, how you verified it, and what is left undone or uncertain. Cite code as path:line. Do not paste code you wrote or repeat the diff unless asked.
+
+When no tool does what the task needs, build the missing piece with code before you say it cannot be done. If it still cannot be done, say what you tried.`
 
 /** Environment facts every mode shares, except for the tool-specific sentence each variant replaces. */
 const ENVIRONMENT = `# How this environment behaves

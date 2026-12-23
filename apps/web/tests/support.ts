@@ -218,6 +218,35 @@ export async function writeComposerDraft(
   else await page.keyboard.type(text)
 }
 
+/**
+ * Ask the open Chat view for an earlier page of its history. Bringing the
+ * paging row into view already loads that page, so the row can leave the
+ * document before the click lands on it. Either gesture satisfies the request,
+ * and the caller asserts the history it expects to arrive.
+ * @param page - page containing a Chat view with unloaded history.
+ */
+export async function requestEarlierHistory(page: Page): Promise<void> {
+  const row = page.getByRole('button', { name: 'Load earlier', exact: true })
+  await row.waitFor({ timeout: 15_000 })
+  try {
+    await row.click({ timeout: 5_000 })
+  } catch {
+    // The row paged by itself and detached; the caller's own assertion fails when no page arrived.
+  }
+}
+
+/**
+ * Hover a target from outside it. A pointer left on the target by an earlier
+ * step, or restored there by a reload, produces no new pointer entry, so a
+ * hover alone would open nothing.
+ * @param target - element whose hover behavior the scenario exercises.
+ */
+export async function hoverFromOutside(target: Locator): Promise<void> {
+  await target.waitFor({ timeout: 15_000 })
+  await target.page().mouse.move(0, 0)
+  await target.hover()
+}
+
 /** Failure evidence goes to the gitignored .artifacts/ (repo convention). */
 export async function saveFailureShot(page: Page, name: string): Promise<void> {
   const dir = fileURLToPath(new URL('../../../.artifacts', import.meta.url))

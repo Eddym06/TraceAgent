@@ -16,7 +16,7 @@
   - button "Re-run this turn":
     - img
   - status:
-    - text: This turn failedAPI key is invalid
+    - text: This turn failedAPI key is invalid. Change it in Settings → Models.
     - code: AUTH
   - textbox "Message or run a task, / commands, @ files or sessions"
   - button "Add files or run commands":

@@ -4010,7 +4010,7 @@ export interface Config {
   node?: string
   /** The Python executable; `python` on Windows and `python3` elsewhere by default. */
   python?: string
-  /** Default time limit of one call, in milliseconds. */
+  /** How long one call waits by default, in milliseconds. */
   timeoutMs?: number
   /** Largest `timeoutMs` a call may ask for. */
   maxTimeoutMs?: number
@@ -4040,7 +4040,7 @@ export interface CompiledLanguage {
 
 Depends on: [`ShellKind`](../packages/shell/tool-run-chain/src/index.ts)
 
-Source: [`packages/shell/tool-probe/src/index.ts:66`](../packages/shell/tool-probe/src/index.ts)
+Source: [`packages/shell/tool-probe/src/index.ts:67`](../packages/shell/tool-probe/src/index.ts)
 
 <a id="eddym06traceagent-tool-pwsh"></a>
 

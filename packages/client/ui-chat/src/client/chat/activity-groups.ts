@@ -448,6 +448,11 @@ export function groupActivity(items: readonly ActivityItem[]): ActivityGroup[] {
   return groups
 }
 
+/** What an item counts as in a summary: a refused or failed file change edited nothing, so it is only a call. */
+function summaryKind(item: ActivityItem): ActivityKind {
+  return item.status === 'error' && (item.kind === 'edit' || item.kind === 'create') ? 'tool' : item.kind
+}
+
 /**
  * Count what the Turn did, in a fixed display order, ignoring reasoning and context.
  * @param items - every item of the Turn.
@@ -456,7 +461,7 @@ export function groupActivity(items: readonly ActivityItem[]): ActivityGroup[] {
 export function summarizeActivity(items: readonly ActivityItem[]): ActivitySummaryPart[] {
   const parts: ActivitySummaryPart[] = []
   for (const kind of PART_ORDER) {
-    const matching = items.filter(item => item.kind === kind)
+    const matching = items.filter(item => summaryKind(item) === kind)
     if (matching.length > 0) parts.push({ kind, count: countItems(kind, matching) })
   }
   return parts

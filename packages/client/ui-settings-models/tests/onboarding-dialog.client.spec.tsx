@@ -209,6 +209,19 @@ describe('DeepSeekOnboardingDialog', () => {
     expect(h.set).not.toHaveBeenCalled()
   })
 
+  it('saves a pasted key with Enter, and ignores Enter while the key is missing', async () => {
+    const h = harness()
+    render(<DeepSeekOnboardingDialog {...h.props} />)
+    await screen.findByRole('dialog')
+    const key = screen.getByLabelText(en.keyInput)
+    fireEvent.keyDown(key, { key: 'Enter' })
+    fireEvent.change(key, { target: { value: 'sk-live' } })
+    fireEvent.keyDown(key, { key: 'a' })
+    expect(h.set).not.toHaveBeenCalled()
+    fireEvent.keyDown(key, { key: 'Enter' })
+    await waitFor(() => { expect(h.set).toHaveBeenCalledOnce() })
+  })
+
   it('keeps the modal open and reports a refused credential write', async () => {
     for (const [options, message] of [
       [{ setFailure: 'credential was rejected' }, 'credential was rejected'],

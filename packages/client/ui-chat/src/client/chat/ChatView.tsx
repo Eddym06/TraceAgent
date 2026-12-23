@@ -16,6 +16,7 @@ import { TurnSegmentPill } from './TurnSegmentPill.tsx'
 import { deriveTurnSegments, type TurnSegment } from './turn-segments.ts'
 import { storedTurnProcessEntry } from '../stores.ts'
 import { placeOffersLast } from './closing-offers.ts'
+import { glideColumn } from './follow-glide.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
@@ -618,7 +619,13 @@ export function ChatView({
   }
 
   useLayoutEffect(() => {
-    if (scrollSamplePendingRef.current) return
+    // Own words must be visible: a new trailing user node force-scrolls
+    // (send lives in the composer, so arrival is detected here, not armed there).
+    const ownWords = (lastKey !== lastKeyRef.current && lastNode?.kind === 'user')
+      || (lastSteeringId !== null && lastSteeringId !== lastSteeringIdRef.current)
+      || (lastSubmissionId !== null && lastSubmissionId !== lastSubmissionIdRef.current)
+    // They supersede a reader sample still waiting; every other change waits for it.
+    if (scrollSamplePendingRef.current && !(ownWords && openedRef.current)) return
     const local = listRef.current
     /* v8 ignore next -- ref-null guard: React attaches the ref before layout effects run. */
     if (local === null) return
@@ -673,11 +680,6 @@ export function ChatView({
       return
     }
     firstSeqRef.current = firstSeq
-    // Own words must be visible: a new trailing user node force-scrolls
-    // (send lives in the composer, so arrival is detected here, not armed there).
-    const appendedUser = lastKey !== lastKeyRef.current && lastNode?.kind === 'user'
-    const appendedSteering = lastSteeringId !== null && lastSteeringId !== lastSteeringIdRef.current
-    const appendedSubmission = lastSubmissionId !== null && lastSubmissionId !== lastSubmissionIdRef.current
     const tipMoved = followSigRef.current !== followSig
     lastKeyRef.current = lastKey
     lastSteeringIdRef.current = lastSteeringId
@@ -685,7 +687,8 @@ export function ChatView({
     followSigRef.current = followSig
     // Follow new flow content while pinned; do NOT re-pin on every render
     // merely because atBottomRef is true (scroll threshold → setState → snap).
-    if (appendedUser || appendedSteering || appendedSubmission || (tipMoved && atBottomRef.current)) {
+    if (ownWords || (tipMoved && atBottomRef.current)) {
+      scrollSamplePendingRef.current = false
       toBottom(el)
       return
     }
@@ -693,6 +696,20 @@ export function ChatView({
     // example after a mid-jump toBottom dropped the held anchor) lands here.
     if (pendingJumpRef.current !== null) realizePendingJump(local, el, false)
   })
+
+  // Layout can settle after the last scroll event, so the offset is read once
+  // more on the way out, while the rows are still in the document.
+  const leaveRef = useRef(() => {})
+  leaveRef.current = () => {
+    const local = listRef.current
+    if (local === null || atBottomRef.current) return
+    const el = scrollerOf(local)
+    // A hidden view has no geometry to describe.
+    if (el.clientHeight === 0) return
+    const position = scrollPosition(local, el)
+    if (position !== null) chatScroll.save(position)
+  }
+  useLayoutEffect(() => () => { leaveRef.current() }, [])
 
   const onScrollRef = useRef(() => {})
   onScrollRef.current = () => {
@@ -742,10 +759,10 @@ export function ChatView({
     const el = scrollerOf(local)
     let sampleTimer: number | undefined
     const sample = (): void => {
-      if (!scrollSamplePendingRef.current) return
-      scrollSamplePendingRef.current = false
       if (sampleTimer !== undefined) window.clearTimeout(sampleTimer)
       sampleTimer = undefined
+      if (!scrollSamplePendingRef.current) return
+      scrollSamplePendingRef.current = false
       onScrollRef.current()
       setScrollSampleTick(tick => tick + 1)
     }
@@ -778,9 +795,11 @@ export function ChatView({
     const local = listRef.current
     if (local !== null && atBottomRef.current) {
       const el = scrollerOf(local)
+      const before = el.scrollTop
       el.scrollTop = el.scrollHeight
       observedTopRef.current = el.scrollTop
       chatScroll.save(null)
+      if (running) glideColumn(columnRef.current, el.scrollTop - before)
     }
   }
   // Streaming, tool disclosures, and other flow changes resize the column;
@@ -998,7 +1017,7 @@ export function ChatView({
           onNavigate={navigateToTurn}
           t={t}
         />
-        <div ref={columnRef} className={css.column} data-chat-flow="">
+        <div ref={columnRef} className={css.column} data-chat-flow="" data-following={atBottom ? '' : undefined}>
           {openState === 'loading' && <div className={css.hint}>{t('chat.loadingHistory')}</div>}
           {openState === 'error' && openError !== null && (
             <div className={css.openError}>

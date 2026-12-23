@@ -92,23 +92,31 @@ export async function writeFileAtomic(filename: string, content: string, options
   }
 }
 
-/** Whether an exclusive create found an existing lock. */
-async function isLockContention(error: unknown, lockPath: string): Promise<boolean> {
+/**
+ * Why an exclusive create failed: `held` when a lock entry exists, `vanished`
+ * when the create was refused but the entry is already gone, `unrelated` for
+ * every other failure.
+ */
+type LockCreateFailure = 'held' | 'vanished' | 'unrelated'
+
+/** Classify one failed exclusive create of `lockPath`. */
+async function classifyLockCreateFailure(error: unknown, lockPath: string): Promise<LockCreateFailure> {
   const code = (error as NodeJS.ErrnoException | null)?.code
-  if (code === 'EEXIST') return true
-  if (code !== 'EPERM') return false
+  if (code === 'EEXIST') return 'held'
+  if (code !== 'EPERM') return 'unrelated'
   try {
     await lstat(lockPath)
-    return true
+    return 'held'
   } catch (statError) {
     // A lock the holder just removed can stay in Windows' delete-pending
     // state while another handle (often an antivirus scan) still has it
     // open. Both the exclusive create and the lstat then fail with EPERM or
-    // EACCES, so the entry still exists and this is contention. ENOENT, or
-    // any other code, leaves lock existence unproven: keep the original
-    // EPERM authoritative.
+    // EACCES, so the entry still exists. ENOENT means either that the pending
+    // delete finished between the two calls or that the directory refuses new
+    // files; only another create tells them apart.
     const statCode = (statError as NodeJS.ErrnoException | null)?.code
-    return statCode === 'EPERM' || statCode === 'EACCES'
+    if (statCode === 'EPERM' || statCode === 'EACCES') return 'held'
+    return statCode === 'ENOENT' ? 'vanished' : 'unrelated'
   }
 }
 
@@ -119,6 +127,13 @@ async function isLockContention(error: unknown, lockPath: string): Promise<boole
  */
 const LOCK_RETRY_INITIAL_MS = 20
 const LOCK_RETRY_MAX_MS = 200
+
+/**
+ * How many `vanished` creates in a row one acquisition retries. A directory
+ * that refuses new files fails every attempt, so the original `EPERM` still
+ * reaches the caller after this many short waits.
+ */
+const LOCK_VANISHED_RETRIES = 3
 
 /**
  * How long a contender waits when the caller states no limit — sized for the
@@ -149,10 +164,11 @@ export interface FileLockOptions {
  * lock is a `wx`-created sibling (`<filename>.lock`); paired with the
  * rename-based commit of {@link writeFileAtomic}, readers stay lock-free and
  * only writers contend. `EEXIST` is contention directly; an `EPERM` is
- * contention only when a fresh `lstat` confirms the lock path exists (or
- * itself reports EPERM/EACCES, Windows' answer for a delete-pending lock),
- * covering Windows exclusive-create behavior without hiding an unrelated
- * permission failure. Contention backs off exponentially and fails with a timed-out error
+ * contention when a fresh `lstat` confirms the lock path exists (or itself
+ * reports EPERM/EACCES, Windows' answer for a delete-pending lock). When the
+ * `lstat` finds nothing, the delete may have just finished, so the create is
+ * retried {@link LOCK_VANISHED_RETRIES} times before the `EPERM` is reported
+ * as an unrelated permission failure. Contention backs off exponentially and fails with a timed-out error
  * after the deadline. The contender never removes an existing lock because
  * file age cannot prove that its owner stopped; orphan recovery is an operator
  * action. The parent directory must exist.
@@ -169,12 +185,15 @@ export async function withFileLock<T>(
   const lockPath = `${filename}.lock`
   const deadline = Date.now() + (options?.waitMs ?? DEFAULT_LOCK_WAIT_MS)
   let delay = LOCK_RETRY_INITIAL_MS
+  let vanished = 0
   for (;;) {
     try {
       await writeFile(lockPath, `${process.pid}\n`, { mode: 0o600, flag: 'wx' })
       break
     } catch (error) {
-      if (!await isLockContention(error, lockPath)) throw error
+      const failure = await classifyLockCreateFailure(error, lockPath)
+      vanished = failure === 'vanished' ? vanished + 1 : 0
+      if (failure === 'unrelated' || vanished > LOCK_VANISHED_RETRIES) throw error
     }
     if (Date.now() >= deadline) {
       throw new Error(`atomic-write: timed out waiting for the writer lock at ${lockPath}`)

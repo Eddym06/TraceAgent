@@ -1,7 +1,7 @@
 /** Folds one Turn's tool results into per-file edit totals and tracks the user's keep/undo decisions. */
 
 import type { DiffHunk } from '@eddym06/traceagent-client-ui-primitives'
-import type { UndoTurnsCall } from '../contract/undo.ts'
+import type { UndoReport, UndoTurnsCall } from '../contract/undo.ts'
 import type { ActivityNodeLike } from './activity-groups.ts'
 import type { RevertOutcome } from './EditedFilesDock.tsx'
 
@@ -75,6 +75,16 @@ function namesJournalPath(recorded: string, journal: string): boolean {
 }
 
 /**
+ * Find which files an undo restored.
+ * @param paths - files as the tools recorded them.
+ * @param report - the applied undo, whose paths are workspace-relative.
+ * @returns the paths the undo restored.
+ */
+export function restoredPaths(paths: readonly string[], report: Pick<UndoReport, 'applied'>): string[] {
+  return paths.filter(path => report.applied.some(file => namesJournalPath(path, file.path)))
+}
+
+/**
  * Restore files through the change journal, for a Turn that ran directly in the workspace and so has no
  * checkpoint to copy from.
  * @param undo - the Host undo call.
@@ -96,14 +106,14 @@ export async function revertThroughJournal(
     // change its files, is undone only from the turn's undo dialog, which shows
     // that plan first; a per-file revert here would hide it.
     if ((plan.untracked?.length ?? 0) > 0 || (plan.coverage?.length ?? 0) > 0) {
-      return { reverted: [], failed: unchanged(paths, 'review') }
+      return { reverted: [], failed: [], plan: true }
     }
     const journalPaths = [...plan.applied, ...plan.conflicts]
       .map(file => file.path)
       .filter(journal => paths.some(path => namesJournalPath(path, journal)))
     if (journalPaths.length === 0) return { reverted: [], failed: unchanged(paths, 'unavailable') }
     const report = await undo({ sessionId, fromTurn: turn, paths: journalPaths, partial: true })
-    const reverted = paths.filter(path => report.applied.some(file => namesJournalPath(path, file.path)))
+    const reverted = restoredPaths(paths, report)
     return { reverted, failed: unchanged(paths.filter(path => !reverted.includes(path)), 'failed') }
   } catch {
     // The Host refuses a Turn it has no journal for; the files stay as they are.

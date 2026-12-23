@@ -406,6 +406,11 @@
     - id: ui-schedule
       name: '@eddym06/traceagent-client-ui-schedule'
 
+    # The reminder projection for the Session list, registered before any preset
+    # has mounted the Schedule tools.
+    - id: schedule-projection
+      name: '@eddym06/traceagent-schedule/service'
+
     # Background jobs: the session-header list over the jobsBySession mirror.
     - id: ui-jobs
       name: '@eddym06/traceagent-client-ui-jobs'

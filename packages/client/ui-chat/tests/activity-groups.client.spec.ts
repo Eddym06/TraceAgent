@@ -93,6 +93,15 @@ describe('activity groups', () => {
     ])
   })
 
+  it('counts a failed file change as a call, not as a changed file', () => {
+    const failed = { kind: 'tool-result', isError: true }
+    expect(summarizeActivity(items([
+      tool('write', { path: 'n' }, failed),
+      tool('edit', { path: 'a' }, failed),
+      tool('edit', { path: 'a' }, done),
+    ]))).toEqual([{ kind: 'edit', count: 1 }, { kind: 'tool', count: 2 }])
+  })
+
   it('sums line deltas of applied edits and drops them on failure', () => {
     const meta = { fileDeltas: [{ path: 'a', linesAdded: 12, linesRemoved: 3 }] }
     const [group] = groupActivity(items([

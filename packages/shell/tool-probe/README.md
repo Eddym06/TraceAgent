@@ -39,7 +39,7 @@ Choose it for agents that write code against libraries, parsers, or data they ha
 |---|---|---|
 | `node` | `node` | The Node executable for `node` and `typescript` |
 | `python` | `python` on Windows, else `python3` | The Python executable |
-| `timeoutMs` | `30,000` | Default time limit of one call |
+| `timeoutMs` | `30,000` | How long one call waits by default |
 | `maxTimeoutMs` | `600,000` | Largest `timeoutMs` a call may ask for |
 | `idleMs` | `900,000` | A live process with no call for this long is closed |
 | `maxOutputChars` | `12,000` | Most characters shown per stream; the middle of a longer one is cut |
@@ -58,7 +58,7 @@ For compiled languages, the source is written to a temporary folder in the shell
 
 ### What can go wrong
 
-A missing executable fails with the spawn error and the setting that names it. A missing sandbox provider under a confining access mode fails before anything starts. A call past its time limit, a cancelled call, and a snippet that ends the process (`process.exit`, `sys.exit`, a crash) close the process; the result says the state is gone. A compiled snippet that the shell moves to the background fails and asks for a shorter task.
+A missing executable fails with the spawn error and the setting that names it. A missing sandbox provider under a confining access mode fails before anything starts. A live snippet that takes longer than the call waits keeps running and keeps the process's state: `wait: true` collects it, other code is refused until then, and `reset: true` or the idle limit stops it. A cancelled call and a snippet that ends the process (`process.exit`, `sys.exit`, a crash) close the process; the result says the state is gone. A compiled snippet that the shell moves to the background fails and asks for a shorter task.
 
 -----
 

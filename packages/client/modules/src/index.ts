@@ -538,14 +538,14 @@ export class ClientModuleRegistry extends Service {
       throw new ClientPackageCompositionError(failures)
     }
 
-    const registerWebCarrier = (webCtx: Context): void => {
+    // Desktop composes no webServer. The Web profile may mount it before or
+    // after this plugin, and only an injected context may read it either way.
+    ctx.inject(['webServer'], (webCtx) => {
       webCtx.effect(
         () => webCtx.webServer.register({ kind: 'prefix', path: '/plugins', handler: this.serveBundle }),
         'client-modules: bundle route',
       )
-    }
-    if (ctx.get('webServer') === undefined) ctx.inject(['webServer'], registerWebCarrier)
-    else registerWebCarrier(ctx)
+    })
     ctx.on('webserver/index-inject', (table) => {
       table.push(...bootInjections(this.composed))
     })

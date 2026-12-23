@@ -90,7 +90,9 @@ describe('web e2e: settings modal and General preferences', () => {
     await expect.poll(() => openRequests, { timeout: 5_000 }).toBe(1)
     await expect.poll(() => openDocument.isEnabled(), { timeout: 5_000 }).toBe(true)
     await page.unroute('**/api/settings/openSettingsDocument')
-    // Golden of the freshly opened dialog (default zh, General active).
+    // Golden of the freshly opened dialog (default zh, General active), taken once the storage
+    // usage it computes after opening has arrived.
+    await dialog.getByText('Calculating local usage…').waitFor({ state: 'hidden', timeout: 15_000 })
     const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(DIALOG_EXPECTED, snapshot, MODE)
     // Section switch: aria-current moves (the Models page itself has its own scenario file).

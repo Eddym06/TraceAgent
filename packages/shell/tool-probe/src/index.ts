@@ -3,7 +3,8 @@
  * session, so variables, imports, and loaded data are kept between calls. Compiled languages are
  * built from a temporary folder and run once through the session's shell tool. The interpreters run
  * under the session's sandbox mode, in its workspace, and are closed when the session ends, after a
- * stretch without calls, on a timeout, on `reset`, or when the access mode changes.
+ * stretch without calls, on `reset`, or when the access mode changes. A snippet that outlives its
+ * time limit keeps running, and a call with `wait` collects it.
  * @module @eddym06/traceagent-tool-probe
  */
 
@@ -68,7 +69,7 @@ export interface Config {
   node?: string
   /** The Python executable; `python` on Windows and `python3` elsewhere by default. */
   python?: string
-  /** Default time limit of one call, in milliseconds. */
+  /** How long one call waits by default, in milliseconds. */
   timeoutMs?: number
   /** Largest `timeoutMs` a call may ask for. */
   maxTimeoutMs?: number
@@ -101,12 +102,14 @@ export interface ProbeArgs {
   readonly code?: string
   /** Close the language's live process first, or every live process when no language is given. */
   readonly reset?: boolean
+  /** Wait for the snippet still running in the language's live process, instead of running code. */
+  readonly wait?: boolean
   readonly timeoutMs?: number
 }
 
 /** The result value. */
 export interface ProbeValue {
-  readonly status: 'ok' | 'error' | 'timeout' | 'exited' | 'compile-failed' | 'reset'
+  readonly status: 'ok' | 'error' | 'running' | 'timeout' | 'exited' | 'compile-failed' | 'reset'
   readonly text: string
 }
 
@@ -121,8 +124,13 @@ export function validateProbeArgs(args: ProbeArgs, maxTimeoutMs: number): void {
   if (args.language !== undefined && !languages.includes(args.language)) {
     throw new Error(`language must be one of ${languages.join(', ')}.`)
   }
-  if (args.reset !== true && (args.language === undefined || args.code === undefined)) {
-    throw new Error('probe needs language and code, or reset: true.')
+  if (args.wait === true) {
+    if (args.language === undefined || !(LIVE_LANGUAGES as readonly string[]).includes(args.language)) {
+      throw new Error(`wait needs a language with a live process: ${LIVE_LANGUAGES.join(', ')}.`)
+    }
+    if (args.code !== undefined || args.reset === true) throw new Error('wait takes no code and no reset.')
+  } else if (args.reset !== true && (args.language === undefined || args.code === undefined)) {
+    throw new Error('probe needs language and code, wait: true, or reset: true.')
   }
   if (args.code !== undefined && args.language === undefined) throw new Error('code needs a language.')
   if (args.timeoutMs !== undefined && (!Number.isInteger(args.timeoutMs) || args.timeoutMs < 1 || args.timeoutMs > maxTimeoutMs)) {
@@ -150,7 +158,7 @@ function block(label: string, text: string): string {
  * @param head - the first line.
  * @param outcome - how the call ended.
  * @param maxChars - the most characters shown per stream.
- * @param timeoutMs - the call's time limit, for the timeout line.
+ * @param timeoutMs - how long the call waited, for the still-running line.
  * @returns the status and text.
  */
 export function formatOutcome(head: string, outcome: ProbeOutcome, maxChars: number, timeoutMs: number): ProbeValue {
@@ -164,9 +172,9 @@ export function formatOutcome(head: string, outcome: ProbeOutcome, maxChars: num
       status = 'error'
       parts.push(block('error', cutMiddle(outcome.answer.error, maxChars)))
     }
-  } else if (outcome.kind === 'timeout') {
-    status = 'timeout'
-    parts.push(`Timed out after ${String(timeoutMs)} ms: the process was stopped and its state is gone; the next call starts a new one.`)
+  } else if (outcome.kind === 'running') {
+    status = 'running'
+    parts.push(`Still running after ${String(timeoutMs)} ms. The process keeps its state: call probe with this language and wait: true for the result, or reset: true to stop it.`)
   } else {
     status = 'exited'
     parts.push(`The process ${outcome.exit}: its state is gone; the next call starts a new one.`)
@@ -181,7 +189,8 @@ const SECTION = `## probe\n${[
   'Use it to check how a library or API behaves, try a regex or a parser on real input, or explore data, instead of writing a scratch file and running it with the shell.',
   'In Node and TypeScript, a top-level `const` or `let` cannot be declared twice: assign again or use `var`; load packages with `require` or `await import()`, and declarations in code that uses top-level `await` stay local.',
   '`c`, `cpp`, `go`, `rust`, and `java` (a `public class Main`) are built in a temporary folder and run once through the shell tool.',
-  'The processes run in the workspace under the same access mode as the shell, and close when the session ends, after a long idle time, on a timeout, or with `reset: true`.',
+  'The processes run in the workspace under the same access mode as the shell, and close when the session ends, after a long idle time, or with `reset: true`.',
+  'A snippet that takes longer than the call waits keeps running: collect it with `wait: true` rather than running it again.',
   'Keep servers, long jobs, and changes to project files on the shell tool.',
 ].join(' ')}`
 
@@ -264,6 +273,9 @@ export function apply(ctx: Context, config: Config = {}): void {
     const engine = engineOf(language)
     const policy = ctx.sandboxPolicy.resolve({ session: owner.session })
     let proc = live.get(owner)?.get(engine)
+    if (proc !== undefined && proc.runningSince !== undefined && proc.mode === policy.mode) {
+      return { status: 'running', text: `${language}: an earlier snippet is still running, so this one did not run. Call probe with wait: true for its result, or reset: true to stop it.` }
+    }
     if (proc !== undefined && (proc.exited || proc.mode !== policy.mode)) {
       close(owner, engine, proc.exited ? 'the process had ended' : `the access mode changed to ${policy.mode}`)
       proc = undefined
@@ -275,22 +287,42 @@ export function apply(ctx: Context, config: Config = {}): void {
       fresh = why === undefined ? '' : `; new process, earlier state is gone (${why})`
       proc = start(owner, engine, policy)
     }
+    const running = proc
+    return await follow(owner, language, running, async () => await running.run(code, language === 'typescript', timeoutMs, exec.signal), timeoutMs, fresh)
+  }
+
+  /** Wait again for the snippet a live process is still running. */
+  const waitLive = async (owner: Agent, language: LiveLanguage, timeoutMs: number, exec: ToolExecution): Promise<ProbeValue> => {
+    const engine = engineOf(language)
+    const proc = live.get(owner)?.get(engine)
+    if (proc?.runningSince === undefined) {
+      const why = notes.get(owner)?.get(engine)
+      return { status: 'ok', text: `${language}: nothing is running${why === undefined ? '' : `; the process was closed (${why})`}.` }
+    }
+    return await follow(owner, language, proc, async () => await proc.collect(timeoutMs, exec.signal), timeoutMs, '')
+  }
+
+  /** Run or resume one snippet, then keep or close its process by how that ended. */
+  const follow = async (
+    owner: Agent, language: LiveLanguage, proc: ProbeProcess, step: () => Promise<ProbeOutcome>, timeoutMs: number, fresh: string,
+  ): Promise<ProbeValue> => {
+    const engine = engineOf(language)
     clearTimeout(timers.get(proc))
-    const began = Date.now()
+    const began = proc.runningSince ?? Date.now()
     let outcome: ProbeOutcome
     try {
-      outcome = await proc.run(code, language === 'typescript', timeoutMs, exec.signal)
+      outcome = await step()
     } catch (error) {
       close(owner, engine, 'the last call was cancelled')
       throw error
     }
     const head = `${language}, call ${String(proc.calls)}, ${String(Date.now() - began)} ms${fresh}`
-    if (outcome.kind === 'answered') {
-      const kept = proc
-      timers.set(kept, setTimeout(() => { close(owner, engine, `no call for ${String(settings.idleMs)} ms`) }, settings.idleMs).unref())
-    } else {
-      close(owner, engine, outcome.kind === 'timeout' ? 'the last call timed out' : `the process ${outcome.exit}`)
+    if (outcome.kind === 'exited') {
+      close(owner, engine, `the process ${outcome.exit}`)
       notes.get(owner)?.delete(engine)
+    } else {
+      // A snippet nobody collects is stopped with its idle process.
+      timers.set(proc, setTimeout(() => { close(owner, engine, `no call for ${String(settings.idleMs)} ms`) }, settings.idleMs).unref())
     }
     return formatOutcome(head, outcome, settings.maxOutputChars, timeoutMs)
   }
@@ -330,23 +362,24 @@ export function apply(ctx: Context, config: Config = {}): void {
       language: { type: 'string', enum: [...LIVE_LANGUAGES, ...COMPILED_LANGUAGES], description: 'node, typescript, and python keep a live process; c, cpp, go, rust, and java are built and run once.' },
       code: { type: 'string', description: 'The code to run. In a live process the value of the last expression is shown.' },
       reset: { type: 'boolean', description: 'Close the language\'s live process first (every one when no language is given), so the code starts clean.' },
-      timeoutMs: { type: 'integer', description: 'Time limit for this call in milliseconds. A live process that runs out of time is stopped and loses its state.' },
+      wait: { type: 'boolean', description: 'Wait for the snippet still running in the language\'s live process and show its result; send no code.' },
+      timeoutMs: { type: 'integer', description: 'How long this call waits, in milliseconds. A live snippet that takes longer keeps running; a compiled one is stopped.' },
     },
     output: {
       schema: {
         type: 'object',
         additionalProperties: false,
         properties: {
-          status: { type: 'string', required: true, enum: ['ok', 'error', 'timeout', 'exited', 'compile-failed', 'reset'] },
+          status: { type: 'string', required: true, enum: ['ok', 'error', 'running', 'timeout', 'exited', 'compile-failed', 'reset'] },
           text: { type: 'string', required: true },
         },
       },
       render: (_args, value) => [{ type: 'text', text: value.text }],
     },
     presentCall: (args: unknown) => {
-      const { language, code, reset } = args as ProbeArgs
+      const { language, code, reset, wait } = args as ProbeArgs
       const first = code?.split('\n').find(line => line.trim().length > 0)?.trim()
-      const what = first === undefined ? (reset === true ? 'reset' : '') : first.length > 60 ? `${first.slice(0, 59)}…` : first
+      const what = first === undefined ? (reset === true ? 'reset' : wait === true ? 'wait' : '') : first.length > 60 ? `${first.slice(0, 59)}…` : first
       return { card: 'generic', title: `probe${language === undefined ? '' : ` ${language}`}${what === '' ? '' : `: ${what}`}`, kind: 'execute' }
     },
     async execute(args: ProbeArgs, exec): Promise<ProbeValue> {
@@ -364,6 +397,7 @@ export function apply(ctx: Context, config: Config = {}): void {
             notes.get(owner)?.delete(engine)
           }
         }
+        if (args.wait === true) return await waitLive(owner, args.language as LiveLanguage, timeoutMs, exec)
         if (args.code === undefined || args.language === undefined) {
           return { status: 'reset', text: closed.length === 0 ? 'No live probe process to close.' : `Closed: ${closed.join(', ')}.` } satisfies ProbeValue
         }

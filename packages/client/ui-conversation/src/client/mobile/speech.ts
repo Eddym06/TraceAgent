@@ -28,7 +28,7 @@ export interface DictationHandlers {
   /** The live partial phrase, for display while speaking. */
   readonly onInterim: (text: string) => void
   /** The run ended, from `stop`, silence, or an error. */
-  readonly onEnd: (reason: 'done' | 'denied' | 'failed') => void
+  readonly onEnd: (reason: 'done' | 'denied' | 'noMicrophone' | 'failed') => void
 }
 
 /** A running dictation. */
@@ -48,6 +48,15 @@ export function speechRecognizer(scope: object = globalThis): RecognizerConstruc
 }
 
 /**
+ * Whether this page runs in the desktop application. Its engine exposes the constructor, but the speech service
+ * behind it only answers Google's own browsers, so every run there ends in an error.
+ * @returns true inside the desktop application, whose preload marks every document.
+ */
+export function inDesktopApplication(): boolean {
+  return (globalThis as { traceagentDesktop?: unknown }).traceagentDesktop !== undefined
+}
+
+/**
  * Start dictating in the page language.
  * @param Recognition - the recognition constructor from {@link speechRecognizer}.
  * @param lang - BCP 47 language tag the engine listens for.
@@ -59,7 +68,7 @@ export function startDictation(Recognition: RecognizerConstructor, lang: string,
   recognizer.lang = lang
   recognizer.continuous = true
   recognizer.interimResults = true
-  let reason: 'done' | 'denied' | 'failed' = 'done'
+  let reason: 'done' | 'denied' | 'noMicrophone' | 'failed' = 'done'
   recognizer.onresult = (event) => {
     let interim = ''
     for (let index = event.resultIndex; index < event.results.length; index += 1) {
@@ -73,6 +82,7 @@ export function startDictation(Recognition: RecognizerConstructor, lang: string,
   recognizer.onerror = (event) => {
     // `no-speech` and `aborted` are silence or a user stop, not failures worth surfacing.
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed') reason = 'denied'
+    else if (event.error === 'audio-capture') reason = 'noMicrophone'
     else if (event.error !== 'no-speech' && event.error !== 'aborted') reason = 'failed'
   }
   recognizer.onend = () => { handlers.onEnd(reason) }

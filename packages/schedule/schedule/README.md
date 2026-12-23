@@ -76,7 +76,7 @@ The plugin declares `inject = ['agents', 'sessions', 'tools', 'sessionPersistenc
 
 Time-context is not a Schedule dependency. The official Web overlay mounts `@eddym06/traceagent-time-context` so the model can interpret natural language in the browser's request-local zone, but the model must still pass an explicit offset or `time_zone` to `schedule_create`; Schedule never imports or infers from model context.
 
-Session projection is optional. When `ctx.sessionProjections` exists, the plugin registers the strict `schedule` unit and exposes the complete active `ScheduleRecord[]`; a headless composition without the registry keeps the same tools and runtime. The browser-safe record vocabulary is available from the type-only `@eddym06/traceagent-schedule/client` export. The shipped Web bundle resolves `ui-schedule` through a disabled row, and the explicit Schedule overlay enables that row alongside the Host Schedule services.
+Session projection is optional. When `ctx.sessionProjections` exists, the plugin registers the strict `schedule` unit and exposes the complete active `ScheduleRecord[]`; a headless composition without the registry keeps the same tools and runtime. The browser-safe record vocabulary is available from the type-only `@eddym06/traceagent-schedule/client` export. The shipped Web bundle also mounts `@eddym06/traceagent-schedule/service`, which registers only the unit, so a Session list built before any preset is mounted still carries the reminders.
 
 ### Design philosophy
 

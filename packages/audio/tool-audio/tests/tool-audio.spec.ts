@@ -205,11 +205,19 @@ describe('file tools', () => {
     expect((await call(ctx, 'audio_inspect', { path: 'tone.wav' })).isError).toBe(true)
   })
 
+  it('keeps the message of any other provider failure', async () => {
+    const ctx = await setup(await project({ 'note.wav': TONE_WAV }))
+    ctx.audio.registerTranscriptionProvider({
+      id: 'broken', available: () => true, transcribe: () => Promise.reject(new Error('the model file is damaged')),
+    })
+    expect((await call(ctx, 'audio_transcribe', { path: 'note.wav' })).text).toContain('the model file is damaged')
+  })
+
   it('transcribes through the selected provider', async () => {
     const ctx = await setup(await project({ 'note.wav': TONE_WAV }), { maxTranscriptChars: 100 })
     const failed = await call(ctx, 'audio_transcribe', { path: 'note.wav' })
     expect(failed).toMatchObject({ isError: true })
-    expect(failed.text).toContain('no usable audio transcription provider')
+    expect(failed.text).toContain('set `whisperModel` of the audio-local plugin')
     const seen: unknown[] = []
     ctx.audio.registerTranscriptionProvider({
       id: 'fake',

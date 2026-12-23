@@ -77,8 +77,12 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-/** Playwright adds `--enable-automation` by default: it shows the "controlled by automated software" bar and sets flags sites read. */
-const IGNORED_DEFAULT_ARGS = ['--enable-automation']
+/**
+ * Playwright defaults the browser drops: `--enable-automation` shows the "controlled by automated software" bar and
+ * sets flags sites read; `--mute-audio` (added when headless) keeps the page from sounding on the machine's speakers,
+ * where the viewer's sound button is what silences it.
+ */
+const IGNORED_DEFAULT_ARGS = ['--enable-automation', '--mute-audio']
 
 const LAUNCH_ARGS = ['--no-first-run', '--no-default-browser-check', '--disable-features=Translate,MediaRouter', '--disable-blink-features=AutomationControlled']
 

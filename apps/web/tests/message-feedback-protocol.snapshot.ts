@@ -55,7 +55,7 @@ describe('message feedback Host Remote protocol', () => {
   beforeAll(async () => {
     scaffold = await launchWebScaffold()
     await seedSession(scaffold, await readFile(SESSION_FIXTURE, 'utf8'), SESSION_ID)
-  })
+  }, 90_000)
 
   afterAll(async () => {
     await scaffold?.close()

@@ -140,6 +140,11 @@ export function runRegexStep(
   step: RegexStep, files: readonly RegexInput[], timeoutMs: number, signal: AbortSignal,
 ): Promise<RegexOutput[]> {
   return new Promise((resolve, reject) => {
+    // An abort that landed before this step fires no event for the listener below.
+    if (signal.aborted) {
+      reject(new Error('codemod was cancelled'))
+      return
+    }
     const worker = new Worker(REGEX_WORKER, {
       eval: true,
       workerData: { find: step.find, flags: step.flags, replace: step.replace, files },

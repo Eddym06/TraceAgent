@@ -72,6 +72,16 @@ let activeLinkHash: string | undefined
 let mountedOwners = 0
 
 /**
+ * The link a newly mounted owner still has to open. The open view rewrites the Turn suffix of the hash it was
+ * given, so a hash naming the already published Session is that same link, not a new request.
+ */
+function unresolvedLink(hash: string): SessionDeepLink | undefined {
+  const link = parseSessionDeepLink(hash)
+  if (link === undefined) return undefined
+  return activeLinkHash !== undefined && parseSessionHash(activeLinkHash) === link.sessionId ? undefined : link
+}
+
+/**
  * Keep the URL hash and the open Session in step: opening a Session writes `#/s/<id>` without adding a history
  * entry, and a hash that names a known Session (on load or later) opens it. A hash naming an unknown Session is
  * dropped once the Session list has loaded, and never overwritten before that, so a pasted link survives the
@@ -80,9 +90,7 @@ let mountedOwners = 0
  */
 export function useSessionDeepLink(source: SessionDeepLinkSource): void {
   const { sessionId, knows, loaded, blank, openSession } = source
-  const target = useRef<SessionDeepLink | undefined>(
-    window.location.hash === activeLinkHash ? undefined : parseSessionDeepLink(window.location.hash),
-  )
+  const target = useRef<SessionDeepLink | undefined>(unresolvedLink(window.location.hash))
   const latest = useRef(source)
   latest.current = source
 

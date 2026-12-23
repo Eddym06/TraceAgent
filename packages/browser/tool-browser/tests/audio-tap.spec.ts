@@ -196,6 +196,30 @@ describe('audio tap script', () => {
     expect(await pending).toMatchObject({ contexts: 0, media: 1 })
   })
 
+  it('silences the speakers for the viewer while the capture keeps hearing the page', async () => {
+    const { window, tap, AudioContext, pump } = page()
+    const controls = window.__taAudio as { setMuted(muted: boolean): void }
+    const ctx = new AudioContext()
+    const note = ctx.createOscillator(0.5)
+    note.connect(ctx.destination)
+    // The node reaches the speakers only through the tap's output gain.
+    expect([...note.edges]).not.toContain(ctx.destination)
+    const speaker = [...note.edges].find(node => [...node.edges].includes(ctx.destination)) as unknown as { gain: { value: number } }
+    expect(speaker.gain.value).toBe(1)
+    controls.setMuted(true)
+    expect(speaker.gain.value).toBe(0)
+    const pending = (tap as NonNullable<typeof tap>).capture(20)
+    pump(1)
+    expect(samples(await pending)[0]).toBe(0.5)
+    const later = new AudioContext()
+    const second = later.createOscillator(0.1)
+    second.connect(later.destination)
+    const gains = [...second.edges] as unknown as Array<{ gain?: { value: number } }>
+    expect(gains.some(node => node.gain?.value === 0)).toBe(true)
+    controls.setMuted(false)
+    expect(speaker.gain.value).toBe(1)
+  })
+
   it('installs once and does nothing without Web Audio', () => {
     const first = page()
     runInNewContext(AUDIO_TAP_SCRIPT, first.window)

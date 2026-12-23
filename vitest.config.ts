@@ -156,6 +156,12 @@ const processBoundTests = [
   'packages/workflow/workflow-worker-thread/tests/session.spec.ts',
 ]
 
+/**
+ * Budget of one unit test or hook. Vitest's 5 s default is shorter than the pauses of a shared CI runner, where
+ * tests that take 0.3 s have waited 5 s for the disk. A test that hangs still fails, only later.
+ */
+const unitTimeouts = { testTimeout: 30_000, hookTimeout: 30_000 }
+
 export default defineConfig({
   plugins: [pathsPlugin(), standardDecoratorPlugin()],
   resolve: { extensions: sourceFirstExtensions },
@@ -172,6 +178,7 @@ export default defineConfig({
         resolve: { extensions: sourceFirstExtensions },
         test: {
           name: 'thread-safe',
+          ...unitTimeouts,
           execArgv: vitestExecArgv,
           // Node 24 has aborted in its CJS lexer (v8::ToLocalChecked Empty
           // MaybeLocal in cjs_lexer::Parse) from worker threads on macOS,
@@ -191,6 +198,7 @@ export default defineConfig({
         resolve: { extensions: sourceFirstExtensions },
         test: {
           name: 'process-bound',
+          ...unitTimeouts,
           execArgv: vitestExecArgv,
           pool: 'forks',
           setupFiles: ['./scripts/test-proxy-environment.ts', './scripts/test-invariants.ts'],
