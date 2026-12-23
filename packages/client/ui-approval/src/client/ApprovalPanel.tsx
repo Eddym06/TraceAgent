@@ -23,6 +23,11 @@ function manualNames(toolName: string, reason: string | undefined): { tool: stri
   return { tool: toolName, site: /first visit to (\S+)/.exec(reason ?? '')?.[1] ?? '' }
 }
 
+/** Whether an allowed request also covers later ones of its kind in this conversation, as Manual mode does. */
+function isFirstUse(item: PendingApproval): boolean {
+  return item.reasonCode?.startsWith('manual.') === true
+}
+
 const RISK_COPY: Record<ApprovalRiskLevel, ApprovalKey> = {
   low: 'risk.low',
   medium: 'risk.medium',
@@ -213,7 +218,7 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
                     {t(item.recommendation === 'allow-once' ? 'recommendation.allowOnce' : 'recommendation.reject')}
                   </div>
                 )}
-                {!isTray && <p className={css.consequence}>{t(item.reasonCode?.startsWith('manual.') === true ? 'consequence.manual' : 'consequence')}</p>}
+                {!isTray && <p className={css.consequence}>{t(isFirstUse(item) ? 'consequence.manual' : 'consequence')}</p>}
                 {isTray && (
                   <div className={css.itemActions}>
                     <Button
@@ -231,7 +236,7 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
                       disabled={busy}
                       onClick={() => { answerOne(item, 'allowed-once') }}
                     >
-                      {t('allowOnce')}
+                      {t(isFirstUse(item) ? 'allowHere' : 'allowOnce')}
                     </Button>
                   </div>
                 )}
@@ -254,7 +259,7 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
               disabled={answering.has(primary.key)}
               onClick={() => { answerOne(primary, 'allowed-once') }}
             >
-              {t('allowOnce')}
+              {t(isFirstUse(primary) ? 'allowHere' : 'allowOnce')}
             </Button>
           </div>
         )}

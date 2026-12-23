@@ -451,6 +451,21 @@ describe('ApprovalPanel', () => {
     expect(screen.getByText('Host sentence')).toBeTruthy()
   })
 
+  it('says how far an allowed first use reaches, alone and in a tray', async () => {
+    const first = new PendingApproval(id('s1'), { toolName: 'bash', reason: 'Host sentence', reasonCode: 'manual.firstUse' })
+    render(<ApprovalPanel {...panelProps(first)} />)
+    expect(screen.queryByRole('button', { name: approvalMessages.allowOnce })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: approvalMessages.allowHere }))
+    await expect(first.result).resolves.toBe('allowed-once')
+    cleanup()
+
+    const site = new PendingApproval(id('s1'), { toolName: 'web_fetch', reasonCode: 'manual.newSite' })
+    const push = new PendingApproval(id('s1'), { toolName: 'bash', reasonCode: 'confirm.gitPush' })
+    render(<ApprovalPanel {...panelProps(site)} queue={[site, push]} />)
+    expect(screen.getAllByRole('button', { name: approvalMessages.allowHere })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: approvalMessages.allowOnce })).toHaveLength(1)
+  })
+
   it('renders correlated detail and returns allow-once', async () => {
     const pending = new PendingApproval(id('s1'), {
       toolName: 'bash',
@@ -633,7 +648,7 @@ describe('ApprovalDecisionNotice', () => {
     title: string
     detail: string
   }[] = [
-    { outcome: 'rejected', title: 'Approval rejected', detail: 'bash did not run with elevated access.' },
+    { outcome: 'rejected', title: 'Approval rejected', detail: 'bash did not run.' },
     { outcome: 'cancelled', title: 'Approval cancelled', detail: 'bash did not run; the request was withdrawn before a decision.' },
     { outcome: 'unavailable', title: 'Approval unavailable', detail: 'No one answered the request, so bash did not run.' },
   ]

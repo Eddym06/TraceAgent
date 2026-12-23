@@ -230,8 +230,11 @@
 
 .cardHead {
   display: flex;
+  /* "Predeterminado para tareas nuevas" is wider than the space beside the name
+     in a two-column grid; it takes a second line instead of covering the next card. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   /* Anchors the broken badge's tooltip: the badge itself stays unpositioned so
      its `::after` resolves against the card's own width instead of against a
      badge that sits partway across it. A tooltip grown from the badge would
