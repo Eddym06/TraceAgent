@@ -37,7 +37,7 @@ The agent cannot hear. When it builds a game, a player, an alarm, or a voice fea
 
 ## Consequences
 
-- Phase D's Web card is not in this change; `docs/audio-engine-PROGRESS.md` tracks it.
-- The tap script is covered by a Node test over a simulated Web Audio graph; a Chromium test that plays an `OscillatorNode` and then mutes it is pending, because the container that wrote this change has no Chromium.
+- Phase D's Web card came later: the four tools return a compact `presentationMeta` (levels, segments, transcript) and `ui-tool` draws it as an audio card with a segment timeline, not a sample waveform, because the tools carry no samples. The model still reads only the text.
+- The tap script is covered by a Node test over a simulated Web Audio graph and by `tool-browser/tests/audio-listen.spec.ts`, which plays an `OscillatorNode` tone in real Chromium in CI and then the same tone through a zero gain.
 - The audio tools are deferred, so sessions that never enable them pay only the `enable_tools` summary lines and the guidance section.
 - Only the main frame is captured; audio played inside an iframe is not heard.

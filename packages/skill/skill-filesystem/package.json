@@ -31,7 +31,8 @@
     "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-home-paths": "workspace:^",
     "@eddym06/traceagent-skill": "workspace:^",
-    "@eddym06/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^"
   },
   "dependencies": {
     "chokidar": "^5.0.0",
@@ -42,6 +43,7 @@
     "@eddym06/traceagent-fs": "workspace:^",
     "@eddym06/traceagent-home-paths": "workspace:^",
     "@eddym06/traceagent-skill": "workspace:^",
-    "@eddym06/cordis": "workspace:^"
+    "@eddym06/cordis": "workspace:^",
+    "@eddym06/traceagent-sandbox-policy": "workspace:^"
   }
 }

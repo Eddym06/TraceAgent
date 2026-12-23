@@ -172,12 +172,12 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  // Sessions that run a mode (Manual, Plan, Agent) start on the access the
-  // mode menu saved for that mode, Sandbox until the user picks; the Settings
+  // Sessions that run a mode (Manual, Agent) start on the access the mode
+  // menu saved for that mode, Full access until the user picks; the Settings
   // default still governs presets outside the mode menu.
-  const SANDBOX_START = [
-    ['permission/preset', { preset: 'workspace-write' }],
-    ['sandbox/mode', { mode: 'workspace-write' }],
+  const MODE_START = [
+    ['permission/preset', { preset: 'full-access' }],
+    ['sandbox/mode', { mode: 'danger-full-access' }],
     ['approval/policy', { policy: 'ask' }],
   ]
 
@@ -185,7 +185,7 @@ describe('web e2e: settings modal and General preferences', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-settings-permission'))
     const existing = scaffold.ctx.sessions.create(SessionId('settings-permission-before'))
     expect(existing.snapshotEvents().find(event => event.type === 'permission/preset')?.data)
-      .toEqual({ preset: 'workspace-write' })
+      .toEqual({ preset: 'full-access' })
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Settings' })
@@ -201,10 +201,10 @@ describe('web e2e: settings modal and General preferences', () => {
     expect(document).toContain('permission:')
     expect(document).toContain('defaultPreset: read-only')
     expect(existing.snapshotEvents().find(event => event.type === 'permission/preset')?.data)
-      .toEqual({ preset: 'workspace-write' })
+      .toEqual({ preset: 'full-access' })
 
     const created = scaffold.ctx.sessions.create(SessionId('settings-permission-after'))
-    expect(created.snapshotEvents().map(event => [event.type, event.data])).toEqual(SANDBOX_START)
+    expect(created.snapshotEvents().map(event => [event.type, event.data])).toEqual(MODE_START)
 
     await dialog.getByRole('button', { name: 'Read Only' }).click()
     await page.getByRole('menuitem', { name: 'Full access' }).click()
@@ -217,7 +217,7 @@ describe('web e2e: settings modal and General preferences', () => {
     const confirmedDocument = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
     expect(confirmedDocument).toContain('defaultPreset: danger-full-access')
     const confirmed = scaffold.ctx.sessions.create(SessionId('settings-permission-confirmed'))
-    expect(confirmed.snapshotEvents().map(event => [event.type, event.data])).toEqual(SANDBOX_START)
+    expect(confirmed.snapshotEvents().map(event => [event.type, event.data])).toEqual(MODE_START)
     await closeSettings(page)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)

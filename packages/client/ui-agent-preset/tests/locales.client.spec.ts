@@ -9,7 +9,6 @@ describe('preset display copy', () => {
   it.each([
     ['agent', 'presetAgentName', 'presetAgentDescription'],
     ['manual', 'presetAskName', 'presetAskDescription'],
-    ['plan', 'presetPlanName', 'presetPlanDescription'],
     ['creator', 'presetCreatorName', 'presetCreatorDescription'],
   ] as const)('localizes the shipped %s preset in English and Chinese', (id, nameKey, descriptionKey) => {
     const preset = { id, trust: 'system' as const, name: 'file name', description: 'file description' }

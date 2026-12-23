@@ -65,7 +65,7 @@ Each companion protects relationships its package owns, and a companion installs
 | `ta-permission-presets`, `ta-user-approval`, `ta-commands` | Preset references to live presets, approval asked/decided pairing, command run/done pairing |
 | `ta-jobs`, `ta-tool-todo`, `ta-time-context` | Job snapshot field relationships, whole-list todo shape, durable clock readings |
 | `ta-credentials`, `ta-settings`, `ta-storage-domain`, `ta-workspace` | Commit events against the live service or memory state, entity-cache mirroring |
-| `ta-agent-presets`, `ta-session-title`, `ta-plan-mode`, `ta-schedule` | Preset mount placement, title source citation, plan-mode payload, schedule stream |
+| `ta-agent-presets`, `ta-session-title`, `ta-schedule` | Preset mount placement, title source citation, schedule stream |
 | `ta-client-hmr`, `ta-client-modules`, `ta-client-runtime` | Browser/node-half stat-watcher lifecycle, boot entry graph, slot mutation versioning |
 
 Every other workspace package omits the companion and states the package-specific reason in its README.

@@ -70,5 +70,19 @@ After merging main with #47, the four audio tools are deferred in the base, head
 
 ## Pending, in this order
 
-1. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain); this container has no Chromium, so it runs where the browser suite runs.
+1. A Chromium integration test for `audio_browser_listen` (an `OscillatorNode` page heard, then the same page muted by its own gain): written as `packages/browser/tool-browser/tests/audio-listen.spec.ts` on the branch `test/audio-listen-chromium`. This container has no Chromium, so it runs only in CI, in the coverage jobs, next to `mute.spec.ts`.
 2. Phase D (UI part): a compact Web card with waveform, key metrics, and a folding transcript.
+
+## Phase D: Web card (done on branch `feat/audio-web-card`, draft PR)
+
+Decisions (chosen here; the roadmap leaves them open):
+
+- The four audio tools add a compact `presentationMeta` to their results: levels (RMS, peak, clipped samples, dominant frequency), up to the listed segments (start, end, kind, tone frequency), and up to the transcript segments. The model still reads only the text; the card reads only the meta.
+- The card draws the segments as a timeline bar (one coloured span per segment kind) instead of a sample waveform, because the tools return segments and levels, not samples, and a waveform would need a new, larger payload.
+- `ui-tool` gets an `audio` card field on `ToolRow` and an `audio-row` toolview for the four tools, with en and es labels.
+
+Steps (all done):
+
+1. `tool-audio`: `audioCardMeta` builder and `presentationMeta` on the four tools, with tests.
+2. `ui-tool`: `audio-card-model.ts` (validates the meta), `AudioCard.tsx` and its CSS module, the `audio` field on `ToolRow`, `audio-row.tsx`, locale keys, tests at 100%.
+3. Regenerate the client and Cordis catalogs; Agent Note; draft PR.

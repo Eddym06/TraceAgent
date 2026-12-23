@@ -72,7 +72,6 @@
     "@eddym06/traceagent-lsp-defaults": "workspace:^",
     "@eddym06/traceagent-lsp-stdio": "workspace:^",
     "@eddym06/traceagent-permission-presets": "workspace:^",
-    "@eddym06/traceagent-plan-mode": "workspace:^",
     "@eddym06/traceagent-plugin-package-inventory-deepseek": "workspace:^",
     "@eddym06/traceagent-pwsh-sandbox": "workspace:^",
     "@eddym06/traceagent-repeat-tool-reminder": "workspace:^",

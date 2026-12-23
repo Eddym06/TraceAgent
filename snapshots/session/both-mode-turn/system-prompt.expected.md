@@ -328,11 +328,6 @@ interface ToolArgsMap {
     /** The shell to check from; default pwsh when it is available. */
     shell?: "bash" | "pwsh";
   } & Record<string, JsonValue>;
-  /** Use only in plan mode. Present your plan for the user's review and, on approval, leave plan mode. Send the COMPLETE plan as markdown, starting with a # heading that names it. The user may approve (carry out the plan from your next step) or keep planning — their feedback comes back in the tool result; revise and present again. */
-  exit_plan_mode: {
-    /** The complete plan, as markdown, starting with a # heading that names it. */
-    plan: string;
-  } & Record<string, JsonValue>;
   /** Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content. */
   file_info: {
     /** Path to inspect. */
@@ -898,9 +893,6 @@ interface ToolOutputMap {
     os: "windows" | "macos" | "linux";
     status: "ok" | "problems";
     text: string;
-  };
-  exit_plan_mode: {
-    approved: true;
   };
   file_info: {
     path: string;

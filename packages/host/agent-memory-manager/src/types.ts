@@ -50,3 +50,37 @@ export interface AgentMemoryForgetResult {
   /** Whether an entry was actually deleted. */
   deleted: boolean
 }
+
+/** One recorded dimension of the user profile. */
+export interface UserProfileTraitRow {
+  /** Which part of the profile. */
+  dimension: string
+  /** What is recorded for it. */
+  value: string
+  /** ISO-8601 instant of the last update. */
+  updatedAt: string
+}
+
+/** The user profile as Settings shows it. */
+export interface UserProfileView {
+  /** Whether the profile is sent to the model and kept up to date. */
+  enabled: boolean
+  /** Recorded dimensions, in display order. */
+  traits: UserProfileTraitRow[]
+  /** Every dimension that can be recorded. */
+  dimensions: string[]
+}
+
+/** Input of `agentMemoryManager/setProfileTrait`. */
+export interface UserProfileTraitInput {
+  /** One of {@link UserProfileView.dimensions}. */
+  dimension: string
+  /** New text; empty removes the dimension. */
+  value: string
+}
+
+/** Input of `agentMemoryManager/setProfileEnabled`. */
+export interface UserProfileEnabledInput {
+  /** The new state. */
+  enabled: boolean
+}

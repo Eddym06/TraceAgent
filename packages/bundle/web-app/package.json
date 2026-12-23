@@ -96,7 +96,6 @@
     "@eddym06/traceagent-client-ui-widget": "workspace:^",
     "@eddym06/traceagent-client-ui-open-in-app": "workspace:^",
     "@eddym06/traceagent-client-ui-permission-presets": "workspace:^",
-    "@eddym06/traceagent-client-ui-plan": "workspace:^",
     "@eddym06/traceagent-client-ui-reference": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
     "@eddym06/traceagent-client-ui-schedule": "workspace:^",

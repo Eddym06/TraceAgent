@@ -83,7 +83,7 @@ export type SessionEvent<T extends SessionEventType = SessionEventType> = {
 }[T]
 ```
 
-Sources: [`packages/core/session/src/types.ts:454`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:462`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:484`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:521`](../packages/core/session/src/types.ts)
+Sources: [`packages/core/session/src/types.ts:459`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:467`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:489`](../packages/core/session/src/types.ts) · [`packages/core/session/src/types.ts:526`](../packages/core/session/src/types.ts)
 
 ## Events
 
@@ -231,7 +231,7 @@ Source: [`packages/interaction/user-approval/src/index.ts:42`](../packages/inter
 'assistant/attempt': { turn: number; step: number; stream: AssistantStreamRecord[] }
 ```
 
-Source: [`packages/core/session/src/types.ts:385`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:390`](../packages/core/session/src/types.ts)
 
 <a id="assistantmessage--surface"></a>
 
@@ -261,7 +261,7 @@ Source: [`packages/core/session/src/types.ts:385`](../packages/core/session/src/
 
 Types: [TokenUsage](subsystems/llm-streaming.md)
 
-Source: [`packages/core/session/src/types.ts:371`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:376`](../packages/core/session/src/types.ts)
 
 ### `command/*`
 
@@ -519,7 +519,7 @@ Source: [`packages/guard/timeout-policy/src/index.ts:35`](../packages/guard/time
 'guard/limits': TurnLimitsSpec
 ```
 
-Source: [`packages/interaction/permission-presets/src/index.ts:59`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:60`](../packages/interaction/permission-presets/src/index.ts)
 
 ### `hook/*`
 
@@ -595,6 +595,19 @@ Source: [`packages/llm/llm-retry/src/types.ts:9`](../packages/llm/llm-retry/src/
 
 Source: [`packages/llm/llm-retry/src/types.ts:11`](../packages/llm/llm-retry/src/types.ts)
 
+### `memory/*`
+
+<a id="memoryprofile-llm-request--log-only"></a>
+
+#### `memory/profile-llm-request` — log-only
+
+```ts persistence-catalog
+/** Log-only pre-dispatch record of one profile-learning request; safe to ignore. */
+'memory/profile-llm-request': ProfileLlmRequestEventData
+```
+
+Source: [`packages/memory/agent-memory/src/learner.ts:33`](../packages/memory/agent-memory/src/learner.ts)
+
 ### `model/*`
 
 <a id="modelselection--log-only"></a>
@@ -627,7 +640,7 @@ Source: [`packages/api/session-controller/src/types.ts:43`](../packages/api/sess
 'permission/preset': { preset: string }
 ```
 
-Source: [`packages/interaction/permission-presets/src/index.ts:55`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:56`](../packages/interaction/permission-presets/src/index.ts)
 
 ### `plan/*`
 
@@ -637,14 +650,13 @@ Source: [`packages/interaction/permission-presets/src/index.ts:55`](../packages/
 
 ```ts persistence-catalog
 /**
- * Whether plan mode is in force from this point on: log-only, non-surface,
- * whole-value replace. The last `plan/mode` wins; a log with none folds to
- * inactive through the projection unit's fold.
+ * Written by builds that had Plan mode. Nothing writes or reads it now; it
+ * stays declared so a conversation that recorded it still opens.
  */
 'plan/mode': { active: boolean }
 ```
 
-Source: [`packages/plan/plan-mode/src/index.ts:47`](../packages/plan/plan-mode/src/index.ts)
+Source: [`packages/core/session/src/types.ts:308`](../packages/core/session/src/types.ts)
 
 ### `request/*`
 
@@ -662,7 +674,7 @@ Source: [`packages/plan/plan-mode/src/index.ts:47`](../packages/plan/plan-mode/s
 'request/context': RequestContext
 ```
 
-Source: [`packages/core/session/src/types.ts:427`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:432`](../packages/core/session/src/types.ts)
 
 <a id="requestheader--log-only"></a>
 
@@ -681,7 +693,7 @@ Source: [`packages/core/session/src/types.ts:427`](../packages/core/session/src/
 }
 ```
 
-Source: [`packages/core/session/src/types.ts:415`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:420`](../packages/core/session/src/types.ts)
 
 ### `sandbox/*`
 
@@ -774,7 +786,7 @@ Source: [`packages/schedule/schedule/src/types.ts:232`](../packages/schedule/sch
 'session/end-seed': { inherited?: true }
 ```
 
-Source: [`packages/core/session/src/types.ts:450`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:455`](../packages/core/session/src/types.ts)
 
 <a id="sessiontitle--log-only"></a>
 
@@ -836,7 +848,7 @@ Source: [`packages/session/session-log-deepseek/src/types.ts:81`](../packages/se
 'step/end': { turn: number; step: number }
 ```
 
-Source: [`packages/core/session/src/types.ts:339`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:344`](../packages/core/session/src/types.ts)
 
 <a id="stepstart--log-only"></a>
 
@@ -847,7 +859,7 @@ Source: [`packages/core/session/src/types.ts:339`](../packages/core/session/src/
 'step/start': { turn: number; step: number }
 ```
 
-Source: [`packages/core/session/src/types.ts:337`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:342`](../packages/core/session/src/types.ts)
 
 ### `subagent/*`
 
@@ -923,7 +935,7 @@ Source: [`packages/subagent/tool-subagent/src/model-selection-state.ts:17`](../p
 'system/message': { turn: number; step: number; message: SystemMessage }
 ```
 
-Source: [`packages/core/session/src/types.ts:360`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:365`](../packages/core/session/src/types.ts)
 
 ### `team/*`
 
@@ -1032,7 +1044,7 @@ Source: [`packages/core/tools/src/types.ts:68`](../packages/core/tools/src/types
 
 Types: [ToolCallId](subsystems/core.md)
 
-Source: [`packages/core/session/src/types.ts:391`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:396`](../packages/core/session/src/types.ts)
 
 <a id="toolptc-dispatch--log-only"></a>
 
@@ -1108,7 +1120,7 @@ Source: [`packages/core/tools/src/types.ts:45`](../packages/core/tools/src/types
 }
 ```
 
-Source: [`packages/core/session/src/types.ts:403`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:408`](../packages/core/session/src/types.ts)
 
 ### `tool-workflow/*`
 
@@ -1195,7 +1207,7 @@ Source: [`packages/workflow/tool-workflow/src/types.ts:47`](../packages/workflow
 
 Types: [TurnEndReason](subsystems/session.md)
 
-Source: [`packages/core/session/src/types.ts:328`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:333`](../packages/core/session/src/types.ts)
 
 <a id="turnstart--log-only"></a>
 
@@ -1220,7 +1232,7 @@ Source: [`packages/core/session/src/types.ts:328`](../packages/core/session/src/
 }
 ```
 
-Source: [`packages/core/session/src/types.ts:310`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:315`](../packages/core/session/src/types.ts)
 
 ### `user/*`
 
@@ -1239,7 +1251,7 @@ Source: [`packages/core/session/src/types.ts:310`](../packages/core/session/src/
 'user/message': UserMessage
 ```
 
-Source: [`packages/core/session/src/types.ts:347`](../packages/core/session/src/types.ts)
+Source: [`packages/core/session/src/types.ts:352`](../packages/core/session/src/types.ts)
 
 ### `web/*`
 

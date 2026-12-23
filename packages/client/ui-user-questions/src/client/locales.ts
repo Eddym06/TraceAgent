@@ -16,10 +16,6 @@ export const en = {
   'custom.placeholder': 'Type your answer',
   'action.skip': 'Skip this question',
   'action.next': 'Next',
-  'plan.header': 'Plan review',
-  'plan.approve': 'Approve',
-  'plan.decline': 'Refuse',
-  'plan.discuss': 'Chat about it',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -35,8 +31,4 @@ export const es: Record<keyof typeof en, string> = {
   'custom.placeholder': 'Escribe tu respuesta',
   'action.skip': 'Omitir esta pregunta',
   'action.next': 'Siguiente',
-  'plan.header': 'Revisión del plan',
-  'plan.approve': 'Aprobar',
-  'plan.decline': 'Rechazar',
-  'plan.discuss': 'Hablar sobre ello',
 }

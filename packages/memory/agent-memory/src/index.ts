@@ -14,6 +14,10 @@ import type { UserMessage } from '@eddym06/traceagent-llm'
 import { GLOBAL_MEMORY_SCOPE } from './store.ts'
 import type { MemoryEntry } from './store.ts'
 import { registerAgentMemoryTools } from './tools.ts'
+import { renderProfileSection } from './profile.ts'
+import type {} from '@eddym06/traceagent-system-prompt'
+import type {} from '@eddym06/traceagent-session'
+import { learnProfile } from './learner.ts'
 
 export {
   AgentMemoryStore, GLOBAL_MEMORY_SCOPE, MAX_ENTRIES_PER_SCOPE, MAX_ENTRY_TEXT_LENGTH,
@@ -21,6 +25,13 @@ export {
 } from './store.ts'
 export type { MemoryEntry } from './store.ts'
 export { registerAgentMemoryTools } from './tools.ts'
+export {
+  MAX_TRAIT_LENGTH, PROFILE_DIMENSIONS, PROFILE_MEMORY_SCOPE, profileEnabled, readProfile,
+  renderProfileSection, setProfileEnabled, setProfileTrait,
+} from './profile.ts'
+export type { ProfileDimension, ProfileTrait } from './profile.ts'
+export { learnProfile, parseProfileUpdates } from './learner.ts'
+export type { ProfileLlmRequestEventData } from './learner.ts'
 export { agentMemoryDomainSpec, MemoryEntryId, memoryEntryRecord } from './spec.ts'
 export type { MemoryEntryRecord } from './spec.ts'
 
@@ -40,7 +51,7 @@ export const name = 'agent-memory'
  * this plugin only ever reads the one shared `ctx.agentMemory` instance
  * every session's scope inherits from there.
  */
-export const inject = ['agents', 'tools', 'agentMemory']
+export const inject = ['agents', 'tools', 'agentMemory', 'systemPrompt', 'llm']
 
 /** Render the durable-note injection, framed as the agent's own past notes, not new instructions. */
 function renderMemoryText(globalEntries: readonly MemoryEntry[], workspaceEntries: readonly MemoryEntry[]): string {
@@ -64,10 +75,13 @@ export interface Config {
    * show whether it contains a correction or a project fact before the model is nudged.
    */
   reminderAfterTurns: number
+  /** Whether a small model request after each typed turn keeps the user profile current. */
+  learnProfile: boolean
 }
 
 export const Config: z<Config> = z.object({
   reminderAfterTurns: z.number().step(1).min(0).default(3),
+  learnProfile: z.boolean().default(true),
 })
 
 /** The reminder text; delivered at most once per agent. */
@@ -77,6 +91,40 @@ const REMINDER_TEXT = [
   + 'or you learned a project fact the repository does not show, save it now with memory_remember and tell the user in one line. '
   + 'If nothing applies, ignore this; it is shown once.',
 ].join('\n')
+
+/**
+ * Collect what the person types and learn from it as soon as the model first
+ * answers: the route is logged by then, and a long turn does not delay it.
+ * @param ctx - context holding the model service and the store.
+ * @param agent - the root agent to follow.
+ * @returns the disposer, which also cancels a running request.
+ */
+function watchTurns(ctx: Context, agent: Agent): () => void {
+  const owner = new AbortController()
+  let typed: string[] = []
+  const stop = ctx.on('session/event', (session, event) => {
+    if (session.id !== agent.session.id) return
+    if (event.type === 'user/message' && event.data.source.kind === 'user') {
+      typed.push(...event.data.content.flatMap(part => part.type === 'text' ? [part.text] : []))
+    }
+    else if ((event.type === 'assistant/message' || event.type === 'turn/end') && typed.length > 0) {
+      const batch = typed
+      typed = []
+      // Never part of the turn: a failure only leaves the profile as it was.
+      // Deferred: the log refuses an append while this one is being published.
+      void Promise.resolve().then(() => learnProfile(ctx, session, batch, owner.signal)).catch((error: unknown) => {
+        ctx.logger.warn(`agent-memory: profile learning failed: ${String(error)}`)
+      })
+    }
+  })
+  return () => {
+    owner.abort()
+    stop()
+  }
+}
+
+/** Directly after the persona, which it qualifies. */
+const PROFILE_SECTION_ORDER = 10
 
 /** Per-agent reminder state. */
 interface ReminderState {
@@ -103,10 +151,23 @@ export function apply(ctx: Context, config: Config): void {
   ctx.effect(() => {
     const stopCreated = ctx.on('agent/created', ({ agent }) => {
       if (stopping || cleanups.has(agent) || !ctx.agents.roots().includes(agent)) return
-      const cleanup: OwnerCleanup = agent.ctx.effect(
-        () => registerAgentMemoryTools(ctx, agent.ctx, agent, () => { reminderState(agent).saved = true }),
-        'agent-memory.tools()',
-      )
+      const cleanup: OwnerCleanup = agent.ctx.effect(() => {
+        const disposeTools = registerAgentMemoryTools(ctx, agent.ctx, agent, () => { reminderState(agent).saved = true })
+        // Rendered once per conversation: a profile update mid-session must not
+        // rewrite the system prompt and lose the provider's cached prefix.
+        let section: string | undefined
+        const disposeSection = agent.ctx.systemPrompt.section({
+          name: 'user-profile',
+          order: PROFILE_SECTION_ORDER,
+          text: () => section ??= renderProfileSection(ctx.agentMemory),
+        })
+        const stopLearning = config.learnProfile && ctx.agentMemory.learnProfile ? watchTurns(ctx, agent) : () => {}
+        return () => {
+          stopLearning()
+          disposeSection()
+          disposeTools()
+        }
+      }, 'agent-memory.tools()')
       cleanups.set(agent, cleanup)
     })
 

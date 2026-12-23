@@ -55,11 +55,20 @@ async function harness() {
 }
 
 describe('AgentMemoryManagerGateway', () => {
-  it('publishes the four methods under the agentMemoryManager namespace', async () => {
+  it('publishes its methods under the agentMemoryManager namespace', async () => {
     const { gateway } = await harness()
     expect(gateway.typertRemote).toMatchObject({ serviceKey: 'agentMemoryManager', namespace: 'agentMemoryManager' })
     expect(remoteMethods(gateway).map(entry => entry.method).sort())
-      .toEqual(['forgetEntry', 'listEntries', 'listWorkspaces', 'rememberEntry'])
+      .toEqual(['forgetEntry', 'getProfile', 'listEntries', 'listWorkspaces', 'rememberEntry', 'setProfileEnabled', 'setProfileTrait'])
+  })
+
+  it('reads, corrects and switches the user profile', async () => {
+    const { gateway } = await harness()
+    expect(await gateway.getProfile()).toMatchObject({ enabled: true, traits: [] })
+    await gateway.setProfileTrait({ dimension: 'shoe_size', value: '38' })
+    const corrected = await gateway.setProfileTrait({ dimension: 'name', value: 'Ana' })
+    expect(corrected.traits.map(trait => trait.value)).toEqual(['Ana'])
+    expect((await gateway.setProfileEnabled({ enabled: false })).enabled).toBe(false)
   })
 
   it('lists workspaces in registry order with just id and title', async () => {

@@ -67,7 +67,7 @@ const EXPECTED_TOOLS = [
   'delete',
   'edit',
   'enable_tools',
-  'exit_plan_mode',
+
   'file_info',
   'get_goal',
   'impact',
@@ -91,6 +91,7 @@ const EXPECTED_TOOLS = [
   'patch',
   'ports',
   'present',
+  'profile_update',
   'propose_next_actions',
   'ralph',
   'read',

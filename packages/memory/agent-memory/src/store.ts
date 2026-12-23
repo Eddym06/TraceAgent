@@ -9,6 +9,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
 import type { KvTable } from '@eddym06/traceagent-storage-domain'
 import { agentMemoryDomainSpec, MemoryEntryId } from './spec.ts'
 import type { MemoryEntryRecord } from './spec.ts'
@@ -77,11 +78,16 @@ declare module '@eddym06/cordis' {
  */
 export class AgentMemoryStore extends Service {
   static inject = ['storageDomain']
+  static Config: z<{ learnProfile: boolean }> = z.object({ learnProfile: z.boolean().default(true) })
+
+  /** Whether this deployment lets a model request update the user profile after typed turns. */
+  readonly learnProfile: boolean
 
   private table?: KvTable<MemoryEntryId, MemoryEntryRecord>
 
-  constructor(ctx: Context) {
+  constructor(ctx: Context, config: { learnProfile?: boolean } = {}) {
     super(ctx, 'agentMemory')
+    this.learnProfile = config.learnProfile ?? true
   }
 
   protected async [Service.init](): Promise<void> {

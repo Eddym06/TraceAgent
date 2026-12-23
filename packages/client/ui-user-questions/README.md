@@ -33,8 +33,6 @@ A multi-select draft keeps its selected labels while the user opens or edits the
 
 ### The plan-review card
 
-A `plan-review` intent — set by `ta-plan-mode` on the `exit_plan_mode` review — renders the waiting-approval card layout: a `Plan review` strip, the plan as the scrolling markdown body, and one decision row of `Chat about it` / `Refuse` / `Approve`. Approve and Refuse answer with the asker's own option labels; `Chat about it` rejects the wait as `ASK_CANCELLED`, returning the composer so the user can say what they want instead.
-
 ### Failure and recovery
 
 The generic question flow keeps its current page, selected labels, custom text, and explicit skips in a non-persisted Slot store scoped to the owning Session and keyed by the pending request's local render identity. Switching from Session A to B remounts the strict composer entry, but returning to A reuses A's store and restores the unfinished draft. A different request identity reads an empty draft and replaces the previous value on its first edit; a successful answer or cancellation clears the matching value. The host remains authoritative for whether the request is pending.
@@ -64,11 +62,10 @@ Composer chrome copy (pager, buttons, placeholders, validation feedback) is bili
 <a id="further-exploration"></a>
 ## Further Exploration
 
-These pages cover the composer host, the tool seam, and the plan-mode consumer.
+These pages cover the composer host, and the tool seam.
 
 - [ui-conversation](../ui-conversation/README.md) — the chat surface owning the `conversation.composer` chain.
 - [tool-ask-user](../../interaction/tool-ask-user/README.md) — the model-facing tool whose schema and answers this UI renders.
-- [ui-plan](../ui-plan/README.md) — the plan-mode surface that sets the `plan-review` intent.
 - [user-questions](../../interaction/user-questions/README.md) — the Host-side question seam and its answerer waterfall.
 
 -----

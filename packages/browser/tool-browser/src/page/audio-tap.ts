@@ -6,7 +6,9 @@
  * itself with its own gain node is silent to the tap too.
  *
  * `window.__taAudio.capture(ms)` records every tap, plus `captureStream()` of every playing, unmuted `<audio>` or
- * `<video>` element that the page did not route into Web Audio, for `ms` milliseconds. It resolves with one mono
+ * `<video>` element that the page did not route into Web Audio, for `ms` milliseconds. An element that only the
+ * viewer's sound button muted (it carries `data-ta-prev-muted="0"`) still counts as unmuted: that button silences
+ * the page for the person watching, not for the agent. It resolves with one mono
  * mix as base64 little-endian float32 at the highest sample rate among the sources, and with how many audio
  * contexts were running or suspended. There is no continuous recording: each capture is one bounded call.
  *
@@ -23,6 +25,7 @@ export const AUDIO_TAP_SCRIPT = `(() => {
   const disconnect = AudioNode.prototype.disconnect;
   const taps = new Map();
   const routed = new WeakSet();
+  const mutedByViewer = (element) => typeof element.getAttribute === 'function' && element.getAttribute('data-ta-prev-muted') === '0';
   const isDestination = (node) => typeof AudioDestinationNode !== 'undefined' && node instanceof AudioDestinationNode;
   const tapOf = (ctx) => {
     let tap = taps.get(ctx);
@@ -96,7 +99,7 @@ export const AUDIO_TAP_SCRIPT = `(() => {
     const running = pageTaps.filter((tap) => tap.ctx.state === 'running').length;
     const suspended = pageTaps.filter((tap) => tap.ctx.state === 'suspended').length;
     const media = Array.from(document.querySelectorAll('audio, video'))
-      .filter((element) => !element.paused && !element.muted && element.volume > 0 && !routed.has(element) && element.captureStream);
+      .filter((element) => !element.paused && (!element.muted || mutedByViewer(element)) && element.volume > 0 && !routed.has(element) && element.captureStream);
     let mediaCtx;
     const listening = pageTaps.slice();
     if (media.length > 0) {

@@ -85,7 +85,6 @@ export const SERVICE_PAGE: Record<string, string> = {
   messageFeedback: 'feedback.md',
   sessionFeedback: 'feedback.md',
   permissionPresets: 'permission-presets.md',
-  planMode: 'plan.md',
   terminals: 'terminal.md',
   sandbox: 'sandbox.md',
   sandboxPolicy: 'sandbox.md',

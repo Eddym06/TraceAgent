@@ -32,7 +32,6 @@ packages/    @eddym06/traceagent-<pkg> workspaces at packages/<group>/<pkg>/
   workflow/    workflow capability + worker-thread provider + tool Consumer
   webhook/     webhook ingress
   todo/        todo_write tool
-  plan/        plan mode as logged state
   preset/      per-session agent composition from preset cordis.yml files
   guard/       loop-hygiene + tool-timeout plugins
   self-modification/  the agent inspects/mounts its own plugins

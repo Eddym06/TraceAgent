@@ -118,7 +118,6 @@ describe('workspace browser rows', () => {
 
   it.each([
     ['approval', 'Waiting for approval'],
-    ['plan-review', 'Plan awaiting review'],
     ['question', 'Waiting for answer'],
   ] as const)('shows %s ahead of running in search results', (pendingInteraction, label) => {
     const result: SearchResultNode = {
@@ -511,7 +510,6 @@ describe('workspace browser rows', () => {
 
   it.each([
     ['approval', 'Waiting for approval'],
-    ['plan-review', 'Plan awaiting review'],
     ['question', 'Waiting for answer'],
   ] as const)('shows %s as warning ahead of the running state', (pendingInteraction, label) => {
     vi.useFakeTimers()

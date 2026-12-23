@@ -52,9 +52,6 @@ function snapshotOf(overrides: Partial<SessionSnapshot> = {}): SessionSnapshot {
 }
 
 interface BenchOptions {
-  planEntry?: React.ReactNode
-  /** The `plan` projection value the standard-kit useProjection serves. */
-  plan?: { active: boolean; pending: boolean }
   /** The `goal` projection value used only to prove attachment intake remains ordinary. */
   goal?: { phase: 'active'; objective: string }
   modelEntry?: React.ReactNode
@@ -163,7 +160,6 @@ function bench(over?: BenchOptions) {
     if (key === 'conversation.input.left') return over?.leftItems ?? null
     if (key === 'conversation.input.right') return over?.rightItems ?? null
     if (key === 'conversation.composer.dock') return over?.footer ?? null
-    if (key === 'conversation.input.plan') return over?.planEntry ?? null
     if (key === 'conversation.input.model') return over?.modelEntry ?? null
     return null
   }) as never
@@ -185,9 +181,8 @@ function bench(over?: BenchOptions) {
     useProjection: ((key: string, selector?: (v: unknown) => unknown) =>
       (selector ?? (v => v))(key === 'sandboxReadGrants'
         ? over?.readGrants
-        : key === 'plan' ? over?.plan
-          : key === 'goal' ? over?.goal
-            : key === 'imageLimits' ? over?.imageLimits : undefined)),
+        : key === 'goal' ? over?.goal
+          : key === 'imageLimits' ? over?.imageLimits : undefined)),
     useInput: bindSnapshotSelector(shell.state),
     inputActions: shell.actions,
     keyboard: shell,
@@ -558,12 +553,9 @@ describe('Enter semantics', () => {
       queue: [row('q-1')],
       commandMenuOpen: true,
     }).placeholder).toBe('Message or run a task, / commands, @ files or sessions')
-    // The steer hint intentionally outranks the plan placeholder: while it
-    // shows, the whole-queue gesture is genuinely available in plan mode.
     expect(bench({
       running: true,
       queue: [row('q-1')],
-      plan: { active: true, pending: false },
     }).placeholder).toBe('Cmd/Ctrl+Enter steers all queued messages')
   })
 
@@ -992,7 +984,6 @@ describe('running and lock semantics', () => {
   })
 
   it.each([
-    ['active plan', { plan: { active: true, pending: false } }],
     ['active goal', { goal: { phase: 'active' as const, objective: 'inspect files' } }],
   ])('%s keeps ordinary generic-file intake enabled', (_name, projection) => {
     const added = vi.fn(() => null)
@@ -1253,20 +1244,6 @@ describe('running and lock semantics', () => {
       document.removeEventListener('pointerdown', onDocumentPointerDown)
     }
     expect(onDocumentPointerDown).not.toHaveBeenCalled()
-  })
-
-  it('the plan projection swaps the placeholder while its effective target is plan mode', () => {
-    const active = bench({ plan: { active: true, pending: false } })
-    expect(active.placeholder).toBe('describe your task to generate plan')
-    // /plan just ran: pending entry already reads as the plan target.
-    const entering = bench({ plan: { active: false, pending: true } })
-    expect(entering.placeholder).toBe('describe your task to generate plan')
-    // Pending exit: target is default again.
-    const leaving = bench({ plan: { active: true, pending: true } })
-    expect(leaving.placeholder).toBe('Message or run a task, / commands, @ files or sessions')
-    // Owner placeholder outranks the plan swap.
-    const custom = bench({ plan: { active: true, pending: false }, placeholder: 'Custom placeholder' })
-    expect(custom.placeholder).toBe('Custom placeholder')
   })
 })
 
@@ -1588,12 +1565,10 @@ describe('command launcher chrome and control seats', () => {
     // Every seat dispatched, nothing rendered (render passes may repeat; the
     // seat set is the contract).
     expect([...new Set(slotCalls.map(c => c.key))]).toEqual([
-      'conversation.input.overlay', 'conversation.input.attachments',
-      'conversation.input.plan', 'conversation.input.left',
+      'conversation.input.overlay', 'conversation.input.attachments',  'conversation.input.left',
       'conversation.input.right', 'conversation.input.model',
       'conversation.composer.dock',
     ])
-    expect(view.queryByLabelText('Plan mode')).toBeNull()
     expect(view.queryByLabelText('Model')).toBeNull()
   })
 
@@ -1637,13 +1612,11 @@ describe('command launcher chrome and control seats', () => {
   it('a registered entry fills its seat and receives the locked owner prop', () => {
     const { view, slotCalls } = bench({
       disabled: true,
-      planEntry: <i data-testid="plan-entry" />,
       modelEntry: <i data-testid="model-entry" />,
     })
-    expect(view.getByTestId('plan-entry')).toBeTruthy()
     expect(view.getByTestId('model-entry')).toBeTruthy()
     // The bar hands its chrome disable state to the filling entry.
-    const controlKeys = new Set(['conversation.input.plan', 'conversation.input.model'])
+    const controlKeys = new Set(['conversation.input.model'])
     const controls = slotCalls.filter(call => controlKeys.has(call.key))
     expect(controls.every(c => (c.owner as { locked: boolean }).locked)).toBe(true)
     expect(attachmentOwner(slotCalls).canAcceptDrop).toBe(false)

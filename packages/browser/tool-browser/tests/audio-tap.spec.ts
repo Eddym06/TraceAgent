@@ -185,6 +185,17 @@ describe('audio tap script', () => {
     expect(samples(capture)[0]).toBe(0.25)
   })
 
+  it('still hears an element that only the viewer muted, but not one the page muted itself', async () => {
+    const element = (prev: string | null) => ({
+      paused: false, muted: true, volume: 1, captureStream: () => ({}),
+      getAttribute: (name: string) => (name === 'data-ta-prev-muted' ? prev : null),
+    })
+    const { tap, pump } = page([element('0'), element('1'), element(null)])
+    const pending = (tap as NonNullable<typeof tap>).capture(20)
+    pump(1)
+    expect(await pending).toMatchObject({ contexts: 0, media: 1 })
+  })
+
   it('installs once and does nothing without Web Audio', () => {
     const first = page()
     runInNewContext(AUDIO_TAP_SCRIPT, first.window)

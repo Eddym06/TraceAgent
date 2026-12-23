@@ -25,7 +25,10 @@ import {
 } from '../src/onboarding-copy.ts'
 
 const WELCOME_NOTICE_COPY = {
-  en: { title: en.welcomeTitle, body: en.welcomeBody, continueLabel: en.welcomeContinue },
+  en: {
+    title: en.welcomeTitle, body: en.welcomeBody, continueLabel: en.welcomeContinue,
+    accessTitle: en.welcomeAccessTitle, access: en.welcomeAccess,
+  },
   es: { title: en.welcomeTitle, body: en.welcomeBody, continueLabel: en.welcomeContinue },
 }
 
@@ -107,11 +110,13 @@ describe('WelcomeNotice', () => {
   it('uses the exact owner copy in both GUI locales', () => {
     expect(WELCOME_NOTICE_COPY.en).toEqual({
       title: 'Welcome to TraceAgent',
-      body: 'TraceAgent is an early preview of a coding agent you can follow step by step. Every action it takes is recorded, timed, and open to inspection, so you can see what it did and why.\n\nExpect rough edges while it evolves quickly. Your feedback shapes what comes next.',
-      continueLabel: 'Continue',
+      body: 'TraceAgent is an autonomous engineer you can follow. Tell it your idea and it takes it to something that works.',
+      accessTitle: 'Before you start',
+      access: 'It starts with Full access: it can change files and run commands anywhere on this computer without asking you. You can watch every step and undo its file changes. To be asked first, or to limit it, use the mode button next to the message box.',
+      continueLabel: 'Got it, start',
     })
     expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)
-    expect(en.welcomeBody).toBe(WELCOME_NOTICE_COPY.en.body)
+    expect(en.welcomeAccess).toBe(WELCOME_NOTICE_COPY.en.access)
   })
 
   it('renders one blocking modal action and focuses the title', async () => {
@@ -120,7 +125,7 @@ describe('WelcomeNotice', () => {
     for (const paragraph of WELCOME_NOTICE_COPY.en.body.split('\n\n')) {
       expect(screen.getByText(paragraph, { exact: true })).toBeTruthy()
     }
-    expect(dialog.querySelectorAll('p')).toHaveLength(2)
+    expect(screen.getByRole('note').textContent).toContain(WELCOME_NOTICE_COPY.en.access)
     expect(dialog.querySelectorAll('button')).toHaveLength(1)
     expect(screen.getByRole('button', { name: WELCOME_NOTICE_COPY.en.continueLabel })).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: WELCOME_NOTICE_COPY.en.title }))

@@ -67,7 +67,7 @@ export const AUTONOMY_LEVELS: readonly AutonomyLevel[] = ['stepwise', 'guided', 
 const HIGH_RISK_TOOLS: ReadonlySet<string> = new Set(['browser_cdp', 'browser_eval', 'browser_upload'])
 const LOW_RISK_TOOLS: ReadonlySet<string> = new Set(['read', 'read_image', 'grep', 'glob', 'web_search', 'web_fetch'])
 const HIGH_RISK_PATTERN = new RegExp(
-  String.raw`\b(?:rm\s+-r|rmdir|del\s+|Remove-Item|git\s+(?:push|reset\s+--hard|clean)|`
+  String.raw`\b(?:rm\s+(?:-\S+\s+)*(?:-[a-z]*r[a-z]*|--recursive)|rmdir|del(?=\s)|Remove-Item|git\s+(?:push|reset\s+--hard|clean)|`
   + String.raw`curl|wget|Invoke-WebRequest|ssh|scp|drop\s+table|danger-full-access)\b|outside the workspace`,
   'i',
 )
@@ -437,7 +437,8 @@ export class ApprovalService extends Service {
     // documented promise that 'never' rejects deterministically regardless
     // of registration order — only the service's own request path can.
     if (this.effectivePolicy(session) === 'never') return { outcome: 'rejected' }
-    const autonomy = this.effectiveAutonomy(session)
+    // A Manual mode question is what the user chose that mode for, so no autonomy level answers it.
+    const autonomy = req.reasonCode?.startsWith('manual.') === true ? 'stepwise' : this.effectiveAutonomy(session)
     if (
       (autonomy === 'guided' && classified.risk === 'low')
       || (autonomy === 'autonomous' && classified.risk !== 'high')

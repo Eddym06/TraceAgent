@@ -73,7 +73,6 @@
     "@eddym06/traceagent-output-retention": "workspace:^",
     "@eddym06/traceagent-permission-presets": "workspace:^",
     "@eddym06/traceagent-persona": "workspace:^",
-    "@eddym06/traceagent-plan-mode": "workspace:^",
     "@eddym06/traceagent-plugin-package-inventory-deepseek": "workspace:^",
     "@eddym06/traceagent-pwsh-local": "workspace:^",
     "@eddym06/traceagent-repeat-tool-reminder": "workspace:^",

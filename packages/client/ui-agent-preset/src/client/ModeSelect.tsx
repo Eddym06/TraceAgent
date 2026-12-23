@@ -1,35 +1,38 @@
 /**
- * The composer's mode menu (Agent, Plan, Creator).
+ * The composer's mode menu: Agent, Manual and Creator as cards, then one
+ * access control for the mode in use.
  *
- * The mode decides how the agent behaves and the access level under it
- * decides its reach: each mode except Creator has a small Full Access, Semi
- * Access, Sandbox selector, saved per mode for every later session. The menu
- * shows each mode's access beside its name, then Customize instructions and
- * the Turn limit. Creator adds tools, so it is only offered while the
- * conversation has not started; Plan and Agent can be switched any time.
+ * The mode decides how the agent behaves and the access level decides its
+ * reach; Agent and Manual each keep their own access, saved for every later
+ * session. Creator adds tools, so it is only offered while the conversation has
+ * not started.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { SnapshotStore } from '@eddym06/traceagent-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
 import {
-  Button, IconAgentPresetOutline16, IconChevronDownOutline14, Modal, Portal, RiskConfirmation,
-  useAnchoredPosition, useDismissOnOutsidePointer,
+  Button, IconAgentPresetOutline16, IconCheckOutline14, IconChevronDownOutline14, IconEditOutline16, IconGaugeOutline16,
+  Modal, Portal, useAnchoredPosition, useDismissOnOutsidePointer,
 } from '@eddym06/traceagent-client-ui-primitives'
 // Type-only: pulls the ui-conversation SlotMap merge (the composer's left row).
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
-import { ModeIcon } from './ModeIcon.tsx'
+import { AccessIcon, ModeIcon } from './ModeIcon.tsx'
 import { modeOptions, type AgentPresetSettingsState } from './settings-store.ts'
 import { presetDisplayText, type AgentPresetSettingsKey } from './locales.ts'
 import { formatLimits, TurnLimitsModal, type TurnLimits } from './TurnLimitsModal.tsx'
 import css from './ModeSelect.module.css'
 
 /** Modes that share one tool catalog, so a started conversation may move between them. */
-const SWITCHABLE = new Set(['manual', 'plan', 'agent'])
+const SWITCHABLE = new Set(['manual', 'agent'])
 /** Retired preset ids a stored session may still report, and their replacement. */
-const LEGACY: Readonly<Record<string, string>> = { standard: 'agent', ptc: 'agent', minimal: 'manual', ask: 'manual', cordis: 'creator' }
-/** Menu order of the shipped modes; other presets follow. Manual is listed only while a session still runs it. */
-const ORDER = ['agent', 'plan', 'creator', 'manual']
+const LEGACY: Readonly<Record<string, string>> = { plan: 'agent', standard: 'agent', ptc: 'agent', minimal: 'manual', ask: 'manual', cordis: 'creator' }
+/** Menu order of the shipped modes; other presets follow. */
+const ORDER = ['agent', 'manual', 'creator']
+/** The one-line summary a shipped mode's card shows. */
+const SUMMARY: Readonly<Record<string, AgentPresetSettingsKey>> = {
+  agent: 'agentSummary', manual: 'manualSummary', creator: 'creatorSummary',
+}
 /** One access level the mode menu offers beside a mode: its permission preset and the locale keys of its name and hint. */
 interface AccessLevel {
   readonly value: string
@@ -44,9 +47,7 @@ export const ACCESS_LEVELS: readonly AccessLevel[] = [
   { value: 'workspace-write', nameKey: 'accessSandbox', hintKey: 'accessSandboxHint' },
 ]
 /** Access a mode runs on before the user picks one. */
-const DEFAULT_ACCESS = 'workspace-write'
-/** Access level that asks for an explicit acknowledgement first. */
-const FULL_ACCESS = 'full-access'
+const DEFAULT_ACCESS = 'full-access'
 
 /** The part of the session's permissions projection the menu reads. */
 interface PermissionsValue {
@@ -78,9 +79,6 @@ export type ModeSelectProps =
   & PropsLocale<'settings.agentPreset'>
   & InjectFace<ModeSelectInjected>
 
-/** A pending change that needs the Full Access acknowledgement first. */
-type PendingRisk = { readonly kind: 'mode'; readonly id: string } | { readonly kind: 'access'; readonly mode: string }
-
 /**
  * Render the mode menu.
  * @param props - composed slot props.
@@ -106,8 +104,6 @@ export function ModeSelect({
   const panelRef = useRef<HTMLDivElement | null>(null)
   const rootRef = useRef<HTMLSpanElement | null>(null)
   const [open, setOpen] = useState(false)
-  const [pending, setPending] = useState<PendingRisk | null>(null)
-  const [acknowledged, setAcknowledged] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [customizing, setCustomizing] = useState(false)
@@ -130,18 +126,13 @@ export function ModeSelect({
     ? ACCESS_LEVELS
     : ACCESS_LEVELS.filter(level => offered.has(level.value))
   const accessOf = (mode: string): string => modeAccess[mode] ?? DEFAULT_ACCESS
-  const levelLabel = (mode: string): string | undefined => {
-    const level = ACCESS_LEVELS.find(entry => entry.value === accessOf(mode))
-    return level === undefined ? undefined : t(level.nameKey)
-  }
+  const levelOf = (mode: string): AccessLevel | undefined => ACCESS_LEVELS.find(entry => entry.value === accessOf(mode))
   const selectable = (id: string): boolean =>
     !started || (SWITCHABLE.has(current) && SWITCHABLE.has(id))
   const label = (id: string): string => {
     const option = options.find(entry => entry.id === id)
     return option === undefined ? id : presetDisplayText(option, t).name
   }
-  const visible = options.filter(option => option.id !== 'manual' || option.id === current)
-
   const run = (work: () => Promise<string | undefined>, failure: AgentPresetSettingsKey): void => {
     setBusy(true)
     setError(null)
@@ -161,32 +152,10 @@ export function ModeSelect({
 
   const chooseMode = (id: string): void => {
     setOpen(false)
-    if (id === current) return
-    if (SWITCHABLE.has(id) && accessOf(id) === FULL_ACCESS) {
-      setAcknowledged(false)
-      setPending({ kind: 'mode', id })
-      return
-    }
-    applyMode(id)
+    if (id !== current) applyMode(id)
   }
-  const chooseAccess = (mode: string, access: string): void => {
-    if (access === accessOf(mode)) return
-    if (access === FULL_ACCESS) {
-      setOpen(false)
-      setAcknowledged(false)
-      setPending({ kind: 'access', mode })
-      return
-    }
-    applyAccess(mode, access)
-  }
-
-  const cancel = (): void => { setPending(null); setAcknowledged(false) }
-  const confirm = (): void => {
-    if (pending === null || !acknowledged) return
-    const change = pending
-    cancel()
-    if (change.kind === 'mode') applyMode(change.id)
-    else applyAccess(change.mode, FULL_ACCESS)
+  const chooseAccess = (access: string): void => {
+    if (access !== accessOf(current)) applyAccess(current, access)
   }
 
   const openCustomize = (): void => {
@@ -223,10 +192,10 @@ export function ModeSelect({
   }
 
   const description = options.find(option => option.id === current)
+  const level = SWITCHABLE.has(current) ? levelOf(current) : undefined
   const hint = error ?? (description === undefined ? undefined : presetDisplayText(description, t).description)
-  const currentAccess = SWITCHABLE.has(current) ? levelLabel(current) : undefined
-  const triggerTitle = [label(current), currentAccess, hint].filter(part => part !== undefined && part !== '').join(' · ')
-  const pendingName = pending === null ? '' : label(pending.kind === 'mode' ? pending.id : pending.mode)
+  const triggerTitle = [label(current), level === undefined ? undefined : t(level.nameKey), hint]
+    .filter(part => part !== undefined && part !== '').join(' · ')
 
   return (
     <span ref={rootRef} className={css.root}>
@@ -248,8 +217,9 @@ export function ModeSelect({
         }}
       >
         <span className={css.icon} aria-hidden>
-          {ModeIcon({ id: current, size: 18 }) ?? <IconAgentPresetOutline16 size={16} />}
+          {ModeIcon({ id: current, size: 16 }) ?? <IconAgentPresetOutline16 size={16} />}
         </span>
+        <span className={css.text}>{label(current)}</span>
         <span className={css.chevron} aria-hidden><IconChevronDownOutline14 /></span>
       </button>
       {open && (
@@ -262,53 +232,64 @@ export function ModeSelect({
             style={position ?? { visibility: 'hidden' }}
             onKeyDown={onPanelKeyDown}
           >
-            {visible.map((option) => {
+            <div className={css.heading}>{t('modeHeading')}</div>
+            {options.map((option) => {
               const id = option.id
               const active = id === current
               const enabled = active || selectable(id)
-              const access = SWITCHABLE.has(id) ? levelLabel(id) : undefined
+              const summary = SUMMARY[id]
+              const text = enabled
+                ? summary === undefined ? presetDisplayText(option, t).description : t(summary)
+                : t('modeLocked')
               return (
-                <div key={id} className={css.mode} data-active={active || undefined}>
-                  <button
-                    type="button"
-                    className={css.modeRow}
-                    aria-pressed={active}
-                    disabled={!enabled || busy}
-                    onClick={() => { chooseMode(id) }}
-                  >
-                    <span className={css.modeIcon} aria-hidden>
-                      {ModeIcon({ id, size: 16 }) ?? <IconAgentPresetOutline16 size={16} />}
-                    </span>
-                    <span className={css.modeName}>{label(id)}</span>
-                    {access !== undefined && (
-                      <span className={css.accessBadge} data-access={accessOf(id)}>{access}</span>
-                    )}
-                  </button>
-                  {SWITCHABLE.has(id) && enabled && levels.length > 0 && (
-                    <div className={css.access} role="radiogroup" aria-label={t('accessAria', { name: label(id) })}>
-                      {levels.map(level => (
-                        <button
-                          key={level.value}
-                          type="button"
-                          role="radio"
-                          className={css.accessOption}
-                          aria-checked={accessOf(id) === level.value}
-                          data-access={level.value}
-                          title={t(level.hintKey)}
-                          disabled={busy}
-                          onClick={() => { chooseAccess(id, level.value) }}
-                        >
-                          {t(level.nameKey)}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <button
+                  key={id}
+                  type="button"
+                  className={css.card}
+                  data-mode={id}
+                  data-active={active || undefined}
+                  aria-pressed={active}
+                  disabled={!enabled || busy}
+                  onClick={() => { chooseMode(id) }}
+                >
+                  <span className={css.tile} aria-hidden>
+                    {ModeIcon({ id, size: 18 }) ?? <IconAgentPresetOutline16 size={16} />}
+                  </span>
+                  <span className={css.cardText}>
+                    <span className={css.cardName}>{label(id)}</span>
+                    {text !== undefined && <span className={css.cardSummary}>{text}</span>}
+                  </span>
+                  <span className={css.check} aria-hidden>{active && <IconCheckOutline14 />}</span>
+                </button>
               )
             })}
+            {SWITCHABLE.has(current) && levels.length > 0 && (
+              <>
+                <div className={css.heading}>{t('accessHeading')}</div>
+                <div className={css.access} role="radiogroup" aria-label={t('accessAria', { name: label(current) })}>
+                  {levels.map(entry => (
+                    <button
+                      key={entry.value}
+                      type="button"
+                      role="radio"
+                      className={css.accessOption}
+                      aria-checked={accessOf(current) === entry.value}
+                      data-access={entry.value}
+                      disabled={busy}
+                      onClick={() => { chooseAccess(entry.value) }}
+                    >
+                      <AccessIcon access={entry.value} />
+                      <span>{t(entry.nameKey)}</span>
+                    </button>
+                  ))}
+                </div>
+                {level !== undefined && <p className={css.accessHint} data-access={level.value}>{t(level.hintKey)}</p>}
+              </>
+            )}
             <div className={css.separator} role="separator" />
             <button type="button" className={css.extraRow} onClick={openCustomize}>
-              {t('customizeMenu')}
+              <span className={css.extraIcon} aria-hidden><IconEditOutline16 size={14} /></span>
+              <span className={css.extraLabel}>{t('customizeMenu')}</span>
             </button>
             <button
               type="button"
@@ -316,7 +297,8 @@ export function ModeSelect({
               disabled={busy}
               onClick={() => { setOpen(false); setLimitsOpen(true) }}
             >
-              <span>{t('limitsMenu')}</span>
+              <span className={css.extraIcon} aria-hidden><IconGaugeOutline16 size={14} /></span>
+              <span className={css.extraLabel}>{t('limitsMenu')}</span>
               <span className={css.extraValue}>{formatLimits(permissions?.limits, t)}</span>
             </button>
           </div>
@@ -325,16 +307,6 @@ export function ModeSelect({
       {error !== null && (
         // A refused switch leaves the menu on the mode that already ran, so the reason has to show.
         <span className={css.error} role="alert" title={error}>{error}</span>
-      )}
-      {current === 'plan' && started && options.some(o => o.id === 'agent') && (
-        <button
-          type="button"
-          className={css.implementBtn}
-          disabled={busy}
-          onClick={() => { chooseMode('agent') }}
-        >
-          {t('implementPlan')}
-        </button>
       )}
       <Modal
         open={customizing}
@@ -380,20 +352,6 @@ export function ModeSelect({
         t={t}
         onClose={() => { setLimitsOpen(false) }}
         onSubmit={runLimits}
-      />
-      <RiskConfirmation
-        open={pending !== null}
-        title={t('fullWarnTitle', { name: pendingName })}
-        description={t('fullWarnDescription')}
-        acknowledgeLabel={t('agentWarnAcknowledge')}
-        cancelLabel={t('agentWarnCancel')}
-        closeLabel={t('agentWarnCancel')}
-        confirmLabel={pending?.kind === 'mode' ? t('agentWarnConfirm') : t('fullWarnConfirm')}
-        acknowledged={acknowledged}
-        disabled={busy}
-        onAcknowledgedChange={setAcknowledged}
-        onCancel={cancel}
-        onConfirm={confirm}
       />
     </span>
   )

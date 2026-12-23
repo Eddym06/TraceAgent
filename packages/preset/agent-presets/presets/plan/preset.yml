@@ -1,4 +1,0 @@
-name: Plan
-description: Explores the project and produces a decision-complete plan before any change is made.
-order: 2
-access: workspace-write

@@ -22,7 +22,7 @@
   - textbox "Message or run a task, / commands, @ files or sessions"
   - button "Add files or run commands":
     - img
-  - 'button "Mode: Agent"'
+  - 'button "Mode: Agent"': Agent
   - button "Remote control":
     - img
   - button "Select model, current streaming-fence-highlight-test/streaming-fence":

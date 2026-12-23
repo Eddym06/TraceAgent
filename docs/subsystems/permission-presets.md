@@ -46,6 +46,8 @@ interface Config {
    * sandbox and approval defaults is used.
    */
   defaultPreset?: string
+  /** Tools Manual mode never asks about. Defaults to {@link DEFAULT_MANUAL_FREE_TOOLS}. */
+  manualFreeTools?: string[]
 }
 ```
 

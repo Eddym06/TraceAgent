@@ -8,6 +8,10 @@ import type {} from '@eddym06/traceagent-api-remotes/client'
 import { IconDatabaseOutline16 } from '@eddym06/traceagent-client-ui-primitives'
 import type {} from '@eddym06/traceagent-client-ui-commands/client'
 import { MemorySection } from './MemorySection.tsx'
+import { ProfileSection } from './ProfileSection.tsx'
+import type { ProfileSectionInjected } from './ProfileSection.tsx'
+import type { RemoteResult } from '@eddym06/traceagent-typert-protocol'
+import type { UserProfileView } from '@eddym06/traceagent-api-remotes/client'
 import type { MemorySectionInjected } from './MemorySection.tsx'
 import { en, es } from './locales.ts'
 import type { MemoryLocaleKey } from './locales.ts'
@@ -56,6 +60,26 @@ export function apply(ctx: ClientContext): void {
       return result.value
     },
   }
+
+  const profile = async (call: Promise<RemoteResult<UserProfileView>>): Promise<UserProfileView> => {
+    const result = await call
+    if (!result.ok) throw new Error(`agentMemoryManager profile call failed: ${result.error.code}: ${result.error.message}`)
+    return result.value
+  }
+  const profileFace: ProfileSectionInjected = {
+    getProfile: () => profile(ctx.remote.agentMemoryManager.getProfile()),
+    setTrait: (dimension, value) => profile(ctx.remote.agentMemoryManager.setProfileTrait({ dimension, value })),
+    setEnabled: enabled => profile(ctx.remote.agentMemoryManager.setProfileEnabled({ enabled })),
+  }
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'user-profile',
+    // Right after General: it is about the person, not about the machine.
+    order: 1,
+    label: () => t('profileNav'),
+    locale: NS,
+    inject: () => profileFace,
+  }, ProfileSection))
 
   ctx.inject(['commandUi'], (scope: ClientContext) => {
     scope.effect(() => scope.commandUi.register({

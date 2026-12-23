@@ -54,12 +54,15 @@ export function WelcomeNotice(props: WelcomeNoticeProps): ReactNode {
   const acknowledge = async (): Promise<void> => {
     if (await controller.acknowledge()) finish()
   }
-  const paragraphs = t('welcomeBody').split('\n\n')
 
   return (
     <OnboardingModal title={t('welcomeTitle')} focusTitle>
       <div className={css.copy}>
-        {paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+        <p>{t('welcomeBody')}</p>
+      </div>
+      <div className={css.access} role="note">
+        <strong className={css.accessTitle}>{t('welcomeAccessTitle')}</strong>
+        <p>{t('welcomeAccess')}</p>
       </div>
       {state.error === null ? null : <p className={css.error} role="alert">{t('welcomeError')}</p>}
       <div className={css.actions}>

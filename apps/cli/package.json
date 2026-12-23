@@ -63,7 +63,6 @@
     "@eddym06/traceagent-mcp-client": "workspace:^",
     "@eddym06/traceagent-package-manifest": "workspace:^",
     "@eddym06/traceagent-persona": "workspace:^",
-    "@eddym06/traceagent-plan-mode": "workspace:^",
     "@eddym06/traceagent-pwsh-local": "workspace:^",
     "@eddym06/traceagent-pwsh-sandbox": "workspace:^",
     "@eddym06/traceagent-schedule": "workspace:^",

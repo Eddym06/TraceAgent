@@ -5,7 +5,7 @@ import type { Scope, ScopeKey } from '@eddym06/traceagent-scope'
 import SystemPrompt, { renderPrompt } from '@eddym06/traceagent-system-prompt'
 import * as Persona from '../src/persona.ts'
 
-const MODES: readonly Persona.PersonaMode[] = ['agent', 'plan', 'manual', 'creator']
+const MODES: readonly Persona.PersonaMode[] = ['agent', 'manual', 'creator']
 
 /**
  * Mint a scope whose holders can reach the prompt registry and the tool registry.
@@ -53,10 +53,10 @@ describe('the shipped personas', () => {
     }
   })
 
-  it('describes Manual mode as collaborative step-by-step execution', () => {
+  it('tells Manual mode when the person is asked', () => {
     const text = Persona.personaText('manual', everyTool(true))
-    expect(text).toContain('step by step')
-    expect(text).toContain('explicit user confirmation')
+    expect(text).toContain('the first time you use a tool that changes something')
+    expect(text).toContain('Subagents can only read in this mode')
   })
 
   it('names a tool only when the scope can call it', () => {
@@ -101,29 +101,10 @@ describe('the shipped personas', () => {
     }
   })
 
-  it('omits a look-up line when the mode has no look-up tool', () => {
-    const plan = Persona.personaText('plan', only('lsp'))
-    expect(plan).toContain('Search and read: grep, glob, read (offset and limit for large files), ast_search, lsp.')
-    expect(plan).not.toContain('Look things up:')
-    expect(plan).not.toContain('Outside the repository')
-  })
-
-  it('states each path and test guideline once and offers file_info to the read-only modes', () => {
+  it('states each path and test guideline once', () => {
     const agent = Persona.personaText('agent', everyTool(true))
     expect(agent.match(/- Move and inspect paths:/g)).toHaveLength(1)
     expect(agent.match(/- Check your work:/g)).toHaveLength(1)
-
-    for (const mode of ['plan', 'manual'] as const) {
-      const text = Persona.personaText(mode, only('file_info'))
-      expect(text).toContain('file_info to check whether a path exists and what it is')
-      expect(text).not.toContain('move_file')
-      expect(Persona.personaText(mode, everyTool(false))).not.toContain('file_info')
-    }
-  })
-
-  it('names the skill loader in a read-only mode when it is visible', () => {
-    expect(Persona.personaText('plan', only('skill'))).toContain('skill to load a named procedure')
-    expect(Persona.personaText('plan', only('skill'))).not.toContain('subagent_explore')
   })
 
   it('names browser diagnostics only when the browser records them', () => {

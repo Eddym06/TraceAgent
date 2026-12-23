@@ -18,10 +18,6 @@ import ts from 'typescript'
 import { cordisConfigFiles } from './cordis-config-files.ts'
 import { isCordisGroupEntry, isJsExpr, loadCordisYaml } from './cordis-yaml.ts'
 
-/** Rows whose tools act on the outside world, so only the acting modes mount them. */
-const ACTING_MODE_ROWS: ReadonlySet<string> = new Set(['tool-browser', 'tool-next-actions'])
-/** Modes that answer or plan without acting. */
-const READ_ONLY_MODES: ReadonlySet<string> = new Set(['plan'])
 
 /**
  * Load one discovered config file as a Loader entry array, following an
@@ -217,10 +213,10 @@ export function validatePresetPlaneSeparation(repoRoot: string = root): string[]
 }
 
 /**
- * Every row the `agent` preset declares must also appear in `manual`, `plan`
- * and `creator`. Rows in {@link ACTING_MODE_ROWS} are exempt for the read-only modes.
+ * Every row the `agent` preset declares must also appear in `manual` and
+ * `creator`.
  *
- * The shipped modes are near-copies: `agent`, `manual`, `plan` and `creator`
+ * The shipped modes are near-copies: `agent`, `manual` and `creator`
  * share one tool catalog (a session may switch between them, and the access
  * selector, not the catalog, decides what each may touch), and `creator` adds
  * the plugin-authoring toolset. That shape makes a PARTIAL fix the normal failure,
@@ -235,11 +231,11 @@ export function validateShippedPresetParity(repoRoot: string = root): string[] {
   const presetFile = (id: string): string =>
     `packages/preset/agent-presets/presets/${id}/agent.cordis.yml`
   const baseline = rowIds(presetFile('agent'), repoRoot)
-  for (const sibling of ['manual', 'plan', 'creator']) {
+  for (const sibling of ['manual', 'creator']) {
     const file = presetFile(sibling)
     const declared = rowIds(file, repoRoot)
     for (const id of baseline) {
-      if (declared.has(id) || (ACTING_MODE_ROWS.has(id) && READ_ONLY_MODES.has(sibling))) continue
+      if (declared.has(id)) continue
       problems.push(
         `${file}: row "${id}" is declared by the \`agent\` preset but missing here; `
         + 'a shipped mode is `agent` plus its own mode surface',

@@ -8,6 +8,7 @@ import {
   JsonBlock,
   MaterialFileIcon,
   projectUserText,
+  splitPasted,
   StateDot,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { ChatNodeOwnerProps, ChatNodeViewProps, ChatViewSlotProps } from '../contract/slots.ts'
@@ -236,7 +237,14 @@ function UserStyleBubble({
           </div>
         )}
         {showBubble && <div className={css.bubble} data-ta-glass="frost" data-processing={processing || undefined}>
-          {projectUserText(text, referenceLabels, skillNames, 'skill', references)}
+          {splitPasted(text).map((segment, i) => segment.pasted
+            ? (
+              <details key={`paste:${i}`} className={css.pasted}>
+                <summary>{t('message.pasted', { lines: segment.text.split('\n').length })}</summary>
+                <pre>{segment.text}</pre>
+              </details>
+            )
+            : <Fragment key={`typed:${i}`}>{projectUserText(segment.text, referenceLabels, skillNames, 'skill', references)}</Fragment>)}
           {rest.map((block, i) => <JsonBlock key={i} label={t('message.extraBlock')} payload={block} truncatedLabel={truncated} />)}
         </div>}
         {referenceLabels.length > 0 && (

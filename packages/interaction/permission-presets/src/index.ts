@@ -27,6 +27,7 @@ import type {} from '@eddym06/traceagent-settings'
 import type {} from '@eddym06/traceagent-session-projection'
 import type {} from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-commands'
+import { DEFAULT_MANUAL_FREE_TOOLS, manualAsk, manualKeys } from './manual.ts'
 import type { AutonomyDialLevel, PermissionSelect, PresetOption, TurnLimitsSpec } from './types.ts'
 
 export type * from './types.ts'
@@ -118,6 +119,10 @@ interface PermissionProjectionState extends KnobState {
   limits: TurnLimitsSpec | null
   /** Whether the log contains a constructor-seed boundary. */
   seeded: boolean
+  /** Manual questions still unanswered, by approval request id. */
+  manualPending: Record<string, string[]>
+  /** Tools and sites the user allowed in Manual mode in this conversation. */
+  manualGranted: string[]
 }
 
 const turnLimitsSchema = zod.object({
@@ -142,6 +147,8 @@ const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object
   ]).nullable(),
   limits: turnLimitsSchema.nullable(),
   seeded: zod.boolean(),
+  manualPending: zod.record(zod.string(), zod.array(zod.string())),
+  manualGranted: zod.array(zod.string()),
 }).strict() as unknown as zod.ZodType<PermissionProjectionState>
 
 /** State for the empty log: every knob at its composition default. */
@@ -152,6 +159,8 @@ const EMPTY_KNOBS: PermissionProjectionState = {
   autonomy: null,
   limits: null,
   seeded: false,
+  manualPending: {},
+  manualGranted: [],
 }
 
 /** Tools that always require human confirmation before execution under `stepwise` autonomy. */
@@ -268,6 +277,19 @@ function applyPermissionEvent(
           ? null
           : event.data,
       }
+    case 'approval/asked': {
+      const keys = manualKeys(event.data.reason)
+      return keys.length === 0 ? state : { ...state, manualPending: { ...state.manualPending, [event.data.id]: keys } }
+    }
+    case 'approval/decided': {
+      const keys = state.manualPending[event.data.id]
+      if (keys === undefined) return state
+      const { [event.data.id]: _answered, ...manualPending } = state.manualPending
+      const manualGranted = event.data.outcome === 'allowed-once'
+        ? [...new Set([...state.manualGranted, ...keys])]
+        : state.manualGranted
+      return { ...state, manualPending, manualGranted }
+    }
     case 'session/end-seed':
       return { ...state, seeded: true }
     default:
@@ -355,6 +377,8 @@ export interface Config {
    * sandbox and approval defaults is used.
    */
   defaultPreset?: string
+  /** Tools Manual mode never asks about. Defaults to {@link DEFAULT_MANUAL_FREE_TOOLS}. */
+  manualFreeTools?: string[]
 }
 
 /**
@@ -382,6 +406,7 @@ export class PermissionPresetService extends Service {
       },
     }),
     defaultPreset: z.string(),
+    manualFreeTools: z.array(z.string()).default([...DEFAULT_MANUAL_FREE_TOOLS]),
   })
 
   static inject = ['shell', 'approval', 'sessions', 'sessionProjections']
@@ -452,7 +477,7 @@ export class PermissionPresetService extends Service {
     }) as unknown as zod.ZodType<PermissionSelect>
     ctx.sessionProjections.register({
       key: 'permissions',
-      stateVersion: 3,
+      stateVersion: 4,
       stateSchema: permissionStateSchema,
       init: () => ({ ...EMPTY_KNOBS }),
       apply: applyPermissionEvent,
@@ -462,6 +487,7 @@ export class PermissionPresetService extends Service {
     // call, before it starts; the shell calls it dispatches underneath skip the step-by-step and confirm-before asks so one
     // call is one approval. The sandbox and the approval service's own policy still apply to each.
     const runningChains = new Set<string>()
+    const manualFree = new Set(config.manualFreeTools ?? DEFAULT_MANUAL_FREE_TOOLS)
     ctx.on('tools/result', (exec) => {
       if (ONE_APPROVAL_TOOLS.has(exec.name)) runningChains.delete(exec.callId)
     })
@@ -470,13 +496,28 @@ export class PermissionPresetService extends Service {
       if (ONE_APPROVAL_TOOLS.has(exec.name) && exec.parent === undefined) runningChains.add(exec.callId)
       else if (exec.parent !== undefined && runningChains.has(exec.rootCallId) && (exec.name === 'bash' || exec.name === 'pwsh')) return next()
       const state = this.permissionState(exec.agent.session)
+      const projected = this.ctx.sessionProjections.snapshot(exec.agent.session).values as Record<string, unknown>
+      const manual = projected.agentPreset === 'manual'
+      // A delegated child cannot ask anyone, so under Manual it only reads; the lead agent does the rest and asks.
+      if (manual && exec.agent.session.header.origin === 'subagent' && !manualFree.has(exec.name)) {
+        return { kind: 'deny', reason: `Manual mode: a subagent may only read. Report back and let the lead agent run ${exec.name}.` }
+      }
       if (this.effectiveApproval(state) !== 'ask') return next()
       const rule = confirmRuleReason(exec.name, exec.arguments, this.defaultSettings().confirmBefore)
       if (rule !== undefined) {
         const decision = await next()
         return decision.kind === 'allow' ? { kind: 'ask', ...rule } : decision
       }
-      const asks = this.presets[this.derive(state)]?.asks ?? 'all'
+      if (manual) {
+        const first = manualAsk(exec.name, exec.arguments, state.manualGranted, manualFree)
+        if (first !== undefined) {
+          const decision = await next()
+          return decision.kind === 'deny' ? decision : { kind: 'ask', ...first }
+        }
+      }
+      const configured = this.presets[this.derive(state)]?.asks ?? 'all'
+      // Manual keeps the high-risk question even on Full access.
+      const asks = manual && configured === 'rules' ? 'risky' : configured
       if (asks === 'rules') {
         // Full access: the confirm-before rules above are the only questions left.
         const decision = await next()
@@ -493,11 +534,7 @@ export class PermissionPresetService extends Service {
         const risky = riskyCallReason(exec.name, exec.arguments)
         return risky === undefined ? decision : { kind: 'ask', reason: risky, reasonCode: 'semi.risky' }
       }
-      if (!STEPWISE_GATED_TOOLS.has(exec.name)) return next()
-      const projectionValues = this.ctx.sessionProjections.snapshot(exec.agent.session).values as Record<string, unknown>
-      const manualStepwise = projectionValues.agentPreset === 'manual' && state.autonomy === null
-      const effectiveAutonomy = manualStepwise ? 'stepwise' : this.effectiveAutonomy(state)
-      if (effectiveAutonomy !== 'stepwise') return next()
+      if (!STEPWISE_GATED_TOOLS.has(exec.name) || this.effectiveAutonomy(state) !== 'stepwise') return next()
       const decision = await next()
       return decision.kind === 'allow'
         ? { kind: 'ask', reason: `step-by-step autonomy requires approval before running ${exec.name}` }

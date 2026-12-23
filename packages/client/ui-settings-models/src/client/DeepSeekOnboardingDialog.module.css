@@ -1,0 +1,27 @@
+.description {
+  margin: 0;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ta-ink-2);
+}
+
+.editor {
+  margin-top: 24px;
+}
+
+@media (max-width: 560px) {
+  .editor {
+    margin-top: 20px;
+  }
+}
+
+.where {
+  margin: 8px 0 0;
+  font-size: var(--ta-text-sm);
+  line-height: 20px;
+}
+
+.where a {
+  color: var(--ta-ink);
+  text-decoration: underline;
+}

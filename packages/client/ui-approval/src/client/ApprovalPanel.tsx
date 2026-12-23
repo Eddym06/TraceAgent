@@ -13,6 +13,14 @@ const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
   'confirm.gitPush': 'reason.gitPush',
   'confirm.deleteFiles': 'reason.deleteFiles',
   'confirm.shell': 'reason.shell',
+  'manual.firstUse': 'reason.manualTool',
+  'manual.newSite': 'reason.manualSite',
+  'manual.firstUseAndSite': 'reason.manualBoth',
+}
+
+/** The tool and site a Manual mode reason names, for its translated sentence. */
+function manualNames(toolName: string, reason: string | undefined): { tool: string; site: string } {
+  return { tool: toolName, site: /first visit to (\S+)/.exec(reason ?? '')?.[1] ?? '' }
 }
 
 const RISK_COPY: Record<ApprovalRiskLevel, ApprovalKey> = {
@@ -171,7 +179,7 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
               || (isTray && item.originSessionTitle !== undefined)
             // A fixed reason the Host names is shown in the reader's language; any other stays as written.
             const reason = item.reasonCode !== undefined && item.reasonCode in REASON_COPY
-              ? t(REASON_COPY[item.reasonCode] as ApprovalKey)
+              ? t(REASON_COPY[item.reasonCode] as ApprovalKey, manualNames(item.toolName, item.reason))
               : item.reason
             const headline = item.summary ?? reason ?? t('escalation', { toolName: item.toolName })
             return (
@@ -205,7 +213,7 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
                     {t(item.recommendation === 'allow-once' ? 'recommendation.allowOnce' : 'recommendation.reject')}
                   </div>
                 )}
-                {!isTray && <p className={css.consequence}>{t('consequence')}</p>}
+                {!isTray && <p className={css.consequence}>{t(item.reasonCode?.startsWith('manual.') === true ? 'consequence.manual' : 'consequence')}</p>}
                 {isTray && (
                   <div className={css.itemActions}>
                     <Button

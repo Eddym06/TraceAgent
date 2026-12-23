@@ -491,3 +491,30 @@
   color: var(--ta-err);
   font: var(--ta-type-sm);
 }
+
+/* A block the person pasted: folded so their own words stay in view. */
+.pasted {
+  margin-block: 4px;
+}
+
+.pasted summary {
+  cursor: pointer;
+  font-size: var(--ta-text-xs);
+  color: var(--ta-ink-3);
+}
+
+.pasted summary:focus-visible {
+  outline: 2px solid var(--ta-accent);
+  outline-offset: 2px;
+}
+
+.pasted pre {
+  max-height: 240px;
+  margin: 6px 0 0;
+  overflow: auto;
+  font: inherit;
+  font-size: var(--ta-text-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ta-ink-2);
+}

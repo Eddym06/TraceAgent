@@ -30,3 +30,9 @@
     padding: 24px;
   }
 }
+
+/* Focused only so screen readers start here; a ring would read as an input. */
+.title:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

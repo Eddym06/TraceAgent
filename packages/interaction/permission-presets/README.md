@@ -11,6 +11,10 @@ English | [中文](README.zh.md)
 
 Permission presets give users one selector for applying sandbox mode and approval policy together. A deployment can configure named presets and a default for newly created sessions; changing that default does not alter existing sessions, and the shipped table includes `workspace-write` and `danger-full-access`. If the current combination matches no preset, clients show the derived `custom` state, but users cannot select or persist it; switching presets changes only settings whose effective values differ. The `/permission` command reports or changes the current preset, while sandbox execution and approval handling remain separate enforcement mechanisms.
 
+## Manual mode
+
+In a session running the `manual` agent preset, the service asks before the first use of each tool that is not in `manualFreeTools` (read, search and talk-to-the-user tools by default) and before the first `url` call to each host other than the user's own machine. An allowed question is remembered for the rest of the conversation: the permission projection derives it from the logged `approval/asked` and `approval/decided` events, so a resumed session asks nothing twice. No autonomy level answers these questions, high-risk commands still ask under Full access, and a delegated subagent in Manual mode may only run the free tools.
+
 ## Table of Contents
 
 - [Use this package](#use-this-package)

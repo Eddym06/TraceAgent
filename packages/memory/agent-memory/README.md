@@ -49,6 +49,10 @@ Full Cordis surface: [Cross-session agent notebook](../../../docs/subsystems/sch
 
 The store and agent tools are separate entry points: the host mounts one store, and each root-agent composition mounts the tools that read it. The store uses a real storage domain, and its specs assert the tool results and injected block directly; no companion is published.
 
+## The user profile
+
+Besides the two notebooks, the package keeps one profile of the person, stored with the global memory. It is rendered as the `user-profile` system prompt section once per session. After each turn with typed input, one small request (`purpose: 'user-profile'`, logged as `memory/profile-llm-request`) updates the dimensions that changed; the `learnProfile` config field (default `true`) turns that request off. The `profile_update` tool records an explicit correction. The person reads, edits, deletes or disables the profile under Settings, in "Your profile". Health, religion, politics, sexual orientation, ethnicity, finances and secrets are never recorded.
+
 ## When the model saves
 
 There are two notebooks. The workspace notebook (default) holds project decisions, constraints, non-obvious facts, and proposals or work in progress, so other sessions in that workspace start with the context. The global notebook (`scope: "global"`) is shared by every workspace and holds lasting user preferences and facts about the user's environment. Both are injected at turn 1 step 1, in separate blocks, and the model finds an entry by id in either one.

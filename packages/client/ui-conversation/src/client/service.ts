@@ -30,6 +30,7 @@ import type {
   DraftAttachmentId, DraftAttachmentSerializationResult, SessionInputResolver, SubmitAttachment, SubmitOutcome,
 } from './contract/input.ts'
 import type { InputSubmitMode } from './contract/composer-submission.ts'
+import { markPasted } from '@eddym06/traceagent-client-ui-primitives'
 
 /**
  * The outward conversation face (`ctx.conversation`): the scope-addressed
@@ -219,7 +220,7 @@ export class ConversationController extends Service implements IConversation {
    * cache and removes every attachment from the draft registry. On failure,
    * every attachment remains registered so the composer can restore it.
    * @param session - target session.
-   * @param text - serialized prompt text.
+   * @param draft - serialized prompt text; long clipboard blocks are tagged before sending.
    * @param attachmentIds - ordered draft-local attachment ids.
    * @param mode - queue or steer delivery selected by composer policy.
    * @param signal - optional cancellation for the complete Host admission.
@@ -227,11 +228,12 @@ export class ConversationController extends Service implements IConversation {
    */
   async sendSession(
     session: SessionFace,
-    text: string,
+    draft: string,
     attachmentIds: readonly DraftAttachmentId[],
     mode: InputSubmitMode,
     signal?: AbortSignal,
   ): Promise<SubmitOutcome> {
+    const text = markPasted(draft)
     const attachments = this.resolveDraftAttachments(attachmentIds)
     if (attachments.length !== attachmentIds.length) {
       throw new Error('conversation.sendSession: one or more draft attachments are no longer available')
