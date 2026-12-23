@@ -10,7 +10,7 @@ import type { AssistantChatData, ChatNode, FinalAssistantChatData } from '../con
 import {
   isSubagentDelegationTool, sameTurnProcessSpec, type TurnProcessSpec,
 } from '../contract/turn-process.ts'
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.ts'
+import { absentChatNode, CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.ts'
 import { toAssistantBlocks } from './event-projection.ts'
 
 declare module '../contract/chat-nodes.ts' {
@@ -279,7 +279,7 @@ export const turnProcessDefinition: ConversationNodeDefinition<TurnProcessState>
   buildViewNode: (context) => {
     const turn = turnLocation(context)
     const data = turn?.data.get('turn-process')
-    if (turn === undefined || data === undefined) return null
+    if (turn === undefined || data === undefined) return absentChatNode(context)
     const current = context.current.get('chat') as ChatNode | null | undefined
     const state = context.state
     if (current?.kind === 'turn-process'

@@ -7,7 +7,7 @@ import type { StreamChunk } from '@eddym06/traceagent-llm'
 import type {} from '@eddym06/traceagent-llm-retry/types'
 import type { SessionEvent } from '@eddym06/traceagent-session/types'
 import type { AssistantChatData } from '../contract/chat-nodes.ts'
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.ts'
+import { absentChatNode, CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode } from './common.ts'
 import {
   emptyAssistantBlock, isTokenDelta, toAssistantBlock, toAssistantBlocks,
 } from './event-projection.ts'
@@ -333,14 +333,13 @@ export const assistantDefinition: ConversationNodeDefinition<AssistantState> = {
   },
   buildViewNode: (context) => {
     const state = context.state ?? fallbackState(context)
-    if (state === undefined) return null
+    if (state === undefined) return absentChatNode(context)
     const data = publishedAssistantData(context)
-    if (data === undefined) return null
+    if (data === undefined) return absentChatNode(context)
     const settled = data.finalNode
     const visible = settled === undefined ? state.visibleBlocks > 0 : hasVisibleContent(data.blocks)
-    // A step that never showed content publishes no node. One that did keeps its
-    // key and turns hidden: a new attempt can empty the step, with or without a
-    // retry event before its first chunk, and a published node cannot be withdrawn.
+    // A step that never showed content publishes no node. One that did stays
+    // published and hidden: another attempt can empty it before a retry event.
     if (settled === undefined && !visible && (context.current.get('chat') ?? null) === null) return null
     const anchorSeq = settled?.seq ?? state.firstVisibleSeq ?? context.matches[0]?.event.seq ?? 0
     return chatNode(context, 'assistant-step', anchorSeq, data, {

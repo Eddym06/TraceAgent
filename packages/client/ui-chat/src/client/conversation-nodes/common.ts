@@ -60,6 +60,20 @@ export function chatNode<Kind extends ChatNodeKind>(
 }
 
 /**
+ * Answer for a Context that has nothing to show. A Node that was never published
+ * stays absent; a published one keeps its key and turns hidden, because the
+ * engine rejects a Node that disappears. The evidence of a live attempt goes
+ * away when the attempt settles without a message, so any Definition that builds
+ * from live chunks can lose it.
+ * @param context - assembled business Context.
+ * @returns the hidden published Node, or null when none was published.
+ */
+export function absentChatNode(context: ConversationNodeContext): ChatNode | null {
+  const current = (context.current.get('chat') ?? null) as ChatNode | null
+  return current === null || current.visibility === 'hidden' ? current : { ...current, visibility: 'hidden' }
+}
+
+/**
  * Read a finite non-negative integer from a structurally narrowed payload.
  * @param value - untrusted payload field.
  * @returns valid coordinate, otherwise undefined.

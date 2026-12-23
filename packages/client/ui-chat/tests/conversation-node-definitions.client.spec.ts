@@ -13,6 +13,7 @@ import {
 import type { SessionEvent } from '@eddym06/traceagent-session/types'
 import { inspectSystemPrompt } from '../../ui-conversation/src/client/contract/system-prompt.ts'
 import { AssistantStreamAccumulator } from '@eddym06/traceagent-llm/assistant-stream'
+import { LlmAttemptId } from '@eddym06/traceagent-llm/brand'
 import type { StreamChunk } from '@eddym06/traceagent-llm'
 import { hasAssistantReplyContent } from '../src/client/contract/assistant-content.ts'
 import { assistantDefinition } from '../src/client/conversation-nodes/assistant.ts'
@@ -284,6 +285,37 @@ describe('built-in conversation node Definitions', () => {
     }))
     value.flush()
     expect(node(snapshot(value), 'assistant-step')).toMatchObject({ key, visibility: 'visible' })
+  })
+
+  it('hides the step and its process row when a cut attempt settles without a message', () => {
+    const transient = (seq: number, attemptId: string, text: string): SessionEventLikeEntry => ({
+      type: 'transient',
+      event: {
+        seq,
+        time: seq,
+        type: 'assistant/live-chunk',
+        data: { turn: 1, step: 1, attemptId, chunk: { type: 'text-delta', index: 0, text } },
+      },
+    } as unknown as SessionEventLikeEntry)
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+      transient(2.5, 'attempt-1', 'first try'),
+    ])
+    const keys = ['assistant-step', 'turn-process'].map(kind => node(snapshot(value), kind)?.key)
+    const published = () => ['assistant-step', 'turn-process'].map((kind) => {
+      const current = node(snapshot(value), kind)
+      return { key: current?.key, visibility: current?.visibility }
+    })
+    expect(published()).toEqual(keys.map(key => ({ key, visibility: 'visible' })))
+
+    value.settleAssistant(LlmAttemptId('attempt-1'))
+    value.flush()
+    expect(published()).toEqual(keys.map(key => ({ key, visibility: 'hidden' })))
+
+    value.append(transient(2.75, 'attempt-2', 'second try'))
+    value.flush()
+    expect(published()).toEqual(keys.map(key => ({ key, visibility: 'visible' })))
   })
 
   it('keeps the Turn rail projection current when a chunk updates one node in place', () => {
