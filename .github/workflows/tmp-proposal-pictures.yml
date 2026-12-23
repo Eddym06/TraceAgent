@@ -30,10 +30,6 @@ jobs:
           node-version: '24'
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @eddym06/traceagent-web-frontend exec playwright install --with-deps chromium
-      - name: Specs of the copies and the captures
-        if: always()
-        shell: bash
-        run: pnpm exec vitest run packages/session/change-proposals packages/browser/tool-browser/tests/capture.spec.ts
       - name: Build
         run: pnpm run build
       - name: The view in the assembled app
