@@ -25,6 +25,7 @@ export const AUDIO_TAP_SCRIPT = `(() => {
   const disconnect = AudioNode.prototype.disconnect;
   const taps = new Map();
   const routed = new WeakSet();
+  let viewerMuted = false;
   const mutedByViewer = (element) => typeof element.getAttribute === 'function' && element.getAttribute('data-ta-prev-muted') === '0';
   const isDestination = (node) => typeof AudioDestinationNode !== 'undefined' && node instanceof AudioDestinationNode;
   const tapOf = (ctx) => {
@@ -34,10 +35,13 @@ export const AUDIO_TAP_SCRIPT = `(() => {
     const processor = ctx.createScriptProcessor(4096, 2, 1);
     const sink = ctx.createGain();
     sink.gain.value = 0;
+    const out = ctx.createGain();
+    out.gain.value = viewerMuted ? 0 : 1;
+    connect.call(out, ctx.destination);
     connect.call(input, processor);
     connect.call(processor, sink);
     connect.call(sink, ctx.destination);
-    tap = { ctx, input, sink, chunks: [], recording: false };
+    tap = { ctx, input, sink, out, chunks: [], recording: false };
     processor.onaudioprocess = (event) => {
       if (!tap.recording) return;
       const buffer = event.inputBuffer;
@@ -51,24 +55,36 @@ export const AUDIO_TAP_SCRIPT = `(() => {
     taps.set(ctx, tap);
     return tap;
   };
+  // A live context's nodes reach the speakers through the tap's own output gain, which the viewer's sound button
+  // closes; the recording input sits before it, so the agent still hears a page the viewer silenced. Offline
+  // contexts render data rather than sound and keep their own connections.
+  const speakerTap = (node, destination) => {
+    if (!isDestination(destination) || !(node.context instanceof Ctx)) return undefined;
+    const tap = tapOf(node.context);
+    return node === tap.sink || node === tap.out ? undefined : tap;
+  };
   AudioNode.prototype.connect = function (destination, output, input) {
-    const result = connect.apply(this, arguments);
+    let tap;
     try {
-      if (isDestination(destination)) {
-        const tap = tapOf(this.context);
-        if (this !== tap.sink) connect.call(this, tap.input, output || 0);
-      }
+      tap = speakerTap(this, destination);
     } catch (error) {}
-    return result;
+    if (!tap) return connect.apply(this, arguments);
+    connect.call(this, tap.out, output || 0);
+    connect.call(this, tap.input, output || 0);
+    return destination;
   };
   AudioNode.prototype.disconnect = function (destination) {
-    const result = disconnect.apply(this, arguments);
-    try {
-      const tap = taps.get(this.context);
-      if (tap && this !== tap.sink && (arguments.length === 0 || typeof destination === 'number' || isDestination(destination))) {
+    const tap = taps.get(this.context);
+    if (!tap || this === tap.sink || this === tap.out) return disconnect.apply(this, arguments);
+    const args = Array.from(arguments);
+    const fromSpeakers = isDestination(destination);
+    if (fromSpeakers) args[0] = tap.out;
+    const result = disconnect.apply(this, args);
+    if (args.length === 0 || typeof destination === 'number' || fromSpeakers) {
+      try {
         disconnect.call(this, tap.input);
-      }
-    } catch (error) {}
+      } catch (error) {}
+    }
     return result;
   };
   const createMediaElementSource = Ctx.prototype.createMediaElementSource;
@@ -142,5 +158,9 @@ export const AUDIO_TAP_SCRIPT = `(() => {
       resolve({ sampleRate: rate, data: toBase64(mix), contexts: pageTaps.length, running, suspended, media: media.length });
     }, ms);
   });
-  window.__taAudio = { capture };
+  const setMuted = (muted) => {
+    viewerMuted = muted;
+    for (const tap of taps.values()) tap.out.gain.value = muted ? 0 : 1;
+  };
+  window.__taAudio = { capture, setMuted };
 })()`
