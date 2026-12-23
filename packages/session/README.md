@@ -22,7 +22,7 @@ The session group keeps conversations durable, restores released log formats, an
 <a id="packages"></a>
 ## Packages
 
-The group splits into four families: durable storage (persistence seam, backends, checkpoint policy), projections, titles, and telemetry. Each package README owns its contract and configuration.
+The group splits into five families: durable storage (persistence seam, backends, checkpoint policy), projections, change proposals, titles, and telemetry. Each package README owns its contract and configuration.
 
 ### Persistence
 
@@ -46,6 +46,13 @@ The group splits into four families: durable storage (persistence seam, backends
 | [`session-projection-cache/`](session-projection-cache/README.md) | Persists projection checkpoints so cold reads skip full log loads | `ctx.sessionProjectionCache` |
 | [`session-stats/`](session-stats/README.md) | Serves whole-log conversation counts and wall times through the `sessionStats` unit | registers on `ctx.sessionProjections` |
 | [`session-turn-outline/`](session-turn-outline/README.md) | Serves the whole-log turn outline (turn, `turn/start` seq, prompt preview) through the `turnOutline` unit | registers on `ctx.sessionProjections` |
+
+### Change proposals
+
+| Package | Role | ctx key |
+|---|---|---|
+| [`change-proposals/`](change-proposals/README.md) | Shows a visual change in copies of the project, and writes it when the user applies it | `ctx.changeProposals` |
+| [`tool-change-proposal/`](tool-change-proposal/README.md) | The `preview_change` tool an agent proposes with | registers on `ctx.tools` |
 
 ### Titles
 

@@ -127,6 +127,14 @@ EnvyClock holds API keys, passwords, tokens, and other personal values. You can 
 - When a key fails or a .env file looks wrong, call envyclock_env_check, which names the problem without showing the value, then envyclock_test, which asks the service. Fix what you can with an edit; when the value itself is wrong, call envyclock_request with the same name and say in problem what is wrong with it.
 - If a service rejects a value, call envyclock_request with the same name so the user can replace it.
 
+## Showing a visual change before making it
+preview_change shows the user their own app Before and After an edit, and leaves the project as it is until they press Apply.
+- Use it when the user asks for a change they will see on a page of this project (colors, layout, texts, a component, a new section) and you can start the app. Read the files first, then give all the edits of the change in one call instead of editing the files.
+- The first time this comes up in a conversation, and unless the user already said what they prefer, ask with ask_user_question in their language: "I can show it to you first. It uses some more tokens of your key." with the options "See the proposal" and "Do it directly". Keep to that answer for the rest of the conversation.
+- Do not use it for changes with nothing to see, such as logic, tests, or documentation, nor when the app cannot be started: edit the files as usual.
+- When the user asks to adjust a proposal, call it again with based_on and only the new edits, written against the proposed text.
+- While a proposal is open, do not make its edits with other tools. A message tells you what the user decided.
+
 Use run_chain instead of several bash or pwsh calls when you would run commands one after another or check several things at once. Each step has a rule: run "success" (the default) runs it only if no earlier step failed, "failure" only if one did, "always" either way; parallel: true starts a step together with the one before it, for independent commands such as a type check and a lint. The result is one summary line, one line per step, and the trimmed output of each step that failed, with its error lines kept. Recipes: git_status gives branch, upstream, and staged, unstaged, untracked, and conflicted files as a short list; verify runs the project's own type check, lint, and tests from its manifests; commit (message, optional paths to stage) commits and reports the hash and files. Every step goes through the same sandbox and approvals as a single shell command; a step that needs wider access is retried alone with that shell tool.
 
 TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code. A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40". A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them and the order of the values is not kept. In a list of paths, a path starting with …/ shares its leading directories with the full paths that open and close that list. A progress line that was redrawn in place shows only its last state.
@@ -968,6 +976,38 @@ interface ToolArgsMap {
       /** Brief description for the user. */
       description?: string;
     }[];
+  } & Record<string, JsonValue>;
+  /** Show the user a visual change in their own app before it is made. The edits go into a copy of the project; the current and the changed version are started side by side, one page of both is captured on a desktop and a phone screen, and the user compares them and presses Apply or Discard. It returns when the comparison is ready, which can take a minute or two. */
+  preview_change: {
+    /** Name of the change in two to five words, in the user's language. */
+    title: string;
+    /** One sentence in the user's language that says what changes on screen, for somebody who does not read code. */
+    summary: string;
+    /** Every edit of the change, in order. */
+    edits: {
+      /** File in the project. */
+      file_path: string;
+      /** Exact text to replace; it must appear once unless replace_all is set. */
+      old_string?: string;
+      /** Text that takes its place. */
+      new_string?: string;
+      /** Replace every occurrence. */
+      replace_all?: boolean;
+      /** Whole content, to create or rewrite the file. Use it without old_string. */
+      content?: string;
+      /** Delete the file. */
+      delete?: boolean;
+    }[];
+    /** Command that starts the app from its folder, with {port} where the port goes, such as `npm run dev -- --port {port}`. The PORT variable holds it too. Leave it out for a page made only of files. The copy has node_modules but no Python environment: call the project's own interpreter by its full path. */
+    command?: string;
+    /** Folder of the app inside the project; the project itself by default. */
+    directory?: string;
+    /** Path of the page that shows the change, such as /pricing. Default: / */
+    page?: string;
+    /** Open proposal to adjust, such as p1. The new edits are written against its text. */
+    based_on?: string;
+    /** Copy the .env files too, after asking the user, because the app then uses its real services. Only when the page does not work without them. */
+    env_files?: boolean;
   } & Record<string, JsonValue>;
   /** Run a snippet of Node, TypeScript, or Python in a process that keeps its variables and imports between calls, and see its output and last value; C, C++, Go, Rust, and Java are built and run once. */
   probe: {
@@ -2120,6 +2160,10 @@ interface ToolOutputMap {
       path: string;
       description?: string;
     }[];
+  };
+  preview_change: {
+    proposal: string;
+    text: string;
   };
   probe: {
     status: "ok" | "error" | "running" | "timeout" | "exited" | "compile-failed" | "reset";

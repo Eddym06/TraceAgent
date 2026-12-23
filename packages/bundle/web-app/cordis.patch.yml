@@ -200,6 +200,11 @@
         recordToDisk: true
         compressionThresholdBytes: 1024
 
+    # Copies, starts, and captures the project for a visual change the user decides on.
+    # The presets list only the `preview_change` tool over it.
+    - id: change-proposals
+      name: '@eddym06/traceagent-change-proposals'
+
     - id: agent-memory-store
       name: '@eddym06/traceagent-agent-memory/store'
 
@@ -459,6 +464,10 @@
 
     - id: ui-user-questions
       name: '@eddym06/traceagent-client-ui-user-questions'
+
+    # The app Before and After a proposed change, with the decision, and its tool row.
+    - id: ui-change-proposal
+      name: '@eddym06/traceagent-client-ui-change-proposal'
 
     # The private form for stored values, and their list in Settings.
     - id: ui-envyclock

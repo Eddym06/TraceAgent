@@ -61,6 +61,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-test-impact` | `test_impact` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs`, `the bash or pwsh tool and git on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
 | `@eddym06/traceagent-tool-snapshot-review` | `snapshot_review` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written. |
 | `@eddym06/traceagent-tool-env-doctor` | `env_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the pwsh or bash tool at call time` | `tool/call`, `nested pwsh or bash tool calls`, `tool/result` | - | env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed. |
+| `@eddym06/traceagent-tool-change-proposal` | `preview_change` | `ctx.tools`, `ctx.systemPrompt`, `ctx.changeProposals`, `ctx.approval at call time for env_files` | `tool/call`, `proposal/state for each step of the comparison`, `approval/request and approval/response for env_files`, `tool/result` | - | preview_change never writes the project: the edits go into a copy, the current and the changed version are started and captured, and the user applies or discards the result. The call returns when the comparison is ready, with the share of each screen that changed and the first words of the page; the decision arrives later as a notice. |
 | `@eddym06/traceagent-tool-envyclock` | `envyclock_env_check`, `envyclock_forget`, `envyclock_http`, `envyclock_list`, `envyclock_request`, `envyclock_run`, `envyclock_test` | `ctx.tools`, `ctx.systemPrompt`, `ctx.envyclock`, `ctx.shellEnv`, `ctx.approval at call time`, `the pwsh or bash tool at call time` | `tool/call`, `approval/request and approval/response when a use needs consent`, `nested pwsh or bash tool calls`, `tool/result` | - | The seven tools take and return names of values the user typed into a private form or keeps in a .env file; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow. envyclock_env_check explains what is wrong in the .env files, and envyclock_test asks a known service whether it accepts a key. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
@@ -4584,6 +4585,96 @@ Check this machine's development setup, with a focus on Windows: tool versions a
 Source: [`packages/shell/tool-env-doctor`](../packages/shell/tool-env-doctor)
 
 env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.
+
+<a id="eddym06traceagent-tool-change-proposal"></a>
+
+## `@eddym06/traceagent-tool-change-proposal`
+
+### `preview_change`
+
+Show the user a visual change in their own app before it is made. The edits go into a copy of the project; the current and the changed version are started side by side, one page of both is captured on a desktop and a phone screen, and the user compares them and presses Apply or Discard. It returns when the comparison is ready, which can take a minute or two.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Name of the change in two to five words, in the user's language."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One sentence in the user's language that says what changes on screen, for somebody who does not read code."
+    },
+    "edits": {
+      "type": "array",
+      "description": "Every edit of the change, in order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file_path": {
+            "type": "string",
+            "description": "File in the project."
+          },
+          "old_string": {
+            "type": "string",
+            "description": "Exact text to replace; it must appear once unless replace_all is set."
+          },
+          "new_string": {
+            "type": "string",
+            "description": "Text that takes its place."
+          },
+          "replace_all": {
+            "type": "boolean",
+            "description": "Replace every occurrence."
+          },
+          "content": {
+            "type": "string",
+            "description": "Whole content, to create or rewrite the file. Use it without old_string."
+          },
+          "delete": {
+            "type": "boolean",
+            "description": "Delete the file."
+          }
+        },
+        "required": [
+          "file_path"
+        ]
+      }
+    },
+    "command": {
+      "type": "string",
+      "description": "Command that starts the app from its folder, with {port} where the port goes, such as `npm run dev -- --port {port}`. The PORT variable holds it too. Leave it out for a page made only of files. The copy has node_modules but no Python environment: call the project's own interpreter by its full path."
+    },
+    "directory": {
+      "type": "string",
+      "description": "Folder of the app inside the project; the project itself by default."
+    },
+    "page": {
+      "type": "string",
+      "description": "Path of the page that shows the change, such as /pricing. Default: /"
+    },
+    "based_on": {
+      "type": "string",
+      "description": "Open proposal to adjust, such as p1. The new edits are written against its text."
+    },
+    "env_files": {
+      "type": "boolean",
+      "description": "Copy the .env files too, after asking the user, because the app then uses its real services. Only when the page does not work without them."
+    }
+  },
+  "required": [
+    "title",
+    "summary",
+    "edits"
+  ]
+}
+```
+
+Source: [`packages/session/tool-change-proposal/src/index.ts`](../packages/session/tool-change-proposal/src/index.ts)
+
+preview_change never writes the project: the edits go into a copy, the current and the changed version are started and captured, and the user applies or discards the result. The call returns when the comparison is ready, with the share of each screen that changed and the first words of the page; the decision arrives later as a notice.
 
 <a id="eddym06traceagent-tool-envyclock"></a>
 

@@ -46,6 +46,7 @@ export const en = {
   'reason.envyclockForget': 'Delete {names} from EnvyClock for good?',
   'reason.envyclockTest': 'Test {names} with {host}? The key is sent there to see whether the service accepts it. The test only reads and costs nothing.',
   'reason.envyclockFile': 'Write {names} into {host}? The file then holds the real value, and any program that reads the file gets it.',
+  'reason.proposalRealData': 'Start your app for the preview with the private settings of its .env file? It then works with your real data and services.',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -91,4 +92,5 @@ export const es: Record<keyof typeof en, string> = {
   'reason.envyclockForget': '¿Eliminar {names} de EnvyClock para siempre?',
   'reason.envyclockTest': '¿Probar {names} con {host}? La clave se envía a ese sitio para ver si la acepta. La prueba solo lee y no cuesta nada.',
   'reason.envyclockFile': '¿Escribir {names} en {host}? El archivo tendrá el valor real, y cualquier programa que lo lea podrá verlo.',
+  'reason.proposalRealData': '¿Arrancar tu app para la vista previa con los ajustes privados de su archivo .env? Entonces trabaja con tus datos y servicios reales.',
 }

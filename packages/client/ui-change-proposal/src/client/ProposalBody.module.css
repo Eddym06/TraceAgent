@@ -1,0 +1,168 @@
+/* The pane body is a scroller with a definite height; the pictures take what the bars leave. */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--ta-canvas);
+  color: var(--ta-ink);
+  font-size: var(--ta-text-sm, 13px);
+  line-height: 1.5;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 10px 14px 0;
+}
+
+.title {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--ta-text-md, 14px);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.versions {
+  min-width: 0;
+  max-width: 60%;
+  padding: 4px 6px;
+  border: 1px solid var(--ta-line-control);
+  border-radius: var(--ta-radius-sm);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.state {
+  flex: none;
+  color: var(--ta-ink-3);
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.message {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 14px;
+  color: var(--ta-ink-2);
+}
+
+.message p {
+  max-width: 60ch;
+  margin: 0;
+}
+
+.heading {
+  margin: 0;
+  color: var(--ta-ink);
+  font-size: var(--ta-text-md, 14px);
+  font-weight: 600;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ta-ink-3);
+}
+
+.step[data-progress='active'] {
+  color: var(--ta-ink);
+  font-weight: 500;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ta-line-3);
+  border-radius: 50%;
+}
+
+.step[data-progress='active'] .mark {
+  border-color: var(--ta-ink);
+}
+
+.step[data-progress='done'] .mark {
+  border-color: var(--ta-ok);
+  color: var(--ta-ok);
+}
+
+.detail {
+  max-width: 100%;
+  margin: 0;
+  overflow: auto;
+  padding: 10px;
+  border: 0.5px solid var(--ta-line-1);
+  border-radius: var(--ta-radius-md);
+  background: var(--ta-sunken);
+  color: var(--ta-ink-2);
+  font-family: var(--ta-font-mono, monospace);
+  font-size: var(--ta-text-xs, 12px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60%;
+  overflow: auto;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  border-top: 0.5px solid var(--ta-line-1);
+}
+
+.summary {
+  margin: 0;
+  color: var(--ta-ink);
+}
+
+.note {
+  margin: 0;
+  color: var(--ta-ink-3);
+}
+
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

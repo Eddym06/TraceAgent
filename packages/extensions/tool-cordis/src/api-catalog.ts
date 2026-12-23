@@ -715,6 +715,50 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'changeProposals',
+    summary: 'The proposals service.',
+    description: 'The proposals service.',
+    methods: [
+      {
+        signature: 'async propose(request: ProposalRequest): Promise<ProposalOutcome>',
+        description: 'Compare the project with and without some edits, and offer them to the user.',
+        parameters: [{ name: 'request', description: 'the edits, the app, and the page to show.' }],
+        returns: 'the proposal once Before and After can be compared. The project is unchanged.',
+        throws: ['{ProposalEditError} when the request cannot be carried out as written; nothing was recorded.', '{ProposalBuildError} when the comparison failed; the proposal says why.'],
+      },
+      {
+        signature: '@Remote(\'apply\') async apply(agent: Agent, id: string): Promise<ProposalInfo>',
+        description: 'Write a proposal into the project.',
+        parameters: [{ name: 'agent', description: 'agent of the session.' }, { name: 'id', description: 'the proposal.' }],
+        returns: 'the proposal afterwards: `applied`, `stale` when a file changed since the comparison, or `conflict` when the project could not be written. In the last two cases the project is as it was.',
+      },
+      {
+        signature: '@Remote(\'undo\') async undo(agent: Agent, id: string): Promise<ProposalInfo>',
+        description: 'Take an applied proposal back out of the project.',
+        parameters: [{ name: 'agent', description: 'agent of the session.' }, { name: 'id', description: 'the proposal.' }],
+        returns: 'the proposal afterwards: `undone`, or still `applied` with the files somebody changed since.',
+      },
+      {
+        signature: '@Remote(\'discard\') async discard(agent: Agent, id: string): Promise<ProposalInfo>',
+        description: 'Turn a proposal down, or call off one that is still being prepared.',
+        parameters: [{ name: 'agent', description: 'agent of the session.' }, { name: 'id', description: 'the proposal.' }],
+        returns: 'the proposal afterwards.',
+      },
+      {
+        signature: '@Remote(\'capture\') async capture(agent: Agent, id: string, side: ProposalSide, view: ProposalViewName): Promise<ProposalCapture>',
+        description: 'Read one captured page.',
+        parameters: [{ name: 'agent', description: 'agent of the session.' }, { name: 'id', description: 'the proposal.' }, { name: 'side', description: 'version of the app.' }, { name: 'view', description: 'screen.' }],
+        returns: 'the picture.',
+      },
+      {
+        signature: '@Remote(\'files\') async files(agent: Agent, id: string): Promise<ProposalFileDiff[]>',
+        description: 'Read both versions of every file of a proposal.',
+        parameters: [{ name: 'agent', description: 'agent of the session.' }, { name: 'id', description: 'the proposal.' }],
+        returns: 'the files by path.',
+      },
+    ],
+  },
+  {
     key: 'clientModules',
     summary: 'The web plugin table service: incremental `ta.client` scan + wire composition + bundle route + index injection rows.',
     description: 'The web plugin table service: incremental `ta.client` scan + wire composition + bundle route + index injection rows. Construction runs the activation scan synchronously — a malformed declaration or missing bundle among the already-loaded entries aggregates into one loud throw (FAILED fiber; the boot activation audit reports it).',
@@ -4525,7 +4569,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BrowserManager',
-    declaration: 'export class BrowserManager {\n    readonly sessions: Map<string, BrowserSession>;\n    constructor(readonly config: BrowserConfig);\n    engine(): BrowserEngine | undefined;\n    async session(sessionId: string): Promise<BrowserSession>;\n    peek(sessionId: string): BrowserSession | undefined;\n    async openForUser(sessionId: string, url: string): Promise<\'busy\' | \'opened\'>;\n    async userInput(sessionId: string, input: UserInput): Promise<\'none\' | \'busy\' | \'done\'>;\n    async navigateAction(sessionId: string, action: \'back\' | \'forward\' | \'reload\'): Promise<\'none\' | \'busy\' | \'done\'>;\n    async setMuted(sessionId: string, muted: boolean): Promise<\'none\' | \'done\'>;\n    async inspectAt(sessionId: string, x: number, y: number): Promise<\'none\' | \'busy\' | {\n        readonly element: InspectedElement | null;\n    }>;\n    setUserControl(sessionId: string, on: boolean): boolean;\n    ended(sessionId: string): EndedBrowserSession | undefined;\n    async closeSession(sessionId: string): Promise<void>;\n    async dispose(): Promise<void>;\n}',
+    declaration: 'export class BrowserManager {\n    readonly sessions: Map<string, BrowserSession>;\n    constructor(readonly config: BrowserConfig);\n    engine(): BrowserEngine | undefined;\n    async session(sessionId: string): Promise<BrowserSession>;\n    async capture(request: CaptureRequest): Promise<PageCapture>;\n    async compare(before: PageCapture, after: PageCapture): Promise<ImageDifference>;\n    peek(sessionId: string): BrowserSession | undefined;\n    async openForUser(sessionId: string, url: string): Promise<\'busy\' | \'opened\'>;\n    async userInput(sessionId: string, input: UserInput): Promise<\'none\' | \'busy\' | \'done\'>;\n    async navigateAction(sessionId: string, action: \'back\' | \'forward\' | \'reload\'): Promise<\'none\' | \'busy\' | \'done\'>;\n    async setMuted(sessionId: string, muted: boolean): Promise<\'none\' | \'done\'>;\n    async inspectAt(sessionId: string, x: number, y: number): Promise<\'none\' | \'busy\' | {\n        readonly element: InspectedElement | null;\n    }>;\n    setUserControl(sessionId: string, on: boolean): boolean;\n    ended(sessionId: string): EndedBrowserSession | undefined;\n    async closeSession(sessionId: string): Promise<void>;\n    async dispose(): Promise<void>;\n}',
   },
   {
     name: 'BrowserPolicy',
@@ -4542,6 +4586,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'BrowserTabInfo',
     declaration: 'export interface BrowserTabInfo {\n    readonly id: string;\n    readonly url: string;\n    readonly title: string;\n    readonly active: boolean;\n}',
+  },
+  {
+    name: 'CaptureRequest',
+    declaration: 'export interface CaptureRequest {\n    readonly url: string;\n    readonly screen: CaptureScreen;\n    readonly maxHeight: number;\n    readonly maxImageBytes: number;\n    readonly timeoutMs: number;\n    readonly signal: AbortSignal;\n}',
+  },
+  {
+    name: 'CaptureScreen',
+    declaration: 'export interface CaptureScreen {\n    readonly width: number;\n    readonly height: number;\n    readonly mobile: boolean;\n}',
   },
   {
     name: 'ClientArtifactBaseline',
@@ -5212,6 +5264,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ImageBlock {\n    type: \'image\';\n    attachment: ImageAttachmentRef;\n}',
   },
   {
+    name: 'ImageDifference',
+    declaration: 'export interface ImageDifference {\n    readonly changed: number;\n    readonly from?: number;\n}',
+  },
+  {
     name: 'ImageMediaType',
     declaration: 'export type ImageMediaType = \'image/png\' | \'image/jpeg\' | \'image/webp\' | \'image/gif\';',
   },
@@ -5798,6 +5854,70 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'PromptSectionOrderName',
     declaration: 'export type PromptSectionOrderName = keyof typeof SECTION_ORDERS;',
+  },
+  {
+    name: 'ProposalApp',
+    declaration: 'export interface ProposalApp {\n    readonly command?: string;\n    readonly directory: string;\n    readonly page: string;\n}',
+  },
+  {
+    name: 'ProposalCapture',
+    declaration: 'export interface ProposalCapture {\n    readonly mediaType: \'image/png\' | \'image/jpeg\';\n    readonly data: string;\n}',
+  },
+  {
+    name: 'ProposalEdit',
+    declaration: 'export interface ProposalEdit {\n    readonly path: string;\n    readonly oldText?: string;\n    readonly newText?: string;\n    readonly replaceAll?: boolean;\n    readonly content?: string;\n    readonly delete?: boolean;\n}',
+  },
+  {
+    name: 'ProposalFailure',
+    declaration: 'export interface ProposalFailure {\n    readonly code: \'copy\' | \'start\' | \'capture\' | \'interrupted\' | \'write\';\n    readonly side?: ProposalSide;\n    readonly detail: string;\n}',
+  },
+  {
+    name: 'ProposalFile',
+    declaration: 'export interface ProposalFile {\n    readonly path: string;\n    readonly kind: \'added\' | \'modified\' | \'deleted\';\n}',
+  },
+  {
+    name: 'ProposalFileDiff',
+    declaration: 'export interface ProposalFileDiff extends ProposalFile {\n    readonly before: string | null;\n    readonly after: string | null;\n}',
+  },
+  {
+    name: 'ProposalId',
+    declaration: 'export type ProposalId = Branded<\'ProposalId\'>;',
+  },
+  {
+    name: 'ProposalInfo',
+    declaration: 'export interface ProposalInfo {\n    readonly id: ProposalId;\n    readonly basedOn?: ProposalId;\n    readonly title: string;\n    readonly summary: string;\n    readonly state: ProposalState;\n    readonly stage?: ProposalStage;\n    readonly page: string;\n    readonly realData: boolean;\n    readonly files: readonly ProposalFile[];\n    readonly views: readonly ProposalView[];\n    readonly failure?: ProposalFailure;\n    readonly changedFiles?: readonly string[];\n}',
+  },
+  {
+    name: 'ProposalOutcome',
+    declaration: 'export interface ProposalOutcome {\n    readonly proposal: ProposalInfo;\n    readonly page: ProposalPageReport;\n}',
+  },
+  {
+    name: 'ProposalPageReport',
+    declaration: 'export interface ProposalPageReport {\n    readonly title: string;\n    readonly url: string;\n    readonly text: string;\n    readonly newErrors: readonly string[];\n}',
+  },
+  {
+    name: 'ProposalRequest',
+    declaration: 'export interface ProposalRequest {\n    readonly agent: Agent;\n    readonly title: string;\n    readonly summary: string;\n    readonly edits: readonly ProposalEdit[];\n    readonly basedOn?: string;\n    readonly app: ProposalApp;\n    readonly realData: boolean;\n    readonly signal: AbortSignal;\n}',
+  },
+  {
+    name: 'ProposalSide',
+    declaration: 'export type ProposalSide = \'before\' | \'after\';',
+  },
+  {
+    name: 'ProposalStage',
+    declaration: 'export type ProposalStage = \'copying\' | \'starting\' | \'capturing\';',
+  },
+  {
+    name: 'ProposalState',
+    declaration: 'export type ProposalState = \'preparing\' | \'building\' | \'ready\' | \'applying\' | \'applied\' | \'undone\' | \'failed\' | \'discarded\' | \'stale\' | \'conflict\';',
+  },
+  {
+    name: 'ProposalView',
+    declaration: 'export interface ProposalView {\n    readonly name: ProposalViewName;\n    readonly width: number;\n    readonly heights: Readonly<Record<ProposalSide, number>>;\n    readonly changed: number;\n    readonly changedFrom?: number;\n}',
+  },
+  {
+    name: 'ProposalViewName',
+    declaration: 'export type ProposalViewName = \'desktop\' | \'mobile\';',
   },
   {
     name: 'ProviderRequestId',

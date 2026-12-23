@@ -1,0 +1,45 @@
+.group {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ta-radius-pill);
+  background: var(--ta-surface-2);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--ta-radius-pill);
+  background: transparent;
+  color: var(--ta-ink-2);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.option:has(svg) {
+  padding: 0 9px;
+}
+
+.option:hover {
+  color: var(--ta-ink);
+}
+
+.option[aria-checked='true'] {
+  background: var(--ta-ink);
+  color: var(--ta-on-ink);
+}
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  .option {
+    min-width: 44px;
+    height: 40px;
+  }
+}

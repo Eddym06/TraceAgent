@@ -15,6 +15,9 @@ flowchart LR
   svc_envyclock["ctx.envyclock<br/>Vault of values an agent uses and never sees"]
   pkg_tool_envyclock["tool-envyclock"]
   pkg_host_envyclock_manager["host-envyclock-manager"]
+  pkg_change_proposals["change-proposals"]
+  svc_changeProposals["ctx.changeProposals<br/>Visual changes seen before they are made"]
+  pkg_tool_change_proposal["tool-change-proposal"]
   pkg_tool_browser["tool-browser"]
   svc_browser["ctx.browser<br/>Shared browser session and live view"]
   pkg_api_model_benchmarks["api-model-benchmarks"]
@@ -275,6 +278,7 @@ flowchart LR
   pkg_authorization --> svc_authorization
   pkg_bash_local --> svc_shell
   pkg_bash_sandbox --> svc_shell
+  pkg_change_proposals --> svc_changeProposals
   pkg_client_file_upload --> svc_fileUploads
   pkg_client_modules --> svc_clientModules
   pkg_code_runtime --> svc_codeRuntime
@@ -400,7 +404,9 @@ flowchart LR
   svc_attachments --> pkg_tool_fs
   svc_audio --> pkg_tool_audio
   svc_authorization --> pkg_llm_pi_ai
+  svc_browser --> pkg_change_proposals
   svc_browser --> pkg_tool_browser
+  svc_changeProposals --> pkg_tool_change_proposal
   svc_clientModules --> pkg_client_hmr
   svc_codeRuntime --> pkg_tools
   svc_compaction --> pkg_compaction_basic
@@ -529,7 +535,8 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.agentMemory` | `core` | [`agent-memory`](../packages/memory/agent-memory) | - | `tool-agent-memory`, [`host-agent-memory-manager`](../packages/host/agent-memory-manager) | - | Stores model-authored notes as durable workspace-scoped domain records; the per-agent tools and Settings-facing manager share the host-mounted store. |
 | `ctx.envyclock` | `core` | [`envyclock`](../packages/credentials/envyclock) | - | [`tool-envyclock`](../packages/credentials/tool-envyclock), [`host-envyclock-manager`](../packages/host/envyclock-manager) | - | Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent. |
-| `ctx.browser` | `core` | [`tool-browser`](../packages/browser/tool-browser) | - | [`tool-browser`](../packages/browser/tool-browser) | - | Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app. |
+| `ctx.changeProposals` | `core` | [`change-proposals`](../packages/session/change-proposals) | - | [`tool-change-proposal`](../packages/session/tool-change-proposal) | - | Runs the current and the changed version of a project in copies, captures both, and writes the change only when the user applies it. |
+| `ctx.browser` | `core` | [`tool-browser`](../packages/browser/tool-browser) | - | [`tool-browser`](../packages/browser/tool-browser), [`change-proposals`](../packages/session/change-proposals) | - | Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app. |
 | `ctx.modelBenchmarks` | `core` | [`api-model-benchmarks`](../packages/api/model-benchmarks) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-model-selection`](../packages/client/ui-model-selection) | - | Caches published model benchmarks and links them by name to every provider model through the modelBenchmarks Remote namespace. |
 | `ctx.workspaceGit` | `core` | [`api-workspace-git`](../packages/api/workspace-git) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-sidebar-files`](../packages/client/ui-sidebar-files) | - | Provides session-scoped Git status, diff, history, staging, commit, and sync operations through the workspaceGit Remote namespace. |
 | `ctx.attachments` | `seam` | [`attachment`](../packages/attachment/attachment) | [`attachment-local`](../packages/attachment/attachment-local) | [`api-session-controller`](../packages/api/session-controller), [`tool-fs`](../packages/fs/tool-fs), [`llm-pi-ai`](../packages/llm/llm-pi-ai), [`llm-deepseek`](../packages/llm/llm-deepseek) | - | The host commits accepted images before session events; provider adapters resolve authorized durable references into provider-native content. |

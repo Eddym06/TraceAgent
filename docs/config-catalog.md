@@ -522,6 +522,52 @@ Depends on: [`LocalConfig`](#eddym06traceagent-bash-local)
 
 Source: [`packages/shell/bash-sandbox/src/index.ts:36`](../packages/shell/bash-sandbox/src/index.ts)
 
+<a id="eddym06traceagent-change-proposals"></a>
+
+## `@eddym06/traceagent-change-proposals`
+
+Requires: `agents` · `browser` · `fs` · `sessionProjections` · `sessions` · `shell`
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /** Folder for copies and finished proposals; `proposals` in the harness home by default. */
+  root?: string
+  /** Largest project, in bytes without dependencies, that is copied. */
+  maxCopyBytes?: number
+  /** Folders with build output or caches that a copy leaves out. */
+  skipFolders?: string[]
+  /** Most file operations at once while a project is copied. */
+  copyConcurrency?: number
+  /** Longest wait until the app answers, in milliseconds. */
+  startTimeoutMs?: number
+  /** Longest wait for the page to load, in milliseconds. */
+  loadTimeoutMs?: number
+  /** Computer screen the page is captured at. */
+  desktop?: ScreenSize
+  /** Phone screen the page is captured at. */
+  mobile?: ScreenSize
+  /** Tallest capture in CSS pixels; a longer page is cut. */
+  maxPageHeight?: number
+  /** A capture over this many bytes is kept as JPEG instead of PNG. */
+  maxImageBytes?: number
+  /** Decided proposals of a session whose content and pictures are kept. */
+  keepDecided?: number
+  /** Days after which an untouched proposal is deleted. */
+  retentionDays?: number
+}
+
+/** Size of a captured screen in CSS pixels. */
+export interface ScreenSize {
+  /** Width of the page. */
+  readonly width: number
+  /** Height of the visible part of the page. */
+  readonly height: number
+}
+```
+
+Source: [`packages/session/change-proposals/src/index.ts:71`](../packages/session/change-proposals/src/index.ts)
+
 <a id="eddym06traceagent-client-connection"></a>
 
 ## `@eddym06/traceagent-client-connection`
@@ -2098,7 +2144,7 @@ export type PresetAsks = 'all' | 'risky' | 'rules'
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:370`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:373`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -4909,6 +4955,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-approval` ([`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts))
 - `@eddym06/traceagent-client-ui-attachment` ([`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts))
 - `@eddym06/traceagent-client-ui-brand-official` ([`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts))
+- `@eddym06/traceagent-client-ui-change-proposal` ([`packages/client/ui-change-proposal/src/index.ts`](../packages/client/ui-change-proposal/src/index.ts))
 - `@eddym06/traceagent-client-ui-chat` ([`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts))
 - `@eddym06/traceagent-client-ui-commands` ([`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts))
 - `@eddym06/traceagent-client-ui-conversation` ([`packages/client/ui-conversation/src/index.ts`](../packages/client/ui-conversation/src/index.ts))
@@ -4985,6 +5032,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-subprocess-local` ([`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts))
 - `@eddym06/traceagent-terminal` ([`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts))
 - `@eddym06/traceagent-tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))
+- `@eddym06/traceagent-tool-change-proposal` — requires `tools` · `systemPrompt` · `changeProposals` ([`packages/session/tool-change-proposal/src/index.ts`](../packages/session/tool-change-proposal/src/index.ts))
 - `@eddym06/traceagent-tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
 - `@eddym06/traceagent-tool-extras` — requires `tools` · `subprocess` · `fs` ([`packages/fs/tool-extras/src/index.ts`](../packages/fs/tool-extras/src/index.ts))
 - `@eddym06/traceagent-tool-next-actions` — requires `tools` ([`packages/interaction/tool-next-actions/src/index.ts`](../packages/interaction/tool-next-actions/src/index.ts))

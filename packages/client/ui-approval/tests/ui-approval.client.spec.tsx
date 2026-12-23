@@ -462,6 +462,11 @@ describe('ApprovalPanel', () => {
     expect(screen.getByText(approvalMessages[key].replace('{names}', names).replace('{host}', host))).toBeTruthy()
   })
 
+  it('says what a preview with the private settings means', () => {
+    render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'preview_change', reason: 'Host sentence', reasonCode: 'proposal.realData' }))} />)
+    expect(screen.getByText(approvalMessages['reason.proposalRealData'])).toBeTruthy()
+  })
+
   it('says how far an allowed first use reaches, alone and in a tray', async () => {
     const first = new PendingApproval(id('s1'), { toolName: 'bash', reason: 'Host sentence', reasonCode: 'manual.firstUse' })
     render(<ApprovalPanel {...panelProps(first)} />)

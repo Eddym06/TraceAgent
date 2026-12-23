@@ -79,6 +79,7 @@ import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
 import * as ToolEnvDoctor from '@eddym06/traceagent-tool-env-doctor'
+import * as ToolChangeProposal from '@eddym06/traceagent-tool-change-proposal'
 import * as ToolEnvyClock from '@eddym06/traceagent-tool-envyclock'
 import EnvyClockService from '@eddym06/traceagent-envyclock'
 import * as ToolSnapshotReview from '@eddym06/traceagent-tool-snapshot-review'
@@ -918,6 +919,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'env_doctor runs one read-only script through the session\'s pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell\'s execution policy, git\'s line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-change-proposal',
+    dir: 'tool-change-proposal',
+    source: 'packages/session/tool-change-proposal/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.changeProposals', 'ctx.approval at call time for env_files'],
+    writes: ['tool/call', 'proposal/state for each step of the comparison', 'approval/request and approval/response for env_files', 'tool/result'],
+    async mount(ctx) {
+      // The schema does not depend on the service, which would need a shell, a browser, and a session.
+      ctx.provide('changeProposals', {} as never)
+      await ctx.plugin(ToolChangeProposal)
+    },
+    note:
+      'preview_change never writes the project: the edits go into a copy, the current and the changed version are started and captured, and the user applies or discards the result. The call returns when the comparison is ready, with the share of each screen that changed and the first words of the page; the decision arrives later as a notice.',
   },
   {
     pkg: '@eddym06/traceagent-tool-envyclock',

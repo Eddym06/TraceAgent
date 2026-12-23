@@ -31,9 +31,8 @@ export class ProposalStore {
   constructor(private readonly root: string) {}
 
   /** A session id may hold characters a file name cannot. */
-  private folder(sessionId: string, id?: ProposalId): string {
-    const session = join(this.root, createHash('sha256').update(sessionId).digest('hex').slice(0, 32))
-    return id === undefined ? session : join(session, id)
+  private folder(sessionId: string, id: ProposalId): string {
+    return join(this.root, createHash('sha256').update(sessionId).digest('hex').slice(0, 32), id)
   }
 
   /**

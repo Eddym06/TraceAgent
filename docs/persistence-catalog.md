@@ -674,6 +674,22 @@ Source: [`packages/interaction/permission-presets/src/index.ts:56`](../packages/
 
 Source: [`packages/core/session/src/types.ts:308`](../packages/core/session/src/types.ts)
 
+### `proposal/*`
+
+<a id="proposalstate--log-only"></a>
+
+#### `proposal/state` — log-only
+
+```ts persistence-catalog
+/**
+ * One transition of a visual change proposal. Log-only: it carries the whole
+ * proposal without file contents or images, and the last one of an id is its state.
+ */
+'proposal/state': ProposalStateRecord
+```
+
+Source: [`packages/session/change-proposals/src/types.ts:134`](../packages/session/change-proposals/src/types.ts)
+
 ### `request/*`
 
 <a id="requestcontext--log-only"></a>

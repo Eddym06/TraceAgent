@@ -117,6 +117,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-permission-presets': { kind: 'indirect', reason: 'The picker submits the host /permission command; the knob events it appends own the model-visible effect through the sandbox/approval consumers.' },
   'packages/client/ui-settings-plugins': { kind: 'none', reason: 'Browser-side settings surface; registers no model surface.' },
   'packages/client/ui-settings-memory': { kind: 'none', reason: 'Browser-side Memory settings section; it manages entries through the agentMemoryManager Remote and registers nothing model-facing.' },
+  'packages/client/ui-change-proposal': { kind: 'none', reason: 'Browser-side comparison and decision; a request for a change is an ordinary user message, and ta-tool-change-proposal owns what the model sees.' },
   'packages/client/ui-envyclock': { kind: 'none', reason: 'Browser-side form and Settings list; the answer goes to the vault, and ta-tool-envyclock owns what the model sees.' },
   'packages/client/ui-user-questions': { kind: 'indirect', reason: 'The package mounts ta-tool-ask-user; that tool owns the model-visible schema and answer rendering.' },
   'packages/client/ui-trajectory': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },

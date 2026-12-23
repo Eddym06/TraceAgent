@@ -5,6 +5,8 @@
  */
 
 import type { Context } from '@eddym06/cordis'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { ProposalBuildError } from '@eddym06/traceagent-change-proposals'
 import type { ProposalEdit, ProposalOutcome, ProposalView } from '@eddym06/traceagent-change-proposals'
 import type {} from '@eddym06/traceagent-system-prompt'
 import { defineTool } from '@eddym06/traceagent-tools'
@@ -71,12 +73,12 @@ export function describeOutcome({ proposal, page }: ProposalOutcome): string {
 }
 
 /** Ask before the copies hold the project's private settings, which make the app use its real services. */
-async function confirmRealData(ctx: Context, exec: ToolExecution): Promise<void> {
+async function confirmRealData(ctx: Context, agent: Agent, exec: ToolExecution): Promise<void> {
   const approval = ctx.get('approval')
-  const outcome = approval === undefined || exec.agent === undefined
+  const outcome = approval === undefined
     ? 'unavailable'
     : await approval.request({
-      agent: exec.agent,
+      agent,
       toolName: exec.name,
       callId: exec.callId,
       reason: 'Proposal preview: start the app with the private settings of .env, so it uses real data',
@@ -84,9 +86,8 @@ async function confirmRealData(ctx: Context, exec: ToolExecution): Promise<void>
       risk: 'high',
       signal: exec.signal,
     })
-  if (outcome !== 'allowed-once') {
-    throw new Error('the user did not allow the preview to use the .env files; propose the change without env_files, or edit the files directly if they ask for that')
-  }
+  if (outcome === 'allowed-once') return
+  throw new Error('the user did not allow the preview to use the .env files; propose the change without env_files, or edit the files directly if they ask for that')
 }
 
 export function apply(ctx: Context): void {
@@ -144,11 +145,13 @@ export function apply(ctx: Context): void {
         },
       },
       render: (_args, value) => [{ type: 'text', text: value.text }],
+      // The row in the conversation finds the proposal it shows by this id.
+      presentationMeta: (_args, value) => ({ proposal: value.proposal }),
     },
     async execute(args, exec) {
       if (exec.agent === undefined) throw new Error('preview_change needs an agent session')
-      if (args.env_files === true) await confirmRealData(ctx, exec)
-      const outcome = await ctx.changeProposals.propose({
+      if (args.env_files === true) await confirmRealData(ctx, exec.agent, exec)
+      const request = {
         agent: exec.agent,
         title: args.title,
         summary: args.summary,
@@ -161,8 +164,15 @@ export function apply(ctx: Context): void {
         },
         realData: args.env_files === true,
         signal: exec.signal,
-      })
-      return { proposal: outcome.proposal.id, text: describeOutcome(outcome) }
+      }
+      try {
+        const outcome = await ctx.changeProposals.propose(request)
+        return { proposal: outcome.proposal.id, text: describeOutcome(outcome) }
+      } catch (error) {
+        if (!(error instanceof ProposalBuildError)) throw error
+        // The proposal exists and the user can read what went wrong, so the row keeps pointing at it.
+        return { proposal: error.proposal.id, text: `Proposal ${error.proposal.id} could not be shown. The project is unchanged. ${error.message}` }
+      }
     },
   }))
 }

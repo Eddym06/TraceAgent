@@ -902,6 +902,31 @@
       "source": "packages/core/tools/src/json-schema.ts"
     },
     {
+      "doc": "docs/subsystems/change-proposals.md",
+      "symbol": "ProposalInfo",
+      "source": "packages/session/change-proposals/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/change-proposals.md",
+      "symbol": "ProposalState",
+      "source": "packages/session/change-proposals/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/change-proposals.md",
+      "symbol": "ProposalStateRecord",
+      "source": "packages/session/change-proposals/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/change-proposals.md",
+      "symbol": "ProposalCapture",
+      "source": "packages/session/change-proposals/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/change-proposals.md",
+      "symbol": "ProposalFileDiff",
+      "source": "packages/session/change-proposals/src/types.ts"
+    },
+    {
       "doc": "docs/subsystems/envyclock.md",
       "symbol": "EnvyClockEntryInfo",
       "source": "packages/credentials/envyclock/src/types.ts"
@@ -1573,7 +1598,8 @@
     },
     {
       "doc": "docs/subsystems/lsp.md",
-      "symbol": "LspQueryResult",      "source": "packages/lsp/lsp/src/types.ts"
+      "symbol": "LspQueryResult",
+      "source": "packages/lsp/lsp/src/types.ts"
     },
     {
       "doc": "docs/subsystems/lsp.md",

@@ -21,6 +21,7 @@ const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
   'envyclock.forget': 'reason.envyclockForget',
   'envyclock.test': 'reason.envyclockTest',
   'envyclock.file': 'reason.envyclockFile',
+  'proposal.realData': 'reason.proposalRealData',
 }
 
 /** The tool and site a Manual mode reason names, for its translated sentence. */

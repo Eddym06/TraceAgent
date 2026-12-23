@@ -61,7 +61,9 @@ declare module '@eddym06/traceagent-typert-protocol' {
 
 /** Size of a captured screen in CSS pixels. */
 export interface ScreenSize {
+  /** Width of the page. */
   readonly width: number
+  /** Height of the visible part of the page. */
   readonly height: number
 }
 
@@ -79,8 +81,9 @@ export interface Config {
   startTimeoutMs?: number
   /** Longest wait for the page to load, in milliseconds. */
   loadTimeoutMs?: number
-  /** Screens the page is captured at. */
+  /** Computer screen the page is captured at. */
   desktop?: ScreenSize
+  /** Phone screen the page is captured at. */
   mobile?: ScreenSize
   /** Tallest capture in CSS pixels; a longer page is cut. */
   maxPageHeight?: number
@@ -263,13 +266,13 @@ export class ChangeProposalService extends TypertRemoteService {
       },
       wire: { viewSchema: listSchema, view: state => state },
     })
-    ctx.on('agent/created', ({ agent }) => { this.track(this.settle(agent)) })
+    ctx.on('agent/created', ({ agent }) => { this.inBackground(this.settle(agent)) })
     ctx.on('agent/disposed', ({ agent }) => { this.builds.get(agent)?.lifetime.abort() })
     ctx.effect(() => async () => {
       for (const { lifetime } of this.builds.values()) lifetime.abort()
       await Promise.allSettled(this.running)
     }, 'change-proposals: running comparisons')
-    this.track(this.sweep())
+    this.inBackground(this.sweep())
   }
 
   /**
@@ -428,6 +431,12 @@ export class ChangeProposalService extends TypertRemoteService {
     return work
   }
 
+  private inBackground(work: Promise<void>): void {
+    this.track(work).catch((error: unknown) => {
+      this.ctx.logger.warn('change proposals: earlier proposals could not be tidied up: %s', error)
+    })
+  }
+
   private async drop(agent: Agent, proposal: ProposalInfo): Promise<ProposalInfo> {
     const discarded = this.record(agent, { ...withoutProgress(proposal), state: 'discarded' })
     await this.store.remove(agent.session.id, proposal.id)
@@ -501,6 +510,8 @@ export class ChangeProposalService extends TypertRemoteService {
         // Commands may print a stored value, and the agent reads this text.
         : error instanceof StepError ? { ...error.failure, detail: this.ctx.sessions.filteredText(error.failure.detail) }
           : { code: 'copy', detail: messageOf(error) }
+      // Without pictures the user can still read what the edits would have been.
+      await Promise.allSettled([this.store.save(agent.session.id, build.id, { root, files }, [])])
       proposal = this.record(agent, { ...withoutProgress(proposal), state: 'failed', failure })
       request.signal.throwIfAborted()
       throw new ProposalBuildError(proposal, explain(failure))
@@ -628,8 +639,8 @@ export class ChangeProposalService extends TypertRemoteService {
     const cwd = join(folder, request.app.directory)
     const { command } = request.app
     if (command === undefined) {
-      const { origin, close } = await serveFolder(cwd)
-      return { origin, port: Number(new URL(origin).port), output: () => '', stop: close }
+      const server = await serveFolder(cwd)
+      return { origin: server.origin, port: Number(new URL(server.origin).port), output: () => '', stop: () => server.close() }
     }
     return await startApp({
       shell: this.ctx.shell,
@@ -799,11 +810,9 @@ function isAlive(pid: number): boolean {
   }
 }
 
-/** Remove a copy; what a slow process still holds open is left for the next start. */
+/** Remove a copy; what a slow process still holds open is swept when TraceAgent starts again. */
 async function removeFolder(path: string): Promise<void> {
-  await rm(path, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }).catch(() => {
-    // Swept when TraceAgent starts again.
-  })
+  await Promise.allSettled([rm(path, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 })])
 }
 
 export default ChangeProposalService

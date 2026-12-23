@@ -117,6 +117,8 @@
     "@eddym06/traceagent-token-meter": "workspace:^",
     "@eddym06/traceagent-tool-api-lookup": "workspace:^",
     "@eddym06/traceagent-tool-ask-user": "workspace:^",
+    "@eddym06/traceagent-change-proposals": "workspace:^",
+    "@eddym06/traceagent-tool-change-proposal": "workspace:^",
     "@eddym06/traceagent-tool-envyclock": "workspace:^",
     "@eddym06/traceagent-envyclock": "workspace:^",
     "@eddym06/traceagent-tool-ast-grep": "workspace:^",

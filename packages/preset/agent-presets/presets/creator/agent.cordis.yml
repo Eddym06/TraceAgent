@@ -387,6 +387,11 @@
 - id: tool-browser
   name: '@eddym06/traceagent-tool-browser'
 
+# Shows a visual change in the user's own app before it is made. The proposals
+# service is a host service, so the tool stays absent where no surface has it.
+- id: tool-change-proposal
+  name: '@eddym06/traceagent-tool-change-proposal'
+
 # ── self-modification ───────────────────────────────────────────────────────
 
 # Read the live runtime, mount a temporary plugin, unmount it. The toolset is a

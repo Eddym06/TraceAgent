@@ -112,6 +112,8 @@
     "@eddym06/traceagent-client-ui-tool": "workspace:^",
     "@eddym06/traceagent-client-ui-trajectory": "workspace:^",
     "@eddym06/traceagent-client-ui-user-questions": "workspace:^",
+    "@eddym06/traceagent-change-proposals": "workspace:^",
+    "@eddym06/traceagent-client-ui-change-proposal": "workspace:^",
     "@eddym06/traceagent-client-ui-envyclock": "workspace:^",
     "@eddym06/traceagent-envyclock": "workspace:^",
     "@eddym06/traceagent-host-envyclock-manager": "workspace:^",

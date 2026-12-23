@@ -1514,6 +1514,85 @@
       }
     },
     {
+      "name": "preview_change",
+      "description": "Show the user a visual change in their own app before it is made. The edits go into a copy of the project; the current and the changed version are started side by side, one page of both is captured on a desktop and a phone screen, and the user compares them and presses Apply or Discard. It returns when the comparison is ready, which can take a minute or two.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Name of the change in two to five words, in the user's language."
+          },
+          "summary": {
+            "type": "string",
+            "description": "One sentence in the user's language that says what changes on screen, for somebody who does not read code."
+          },
+          "edits": {
+            "type": "array",
+            "description": "Every edit of the change, in order.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file_path": {
+                  "type": "string",
+                  "description": "File in the project."
+                },
+                "old_string": {
+                  "type": "string",
+                  "description": "Exact text to replace; it must appear once unless replace_all is set."
+                },
+                "new_string": {
+                  "type": "string",
+                  "description": "Text that takes its place."
+                },
+                "replace_all": {
+                  "type": "boolean",
+                  "description": "Replace every occurrence."
+                },
+                "content": {
+                  "type": "string",
+                  "description": "Whole content, to create or rewrite the file. Use it without old_string."
+                },
+                "delete": {
+                  "type": "boolean",
+                  "description": "Delete the file."
+                }
+              },
+              "required": [
+                "file_path"
+              ]
+            }
+          },
+          "command": {
+            "type": "string",
+            "description": "Command that starts the app from its folder, with {port} where the port goes, such as `npm run dev -- --port {port}`. The PORT variable holds it too. Leave it out for a page made only of files. The copy has node_modules but no Python environment: call the project's own interpreter by its full path."
+          },
+          "directory": {
+            "type": "string",
+            "description": "Folder of the app inside the project; the project itself by default."
+          },
+          "page": {
+            "type": "string",
+            "description": "Path of the page that shows the change, such as /pricing. Default: /"
+          },
+          "based_on": {
+            "type": "string",
+            "description": "Open proposal to adjust, such as p1. The new edits are written against its text."
+          },
+          "env_files": {
+            "type": "boolean",
+            "description": "Copy the .env files too, after asking the user, because the app then uses its real services. Only when the page does not work without them."
+          }
+        },
+        "required": [
+          "title",
+          "summary",
+          "edits"
+        ]
+      }
+    },
+    {
       "name": "profile_update",
       "description": "Record what you have learned about the person you work for. Writes one dimension of their profile, replacing its text; an empty value removes it. The profile is shown to you in every future conversation and they can read and edit it in Settings.",
       "parameters": {

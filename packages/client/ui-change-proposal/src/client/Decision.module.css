@@ -1,0 +1,58 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.done {
+  margin: 0;
+  color: var(--ta-ok);
+}
+
+.warning {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--ta-radius-md);
+  background: var(--ta-warn-soft);
+  color: var(--ta-ink);
+}
+
+.detail {
+  color: var(--ta-ink-2);
+  font-family: var(--ta-font-mono, monospace);
+  font-size: var(--ta-text-xs, 12px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  color: var(--ta-err);
+}
+
+.adjust {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--ta-line-control);
+  border-radius: var(--ta-radius-md);
+  background: var(--ta-surface-1);
+  color: var(--ta-ink);
+  font: inherit;
+  /* iOS zooms the page into a field with smaller text. */
+  font-size: max(16px, 1em);
+  resize: vertical;
+}
+
+.field:focus-visible {
+  border-color: var(--ta-focus);
+  outline: 1px solid var(--ta-focus);
+}

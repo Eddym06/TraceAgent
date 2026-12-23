@@ -116,11 +116,19 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent.',
   },
   {
+    key: 'changeProposals',
+    pkg: 'change-proposals',
+    title: 'Visual changes seen before they are made',
+    mode: 'core',
+    consumers: ['tool-change-proposal'],
+    note: 'Runs the current and the changed version of a project in copies, captures both, and writes the change only when the user applies it.',
+  },
+  {
     key: 'browser',
     pkg: 'tool-browser',
     title: 'Shared browser session and live view',
     mode: 'core',
-    consumers: ['tool-browser'],
+    consumers: ['tool-browser', 'change-proposals'],
     note: 'Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app.',
   },
   {

@@ -77,6 +77,7 @@
     "@eddym06/traceagent-fs-local": "workspace:^",
     "@eddym06/traceagent-home-paths": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-pwsh-local": "workspace:^",
     "@eddym06/traceagent-sandbox": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
