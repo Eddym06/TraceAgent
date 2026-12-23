@@ -1855,7 +1855,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote(\'jobOutput\') jobOutput(request: SessionJobRequest): Promise<SessionJobOutputValue>',
-        description: 'Read everything one of the Session\'s background jobs has printed, without moving the model\'s read cursor on it.',
+        description: 'Read everything one of the Session\'s background jobs has printed, without moving the model\'s read cursor on it. The Session store\'s text filters apply to the whole retained output, so a value that arrived in two chunks is recognized.',
         parameters: [{ name: 'request', description: 'the Session and job to look at.' }],
         returns: 'the job, its retained output, and how much older output was dropped.',
         throws: ['RemoteError when the Session is not live or the job is not its own.'],
@@ -2281,6 +2281,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Rewrite the text of every event appended to a live session of this store from now on. The model\'s own output, the system prompt, and the request header are recorded verbatim, as are discriminants and ids; events already in a log are not rewritten. The filter leaves with the calling fiber.',
         parameters: [{ name: 'filter', description: 'synchronous rewrite of one string.' }],
         returns: 'the disposer that removes the filter.',
+      },
+      {
+        signature: 'filteredText(text: string): string',
+        description: 'Apply the registered text filters to a text that a user interface shows without it entering a log, such as the live output of a background job.',
+        parameters: [{ name: 'text', description: 'text to show.' }],
+        returns: 'the filtered text.',
       },
       {
         signature: 'create(id?: SessionId, options?: CreateSessionOptions): Session',

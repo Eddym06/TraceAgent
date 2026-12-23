@@ -115,7 +115,8 @@ describe('EnvyClockService.request', () => {
     await m.vault.request({ agent, reason: 'replace', items: [ask('API_KEY', { hosts: ['two.example.com'] })] })
     const [replaced] = await m.vault.open(agent, ['API_KEY'])
     expect(replaced).toMatchObject({ value: 'fake-value-2', info: { hosts: ['two.example.com'] } })
-    expect(m.vault.mask('x fake-value-2 y')).toBe('x [EnvyClock:API_KEY] y')
+    // A program started with the old value may still print it.
+    expect(m.vault.mask('x fake-value-2 y fake-value-1 z')).toBe('x [EnvyClock:API_KEY] y [EnvyClock:API_KEY] z')
   })
 
   it('keeps a workspace value in its workspace and prefers it to a shared one of the same name', async () => {

@@ -13,7 +13,7 @@ A vault, `ctx.envyclock`, with four parts:
 - **Ask.** `envyclock_request` describes one or more values, and a form takes over the composer. The answer goes from the form to the vault. The tool result holds names.
 - **Store.** `$TA_HOME/.envyclock` holds each value under AES-256-GCM. The master key is sealed by Windows data protection for the signed-in user, and is an owner-only file elsewhere. The name, visibility, hosts, and command consent are authenticated with the value.
 - **Use.** `envyclock_run` lends values to one nested shell call as environment variables. `envyclock_http` has the harness send the request, only to hosts the user approved.
-- **Hide.** The vault masks known values in every tool result, and `ctx.sessions.filterText()` masks them in whatever else enters the log. The log is the only source of model history, so a masked log means a masked history.
+- **Hide.** The vault masks known values in every tool result, and `ctx.sessions.filterText()` masks them in whatever else enters the log. The log is the only source of model history, so a masked log means a masked history. The tab that shows a background job's live output applies the same filter to everything the job printed, not to each chunk.
 
 The host keeps one memory note per notebook with names and purposes, so later sessions know what exists.
 
@@ -49,4 +49,4 @@ A command asks each time, because it can do anything with a value. The user can 
 ## Known gaps
 
 - No system key store on macOS and Linux.
-- The output of a background job in the user's own tasks tab is not masked.
+- The background tasks tab can show up to five characters of a value, or seven of an encoded one, while the rest is still being printed.

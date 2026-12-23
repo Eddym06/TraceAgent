@@ -3,9 +3,10 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { JobId } from '@eddym06/traceagent-jobs'
 import { textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { mountHarness, typing } from './harness.ts'
 import type { Harness } from './harness.ts'
@@ -101,6 +102,39 @@ describe('a stored value over a whole session', () => {
     expect(harness.result('job_output')).toContain('bye [EnvyClock:TEST_KEY]')
     expect(harness.user.approvals).toEqual([])
     expectNeverSeen(harness, SECRET)
+  })
+
+  it('stays hidden in the background tasks tab, also when the program prints it in two pieces', async () => {
+    const harness = await mountHarness([
+      toolCallResponse('c1', 'envyclock_request', ASK),
+      toolCallResponse('c2', 'envyclock_run', {
+        // The first piece waits for a file, so the tab reads the output between the two.
+        command: 'printf "key %s" "${TEST_KEY:0:9}"; echo warning >&2; while [ ! -f go ]; do sleep 0.05; done; printf "%s end" "${TEST_KEY:9}"; echo; echo "again $TEST_KEY"',
+        description: 'Print it in two pieces', values: ['TEST_KEY'], run_in_background: true,
+      }),
+      textResponse('started'), textResponse('noted'), textResponse('noted'),
+    ])
+    open.push(harness)
+    harness.user.form = typing({ TEST_KEY: SECRET }, 'allow')
+    await harness.say('start it')
+
+    const { ctx, agent } = harness
+    const id = ctx.jobs.list(agent)[0]?.id as JobId
+    const printed = (): string => ctx.jobs.peek(id, agent).text
+    // What the session gateway sends to the tab.
+    const tab = (): string => ctx.sessions.filteredText(printed())
+    await vi.waitFor(() => { expect(printed()).toContain('warning') })
+    writeFileSync(join(harness.workspace, 'go'), '')
+    await vi.waitFor(() => { expect(printed()).toContain('again') })
+
+    expect(printed()).toContain(SECRET)
+    // The job's text holds the pieces apart, with the warning between them.
+    expect(printed()).toMatch(new RegExp(`key ${SECRET.slice(0, 9)}\\s*\\[stderr\\]\\nwarning\\n`))
+    expect(printed()).toContain(`${SECRET.slice(9)} end`)
+    for (const piece of [SECRET, SECRET.slice(0, 9), SECRET.slice(9)]) expect(tab()).not.toContain(piece)
+    expect(tab().match(/\[EnvyClock:TEST_KEY\]/g)).toHaveLength(3)
+    await ctx.jobs.wait(id, 5_000, agent)
+    await agent.whenIdle()
   })
 
   it('goes to an approved host, and an answer that echoes it is masked', async () => {

@@ -6381,6 +6381,9 @@ importers:
       '@eddym06/traceagent-envyclock':
         specifier: workspace:^
         version: link:../envyclock
+      '@eddym06/traceagent-jobs':
+        specifier: workspace:^
+        version: link:../../jobs/jobs
       '@eddym06/traceagent-jobs-local':
         specifier: workspace:^
         version: link:../../jobs/jobs-local

@@ -194,6 +194,8 @@ export class EnvyClockService extends Service {
   private readonly maxItems: number
   private content: VaultContent = { entries: [], notes: {} }
   private redactor = new Redactor([])
+  /** Values replaced or deleted while this process runs, which a program started earlier may still print. */
+  private readonly retired = new Map<string, RedactedValue>()
   /** Identity of the vault file {@link content} was read from; another process may replace the file. */
   private stamp: string | undefined
   private reportedFailure = false
@@ -476,8 +478,10 @@ export class EnvyClockService extends Service {
 
   /** Make decrypted content current and hide its values from now on. */
   private adopt(content: VaultContent): void {
+    for (const { info, value } of this.content.entries) this.retired.set(value, { name: info.name, value })
     this.content = content
-    const values: RedactedValue[] = content.entries.map(entry => ({ name: entry.info.name, value: entry.value }))
+    const current = content.entries.map((entry): RedactedValue => ({ name: entry.info.name, value: entry.value }))
+    const values = [...current, ...this.retired.values()]
     const key = this.vault.masterKey
     this.redactor = new Redactor(key === undefined
       ? values

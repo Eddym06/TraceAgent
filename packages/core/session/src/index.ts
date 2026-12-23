@@ -947,6 +947,18 @@ export class SessionStore extends Service {
   }
 
   /**
+   * Apply the registered text filters to a text that a user interface shows
+   * without it entering a log, such as the live output of a background job.
+   * @param text - text to show.
+   * @returns the filtered text.
+   */
+  filteredText(text: string): string {
+    let result = text
+    for (const filter of this.textFilters) result = filter(result)
+    return result
+  }
+
+  /**
    * Create a session owned by the calling fiber: disposing that fiber stops
    * event notification and removes the session from the store. `options.seed`
    * populates the session with a copy of those events (replay/fork);

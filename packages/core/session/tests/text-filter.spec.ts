@@ -53,6 +53,16 @@ describe('SessionStore.filterText', () => {
     expect(JSON.stringify(session.deriveMessages())).toContain('a *** after')
   })
 
+  it('applies the filters to a text that is only shown, until they are removed', async () => {
+    const ctx = await store()
+    expect(ctx.sessions.filteredText('a secret')).toBe('a secret')
+    const remove = ctx.sessions.filterText(hide)
+    ctx.sessions.filterText(text => text.toUpperCase())
+    expect(ctx.sessions.filteredText('a secret')).toBe('A ***')
+    remove()
+    expect(ctx.sessions.filteredText('a secret')).toBe('A SECRET')
+  })
+
   it('records what the model and the harness itself wrote verbatim', async () => {
     const ctx = await store()
     ctx.sessions.filterText(hide)

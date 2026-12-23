@@ -36,6 +36,39 @@ describe('Redactor.text', () => {
     expect(redactor().text(`tail ${VALUE.slice(0, 5)}`)).toBe(`tail ${VALUE.slice(0, 5)}`)
   })
 
+  it('hides both pieces of a value that text was put between, wherever it was cut', () => {
+    for (let cut = 1; cut < VALUE.length; cut += 1) {
+      const text = `log ${VALUE.slice(0, cut)}\n[stderr]\nwarning\n${VALUE.slice(cut)} end`
+      const shown = redactor().text(text)
+      // With both pieces under six characters nothing identifies them; this value is longer than that.
+      expect(shown).toBe(`log ${MASK}\n[stderr]\nwarning\n${MASK} end`)
+      // Read at another moment, the heading and the second piece follow without a line break.
+      const glued = redactor().text(`log ${VALUE.slice(0, cut)}[stderr]\nwarn${VALUE.slice(cut)} end`)
+      const visible = glued.replaceAll(MASK, '').replace('log ', '').replace('[stderr]\nwarn', '').replace(' end', '')
+      expect(visible.length).toBeLessThanOrEqual(5)
+    }
+    const encoded = Buffer.from(VALUE).toString('hex')
+    expect(redactor().text(`${encoded.slice(0, 20)}\n[note]\n${encoded.slice(20)}\n`)).toBe(`${MASK}\n[note]\n${MASK}\n`)
+  })
+
+  it('leaves a piece whose other half is missing, and pieces many texts share', () => {
+    const inside = `log ${VALUE.slice(0, 9)}\nmore\n${VALUE.slice(-9)} end`
+    expect(redactor(`${VALUE}, longer`).text(inside)).toBe(inside)
+    const similar = 'fake-address-v2 has 1 more\n1'
+    expect(redactor('fake-address-v1').text(similar)).toBe(similar)
+    const address = redactor('postgres://me:fake-pass@db.example.com/shop')
+    for (const text of ['postgres', 'run postgres', 'see postgres://', 'postgres\nredis\n']) expect(address.text(text)).toBe(text)
+    expect(address.text('at postgres://me:fake-p')).toBe(`at ${MASK}`)
+  })
+
+  it('hides overlapping pieces as one', () => {
+    const both = new Redactor([{ name: 'ONE', value: 'fake-aaaa-bbbb' }, { name: 'TWO', value: 'aaaa-bbbb-cccc' }])
+    expect(both.text('x fake-aaaa-bbb')).toBe('x [EnvyClock:ONE]')
+    expect(both.text('aaaa-bbbb-ccc')).toBe('[EnvyClock:TWO]')
+    const chained = new Redactor([{ name: 'ONE', value: 'fake-aaaa-bbbb' }, { name: 'TWO', value: 'bbbb-cccc-dddd' }])
+    expect(chained.text('aaaa-bbbb-cccc')).toBe('[EnvyClock:ONE]')
+  })
+
   it('hides the long lines of a value with several lines, and leaves the armor every key shares', () => {
     const pem = '-----BEGIN FAKE KEY-----\r\nMIIfakefakefake0123456789\nshort\n-----END FAKE KEY-----'
     const text = redactor(pem).text('  | MIIfakefakefake0123456789\n  | -----BEGIN FAKE KEY-----\n  | short')

@@ -52,6 +52,8 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 | The form's answer | It goes to the vault alone; the tool result holds names |
 | A command or a web page prints the value | Masked in the result, also in JSON escapes, percent-encoding, hexadecimal, and Base64 |
 | Background output, notices, and hook text | Masked before they enter the session log |
+| A background job's live output in the user's tasks tab | Masked over everything the job printed so far, so a value that arrived in two chunks is recognized |
+| An old value that a running program still prints after it was replaced or deleted | Masked until TraceAgent closes |
 | The user pastes a stored value in the chat | Masked before it enters the session log |
 | Reading the vault folder with a file or shell tool | Refused when the call names the folder |
 | An edited vault file that adds a host or drops the question | The value no longer opens |
@@ -62,7 +64,7 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 - **A command that gets a value can do anything with it.** It can reverse it, split it, or send it to another site. That is why commands ask first unless the user turned the question off.
 - **Any program running as the same user can open the vault.** The folder check stops a call that names it, not a program that finds it.
 - **A file that a command writes holds the plain value.** Reading it back through a tool is masked; the file is not. Output too long for a result is kept in such a file.
-- **The user's own screen is not masked.** The background tasks tab shows a program's output as it was printed.
+- **While a value is still being printed, up to five of its characters can show** in the background tasks tab, or seven of an encoded form, until the rest arrives.
 - **A value typed in the chat before it was stored** is already in that session's log and was already sent to the model provider. Replace such a key at its service.
 
 -----
@@ -76,7 +78,7 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 ### Design philosophy
 
 - **Names are the interface.** Everything the service returns for display is an `EnvyClockEntryInfo`, which has no field for a value. Only `open()` returns values, for host code that uses them.
-- **Two masking layers.** A `tools/execute` wrapper mounted before all others masks results and errors, so nested callers and hooks see masked text. `ctx.sessions.filterText()` masks whatever else enters the log, and the log is the only source of model history.
+- **Two masking layers.** A `tools/execute` wrapper mounted before all others masks results and errors, so nested callers and hooks see masked text. `ctx.sessions.filterText()` masks whatever else enters the log, and the log is the only source of model history. The background tasks tab reads job output through the same filter, with `ctx.sessions.filteredText()`.
 - **Refusing what cannot be hidden.** A value under six characters is refused, because masking it everywhere would garble ordinary output.
 - **The memory note belongs to the host.** After each change the service rewrites one note per notebook that lists names and purposes, so the agent remembers what exists without having to record it.
 
@@ -151,7 +153,7 @@ The cases a vault of this kind cannot prevent are under [What it cannot prevent]
 
 - **No system key store on macOS and Linux.** Keychain and Secret Service would keep the key out of the folder.
 - **Masking knows a fixed list of encodings.** A compressed, encrypted, or custom-encoded value passes through.
-- **A short piece of a value passes.** A value cut into parts under six characters is not recognized.
+- **A piece of a value can pass.** Two pieces with other text between them are recognized; a value cut into three pieces, or into pieces under six characters, is not. The scheme of an address, such as `postgres://`, is never masked by itself.
 
 <a id="dev-note"></a>
 ### Dev Note
