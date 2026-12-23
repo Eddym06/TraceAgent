@@ -1,0 +1,53 @@
+# Temporary: runs the proposal view in the assembled app and prints its pictures. Never merged.
+name: tmp proposal pictures
+on:
+  push:
+    branches: [tmp/change-proposals-pictures]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-proposal-pictures
+  cancel-in-progress: true
+env:
+  TA_TELEMETRY_DISABLED: '1'
+jobs:
+  pictures:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @eddym06/traceagent-web-frontend exec playwright install --with-deps chromium
+      - name: Specs of the copies and the captures
+        if: always()
+        shell: bash
+        run: pnpm exec vitest run packages/session/change-proposals packages/browser/tool-browser/tests/capture.spec.ts
+      - name: Build
+        run: pnpm run build
+      - name: The view in the assembled app
+        shell: bash
+        env:
+          TA_PROPOSAL_PICTURES: ${{ github.workspace }}/.pictures
+          TA_SNAPSHOT: replay
+        run: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/change-proposal.e2e.ts
+      - name: Print the pictures
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p .pictures .artifacts
+          cp .artifacts/change-proposal-*.png .pictures/ 2>/dev/null || true
+          echo PICTURES-BEGIN
+          tar -cf - .pictures | base64 -w 2000
+          echo PICTURES-END
