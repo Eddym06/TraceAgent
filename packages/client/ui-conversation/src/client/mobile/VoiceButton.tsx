@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { speechRecognizer, startDictation, type Dictation } from './speech.ts'
+import { inDesktopApplication, speechRecognizer, startDictation, type Dictation } from './speech.ts'
 import css from './VoiceButton.module.css'
 
 /** Props of {@link VoiceButton}. */
 export interface VoiceButtonProps {
   /** Insert one finalized phrase into the draft. */
   readonly onText: (text: string) => void
-  /** Report a message the user should see: unsupported browser, denied microphone, engine failure. */
-  readonly onNotice: (kind: 'unsupported' | 'denied' | 'failed') => void
+  /** Report a message the user should see: no speech service here, denied or missing microphone, engine failure. */
+  readonly onNotice: (kind: 'desktop' | 'unsupported' | 'denied' | 'noMicrophone' | 'failed') => void
   /** Accessible name while idle. */
   readonly startLabel: string
   /** Accessible name while listening. */
@@ -26,7 +26,7 @@ function pageLanguage(): string {
 /**
  * Microphone button that dictates into the composer through the Web Speech API.
  * While listening it pulses and each finalized phrase is handed to `onText`; a browser without the API
- * reports `unsupported` instead of failing silently.
+ * reports `unsupported` instead of failing silently, and the desktop application names the system's own dictation.
  * @param props - insertion and notice callbacks plus labels.
  * @returns the mic button.
  */
@@ -42,6 +42,10 @@ export function VoiceButton({ onText, onNotice, startLabel, stopLabel, disabled 
   const toggle = (): void => {
     if (run.current !== undefined) {
       run.current.stop()
+      return
+    }
+    if (inDesktopApplication()) {
+      callbacks.current.onNotice('desktop')
       return
     }
     const Recognition = speechRecognizer()

@@ -134,6 +134,22 @@ describe('VoiceButton', () => {
     expect(onNotice).toHaveBeenCalledWith('denied')
   })
 
+  it('names a missing microphone, and points the desktop application to the system dictation', () => {
+    vi.stubGlobal('webkitSpeechRecognition', FakeRecognizer)
+    const browser = mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Dictate' }))
+    act(() => { FakeRecognizer.last!.onerror!({ error: 'audio-capture' }); FakeRecognizer.last!.onend!() })
+    expect(browser.onNotice).toHaveBeenCalledWith('noMicrophone')
+    cleanup()
+
+    vi.stubGlobal('traceagentDesktop', {})
+    FakeRecognizer.last = undefined
+    const desktop = mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Dictate' }))
+    expect(desktop.onNotice).toHaveBeenCalledWith('desktop')
+    expect(FakeRecognizer.last).toBeUndefined()
+  })
+
   it('stays idle when the engine will not start, and releases the microphone on unmount', () => {
     vi.stubGlobal('SpeechRecognition', FakeRecognizer)
     FakeRecognizer.failStart = true
