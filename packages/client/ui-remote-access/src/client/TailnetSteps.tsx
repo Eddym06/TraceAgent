@@ -88,15 +88,7 @@ function Account({ tailnet, busy, act, t }: Omit<TailnetStepsProps, 'children'>)
       {open && (
         <div className={css.accountPanel}>
           <p className={css.hint}>{t('changeAccountWarning')}</p>
-          {others.map(account => (
-            <button
-              key={account.id} type="button" className={css.choice} disabled={busy !== null}
-              onClick={() => { setOpen(false); act({ action: 'switch', account: account.id }) }}
-            >
-              <span>{t('useAccount', { account: account.account })}</span>
-              <span className={css.memberDate}>{account.tailnet}</span>
-            </button>
-          ))}
+          <AccountChoices accounts={others} busy={busy} t={t} pick={(id) => { setOpen(false); act({ action: 'switch', account: id }) }} />
           <div className={css.actions}>
             <button
               type="button" className={css.ghostLink} disabled={busy !== null}
@@ -115,6 +107,21 @@ function Account({ tailnet, busy, act, t }: Omit<TailnetStepsProps, 'children'>)
       )}
     </>
   )
+}
+
+/** One button per other account on this computer, to switch to it. */
+function AccountChoices({ accounts, busy, pick, t }: {
+  accounts: TailnetState['accounts']
+  busy: TailnetStepsProps['busy']
+  pick: (id: TailnetState['accounts'][number]['id']) => void
+  t: Translate
+}): ReactNode {
+  return accounts.map(account => (
+    <button key={account.id} type="button" className={css.choice} disabled={busy !== null} onClick={() => { pick(account.id) }}>
+      <span>{t('useAccount', { account: account.account })}</span>
+      <span className={css.memberDate}>{account.tailnet}</span>
+    </button>
+  ))
 }
 
 /** What this machine still needs before it has a tailnet name. */
@@ -149,15 +156,10 @@ function Machine(props: Omit<TailnetStepsProps, 'children'>): ReactNode {
         <>
           <p className={css.stepText}>{t('phaseNeedsLogin')}</p>
           <div className={css.actions}>{button('sign-in', t('signIn'))}</div>
-          {tailnet.accounts.filter(account => !account.current).map(account => (
-            <button
-              key={account.id} type="button" className={css.choice} disabled={busy !== null}
-              onClick={() => { act({ action: 'switch', account: account.id }) }}
-            >
-              <span>{t('useAccount', { account: account.account })}</span>
-              <span className={css.memberDate}>{account.tailnet}</span>
-            </button>
-          ))}
+          <AccountChoices
+            accounts={tailnet.accounts.filter(account => !account.current)} busy={busy} t={t}
+            pick={(id) => { act({ action: 'switch', account: id }) }}
+          />
         </>
       )
     case 'needs-approval':

@@ -362,8 +362,8 @@
   position: absolute;
   top: 26px;
   bottom: 2px;
-  left: 11.5px;
-  width: 1px;
+  left: 11.75px;
+  width: 0.5px;
   background: var(--ta-line-2);
 }
 
@@ -526,7 +526,7 @@
   width: 10px;
   height: 10px;
   margin-right: 7px;
-  border: 1.5px solid var(--ta-line-1);
+  border: 1.5px solid color-mix(in srgb, var(--ta-ink) 18%, transparent);
   border-top-color: var(--ta-ink);
   border-radius: var(--ta-radius-pill);
   corner-shape: round;
