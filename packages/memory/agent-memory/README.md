@@ -23,7 +23,7 @@ Agent memory lets the model keep small notes of its own across sessions, scoped 
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount the `agent-memory` plugin (already on by default in the four shipped modes — Ask, Plan, Agent, Creator) and just ask the model to remember something: "remember that I prefer terse replies" or "note that we chose Postgres here because of the existing ops tooling". The model calls `memory_remember` itself; nothing else to configure.
+Mount the `agent-memory` plugin (already on by default in the shipped modes: Agent, Manual and Creator) and just ask the model to remember something: "remember that I prefer terse replies" or "note that we chose Postgres here because of the existing ops tooling". The model calls `memory_remember` itself; nothing else to configure.
 
 ### What gets scoped together
 
