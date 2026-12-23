@@ -88,6 +88,13 @@ export interface ScannedFile {
  */
 const LINT_CONTRACT_PROBE = /\/oxlint-contract-[^/]+\.tsx?$/
 
+/** Sorted, slash-separated product sources matching the patterns. */
+function sourcePaths(scanRoot: string, patterns: readonly string[]): string[] {
+  return [...new Set(globSync(patterns as string[], { cwd: scanRoot })
+    .map(path => path.split(sep).join('/'))
+    .filter(path => !LINT_CONTRACT_PROBE.test(path)))].sort()
+}
+
 /**
  * Parse every file matching `patterns`, keeping the ones that carry a slot
  * contract merge or a registration call. Files without either are skipped so
@@ -99,9 +106,7 @@ const LINT_CONTRACT_PROBE = /\/oxlint-contract-[^/]+\.tsx?$/
 export function scanSlotFiles(scanRoot: string, patterns: readonly string[]): ScannedFile[] {
   const out: ScannedFile[] = []
   const names = new Map<string, string>()
-  const rels = [...new Set(globSync(patterns as string[], { cwd: scanRoot })
-    .map(path => path.split(sep).join('/'))
-    .filter(path => !LINT_CONTRACT_PROBE.test(path)))].sort()
+  const rels = sourcePaths(scanRoot, patterns)
   for (const rel of rels) {
     const abs = resolve(scanRoot, rel)
     const text = readFileSync(abs, 'utf8')
@@ -127,9 +132,7 @@ export function scanSlotFiles(scanRoot: string, patterns: readonly string[]): Sc
 export function indexExportedTypes(scanRoot: string, patterns: readonly string[]): Map<string, TypeDeclaration> {
   const index = new Map<string, TypeDeclaration>()
   const ambiguous = new Set<string>()
-  const rels = [...new Set(globSync(patterns as string[], { cwd: scanRoot })
-    .map(path => path.split(sep).join('/'))
-    .filter(path => !LINT_CONTRACT_PROBE.test(path)))].sort()
+  const rels = sourcePaths(scanRoot, patterns)
   for (const rel of rels) {
     const abs = resolve(scanRoot, rel)
     const sf = ts.createSourceFile(abs, readFileSync(abs, 'utf8'), ts.ScriptTarget.Latest, true, scriptKindOf(rel))
