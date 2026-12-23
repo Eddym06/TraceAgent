@@ -16,12 +16,14 @@ import { stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { Context, Service } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
+import { z as zod } from 'zod'
 import type { Agent } from '@eddym06/traceagent-agent'
 import { GLOBAL_MEMORY_SCOPE, MAX_ENTRY_TEXT_LENGTH } from '@eddym06/traceagent-agent-memory'
 import { resolveTaHome } from '@eddym06/traceagent-home-paths'
 import { HarnessError } from '@eddym06/traceagent-llm'
 import { scopeTarget } from '@eddym06/traceagent-scope'
 import type {} from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-session-projection'
 import type { ToolExecutionResult } from '@eddym06/traceagent-tools'
 import type { JsonValue } from '@eddym06/traceagent-util-values'
 import { MIN_VALUE_LENGTH, Redactor } from './redact.ts'
@@ -44,6 +46,15 @@ declare module '@eddym06/cordis' {
   }
 }
 
+declare module '@eddym06/traceagent-session-projection/types' {
+  interface SessionProjectionStateMap {
+    /** Names asked for in EnvyClock forms that opened and have not ended. */
+    envyclockForms: readonly string[]
+  }
+}
+
+const openNamesSchema = zod.array(zod.string())
+
 /** Plugin config. */
 export interface Config {
   /** Harness home that holds the vault folder; defaults to `$TA_HOME` or `~/.ta`. */
@@ -60,8 +71,6 @@ export type EnvyClockErrorCode =
   | 'NO_FORM'
   /** The calling agent works for another agent and cannot ask the user. */
   | 'DELEGATED_CALLER'
-  /** The wait for the user was cancelled. */
-  | 'ABORTED'
   /** No value is stored under the name in this workspace. */
   | 'NOT_STORED'
   /** The user submitted a value the vault cannot hide. */
@@ -104,13 +113,20 @@ export interface EnvyClockRequest {
   readonly reason: string
   /** Fields, in display order. */
   readonly items: readonly EnvyClockAsk[]
-  /** Withdraws the form. */
-  readonly signal?: AbortSignal
 }
 
-/** What the user did with one form. */
+/** How one form ended. */
 export type EnvyClockOutcome =
   | { readonly kind: 'declined' }
+  /** {@link EnvyClockService.close} or the end of the agent closed it; what the user had typed is gone. */
+  | { readonly kind: 'closed' }
+  | {
+    readonly kind: 'failed'
+    /** What went wrong, in terms of value names. */
+    readonly message: string
+    /** Whether the user had already sent an answer, which was then lost. */
+    readonly answered: boolean
+  }
   | {
     readonly kind: 'saved'
     /** Entries now stored, in form order. */
@@ -120,6 +136,28 @@ export type EnvyClockOutcome =
     /** Why the memory notebook could not be updated, when it could not. */
     readonly memoryProblem?: string
   }
+
+/** One form the user can answer while the agent goes on working. */
+export interface EnvyClockForm {
+  /** Names it asks for, in form order. */
+  readonly names: readonly string[]
+  /** Settles when the form ends. It never rejects. */
+  readonly outcome: Promise<EnvyClockOutcome>
+}
+
+/** Bookkeeping of one form until it ends. */
+interface OpenForm {
+  readonly names: readonly string[]
+  /** Withdraws the form from every window. */
+  readonly lifetime: AbortController
+  /** Settles once a window can show the form, with the failure when none can. */
+  readonly shown: PromiseWithResolvers<Error | undefined>
+  outcome: Promise<EnvyClockOutcome>
+  /** Whether the session log says that this form is open. */
+  recorded: boolean
+  /** Whether the user's answer arrived, after which closing comes too late. */
+  answered: boolean
+}
 
 const NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/
 
@@ -183,7 +221,7 @@ function noteText(entries: readonly EnvyClockEntryInfo[]): string {
 
 /** The vault service. */
 export class EnvyClockService extends Service {
-  static inject = ['agents', 'sessions', 'tools']
+  static inject = ['agents', 'sessionProjections', 'sessions', 'tools']
 
   static Config: z<Config> = z.object({
     taHome: z.string(),
@@ -199,6 +237,8 @@ export class EnvyClockService extends Service {
   /** Identity of the vault file {@link content} was read from; another process may replace the file. */
   private stamp: string | undefined
   private reportedFailure = false
+  /** Forms that have not ended, by asking agent, oldest first; the user sees the first of each agent. */
+  private readonly forms = new Map<Agent, readonly OpenForm[]>()
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'envyclock')
@@ -212,6 +252,27 @@ export class EnvyClockService extends Service {
       await this.refreshMasking()
       return this.maskResult(result)
     }, { prepend: true })
+    ctx.sessionProjections.register({
+      key: 'envyclockForms',
+      stateVersion: 1,
+      stateSchema: openNamesSchema,
+      init: () => [],
+      apply: (state, event) => {
+        if (event.type !== 'envyclock/form') return state
+        const { names, open } = event.data
+        return open ? [...state, ...names] : state.filter(name => !names.includes(name))
+      },
+    })
+    const drop = (gone: (agent: Agent) => boolean): void => {
+      for (const [agent, forms] of [...this.forms]) {
+        if (!gone(agent)) continue
+        // Forgotten first, so the log keeps them open and the reopened session is told.
+        this.forms.delete(agent)
+        for (const form of forms) form.lifetime.abort()
+      }
+    }
+    ctx.on('agent/disposed', ({ agent }) => { drop(candidate => candidate === agent) })
+    ctx.effect(() => () => { drop(() => true) }, 'envyclock: open forms')
   }
 
   protected async [Service.init](): Promise<void> {
@@ -265,24 +326,71 @@ export class EnvyClockService extends Service {
   }
 
   /**
-   * Show the form, store what the user typed, and note the names in memory.
+   * Show a form and return while the user fills it in. The values are stored
+   * and their names noted in memory when the user submits it. An agent's forms
+   * appear one after the other.
    * @param request - the asking agent, its reason, and the fields.
-   * @returns what was stored, or that the user declined.
-   * @throws {EnvyClockError} when the request is malformed or nobody can answer it.
+   * @returns the open form, with the way it ends.
+   * @throws {EnvyClockError} when the request is malformed, repeats an open form, or nobody can answer it.
    */
-  async request(request: EnvyClockRequest): Promise<EnvyClockOutcome> {
-    const { agent, signal } = request
-    if (signal?.aborted === true) throw new EnvyClockError('the request was cancelled', 'ABORTED')
+  async request(request: EnvyClockRequest): Promise<EnvyClockForm> {
+    const { agent } = request
     this.requireRoot(agent)
     const asks = this.validate(request)
-    await this.refresh()
-    const workspace = workspaceOf(agent)
-    const items = asks.map(ask => this.formItem(ask, workspace))
-    const answer = await this.ask(request, items)
-    if (answer.kind === 'declined') return { kind: 'declined' }
-    const { saved, skipped } = await this.store(items, answer, workspace)
-    const memoryProblem = await this.syncNotes(saved)
-    return { kind: 'saved', saved, skipped, ...memoryProblem === undefined ? {} : { memoryProblem } }
+    const names = asks.map(ask => ask.name)
+    const open = this.forms.get(agent) ?? []
+    const repeated = names.filter(name => open.some(form => form.names.includes(name)))
+    if (repeated.length > 0) {
+      throw new EnvyClockError(
+        `the user already has a form open for ${repeated.join(', ')}; a message will say how it ended`,
+        'INVALID_REQUEST',
+      )
+    }
+    const previous = open.at(-1)
+    const form: OpenForm = {
+      names, lifetime: new AbortController(), shown: Promise.withResolvers(), recorded: false, answered: false,
+      outcome: Promise.resolve({ kind: 'closed' }),
+    }
+    this.forms.set(agent, [...open, form])
+    // A form behind another one counts as open from now on; the first counts once a window can show it.
+    if (previous !== undefined) this.record(agent, form)
+    form.outcome = this.collect(form, request, asks, previous)
+    const failure = previous === undefined ? await form.shown.promise : undefined
+    if (failure !== undefined) throw failure
+    return { names, outcome: form.outcome }
+  }
+
+  /**
+   * Whether an agent waits for the user to answer a form.
+   * @param agent - the asking agent.
+   * @returns whether any of its forms has not ended.
+   */
+  waiting(agent: Agent): boolean {
+    return this.forms.has(agent)
+  }
+
+  /**
+   * Close the forms of an agent that the user has not answered. Nothing they
+   * typed is stored.
+   * @param agent - the asking agent.
+   * @returns the names each closed form asked for.
+   */
+  close(agent: Agent): (readonly string[])[] {
+    const closing = (this.forms.get(agent) ?? []).filter(form => !form.answered && !form.lifetime.signal.aborted)
+    for (const form of closing) form.lifetime.abort()
+    return closing.map(form => form.names)
+  }
+
+  /**
+   * Find the forms an earlier process left open in this session, and mark them ended.
+   * @param agent - an agent whose session was just opened.
+   * @returns the names asked for and never answered.
+   */
+  takeLost(agent: Agent): string[] {
+    // The constructor registers the key, so its state exists.
+    const lost = [...this.ctx.sessionProjections.stateOf(agent.session, 'envyclockForms') as readonly string[]]
+    if (lost.length > 0) agent.session.append('envyclock/form', { names: lost, open: false }, { ignorable: true })
+    return lost
   }
 
   /**
@@ -357,25 +465,81 @@ export class EnvyClockService extends Service {
     return this.content.entries.find(entry => samePlace(entry.info, place))
   }
 
-  private async ask({ agent, reason, signal }: EnvyClockRequest, items: EnvyClockRequestItem[]): Promise<EnvyClockAnswer> {
-    const event = {
+  /** Show one form when its turn comes, store the answer, and report how it ended. */
+  private async collect(
+    form: OpenForm, request: EnvyClockRequest, asks: readonly EnvyClockAsk[], previous: OpenForm | undefined,
+  ): Promise<EnvyClockOutcome> {
+    const { agent } = request
+    const workspace = workspaceOf(agent)
+    let outcome: EnvyClockOutcome
+    try {
+      await previous?.outcome
+      await this.refresh()
+      const items = asks.map(ask => this.formItem(ask, workspace))
+      form.lifetime.signal.throwIfAborted()
+      const answer = await this.ask(form, request, items)
+      // An answer that crossed a close on its way loses: the user already moved on.
+      form.lifetime.signal.throwIfAborted()
+      form.answered = true
+      outcome = answer.kind === 'declined' ? { kind: 'declined' } : await this.save(items, answer, workspace)
+    } catch (error) {
+      form.shown.resolve(error as Error)
+      outcome = form.lifetime.signal.aborted
+        ? { kind: 'closed' }
+        : { kind: 'failed', message: (error as Error).message, answered: form.answered }
+    }
+    this.finish(agent, form)
+    return outcome
+  }
+
+  private async save(
+    items: readonly EnvyClockRequestItem[], answer: Extract<EnvyClockAnswer, { kind: 'submitted' }>, workspace: string,
+  ): Promise<EnvyClockOutcome> {
+    const { saved, skipped } = await this.store(items, answer, workspace)
+    const memoryProblem = await this.syncNotes(saved)
+    return { kind: 'saved', saved, skipped, ...memoryProblem === undefined ? {} : { memoryProblem } }
+  }
+
+  private record(agent: Agent, form: OpenForm): void {
+    form.recorded = true
+    agent.session.append('envyclock/form', { names: [...form.names], open: true }, { ignorable: true })
+  }
+
+  private finish(agent: Agent, form: OpenForm): void {
+    const forms = this.forms.get(agent)
+    // The agent ended first; its log still says the form is open, which the reopened session reads.
+    if (forms === undefined) return
+    const rest = forms.filter(candidate => candidate !== form)
+    if (rest.length > 0) this.forms.set(agent, rest)
+    else this.forms.delete(agent)
+    if (form.recorded) agent.session.append('envyclock/form', { names: [...form.names], open: false }, { ignorable: true })
+  }
+
+  private async ask(form: OpenForm, { agent, reason }: EnvyClockRequest, items: EnvyClockRequestItem[]): Promise<EnvyClockAnswer> {
+    const window = { missing: false }
+    const answer = this.ctx.waterfall(scopeTarget(agent, agent), 'envyclock/request', {
       reason: reason.trim(),
       items,
       protection: this.protection,
       minLength: MIN_VALUE_LENGTH,
       agent,
-      ...signal === undefined ? {} : { signal },
+      signal: form.lifetime.signal,
+    }, () => {
+      window.missing = true
+      return Promise.reject(new EnvyClockError(
+        'no window that can show the EnvyClock form is connected; ask the user to open TraceAgent and try again',
+        'NO_FORM',
+      ))
+    })
+    // Without any listener the fallback above has already run.
+    if (!window.missing) {
+      if (!form.recorded) this.record(agent, form)
+      form.shown.resolve(undefined)
     }
-    try {
-      return await this.ctx.waterfall(scopeTarget(agent, agent), 'envyclock/request', event, () =>
-        Promise.reject(new EnvyClockError(
-          'no window that can show the EnvyClock form is connected; ask the user to open TraceAgent and try again',
-          'NO_FORM',
-        )))
-    } catch (error) {
-      if (signal?.aborted === true) throw new EnvyClockError('the request was cancelled', 'ABORTED', { cause: error })
-      throw error
-    }
+    // A window that does not let go of its form must not hold back the agent or its next form.
+    const withdrawn = Promise.withResolvers<never>()
+    form.lifetime.signal.addEventListener('abort', () => { withdrawn.reject(form.lifetime.signal.reason) })
+    return await Promise.race([answer, withdrawn.promise])
   }
 
   private async store(

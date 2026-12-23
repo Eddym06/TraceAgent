@@ -49,7 +49,7 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 
 | Way a value could reach the model or the log | What happens |
 |---|---|
-| The form's answer | It goes to the vault alone; the tool result holds names |
+| The form's answer | It goes to the vault alone; the notice to the agent holds names |
 | A command or a web page prints the value | Masked in the result, also in JSON escapes, percent-encoding, hexadecimal, and Base64 |
 | Background output, notices, and hook text | Masked before they enter the session log |
 | A background job's live output in the user's tasks tab | Masked over everything the job printed so far, so a value that arrived in two chunks is recognized |
@@ -81,12 +81,13 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 - **Two masking layers.** A `tools/execute` wrapper mounted before all others masks results and errors, so nested callers and hooks see masked text. `ctx.sessions.filterText()` masks whatever else enters the log, and the log is the only source of model history. The background tasks tab reads job output through the same filter, with `ctx.sessions.filteredText()`.
 - **Refusing what cannot be hidden.** A value under six characters is refused, because masking it everywhere would garble ordinary output.
 - **The memory note belongs to the host.** After each change the service rewrites one note per notebook that lists names and purposes, so the agent remembers what exists without having to record it.
+- **A form does not stop the agent.** `request()` returns when a window can show the form. One agent's forms queue behind each other, and each start and end is an ignorable `envyclock/form` event, from which a reopened session learns which forms are gone.
 
 ### Source map
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | `EnvyClockService`: request, storage rules, memory note, masking hooks, folder check |
+| [`src/index.ts`](src/index.ts) | `EnvyClockService`: open forms, storage rules, memory note, masking hooks, folder check |
 | [`src/vault.ts`](src/vault.ts) | The two files, encryption, and the cross-process writer lock |
 | [`src/redact.ts`](src/redact.ts) | The spellings of a value that masking recognizes |
 | [`src/win32.ts`](src/win32.ts) | Windows data protection and the hidden attribute |

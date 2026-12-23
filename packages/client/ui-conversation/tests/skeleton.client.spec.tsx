@@ -361,6 +361,12 @@ describe('phone presentation', () => {
     expect(b.view.queryByRole('button', { name: 'Stop' })).toBeNull()
   })
 
+  it('goes on saying what the agent does while a form for stored values is open', () => {
+    const b = mount(sessionSnapshotOf({ running: true }))
+    act(() => { b.pendingStore.set(new Map([[SID, { kind: 'envyclock' }]]) as never) })
+    expect(b.view.getByRole('status').textContent).toContain('Working')
+  })
+
   it('keeps the desktop title row outside the phone presentation', () => {
     delete document.documentElement.dataset.presentation
     const b = mount(sessionSnapshotOf())

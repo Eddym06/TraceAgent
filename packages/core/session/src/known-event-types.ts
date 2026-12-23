@@ -35,6 +35,7 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
   'compaction/start',
   'compaction/summary',
   'deliverables/presented',
+  'envyclock/form',
   'feedback/message-delete',
   'feedback/message-put',
   'feedback/record',

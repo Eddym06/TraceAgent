@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@eddym06/cordis'
+import { agentEvents } from '@eddym06/traceagent-agent'
 import type { Agent } from '@eddym06/traceagent-agent'
 import { AgentMemoryStore, GLOBAL_MEMORY_SCOPE } from '@eddym06/traceagent-agent-memory'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@eddym06/traceagent-agent-loop-testkit'
@@ -13,7 +14,9 @@ import { DomainFacility } from '@eddym06/traceagent-storage-domain'
 import { defineTool } from '@eddym06/traceagent-tools'
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 import EnvyClockService, { VAULT_FOLDER } from '../src/index.ts'
-import type { Config, EnvyClockAnswer, EnvyClockAsk, EnvyClockRequestEvent } from '../src/index.ts'
+import type {
+  Config, EnvyClockAnswer, EnvyClockAsk, EnvyClockOutcome, EnvyClockRequest, EnvyClockRequestEvent,
+} from '../src/index.ts'
 
 const disposers: (() => Promise<void> | void)[] = []
 
@@ -28,6 +31,11 @@ function ask(name: string, overrides: Partial<EnvyClockAsk> = {}): EnvyClockAsk 
 
 function typed(values: Record<string, string>, commands: 'ask' | 'allow' = 'ask'): EnvyClockAnswer {
   return { kind: 'submitted', commands, values: Object.entries(values).map(([name, value]) => ({ name, value })) }
+}
+
+/** Show a form and wait for the way it ends. */
+async function ending(m: Mounted, request: EnvyClockRequest): Promise<EnvyClockOutcome> {
+  return (await m.vault.request(request)).outcome
 }
 
 interface Mounted {
@@ -79,7 +87,7 @@ describe('EnvyClockService.request', () => {
     const m = await mount()
     const agent = await m.agent('/work')
     m.answer = typed({ API_KEY: 'fake-value-1', EXTRA: '', FORGED: 'not-on-the-form' }, 'allow')
-    const outcome = await m.vault.request({
+    const outcome = await ending(m, {
       agent, reason: ' to test ',
       items: [ask('API_KEY', { label: ' Key ', hosts: [' API.Example.com ', 'api.example.com'] }), ask('EXTRA', { optional: true })],
     })
@@ -102,17 +110,17 @@ describe('EnvyClockService.request', () => {
     const m = await mount()
     const agent = await m.agent('/work')
     m.answer = typed({ API_KEY: 'fake-value-1' })
-    await m.vault.request({ agent, reason: 'first', items: [ask('API_KEY', { hosts: ['one.example.com'] })] })
+    await ending(m, { agent, reason: 'first', items: [ask('API_KEY', { hosts: ['one.example.com'] })] })
     const [first] = await m.vault.list(agent)
 
     m.answer = typed({ API_KEY: '' })
-    await m.vault.request({ agent, reason: 'another host', items: [ask('API_KEY', { hosts: ['two.example.com'] })] })
+    await ending(m, { agent, reason: 'another host', items: [ask('API_KEY', { hosts: ['two.example.com'] })] })
     expect(m.forms[1]?.items[0]).toMatchObject({ stored: true, newHosts: ['two.example.com'] })
     const [kept] = await m.vault.open(agent, ['API_KEY'])
     expect(kept).toMatchObject({ value: 'fake-value-1', info: { hosts: ['one.example.com', 'two.example.com'], createdAt: first?.createdAt } })
 
     m.answer = typed({ API_KEY: 'fake-value-2' })
-    await m.vault.request({ agent, reason: 'replace', items: [ask('API_KEY', { hosts: ['two.example.com'] })] })
+    await ending(m, { agent, reason: 'replace', items: [ask('API_KEY', { hosts: ['two.example.com'] })] })
     const [replaced] = await m.vault.open(agent, ['API_KEY'])
     expect(replaced).toMatchObject({ value: 'fake-value-2', info: { hosts: ['two.example.com'] } })
     // A program started with the old value may still print it.
@@ -124,9 +132,9 @@ describe('EnvyClockService.request', () => {
     const here = await m.agent('/here')
     const there = await m.agent('/there')
     m.answer = typed({ API_KEY: 'fake-local-value', B_KEY: 'fake-other-value' })
-    await m.vault.request({ agent: here, reason: 'local', items: [ask('B_KEY'), ask('API_KEY')] })
+    await ending(m, { agent: here, reason: 'local', items: [ask('B_KEY'), ask('API_KEY')] })
     m.answer = typed({ API_KEY: 'fake-shared-value' })
-    await m.vault.request({ agent: here, reason: 'shared', items: [ask('API_KEY', { scope: 'global' })] })
+    await ending(m, { agent: here, reason: 'shared', items: [ask('API_KEY', { scope: 'global' })] })
     expect((await m.vault.open(here, ['API_KEY']))[0]?.value).toBe('fake-local-value')
     expect((await m.vault.open(there, ['API_KEY']))[0]?.value).toBe('fake-shared-value')
     expect((await m.vault.list(here)).map(info => info.name)).toEqual(['API_KEY', 'B_KEY'])
@@ -139,26 +147,26 @@ describe('EnvyClockService.request', () => {
     const agent = await m.agent('/work')
     vi.spyOn(agent.session, 'header', 'get').mockReturnValue({ ...agent.session.header, cwd: undefined } as never)
     m.answer = typed({ API_KEY: 'fake-value-1' })
-    await m.vault.request({ agent, reason: 'test', items: [ask('API_KEY')] })
+    await ending(m, { agent, reason: 'test', items: [ask('API_KEY')] })
     expect(await m.vault.list(agent)).toMatchObject([{ workspace: '' }])
   })
 
   it('reports a declined form and stores nothing', async () => {
     const m = await mount()
     const agent = await m.agent('/work')
-    expect(await m.vault.request({ agent, reason: 'test', items: [ask('API_KEY')] })).toEqual({ kind: 'declined' })
+    expect(await ending(m, { agent, reason: 'test', items: [ask('API_KEY')] })).toEqual({ kind: 'declined' })
     expect(await m.vault.listAll()).toEqual([])
     // An answer that leaves a field out counts as an empty field.
     m.answer = typed({})
-    expect(await m.vault.request({ agent, reason: 'test', items: [ask('API_KEY')] })).toEqual({ kind: 'saved', saved: [], skipped: ['API_KEY'] })
+    expect(await ending(m, { agent, reason: 'test', items: [ask('API_KEY')] })).toEqual({ kind: 'saved', saved: [], skipped: ['API_KEY'] })
   })
 
   it('refuses a value too short to hide, and saves nothing from that form', async () => {
     const m = await mount()
     const agent = await m.agent('/work')
     m.answer = typed({ GOOD: 'fake-value-1', PIN: '1234' })
-    const failure = m.vault.request({ agent, reason: 'test', items: [ask('GOOD'), ask('PIN')] })
-    await expect(failure).rejects.toMatchObject({ code: 'VALUE_TOO_SHORT', message: expect.not.stringContaining('1234') as string })
+    const failure = ending(m, { agent, reason: 'test', items: [ask('GOOD'), ask('PIN')] })
+    expect(await failure).toMatchObject({ kind: 'failed', answered: true, message: expect.not.stringContaining('1234') as string })
     expect(await m.vault.listAll()).toEqual([])
   })
 
@@ -176,7 +184,7 @@ describe('EnvyClockService.request', () => {
   ])('refuses %s before showing anything', async (_label, reason, items) => {
     const m = await mount({ maxItems: 2 })
     const agent = await m.agent('/work')
-    await expect(m.vault.request({ agent, reason, items })).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+    await expect(ending(m, { agent, reason, items })).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
     expect(m.forms).toEqual([])
   })
 
@@ -184,26 +192,116 @@ describe('EnvyClockService.request', () => {
     const m = await mount()
     const agent = await m.agent('/work')
     vi.spyOn(m.ctx.agents, 'roots').mockReturnValue([])
-    await expect(m.vault.request({ agent, reason: 'test', items: [ask('A')] })).rejects.toMatchObject({ code: 'DELEGATED_CALLER' })
+    await expect(ending(m, { agent, reason: 'test', items: [ask('A')] })).rejects.toMatchObject({ code: 'DELEGATED_CALLER' })
   })
 
   it('says so when no window can show the form', async () => {
     const m = await mount({ form: false })
     const agent = await m.agent('/work')
-    await expect(m.vault.request({ agent, reason: 'test', items: [ask('A')] })).rejects.toMatchObject({ code: 'NO_FORM' })
+    await expect(ending(m, { agent, reason: 'test', items: [ask('A')] })).rejects.toMatchObject({ code: 'NO_FORM' })
   })
 
-  it('separates a cancelled form from one that failed', async () => {
+  it('says that a form broke before anyone answered it', async () => {
     const m = await mount()
     const agent = await m.agent('/work')
-    const request = { agent, reason: 'test', items: [ask('A')] }
-    await expect(m.vault.request({ ...request, signal: AbortSignal.abort() })).rejects.toMatchObject({ code: 'ABORTED' })
-    expect(m.forms).toEqual([])
-    const lifetime = new AbortController()
-    m.answer = () => { lifetime.abort(); return Promise.reject(new Error('closed')) }
-    await expect(m.vault.request({ ...request, signal: lifetime.signal })).rejects.toMatchObject({ code: 'ABORTED' })
     m.answer = () => Promise.reject(new Error('the window broke'))
-    await expect(m.vault.request({ ...request, signal: new AbortController().signal })).rejects.toThrow('the window broke')
+    expect(await ending(m, { agent, reason: 'test', items: [ask('A')] })).toEqual({ kind: 'failed', message: 'the window broke', answered: false })
+    expect(m.vault.waiting(agent)).toBe(false)
+  })
+})
+
+describe('forms while the agent works', () => {
+  /** A user who answers when the test says so. */
+  function patient(m: Mounted): { next: () => PromiseWithResolvers<EnvyClockAnswer> } {
+    const open: PromiseWithResolvers<EnvyClockAnswer>[] = []
+    m.answer = (request) => {
+      const reply = Promise.withResolvers<EnvyClockAnswer>()
+      request.signal?.addEventListener('abort', () => { reply.reject(new Error('withdrawn')) })
+      open.push(reply)
+      return reply.promise
+    }
+    return { next: () => open.shift() as PromiseWithResolvers<EnvyClockAnswer> }
+  }
+
+  const formEvents = (agent: Agent): unknown[] =>
+    agent.session.snapshotEvents().filter(event => event.type === 'envyclock/form').map(event => event.data)
+
+  it('returns while the user fills the form, and keeps a second one for later', async () => {
+    const m = await mount()
+    const agent = await m.agent('/work')
+    const user = patient(m)
+    const first = await m.vault.request({ agent, reason: 'one', items: [ask('A')] })
+    const second = await m.vault.request({ agent, reason: 'two', items: [ask('B')] })
+    expect(first.names).toEqual(['A'])
+    expect(m.vault.waiting(agent)).toBe(true)
+    expect(m.forms.map(form => form.reason)).toEqual(['one'])
+    await expect(m.vault.request({ agent, reason: 'again', items: [ask('B')] })).rejects.toMatchObject({ code: 'INVALID_REQUEST' })
+    user.next().resolve(typed({ A: 'fake-value-1' }))
+    expect(await first.outcome).toMatchObject({ kind: 'saved' })
+    await vi.waitFor(() => { expect(m.forms.map(form => form.reason)).toEqual(['one', 'two']) })
+    expect(m.vault.waiting(agent)).toBe(true)
+    user.next().resolve({ kind: 'declined' })
+    expect(await second.outcome).toEqual({ kind: 'declined' })
+    expect(m.vault.waiting(agent)).toBe(false)
+    expect(formEvents(agent)).toEqual([
+      { names: ['A'], open: true }, { names: ['B'], open: true }, { names: ['A'], open: false }, { names: ['B'], open: false },
+    ])
+    expect(m.vault.takeLost(agent)).toEqual([])
+  })
+
+  it('closes every open form at once and stores nothing, not even an answer on its way', async () => {
+    const m = await mount()
+    const agent = await m.agent('/work')
+    const user = patient(m)
+    const first = await m.vault.request({ agent, reason: 'one', items: [ask('A')] })
+    const second = await m.vault.request({ agent, reason: 'two', items: [ask('B')] })
+    user.next().resolve(typed({ A: 'fake-value-1' }))
+    expect(m.vault.close(agent)).toEqual([['A'], ['B']])
+    expect(m.vault.close(agent)).toEqual([])
+    expect(await Promise.all([first.outcome, second.outcome])).toEqual([{ kind: 'closed' }, { kind: 'closed' }])
+    expect(m.forms).toHaveLength(1)
+    expect(await m.vault.listAll()).toEqual([])
+    expect(m.vault.close(agent)).toEqual([])
+  })
+
+  it('does not close a form the user already submitted', async () => {
+    const m = await mount()
+    const agent = await m.agent('/work')
+    m.answer = typed({ A: 'fake-value-1' })
+    const reached: PromiseWithResolvers<void> = Promise.withResolvers()
+    const gate: PromiseWithResolvers<void> = Promise.withResolvers()
+    const memory = { list: () => [], forget: vi.fn(), remember: async () => { reached.resolve(); await gate.promise; return { id: 'n1' } } }
+    m.ctx.provide('agentMemory', memory as never)
+    const form = await m.vault.request({ agent, reason: 'one', items: [ask('A')] })
+    await reached.promise
+    expect(m.vault.waiting(agent)).toBe(true)
+    expect(m.vault.close(agent)).toEqual([])
+    gate.resolve()
+    expect(await form.outcome).toMatchObject({ kind: 'saved' })
+  })
+
+  it('remembers a form that its session was closed with, and reports it once', async () => {
+    const m = await mount()
+    const agent = await m.agent('/work')
+    patient(m)
+    const form = await m.vault.request({ agent, reason: 'one', items: [ask('A')] })
+    const other = await m.agent('/other')
+    await m.vault.request({ agent: other, reason: 'one', items: [ask('A')] })
+    agentEvents(m.ctx, agent).emit('agent/disposed', {})
+    expect(await form.outcome).toEqual({ kind: 'closed' })
+    expect(m.vault.waiting(other)).toBe(true)
+    expect(formEvents(agent)).toEqual([{ names: ['A'], open: true }])
+    expect(m.vault.takeLost(agent)).toEqual(['A'])
+    expect(m.vault.takeLost(agent)).toEqual([])
+  })
+
+  it('withdraws its forms when it unloads', async () => {
+    const m = await mount()
+    const agent = await m.agent('/work')
+    patient(m)
+    const form = await m.vault.request({ agent, reason: 'one', items: [ask('A')] })
+    await m.ctx.fiber.dispose()
+    expect(await form.outcome).toMatchObject({ kind: 'closed' })
   })
 })
 
@@ -212,9 +310,9 @@ describe('memory notes', () => {
     const m = await mount({ memory: new MemoryMediaPool() })
     const agent = await m.agent('/work')
     m.answer = typed({ A_KEY: 'fake-value-a', B_KEY: 'fake-value-b' })
-    await m.vault.request({ agent, reason: 'test', items: [ask('A_KEY'), ask('B_KEY', { scope: 'global' })] })
+    await ending(m, { agent, reason: 'test', items: [ask('A_KEY'), ask('B_KEY', { scope: 'global' })] })
     m.answer = typed({ C_KEY: 'fake-value-c' })
-    await m.vault.request({ agent, reason: 'test', items: [ask('C_KEY')] })
+    await ending(m, { agent, reason: 'test', items: [ask('C_KEY')] })
 
     const local = m.ctx.agentMemory.list('/work')
     expect(local).toHaveLength(1)
@@ -233,10 +331,10 @@ describe('memory notes', () => {
     const m = await mount({ memory: new MemoryMediaPool() })
     const agent = await m.agent('/work')
     m.answer = typed({ A_KEY: 'fake-value-a' })
-    await m.vault.request({ agent, reason: 'test', items: [ask('A_KEY')] })
+    await ending(m, { agent, reason: 'test', items: [ask('A_KEY')] })
     const drop = (): Promise<unknown> => m.ctx.agentMemory.forget('/work', m.ctx.agentMemory.list('/work')[0]?.id ?? '')
     await drop()
-    await m.vault.request({ agent, reason: 'again', items: [ask('A_KEY')] })
+    await ending(m, { agent, reason: 'again', items: [ask('A_KEY')] })
     expect(m.ctx.agentMemory.list('/work')).toHaveLength(1)
     await drop()
     expect(await m.vault.remove({ name: 'A_KEY', scope: 'workspace', workspace: '/work' })).toBe(true)
@@ -247,7 +345,7 @@ describe('memory notes', () => {
     const agent = await m.agent('/work')
     const names = Array.from({ length: 10 }, (_, index) => `KEY_${String(index)}`)
     m.answer = typed(Object.fromEntries(names.map(name => [name, `fake-value-${name}`])))
-    await m.vault.request({ agent, reason: 'test', items: names.map(name => ask(name, { purpose: 'p'.repeat(300) })) })
+    await ending(m, { agent, reason: 'test', items: names.map(name => ask(name, { purpose: 'p'.repeat(300) })) })
     expect(m.ctx.agentMemory.list('/work')[0]?.text).toMatch(/- and \d more; see envyclock_list$/)
   })
 
@@ -256,7 +354,7 @@ describe('memory notes', () => {
     const agent = await m.agent('/work')
     vi.spyOn(m.ctx.agentMemory, 'remember').mockRejectedValue(new Error('the notebook is full'))
     m.answer = typed({ A_KEY: 'fake-value-a' })
-    const outcome = await m.vault.request({ agent, reason: 'test', items: [ask('A_KEY')] })
+    const outcome = await ending(m, { agent, reason: 'test', items: [ask('A_KEY')] })
     expect(outcome).toMatchObject({ kind: 'saved', saved: [{ name: 'A_KEY' }], memoryProblem: 'the notebook is full' })
     expect(await m.vault.list(agent)).toHaveLength(1)
   })
@@ -295,7 +393,7 @@ describe('masking and the vault folder', () => {
     const m = await withTools()
     const agent = await m.agent('/work')
     m.answer = typed({ API_KEY: 'fake-value-1' })
-    await m.vault.request({ agent, reason: 'test', items: [ask('API_KEY')] })
+    await ending(m, { agent, reason: 'test', items: [ask('API_KEY')] })
     expect(await m.call({ text: 'got fake-value-1 back' })).toEqual({ isError: false, text: 'got [EnvyClock:API_KEY] back' })
     const failed = await m.call({ text: 'bad fake-value-1 here', fail: true })
     expect(failed.isError).toBe(true)
@@ -311,7 +409,7 @@ describe('masking and the vault folder', () => {
     const first = await withTools({ home: root })
     const second = await mount({ home: root })
     second.answer = typed({ API_KEY: 'fake-value-1' })
-    await second.vault.request({ agent: await second.agent('/elsewhere'), reason: 'test', items: [ask('API_KEY')] })
+    await ending(second, { agent: await second.agent('/elsewhere'), reason: 'test', items: [ask('API_KEY')] })
     expect((await first.call({ text: 'got fake-value-1 back' })).text).toBe('got [EnvyClock:API_KEY] back')
     const { readFileSync } = await import('node:fs')
     const stored = JSON.parse(readFileSync(join(root, VAULT_FOLDER, 'key.json'), 'utf8')) as { protection: string; key: string }
@@ -324,7 +422,7 @@ describe('masking and the vault folder', () => {
     const m = await withTools()
     const agent = await m.agent('/work')
     m.answer = typed({ API_KEY: 'fake-value-1' })
-    await m.vault.request({ agent, reason: 'test', items: [ask('API_KEY')] })
+    await ending(m, { agent, reason: 'test', items: [ask('API_KEY')] })
     const root = (m.vault as unknown as { vault: { folder: string } }).vault.folder
     writeFileSync(join(root, 'vault.json'), '{ damaged')
     const warn = vi.spyOn((m.vault as unknown as { ctx: Context }).ctx.logger, 'warn').mockImplementation(() => {})

@@ -1054,11 +1054,29 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['{EnvyClockError} code `NOT_STORED` naming every missing value.'],
       },
       {
-        signature: 'async request(request: EnvyClockRequest): Promise<EnvyClockOutcome>',
-        description: 'Show the form, store what the user typed, and note the names in memory.',
+        signature: 'async request(request: EnvyClockRequest): Promise<EnvyClockForm>',
+        description: 'Show a form and return while the user fills it in. The values are stored and their names noted in memory when the user submits it. An agent\'s forms appear one after the other.',
         parameters: [{ name: 'request', description: 'the asking agent, its reason, and the fields.' }],
-        returns: 'what was stored, or that the user declined.',
-        throws: ['{EnvyClockError} when the request is malformed or nobody can answer it.'],
+        returns: 'the open form, with the way it ends.',
+        throws: ['{EnvyClockError} when the request is malformed, repeats an open form, or nobody can answer it.'],
+      },
+      {
+        signature: 'waiting(agent: Agent): boolean',
+        description: 'Whether an agent waits for the user to answer a form.',
+        parameters: [{ name: 'agent', description: 'the asking agent.' }],
+        returns: 'whether any of its forms has not ended.',
+      },
+      {
+        signature: 'close(agent: Agent): (readonly string[])[]',
+        description: 'Close the forms of an agent that the user has not answered. Nothing they typed is stored.',
+        parameters: [{ name: 'agent', description: 'the asking agent.' }],
+        returns: 'the names each closed form asked for.',
+      },
+      {
+        signature: 'takeLost(agent: Agent): string[]',
+        description: 'Find the forms an earlier process left open in this session, and mark them ended.',
+        parameters: [{ name: 'agent', description: 'an agent whose session was just opened.' }],
+        returns: 'the names asked for and never answered.',
       },
       {
         signature: 'async remove(place: Pick<EnvyClockEntryInfo, \'name\' | \'scope\' | \'workspace\'>): Promise<boolean>',
@@ -4920,8 +4938,12 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EnvyClockEntryInfo {\n    name: string;\n    scope: EnvyClockScope;\n    workspace?: string;\n    label: string;\n    purpose: string;\n    hosts: string[];\n    commands: EnvyClockCommandUse;\n    createdAt: string;\n    updatedAt: string;\n}',
   },
   {
+    name: 'EnvyClockForm',
+    declaration: 'export interface EnvyClockForm {\n    readonly names: readonly string[];\n    readonly outcome: Promise<EnvyClockOutcome>;\n}',
+  },
+  {
     name: 'EnvyClockOutcome',
-    declaration: 'export type EnvyClockOutcome = {\n    readonly kind: \'declined\';\n} | {\n    readonly kind: \'saved\';\n    readonly saved: readonly EnvyClockEntryInfo[];\n    readonly skipped: readonly string[];\n    readonly memoryProblem?: string;\n};',
+    declaration: 'export type EnvyClockOutcome = {\n    readonly kind: \'declined\';\n} | {\n    readonly kind: \'closed\';\n} | {\n    readonly kind: \'failed\';\n    readonly message: string;\n    readonly answered: boolean;\n} | {\n    readonly kind: \'saved\';\n    readonly saved: readonly EnvyClockEntryInfo[];\n    readonly skipped: readonly string[];\n    readonly memoryProblem?: string;\n};',
   },
   {
     name: 'EnvyClockProtection',
@@ -4929,7 +4951,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'EnvyClockRequest',
-    declaration: 'export interface EnvyClockRequest {\n    readonly agent: Agent;\n    readonly reason: string;\n    readonly items: readonly EnvyClockAsk[];\n    readonly signal?: AbortSignal;\n}',
+    declaration: 'export interface EnvyClockRequest {\n    readonly agent: Agent;\n    readonly reason: string;\n    readonly items: readonly EnvyClockAsk[];\n}',
   },
   {
     name: 'EnvyClockRequestEvent',

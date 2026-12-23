@@ -432,6 +432,22 @@ Types: [ToolCallId](subsystems/core.md)
 
 Source: [`packages/fs/tool-present/src/types.ts:15`](../packages/fs/tool-present/src/types.ts)
 
+### `envyclock/*`
+
+<a id="envyclockform--log-only"></a>
+
+#### `envyclock/form` — log-only
+
+```ts persistence-catalog
+/**
+ * One change in the forms waiting for the user. Log-only: a session reopened
+ * after a restart learns from it which forms are gone. It holds no value.
+ */
+'envyclock/form': EnvyClockFormRecord
+```
+
+Source: [`packages/credentials/envyclock/src/types.ts:109`](../packages/credentials/envyclock/src/types.ts)
+
 ### `feedback/*`
 
 <a id="feedbackmessage-delete--log-only"></a>

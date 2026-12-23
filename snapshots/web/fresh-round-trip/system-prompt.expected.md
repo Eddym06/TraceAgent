@@ -117,7 +117,7 @@ Check the [exit code: N] marker on every bash result; investigate failures befor
 
 ## EnvyClock
 EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.
-- When a task needs such a value, call envyclock_request: the user gets a form and you get the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.
+- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.
 - Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.
 - Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.
 - Results show [EnvyClock:NAME] where a value was hidden; never write that text into a file, and never try to print, encode, copy, or save a value.

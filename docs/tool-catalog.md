@@ -4703,7 +4703,7 @@ Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credent
 
 ### `envyclock_request`
 
-Ask the user for API keys, passwords, tokens, or other personal values through a private form. You receive the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.
+Ask the user for API keys, passwords, tokens, or other personal values through a private form. It returns at once: go on with the work that does not need the values, and a message tells you the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.
 
 ```json
 {

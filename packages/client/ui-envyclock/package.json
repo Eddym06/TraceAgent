@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-client-ui-envyclock",
-  "description": "Web EnvyClock form that takes over the composer, and the Settings section that lists stored values",
+  "description": "Web EnvyClock form above the composer, and the Settings section that lists stored values",
   "version": "0.1.10",
   "publishConfig": {
     "access": "public"
@@ -52,6 +52,7 @@
     "@eddym06/traceagent-api-remotes": "workspace:^",
     "@eddym06/traceagent-api-session-controller": "workspace:^",
     "@eddym06/traceagent-client-locale": "workspace:^",
+    "@eddym06/traceagent-client-store": "workspace:^",
     "@eddym06/traceagent-client-ui-conversation": "workspace:^",
     "@eddym06/traceagent-client-ui-primitives": "workspace:^",
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
