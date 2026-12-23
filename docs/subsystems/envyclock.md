@@ -98,9 +98,13 @@ interface EnvyClockFormRecord {
 }
 ```
 
+## `.env` files
+
+The secrets of a workspace's `.env` files are hidden like the vault's, and `ctx.fs` shows the files with labels through a [text view](filesystem.md#text-views). `checkEnvFiles()` reports what is wrong in them. `open()` also finds their values, with every use asked about. The [package README](../../packages/credentials/envyclock/README.md#env-files) says what is hidden and what is not.
+
 ## Errors
 
-`EnvyClockError` extends `HarnessError`. Its message names values and never contains one. Codes are `INVALID_REQUEST`, `NO_FORM`, `DELEGATED_CALLER`, `NOT_STORED`, and `VALUE_TOO_SHORT`.
+`EnvyClockError` extends `HarnessError`. Its message names values and never contains one. Codes are `INVALID_REQUEST`, `NO_FORM`, `DELEGATED_CALLER`, `NOT_STORED`, `VALUE_TOO_SHORT`, `NOT_ALLOWED`, and `FILE_IN_GIT`.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -171,6 +175,13 @@ close(agent: Agent): (readonly string[])[]
  * @returns the names asked for and never answered.
  */
 takeLost(agent: Agent): string[]
+
+/**
+ * Check the `.env` files of an agent's workspace without showing a value.
+ * @param agent - the agent whose workspace applies.
+ * @returns each file with its findings, and whether Git leaves it out.
+ */
+async checkEnvFiles(agent: Agent): Promise<EnvyClockFileCheck[]>
 
 /**
  * Delete one value.

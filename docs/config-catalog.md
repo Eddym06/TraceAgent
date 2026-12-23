@@ -841,7 +841,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/credentials/envyclock/src/index.ts:59`](../packages/credentials/envyclock/src/index.ts)
+Source: [`packages/credentials/envyclock/src/index.ts:66`](../packages/credentials/envyclock/src/index.ts)
 
 <a id="eddym06traceagent-execution-safety"></a>
 
@@ -3746,7 +3746,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/credentials/tool-envyclock/src/index.ts:30`](../packages/credentials/tool-envyclock/src/index.ts)
+Source: [`packages/credentials/tool-envyclock/src/index.ts:32`](../packages/credentials/tool-envyclock/src/index.ts)
 
 <a id="eddym06traceagent-tool-fs"></a>
 

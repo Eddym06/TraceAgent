@@ -1258,6 +1258,11 @@
     },
     {
       "doc": "docs/subsystems/filesystem.md",
+      "symbol": "FsTextView",
+      "source": "packages/fs/fs/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/filesystem.md",
       "symbol": "FsErrorCode",
       "source": "packages/fs/fs/src/types.ts"
     },

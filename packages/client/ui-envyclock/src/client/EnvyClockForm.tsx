@@ -38,6 +38,8 @@ function ValueField({ item, value, problem, minLength, onChange, t }: {
   const id = useId()
   const lines = value.split('\n').length
   const grant = grantOf(item, t)
+  const reported = value === '' ? item.problem : undefined
+  const message = problem === undefined ? reported : t(problem, { count: String(minLength) })
 
   // A single-line field drops line breaks, which would corrupt a private key or a service-account file.
   const paste = (event: ClipboardEvent<HTMLInputElement>): void => {
@@ -58,7 +60,7 @@ function ValueField({ item, value, problem, minLength, onChange, t }: {
         </span>
       </div>
       <div className={css.fieldMain}>
-        <div className={clsx(css.inputRow, problem !== undefined && css.inputRowInvalid)}>
+        <div className={clsx(css.inputRow, message !== undefined && css.inputRowInvalid)}>
           {lines > 1
             ? (
               <>
@@ -76,7 +78,7 @@ function ValueField({ item, value, problem, minLength, onChange, t }: {
                   title={item.purpose}
                   placeholder={t(item.stored ? 'placeholderStored' : 'placeholder')}
                   aria-describedby={`${id}-grant ${id}-problem`}
-                  aria-invalid={problem !== undefined}
+                  aria-invalid={message !== undefined}
                   autoComplete="off"
                   autoCapitalize="off"
                   autoCorrect="off"
@@ -94,9 +96,7 @@ function ValueField({ item, value, problem, minLength, onChange, t }: {
               </>
             )}
         </div>
-        <p className={css.problem} id={`${id}-problem`} role="status">
-          {problem === undefined ? null : t(problem, { count: String(minLength) })}
-        </p>
+        <p className={css.problem} id={`${id}-problem`} role="status">{message}</p>
         <p className={css.grant} id={`${id}-grant`}>{grant}</p>
       </div>
     </div>

@@ -10,7 +10,7 @@ import { FiberState } from '@eddym06/cordis'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
-import type { EnvyClockEntryInfo, EnvyClockOutcome } from '@eddym06/traceagent-envyclock'
+import type { EnvyClockEntryInfo, EnvyClockFileCheck, EnvyClockOutcome } from '@eddym06/traceagent-envyclock'
 import { boundContextSummary, createUserMessage } from '@eddym06/traceagent-llm'
 import type { TextBlock } from '@eddym06/traceagent-llm'
 import type { UserMessage } from '@eddym06/traceagent-session'
@@ -22,6 +22,8 @@ import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-user-approval'
 import { planRequest, sendRequest } from './http.ts'
+import type { HttpAnswer, HttpPlan } from './http.ts'
+import { meaningOf, SERVICE_IDS, serviceTest, verdictOf } from './services.ts'
 
 export const name = 'tool-envyclock'
 export const inject = ['tools', 'systemPrompt', 'envyclock', 'shellEnv']
@@ -44,10 +46,12 @@ export const Config: z<Config> = z.object({
 
 const SECTION = `## EnvyClock\n${[
   'EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.',
-  '- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.',
+  '- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat.',
   '- Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.',
   '- Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.',
-  '- Results show [EnvyClock:NAME] where a value was hidden; never write that text into a file, and never try to print, encode, copy, or save a value.',
+  '- Results show [EnvyClock:NAME] where a value was hidden. Never try to print, encode, copy, or save a value.',
+  '- In .env files the same labels stand for the secret values. Read and edit those files with the file tools: rename, move, or remove lines freely and keep each label exactly as it is, because the real value is written in its place. A label works only as the value of NAME= in a .env file. Create such a file only when the project reads one, and make sure Git ignores it.',
+  '- When a key fails or a .env file looks wrong, call envyclock_env_check, which names the problem without showing the value, then envyclock_test, which asks the service. Fix what you can with an edit; when the value itself is wrong, call envyclock_request with the same name and say in problem what is wrong with it.',
   '- If a service rejects a value, call envyclock_request with the same name so the user can replace it.',
 ].join('\n')}`
 
@@ -70,6 +74,23 @@ function infoLine(info: EnvyClockEntryInfo): string {
   const reach = info.hosts.length === 0 ? 'no hosts approved for envyclock_http' : `envyclock_http may send it to ${listed(info.hosts)}`
   const commands = info.commands === 'allow' ? 'commands may use it without asking' : 'the user is asked before a command uses it'
   return `- ${info.name} (${info.scope}): ${info.label}. ${info.purpose} [${reach}; ${commands}; updated ${info.updatedAt.slice(0, 10)}]`
+}
+
+/** One finding, with the way to put it right. */
+function problemLine(problem: EnvyClockFileCheck['problems'][number]): string {
+  const place = problem.line === 0 ? problem.variable : `${problem.variable} (line ${String(problem.line)})`
+  const remedy = problem.repair !== undefined
+    ? `; write ${problem.repair} in place of its label to repair it`
+    : problem.remedy === 'user' ? '; only the user has the right value' : ''
+  return `${place}: ${problem.problem}${remedy}`
+}
+
+function checkText({ file, leftOutOfGit, problems }: { file: string; leftOutOfGit: boolean; problems: readonly string[] }): string {
+  const lines = [
+    ...leftOutOfGit ? [] : ['Git would commit this file; add it to .gitignore, and if it was already committed, the user should replace its keys'],
+    ...problems,
+  ]
+  return lines.length === 0 ? `${file}: nothing wrong` : [`${file}:`, ...lines.map(line => `- ${line}`)].join('\n')
 }
 
 /** What the agent is told when the user, or a failure, ended a form. */
@@ -169,6 +190,18 @@ export function apply(ctx: Context, config: Config = {}): void {
       : 'this use of the stored value needs the user\'s approval, and nobody answered')
   }
 
+  /** Send a request whose failure, which may quote the filled-in address, is told without a value. */
+  const send = async (plan: HttpPlan, values: ReadonlyMap<string, string>, signal: AbortSignal, timeoutMs: number): Promise<HttpAnswer> => {
+    const timeout = AbortSignal.timeout(timeoutMs)
+    try {
+      return await sendRequest(plan, values, { maxBytes: settings.maxResponseBytes, signal: AbortSignal.any([signal, timeout]) })
+    } catch (error) {
+      if (timeout.aborted) throw new Error(`${plan.host} did not answer in time`)
+      const cause = (error as Error).cause
+      throw new Error(ctx.envyclock.mask(`the request to ${plan.host} failed: ${cause instanceof Error ? cause.message : (error as Error).message}`))
+    }
+  }
+
   ctx.tools.register(defineTool({
     name: 'envyclock_request',
     description: 'Ask the user for API keys, passwords, tokens, or other personal values through a private form. '
@@ -189,6 +222,7 @@ export function apply(ctx: Context, config: Config = {}): void {
             hosts: { type: 'array', items: { type: 'string' }, description: 'Hosts envyclock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to.' },
             scope: { type: 'string', enum: ['workspace', 'global'], description: 'workspace (default): only this project. global: every project, for a personal account key.' },
             optional: { type: 'boolean', description: 'Whether the user may leave it empty.' },
+            problem: { type: 'string', description: 'What is wrong with the value there is now, in the user\'s language, such as "Le falta 1 carácter". Shown on the field.' },
           },
         },
       },
@@ -220,6 +254,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           scope: value.scope ?? 'workspace',
           hosts: value.hosts ?? [],
           optional: value.optional ?? false,
+          ...value.problem === undefined ? {} : { problem: value.problem },
         })),
       })
       void outcome.then((ending) => { report(agent, names, ending) })
@@ -375,19 +410,70 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (unapproved.length > 0) {
         await confirm(exec, agent, { reason: `EnvyClock: send ${listed(unapproved)} to ${plan.host}`, reasonCode: 'envyclock.host' })
       }
-      const timeout = AbortSignal.timeout(args.timeoutMs ?? settings.requestTimeoutMs)
-      try {
-        const answer = await sendRequest(plan, new Map(entries.map(entry => [entry.info.name, entry.value])), {
-          maxBytes: settings.maxResponseBytes,
-          signal: AbortSignal.any([exec.signal, timeout]),
-        })
-        return { ...answer, headers: answer.headers.map(header => ({ ...header })) }
-      } catch (error) {
-        if (timeout.aborted) throw new Error(`${plan.host} did not answer in time`)
-        const cause = (error as Error).cause
-        // The platform's message may quote the filled-in address.
-        throw new Error(ctx.envyclock.mask(`the request to ${plan.host} failed: ${cause instanceof Error ? cause.message : (error as Error).message}`))
+      const values = new Map(entries.map(entry => [entry.info.name, entry.value]))
+      const answer = await send(plan, values, exec.signal, args.timeoutMs ?? settings.requestTimeoutMs)
+      return { ...answer, headers: answer.headers.map(header => ({ ...header })) }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'envyclock_env_check',
+    description: 'Check the .env files of the project without showing a value: spaces and quotes that slipped in, missing or extra characters, '
+      + 'a key of another service, two keys swapped, repeated, empty, or missing variables, and whether Git leaves the file out.',
+    parameters: {},
+    output: {
+      schema: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            file: { type: 'string', required: true },
+            leftOutOfGit: { type: 'boolean', required: true },
+            problems: { type: 'array', required: true, items: { type: 'string' } },
+          },
+        },
+      },
+      render: (_args, files) => [{ type: 'text', text: files.length === 0 ? 'The project has no .env file.' : files.map(checkText).join('\n\n') }],
+    },
+    async execute(_args, exec) {
+      return (await ctx.envyclock.checkEnvFiles(requireAgent(exec))).map(file => ({
+        file: file.name, leftOutOfGit: file.leftOutOfGit, problems: file.problems.map(problemLine),
+      }))
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'envyclock_test',
+    description: 'Ask a service whether it accepts a stored key or one of a .env file, with a request that only reads and costs nothing. '
+      + 'It tells an expired, a revoked, a mistyped, and a limited key apart. The user is asked first unless they approved the service for the value.',
+    parameters: {
+      name: { type: 'string', required: true, description: 'Name of the value: the text after "EnvyClock:" in its label.' },
+      service: { type: 'string', enum: [...SERVICE_IDS], description: 'The service, when the name does not tell.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          service: { type: 'string', required: true },
+          verdict: { type: 'string', required: true, enum: ['works', 'expired', 'revoked', 'rejected', 'no-permission', 'limit', 'unclear'] },
+          status: { type: 'integer', required: true },
+        },
+      },
+      render: (args, value) => [{ type: 'text', text: `${args.name} at ${value.service} (HTTP ${String(value.status)}): ${meaningOf(value.verdict)}` }],
+    },
+    async execute(args, exec) {
+      const agent = requireAgent(exec)
+      const { id, template } = serviceTest(args.name, args.service)
+      const plan = planRequest(template)
+      const entries = await ctx.envyclock.open(agent, [args.name])
+      if (entries.some(entry => !entry.info.hosts.includes(plan.host))) {
+        await confirm(exec, agent, { reason: `EnvyClock: test ${args.name} with ${plan.host}`, reasonCode: 'envyclock.test' })
       }
+      // The answer's body describes the user's account, so only what it says about the key goes on.
+      const answer = await send(plan, new Map(entries.map(entry => ['KEY', entry.value])), exec.signal, settings.requestTimeoutMs)
+      return { service: id, verdict: verdictOf(answer), status: answer.status }
     },
   }))
 

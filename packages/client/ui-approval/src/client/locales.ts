@@ -44,6 +44,8 @@ export const en = {
   'reason.envyclockCommand': 'This command wants to use {names}, saved in EnvyClock. The program receives the value and could show it or send it somewhere: check the command.',
   'reason.envyclockHost': 'Send {names}, saved in EnvyClock, to {host}? You have not approved that site for this value.',
   'reason.envyclockForget': 'Delete {names} from EnvyClock for good?',
+  'reason.envyclockTest': 'Test {names} with {host}? The key is sent there to see whether the service accepts it. The test only reads and costs nothing.',
+  'reason.envyclockFile': 'Write {names} into {host}? The file then holds the real value, and any program that reads the file gets it.',
 } satisfies Record<string, string>
 
 /** Spanish dictionary, checked complete against the English key set. */
@@ -87,4 +89,6 @@ export const es: Record<keyof typeof en, string> = {
   'reason.envyclockCommand': 'Este comando quiere usar {names}, guardado en EnvyClock. El programa recibe el valor y podría mostrarlo o enviarlo a otro sitio: revisa el comando.',
   'reason.envyclockHost': '¿Enviar {names}, guardado en EnvyClock, a {host}? No has aprobado ese sitio para este dato.',
   'reason.envyclockForget': '¿Eliminar {names} de EnvyClock para siempre?',
+  'reason.envyclockTest': '¿Probar {names} con {host}? La clave se envía a ese sitio para ver si la acepta. La prueba solo lee y no cuesta nada.',
+  'reason.envyclockFile': '¿Escribir {names} en {host}? El archivo tendrá el valor real, y cualquier programa que lo lea podrá verlo.',
 }

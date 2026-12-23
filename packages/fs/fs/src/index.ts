@@ -22,6 +22,7 @@ import type {
   FsPathInfo,
   FsObservation,
   FsTarget,
+  FsTextView,
   FsVersion,
   FsWriteIntent,
   FsWriteOutcome,
@@ -44,6 +45,7 @@ export type {
   FsMutationKind,
   FsObservation,
   FsPathInfo,
+  FsTextView,
   FsTarget,
   FsWriteIntent,
   FsWriteOutcome,
@@ -113,8 +115,34 @@ declare module '@eddym06/cordis' {
  * without changing the unguarded provider contract.
  */
 export abstract class FileSystem extends Service {
+  private currentTextView: FsTextView | undefined
+
   constructor(ctx: Context) {
     super(ctx, 'fs')
+  }
+
+  /**
+   * Show some files to text operations in another spelling than the stored one.
+   * It applies to `readText`, `streamText`, `editText`, and `writeText`; byte
+   * operations keep the stored content, so copies, moves, and rollbacks are exact.
+   * One view exists at a time.
+   * @param view - which files it covers, and both directions.
+   * @returns removes the view.
+   */
+  setTextView(view: FsTextView): () => void {
+    if (this.currentTextView !== undefined) throw new Error('fs: a text view is already set')
+    this.currentTextView = view
+    return () => { this.currentTextView = undefined }
+  }
+
+  /**
+   * The view that covers one file. What a covered file shows may change while
+   * its version stays the same, so its text must not be cached by version.
+   * @param target - the resolved file.
+   * @returns the view, or undefined when the file is shown as stored.
+   */
+  textViewOf(target: FsTarget): FsTextView | undefined {
+    return this.currentTextView?.covers(target) === true ? this.currentTextView : undefined
   }
 
   /**

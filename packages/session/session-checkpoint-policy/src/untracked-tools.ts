@@ -102,6 +102,8 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   envyclock_list: 'read-only',
   envyclock_forget: 'read-only',
   envyclock_http: 'read-only',
+  envyclock_env_check: 'read-only',
+  envyclock_test: 'read-only',
   // Command interpreters and terminals run in their own process tree.
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,

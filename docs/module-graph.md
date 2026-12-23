@@ -1177,12 +1177,14 @@ flowchart TD
   pkg_envyclock --> pkg_agent
   pkg_envyclock --> pkg_agent_memory
   pkg_envyclock --> pkg_atomic_write
+  pkg_envyclock --> pkg_fs
   pkg_envyclock --> pkg_home_paths
   pkg_envyclock --> pkg_llm
   pkg_envyclock --> pkg_scope
   pkg_envyclock --> pkg_session
   pkg_envyclock --> pkg_session_projection
   pkg_envyclock --> pkg_tools
+  pkg_envyclock --> pkg_user_approval
   pkg_envyclock --> pkg_util_values
   pkg_tool_cordis --> pkg_agent
   pkg_tool_cordis --> pkg_cordis_host_runner
@@ -1766,7 +1768,7 @@ flowchart TD
 | [`tool-audio`](../packages/audio/tool-audio) | `audio` | [`audio`](../packages/audio/audio), [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tool-browser`](../packages/browser/tool-browser), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`web-app`](../packages/bundle/web-app) | `bundle` | [`shell-env`](../packages/shell/shell-env), [`system-prompt`](../packages/core/system-prompt) |
 | [`compaction-tool-result-pruner`](../packages/compaction/compaction-tool-result-pruner) | `compaction` | [`compaction`](../packages/compaction/compaction), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`token-meter`](../packages/llm/token-meter) |
-| [`envyclock`](../packages/credentials/envyclock) | `credentials` | [`agent`](../packages/core/agent), [`agent-memory`](../packages/memory/agent-memory), [`atomic-write`](../packages/util/atomic-write), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools), [`util-values`](../packages/util/values) |
+| [`envyclock`](../packages/credentials/envyclock) | `credentials` | [`agent`](../packages/core/agent), [`agent-memory`](../packages/memory/agent-memory), [`atomic-write`](../packages/util/atomic-write), [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`util-values`](../packages/util/values) |
 | [`tool-cordis`](../packages/extensions/tool-cordis) | `extensions` | [`agent`](../packages/core/agent), [`cordis-host-runner`](../packages/extensions/cordis-host-runner), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`host-agent-memory-manager`](../packages/host/agent-memory-manager) | `host` | [`agent-memory`](../packages/memory/agent-memory), [`typert-protocol`](../packages/typert/protocol), [`workspace`](../packages/workspace/workspace) |
 | [`host-plugin-inventory`](../packages/host/plugin-inventory) | `host` | [`agent-presets`](../packages/preset/agent-presets), [`brand`](../packages/util/brand), [`typert-protocol`](../packages/typert/protocol) |

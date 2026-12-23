@@ -57,6 +57,8 @@ export interface EnvyClockRequestItem {
   newHosts: string[]
   /** Whether the user may leave the field empty and still submit. */
   optional: boolean
+  /** What is wrong with the value there is now, shown on the field until the user types. */
+  problem?: string
   /** Whether a value is stored under this name; leaving the field empty then keeps it. */
   stored: boolean
   /** Whether commands may already receive the stored value without a question. */

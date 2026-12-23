@@ -595,6 +595,8 @@
           - snapshot_review
           - env_doctor
           - envyclock_list
+          - envyclock_env_check
+          - envyclock_test
           - envyclock_forget
           # Advanced tool-browser actions (core browse/observe/click/type/scroll stay hot).
           - browser_select

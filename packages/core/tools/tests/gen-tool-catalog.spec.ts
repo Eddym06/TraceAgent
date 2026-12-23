@@ -34,7 +34,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'ci_doctor', 'codemod', 'copy_file', 'cordis_define', 'cordis_inspect_list',
       'cordis_inspect_query', 'cordis_inspect_self', 'cordis_run', 'cordis_stop',
       'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'env_doctor',
-      'envyclock_forget', 'envyclock_http', 'envyclock_list', 'envyclock_request', 'envyclock_run', 'file_info', 'get_goal', 'glob', 'grep',
+      'envyclock_env_check', 'envyclock_forget', 'envyclock_http', 'envyclock_list', 'envyclock_request', 'envyclock_run', 'envyclock_test', 'file_info', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
       'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_code_action', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'migrate_check', 'move_file',
       'multi_file_edit', 'patch', 'perf_profile', 'ports', 'ports', 'present', 'probe', 'profile_update', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
