@@ -25,8 +25,13 @@ function show(items: EnvyClockRequestItem[], overrides: Partial<FormRequest> = {
   const pending = new PendingForm('s1' as SessionId, { reason: 'To test the service.', items, protection: 'key-file', minLength: 6, ...overrides })
   const answers: EnvyClockAnswer[] = []
   void pending.result.then(answer => answers.push(answer))
-  render(<EnvyClockForm {...({ matched: pending, t } as unknown as EnvyClockFormProps)} />)
+  mount(pending)
   return { pending, answers }
+}
+
+function mount(pending: PendingForm | undefined): void {
+  const useOpenForm = (select: (form: PendingForm | undefined) => unknown): unknown => select(pending)
+  render(<EnvyClockForm {...({ useOpenForm, t } as unknown as EnvyClockFormProps)} />)
 }
 
 const field = (label = 'API key'): HTMLInputElement => screen.getByLabelText(label)
@@ -45,30 +50,51 @@ describe('EnvyClockForm', () => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) expect(holes(es[key])).toEqual(holes(en[key]))
   })
 
-  it('says what is asked, why, and where each value may go', () => {
+  it('shows nothing without a request', () => {
+    mount(undefined)
+    expect(document.querySelector('form')).toBeNull()
+  })
+
+  it('keeps to the names, the fields, and what saving newly allows', () => {
     show([
       item({ hosts: ['api.example.com'], newHosts: ['api.example.com'], scope: 'global' }),
       item({ name: 'PASSWORD', label: 'Password', optional: true }),
-      item({ name: 'OLD', label: 'Old', stored: true, hosts: ['old.example.com', 'new.example.com'], newHosts: ['new.example.com'] }),
+      item({
+        name: 'OLD', label: 'Old', stored: true, scope: 'global', hosts: ['old.example.com', 'new.example.com'], newHosts: ['new.example.com'],
+      }),
     ])
-    expect(screen.getByRole('heading').textContent).toBe('TraceAgent needs 3 values from you')
+    expect(screen.getByRole('heading').textContent).toBe('EnvyClock: 3 values the agent needs')
     expect(screen.getByText('To test the service.')).toBeTruthy()
-    expect(screen.getByText('api.example.com')).toBeTruthy()
-    expect(screen.getByText(en.scopeGlobal)).toBeTruthy()
-    expect(screen.getByText(en.noHosts)).toBeTruthy()
+    expect(screen.getByText(`It can be sent to api.example.com · ${en.scopeGlobal}`)).toBeTruthy()
+    // Only a host added to a stored value is news; what it could already do is behind Details.
+    expect(screen.getByText('New: it can also be sent to new.example.com')).toBeTruthy()
     expect(screen.getByText(en.optional)).toBeTruthy()
     expect(screen.getByText(en.stored)).toBeTruthy()
-    // Only a host added to a stored value is news; every host of a first request is.
-    expect(screen.getAllByText(en.hostNew)).toHaveLength(1)
     expect(field('Old').placeholder).toBe(en.placeholderStored)
+    expect(screen.queryByText(en.protectionFile)).toBeNull()
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('has the purpose, the whole reach, and the protection behind Details', () => {
+    show([
+      item({ hosts: ['api.example.com'], newHosts: [], stored: true }),
+      item({ name: 'PASSWORD', label: 'Password', scope: 'global' }),
+    ])
+    press(en.details)
+    expect(screen.getByText(/^Opens the service\. Only in this project\. It can be sent to api\.example\.com\.$/)).toBeTruthy()
+    expect(screen.getByText(`Opens the service. ${en.scopeGlobal}. ${en.noHosts}`)).toBeTruthy()
     expect(screen.getByText(en.protectionFile)).toBeTruthy()
+    press(en.detailsHide)
+    expect(screen.queryByText(en.protectionFile)).toBeNull()
   })
 
   it('hides what is typed, shows it on request, and keeps it from the browser\'s helpers', () => {
     show([item()], { protection: 'windows-account' })
     expect(screen.getByRole('heading').textContent).toBe(en.titleOne)
+    press(en.details)
     expect(screen.getByText(en.protectionWindows)).toBeTruthy()
-    expect(document.activeElement).toBe(field())
+    // The user may be writing a message when the form appears.
+    expect(document.activeElement).toBe(document.body)
     expect(field().type).toBe('password')
     expect(field().getAttribute('spellcheck')).toBe('false')
     expect(field().autocomplete).toBe('off')
@@ -83,7 +109,11 @@ describe('EnvyClockForm', () => {
   it('answers with the typed values and the choice about commands', async () => {
     const { answers } = show([item(), item({ name: 'EXTRA', label: 'Extra', optional: true })])
     type('fake-value')
+    expect(screen.queryByText(en.grantCommands)).toBeNull()
+    press(en.details)
     fireEvent.click(screen.getByRole('switch', { name: en.commands }))
+    press(en.detailsHide)
+    expect(screen.getByText(en.grantCommands)).toBeTruthy()
     press(en.save)
     await Promise.resolve()
     expect(answers).toEqual([{
@@ -93,6 +123,8 @@ describe('EnvyClockForm', () => {
 
   it('starts from the choice already made for stored values, and lets the user take it back', async () => {
     const { answers } = show([item({ stored: true, commands: 'allow' })])
+    expect(screen.getByText(en.grantCommands)).toBeTruthy()
+    press(en.details)
     const toggle = screen.getByRole('switch', { name: en.commands })
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(toggle)
@@ -139,6 +171,18 @@ describe('EnvyClockForm', () => {
     expect(screen.queryByLabelText('API key')).toBeNull()
     press(en.maximize)
     expect(field().value).toBe('fake-value')
+  })
+
+  it('keeps what was typed while the user visits another session, and drops it with the answer', async () => {
+    const { pending, answers } = show([item()])
+    type('fake-value')
+    cleanup()
+    mount(pending)
+    expect(field().value).toBe('fake-value')
+    press(en.save)
+    await Promise.resolve()
+    expect(answers).toHaveLength(1)
+    expect(pending.draft.values).toEqual({})
   })
 
   it('declines', async () => {

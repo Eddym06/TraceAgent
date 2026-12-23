@@ -50,6 +50,10 @@ The generated [configuration catalog](../../../docs/config-catalog.md#eddym06tra
 
 A session that turns approval questions off refuses these uses instead of allowing them.
 
+### While a form is open
+
+The agent is not stopped: it finishes what does not need the values and ends its turn. Saving or declining the form opens the next turn, or reaches the running one. A message from the user closes the form without saving anything, and the agent learns so together with the message. A form that a restart ended is reported when the session opens again.
+
 ### Which of the two to use
 
 `envyclock_http` is the narrower one: TraceAgent sends the request itself, over https or to this computer, does not follow redirects, and leaves cookies out of the answer, so the value reaches only the approved host. `envyclock_run` is for programs that need the value, such as a test suite or a command-line client. Such a program replaces a `.env` file: it reads the variable from its environment.
@@ -66,7 +70,7 @@ A session that turns approval questions off refuses these uses instead of allowi
 
 | File | Role |
 |---|---|
-| [`src/index.ts`](src/index.ts) | The tools, their consent questions, and the guidance section |
+| [`src/index.ts`](src/index.ts) | The tools, their consent questions, the notices about forms, and the guidance section |
 | [`src/http.ts`](src/http.ts) | Request planning, filling in values, and reading the answer |
 
 </details>
@@ -96,7 +100,7 @@ One guidance section at the shell tool's order.
 ```markdown
 ## EnvyClock
 EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.
-- When a task needs such a value, call envyclock_request: the user gets a form and you get the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.
+- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.
 - Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.
 - Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.
 - Results show [EnvyClock:NAME] where a value was hidden; never write that text into a file, and never try to print, encode, copy, or save a value.
@@ -110,6 +114,20 @@ Fixed cost while the package is mounted.
 #### KV Cache effect
 
 Prefix-stable; the section text does not change between turns.
+
+### Form notices
+
+#### What the model sees
+
+One user-role notice per form that ends, with the names it asked for: saved, declined, failed, closed by a message, or lost in a restart. It never holds a value.
+
+#### Token effect
+
+One or two sentences per form.
+
+#### KV Cache effect
+
+Appended to the history; earlier messages do not change.
 
 ### Tool schemas
 

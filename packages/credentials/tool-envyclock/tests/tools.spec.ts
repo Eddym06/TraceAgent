@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ToolCallId } from '@eddym06/traceagent-llm'
+import { agentEvents } from '@eddym06/traceagent-agent'
+import { createUserMessage, ToolCallId } from '@eddym06/traceagent-llm'
 import { textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { mountHarness, typing } from './harness.ts'
 import type { Harness } from './harness.ts'
@@ -32,25 +33,80 @@ function form(...names: string[]): readonly [string, Record<string, unknown>] {
 }
 
 describe('envyclock_request', () => {
-  it('says what was saved and what was left empty', async () => {
+  it('lets the agent go on and wakes it with what was saved and what was left empty', async () => {
     const harness = await run([form('A_KEY', 'B_KEY')], (h) => { h.user.form = typing({ A_KEY: SECRET }) })
-    expect(harness.result('envyclock_request')).toBe(
-      'Saved in EnvyClock: A_KEY. Use them with envyclock_run or envyclock_http.\nLeft empty by the user: B_KEY.',
-    )
+    expect(harness.result('envyclock_request')).toMatch(/^The user now has a form for A_KEY, B_KEY\. Go on/)
+    expect(harness.notices()).toEqual([
+      'The user saved A_KEY in EnvyClock. Use it with envyclock_run or envyclock_http, and go on with the work that needed it.\nLeft empty by the user: B_KEY.',
+    ])
+    expect(harness.agent.session.snapshotEvents().filter(event => event.type === 'turn/start')).toHaveLength(2)
+  })
+
+  it('tells an agent that is still working in its next step, without another turn', async () => {
+    const harness = await mountHarness([
+      toolCallResponse('c1', ...form('A_KEY')), toolCallResponse('c2', 'bash', { command: 'sleep 0.3', description: 'Work on' }), textResponse('done'),
+    ], {}, { quick: true })
+    open.push(harness)
+    harness.user.form = typing({ A_KEY: SECRET })
+    await harness.say('go')
+    expect(harness.notices()).toHaveLength(1)
+    expect(harness.agent.session.snapshotEvents().filter(event => event.type === 'turn/start')).toHaveLength(1)
   })
 
   it('tells the model to stop asking after a refusal', async () => {
     const harness = await run([form('A_KEY')], (h) => { h.user.form = () => ({ kind: 'declined' }) })
-    expect(harness.result('envyclock_request')).toContain('Do not ask again')
+    expect(harness.notices()).toEqual([expect.stringContaining('declined to give A_KEY. Do not ask again')])
   })
 
   it('says when nothing was saved, and when the memory note failed', async () => {
     const nothing = await run([form('A_KEY')], (h) => { h.user.form = typing({}) })
-    expect(nothing.result('envyclock_request')).toMatch(/^Nothing was saved\./)
+    expect(nothing.notices()[0]).toMatch(/^The user submitted the form for A_KEY, and nothing was saved\./)
     const failed = await run([form('A_KEY')], (h) => {
-      vi.spyOn(h.ctx.envyclock, 'request').mockResolvedValue({ kind: 'saved', saved: [], skipped: [], memoryProblem: 'the notebook is full' })
+      vi.spyOn(h.ctx.envyclock, 'request').mockResolvedValue({
+        names: ['A_KEY'], outcome: Promise.resolve({ kind: 'saved', saved: [], skipped: [], memoryProblem: 'the notebook is full' }),
+      })
     })
-    expect(failed.result('envyclock_request')).toContain('could not be updated: the notebook is full')
+    expect(failed.notices()[0]).toContain('could not be updated: the notebook is full')
+  })
+
+  it('wakes the agent when an answer was lost, and only leaves word when nobody had answered', async () => {
+    const lost = await run([form('PIN')], (h) => { h.user.form = typing({ PIN: '1234' }) })
+    expect(lost.notices()).toEqual([expect.stringMatching(
+      /^The EnvyClock form for PIN failed: .*tell them what went wrong before you ask again\.$/,
+    )])
+    const broken = await run([form('A_KEY')], (h) => { h.user.form = () => Promise.reject(new Error('the window broke')) })
+    expect(broken.notices()).toEqual([])
+    await broken.say('and now?')
+    expect(broken.notices()).toEqual([expect.stringContaining('failed: the window broke. Ask again')])
+  })
+
+  it('closes the form when the user sends a message, and tells the model in the same step', async () => {
+    const harness = await mountHarness([toolCallResponse('c1', ...form('A_KEY')), textResponse('here it is')])
+    open.push(harness)
+    harness.user.form = () => new Promise(() => {})
+    const say = (text: string): Promise<void> => {
+      harness.agent.followup(createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } }))
+      return harness.agent.whenIdle()
+    }
+    await say('go')
+    expect(harness.ctx.envyclock.waiting(harness.agent)).toBe(true)
+    await say('where do I find it?')
+    expect(harness.ctx.envyclock.waiting(harness.agent)).toBe(false)
+    expect(harness.user.forms[0]?.signal?.aborted).toBe(true)
+    expect(harness.notices()).toEqual([expect.stringContaining('sent a message instead of answering the EnvyClock form for A_KEY')])
+    expect(await harness.ctx.envyclock.listAll()).toEqual([])
+    const last = JSON.stringify(harness.adapter.requests.at(-1))
+    expect(last).toContain('where do I find it?')
+    expect(last).toContain('nothing was saved')
+    expect(harness.adapter.requests).toHaveLength(3)
+  })
+
+  it('tells a reopened session that its form is gone', async () => {
+    const harness = await run([])
+    harness.agent.session.append('envyclock/form', { names: ['A_KEY'], open: true }, { ignorable: true })
+    agentEvents(harness.ctx, harness.agent).emit('agent/created', {})
+    await harness.say('hello again')
+    expect(harness.notices()).toEqual([expect.stringContaining('form for A_KEY is gone because the session was closed')])
   })
 })
 

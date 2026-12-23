@@ -6,11 +6,14 @@
  * @module @eddym06/traceagent-tool-envyclock
  */
 
+import { FiberState } from '@eddym06/cordis'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
-import type { EnvyClockEntryInfo } from '@eddym06/traceagent-envyclock'
+import type { EnvyClockEntryInfo, EnvyClockOutcome } from '@eddym06/traceagent-envyclock'
+import { boundContextSummary, createUserMessage } from '@eddym06/traceagent-llm'
 import type { TextBlock } from '@eddym06/traceagent-llm'
+import type { UserMessage } from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-shell-env'
 import type {} from '@eddym06/traceagent-system-prompt'
 import { pickShell, runNestedShell } from '@eddym06/traceagent-tool-run-chain'
@@ -41,7 +44,7 @@ export const Config: z<Config> = z.object({
 
 const SECTION = `## EnvyClock\n${[
   'EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.',
-  '- When a task needs such a value, call envyclock_request: the user gets a form and you get the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.',
+  '- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.',
   '- Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.',
   '- Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.',
   '- Results show [EnvyClock:NAME] where a value was hidden; never write that text into a file, and never try to print, encode, copy, or save a value.',
@@ -69,6 +72,35 @@ function infoLine(info: EnvyClockEntryInfo): string {
   return `- ${info.name} (${info.scope}): ${info.label}. ${info.purpose} [${reach}; ${commands}; updated ${info.updatedAt.slice(0, 10)}]`
 }
 
+/** What the agent is told when the user, or a failure, ended a form. */
+function endingText(names: readonly string[], outcome: Exclude<EnvyClockOutcome, { kind: 'closed' }>): string {
+  switch (outcome.kind) {
+    case 'declined':
+      return `The user declined to give ${listed(names)}. Do not ask again for the same thing; continue without it or explain what cannot be done.`
+    case 'failed':
+      return `The EnvyClock form for ${listed(names)} failed: ${outcome.message}. `
+        + (outcome.answered ? 'The user had answered it, so tell them what went wrong before you ask again.' : 'Ask again with envyclock_request if you still need it.')
+    case 'saved':
+      return [
+        outcome.saved.length === 0
+          ? `The user submitted the form for ${listed(names)}, and nothing was saved.`
+          : `The user saved ${listed(outcome.saved.map(info => info.name))} in EnvyClock. Use it with envyclock_run or envyclock_http, and go on with the work that needed it.`,
+        outcome.skipped.length === 0 ? '' : `Left empty by the user: ${listed(outcome.skipped)}.`,
+        outcome.memoryProblem === undefined
+          ? ''
+          : `The memory note that lists stored values could not be updated: ${outcome.memoryProblem}`,
+      ].filter(line => line !== '').join('\n')
+  }
+}
+
+/** A notice about a form, as the agent and the collapsed transcript row show it. */
+function formNotice(text: string, summary: string): UserMessage {
+  return createUserMessage({
+    content: [{ type: 'text', text }],
+    source: { kind: 'plugin', plugin: name, form: 'notice', summary: boundContextSummary(summary) },
+  })
+}
+
 export function apply(ctx: Context, config: Config = {}): void {
   const settings = config as Required<Config>
 
@@ -76,6 +108,41 @@ export function apply(ctx: Context, config: Config = {}): void {
     name: 'tool:envyclock',
     order: ctx.systemPrompt.getSectionOrder('TOOL_BASH'),
     text: SECTION,
+  })
+
+  /** Tell the agent how a form ended; a closed one was reported by whoever closed it. */
+  const report = (agent: Agent, names: readonly string[], outcome: EnvyClockOutcome): void => {
+    // While the application shuts down, an agent may already be without its inbox.
+    if (outcome.kind === 'closed' || ctx.fiber.state !== FiberState.ACTIVE) return
+    const message = formNotice(endingText(names, outcome), `EnvyClock form ${outcome.kind}: ${listed(names)}`)
+    // Only something the user did opens a turn. A form that broke on its own, as when the application
+    // closes, waits for the next one.
+    if (agent.status === 'idle' && (outcome.kind !== 'failed' || outcome.answered)) agent.followup(message)
+    else agent.inject(message)
+  }
+
+  // A message the user sends takes the place of the form they left open. The notice enters the inbox
+  // while the message does, so both reach the model in the same step.
+  ctx.on('agent/inbox/inserted', ({ agent, message }) => {
+    if (message.source.kind !== 'user') return
+    const closed = ctx.envyclock.close(agent).flat()
+    if (closed.length === 0) return
+    agent.inject(formNotice(
+      `The user sent a message instead of answering the EnvyClock form for ${listed(closed)}, so the form is closed and nothing was saved. `
+      + 'Attend to the message first; ask again with envyclock_request if you still need the values.',
+      `EnvyClock form closed: ${listed(closed)}`,
+    ))
+  })
+
+  // Injected, not woken: whoever reopened the session decides when the agent goes on.
+  ctx.on('agent/created', ({ agent }) => {
+    const lost = ctx.envyclock.takeLost(agent)
+    if (lost.length === 0) return
+    agent.inject(formNotice(
+      `The EnvyClock form for ${listed(lost)} is gone because the session was closed while it waited; nothing was saved from it. `
+      + 'Ask again with envyclock_request if you still need the values.',
+      `EnvyClock form lost: ${listed(lost)}`,
+    ))
   })
 
   /**
@@ -105,7 +172,7 @@ export function apply(ctx: Context, config: Config = {}): void {
   ctx.tools.register(defineTool({
     name: 'envyclock_request',
     description: 'Ask the user for API keys, passwords, tokens, or other personal values through a private form. '
-      + 'You receive the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.',
+      + 'It returns at once: go on with the work that does not need the values, and a message tells you the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.',
     parameters: {
       reason: { type: 'string', required: true, description: 'One or two sentences for the user, in their language: what you will do with these values.' },
       values: {
@@ -131,31 +198,20 @@ export function apply(ctx: Context, config: Config = {}): void {
         type: 'object',
         additionalProperties: false,
         properties: {
-          status: { type: 'string', required: true, enum: ['saved', 'declined'] },
-          saved: { type: 'array', required: true, items: { type: 'string' } },
-          skipped: { type: 'array', required: true, items: { type: 'string' } },
-          memoryProblem: { type: 'string' },
+          status: { type: 'string', required: true, enum: ['pending'] },
+          values: { type: 'array', required: true, items: { type: 'string' } },
         },
       },
-      render: (_args, value) => {
-        if (value.status === 'declined') {
-          return [{ type: 'text', text: 'The user declined to give these values. Do not ask again for the same thing; continue without them or explain what cannot be done.' }]
-        }
-        return [{
-          type: 'text',
-          text: [
-            value.saved.length === 0 ? 'Nothing was saved.' : `Saved in EnvyClock: ${listed(value.saved)}. Use them with envyclock_run or envyclock_http.`,
-            value.skipped.length === 0 ? '' : `Left empty by the user: ${listed(value.skipped)}.`,
-            value.memoryProblem === undefined
-              ? ''
-              : `The memory note that lists stored values could not be updated: ${value.memoryProblem}`,
-          ].filter(line => line !== '').join('\n'),
-        }]
-      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: `The user now has a form for ${listed(value.values)}. Go on with everything that does not need these values; a message tells you when the user `
+          + 'answers, so do not wait for it, check on it, or ask in the chat. When nothing else is left, end your turn with a short note on what you are waiting for.',
+      }],
     },
     async execute(args, exec) {
-      const outcome = await ctx.envyclock.request({
-        agent: requireAgent(exec),
+      const agent = requireAgent(exec)
+      const { names, outcome } = await ctx.envyclock.request({
+        agent,
         reason: args.reason,
         items: args.values.map(value => ({
           name: value.name,
@@ -165,15 +221,9 @@ export function apply(ctx: Context, config: Config = {}): void {
           hosts: value.hosts ?? [],
           optional: value.optional ?? false,
         })),
-        signal: exec.signal,
       })
-      if (outcome.kind === 'declined') return { status: 'declined' as const, saved: [], skipped: [] }
-      return {
-        status: 'saved' as const,
-        saved: outcome.saved.map(info => info.name),
-        skipped: [...outcome.skipped],
-        ...outcome.memoryProblem === undefined ? {} : { memoryProblem: outcome.memoryProblem },
-      }
+      void outcome.then((ending) => { report(agent, names, ending) })
+      return { status: 'pending' as const, values: [...names] }
     },
   }))
 

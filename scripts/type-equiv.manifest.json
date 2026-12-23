@@ -922,6 +922,11 @@
       "source": "packages/credentials/envyclock/src/types.ts"
     },
     {
+      "doc": "docs/subsystems/envyclock.md",
+      "symbol": "EnvyClockFormRecord",
+      "source": "packages/credentials/envyclock/src/types.ts"
+    },
+    {
       "doc": "docs/subsystems/user-questions.md",
       "symbol": "AskUserQuestionOption",
       "source": "packages/interaction/user-questions/src/types.ts"

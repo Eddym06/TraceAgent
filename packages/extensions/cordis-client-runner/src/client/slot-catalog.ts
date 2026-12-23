@@ -388,7 +388,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'an entry in \'main.conversation\' (client-ui-conversation), so it exists while that entry is mounted',
     occupants: [
       'client-ui-approval ApprovalPanel',
-      'client-ui-envyclock EnvyClockForm',
       'client-ui-subagent SubagentReadOnlyComposer',
       'client-ui-user-questions QuestionComposer',
     ],
@@ -673,6 +672,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-chat EditedFilesDock id \'edited-files\'',
       'client-ui-conversation QueueDock id \'queue\'',
       'client-ui-conversation TodoDock id \'todo\'',
+      'client-ui-envyclock EnvyClockForm id \'envyclock\'',
       'client-ui-goal GoalDock id \'goal\'',
     ],
     replaceRisk: 'none',

@@ -71,6 +71,14 @@ export interface EnvyClockSubmittedValue {
   value: string
 }
 
+/** Durable record that a form for some values opened, or that it ended in any way. */
+export interface EnvyClockFormRecord {
+  /** Names the form asks for. */
+  names: string[]
+  /** Whether the form opened or ended. */
+  open: boolean
+}
+
 /** The user's answer to one form. */
 export type EnvyClockAnswer =
   | { kind: 'declined' }
@@ -90,6 +98,16 @@ export interface EnvyClockRequestEvent {
   agent?: Agent
   /** Cancellation lifetime of the pending request. */
   signal?: AbortSignal
+}
+
+declare module '@eddym06/traceagent-session/types' {
+  interface SessionEventMap {
+    /**
+     * One change in the forms waiting for the user. Log-only: a session reopened
+     * after a restart learns from it which forms are gone. It holds no value.
+     */
+    'envyclock/form': EnvyClockFormRecord
+  }
 }
 
 declare module '@eddym06/cordis' {

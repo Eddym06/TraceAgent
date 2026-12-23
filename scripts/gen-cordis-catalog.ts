@@ -757,6 +757,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   ReadAccessRequest: 'read-access request is owned by .agents/notes/implemented/architecture/2026-10-22-outside-workspace-reads-ask-first.md',
   AgentHandle: 'agent ownership handle is owned by packages/core/agent/README.md',
   WorkspaceTurnCheckpoint: 'turn checkpoint lease is owned by packages/core/session/src/types.ts',
+  EnvyClockForm: 'service result is owned by packages/credentials/envyclock/src/index.ts',
   EnvyClockOutcome: 'service result is owned by packages/credentials/envyclock/src/index.ts',
   EnvyClockRequest: 'service request is owned by packages/credentials/envyclock/src/index.ts',
   VaultEntry: 'decrypted entry for host code is owned by packages/credentials/envyclock/src/vault.ts',

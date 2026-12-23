@@ -1,6 +1,6 @@
 /**
- * EnvyClock, browser half: the form that takes over the composer when an agent
- * asks for a stored value, and the Settings section that lists what is stored.
+ * EnvyClock, browser half: the card above the composer when an agent asks for a
+ * stored value, and the Settings section that lists what is stored.
  * Export discipline: packages/client/AGENTS.md.
  */
 
@@ -8,19 +8,20 @@ import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-api-remotes/client'
 import type {} from '@eddym06/traceagent-api-session-controller/client'
 import type {} from '@eddym06/traceagent-client-locale/client'
-import type { ComposerChainProps } from '@eddym06/traceagent-client-ui-conversation/client'
+import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type { PendingInteractionPublisher } from '@eddym06/traceagent-client-ui-session/client'
 import type {} from '@eddym06/traceagent-client-ui-settings/client'
 import type { TypertClientEventListener } from '@eddym06/traceagent-typert-protocol'
-import { PendingForm } from './contract.ts'
+import { OpenForms, PendingForm } from './contract.ts'
+import type { EnvyClockFormInjected } from './contract.ts'
 import { EnvyClockForm } from './EnvyClockForm.tsx'
 import { EnvyClockSection } from './EnvyClockSection.tsx'
 import type { EnvyClockSectionInjected } from './EnvyClockSection.tsx'
 import { en, es } from './locales.ts'
 import type { EnvyClockLocaleKey } from './locales.ts'
 
-export type { EnvyClockFormProps, FormRequest, PendingForm } from './contract.ts'
+export type { EnvyClockFormInjected, EnvyClockFormProps, FormDraft, FormRequest, PendingForm } from './contract.ts'
 export type { EnvyClockSectionInjected, EnvyClockSectionProps } from './EnvyClockSection.tsx'
 export type { EnvyClockLocaleKey } from './locales.ts'
 
@@ -48,6 +49,7 @@ async function present(
   request: Parameters<FormListener>[0],
   next: Parameters<FormListener>[1],
   publish: PendingInteractionPublisher<PendingForm>,
+  open: OpenForms,
 ): ReturnType<FormListener> {
   const form = new PendingForm(sessionId, request)
   const { signal } = request
@@ -56,6 +58,7 @@ async function present(
     form.withdraw(DELEGATED)
     await closed.promise
   })
+  const hide = open.add(form)
   const abort = (): void => { form.withdraw(signal?.reason) }
   signal?.addEventListener('abort', abort, { once: true })
   if (signal?.aborted === true) abort()
@@ -66,28 +69,33 @@ async function present(
     throw error
   } finally {
     signal?.removeEventListener('abort', abort)
+    hide()
     remove()
     closed.resolve()
   }
 }
 
 /**
- * Register the copy, the composer form, and the Settings section.
+ * Register the copy, the form card, and the Settings section.
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { en, es }), 'ui-envyclock: dictionaries')
 
-  const publish = ctx.uiSession.registerPendingInteraction<PendingForm>(() => 1)
-  ctx.slots.inject('conversation.composer', () => ctx.slots.register({
-    name: 'conversation.composer',
-    select: ({ pendingInteraction }: ComposerChainProps): PendingForm | null =>
-      pendingInteraction instanceof PendingForm ? pendingInteraction : null,
+  const open = new OpenForms()
+  // Marks the session as waiting. An approval or a question stops the agent and this form does not, so they go first.
+  const publish = ctx.uiSession.registerPendingInteraction<PendingForm>(() => -1)
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock',
+    id: 'envyclock',
+    // Above the goal (3), so it stays in view when the dock scrolls.
+    order: 1,
     locale: NS,
+    inject: (sessionId): EnvyClockFormInjected => ({ hooks: { openForm: open.of(sessionId) } }),
   }, EnvyClockForm))
   ctx.remote.$on('envyclock/request', function (request, next) {
     const sessionId = ctx.sessions.scopeOf(this)
-    return sessionId === undefined ? next() : present(sessionId, request, next, publish)
+    return sessionId === undefined ? next() : present(sessionId, request, next, publish, open)
   })
 
   const t = ctx.locale.bind(NS)

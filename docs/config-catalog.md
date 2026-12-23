@@ -829,7 +829,7 @@ Source: [`packages/guard/edit-validation/src/index.ts:29`](../packages/guard/edi
 
 ## `@eddym06/traceagent-envyclock`
 
-Requires: `agents` · `sessions` · `tools`
+Requires: `agents` · `sessionProjections` · `sessions` · `tools`
 
 ```ts config-catalog
 /** Plugin config. */
@@ -841,7 +841,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/credentials/envyclock/src/index.ts:48`](../packages/credentials/envyclock/src/index.ts)
+Source: [`packages/credentials/envyclock/src/index.ts:59`](../packages/credentials/envyclock/src/index.ts)
 
 <a id="eddym06traceagent-execution-safety"></a>
 
@@ -3746,7 +3746,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/credentials/tool-envyclock/src/index.ts:27`](../packages/credentials/tool-envyclock/src/index.ts)
+Source: [`packages/credentials/tool-envyclock/src/index.ts:30`](../packages/credentials/tool-envyclock/src/index.ts)
 
 <a id="eddym06traceagent-tool-fs"></a>
 

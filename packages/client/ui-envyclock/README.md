@@ -1,5 +1,5 @@
 ---
-description: "The browser side of EnvyClock: the private form that takes over the composer when an agent needs a key or password, and the Settings list of what is stored, for users and Web client maintainers."
+description: "The browser side of EnvyClock: the private form above the composer when an agent needs a key or password, and the Settings list of what is stored, for users and Web client maintainers."
 kind: "package-reference"
 ---
 
@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-This package shows EnvyClock in the Web client and the desktop app. When an agent asks for an API key, a password, or another personal value, a form replaces the message box: it says why the value is needed, where it may be used, and has one hidden field per value. A Settings section lists what is stored, without the values, and deletes entries. What the user types stays in the open form until it is saved and is not kept anywhere else in the browser.
+This package shows EnvyClock in the Web client and the desktop app. When an agent asks for an API key, a password, or another personal value, a small card appears above the message box. It says why the value is needed and what saving it allows, and has one hidden field per value. The agent goes on working and the user can go on writing; sending a message closes the card and saves nothing. A Settings section lists what is stored, without the values, and deletes entries. What the user types stays in the page's memory until the form ends.
 
 ## Table of Contents
 
@@ -27,7 +27,9 @@ The `web-app` bundle mounts it together with [envyclock](../../credentials/envyc
 
 ### The form
 
-Each field shows the value's name, its purpose, whether it is for this project or every project, and the sites it may be sent to; a site added to a stored value is marked as new. A stored value can be kept by leaving its field empty. A pasted private key keeps its lines and shows only how many there are. One switch lets commands use the values without asking, and it is off unless the user turned it on before. The form can be collapsed to read the conversation, and declined.
+The card shows each value's name and field, and under the field what saving newly allows: the sites it may be sent to, and use in every project. For a stored value it names only the sites that are new. Details has the rest: each value's purpose and whole reach, how the values are protected, and the switch that lets commands use them without asking, which is off unless the user turned it on before. While that switch is on, the card says so with Details closed too.
+
+A stored value can be kept by leaving its field empty. A pasted private key keeps its lines and shows only how many there are. The card can be collapsed to its title, and declined. It never takes the keyboard focus, because the user may be writing. When an agent asks twice, the second form follows the first.
 
 ### The Settings section
 
@@ -41,13 +43,13 @@ Settings → EnvyClock lists each value's label, name, purpose, scope, sites, an
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-The `envyclock/request` Remote waterfall becomes a `PendingForm`, published as the session's pending interaction and matched by one entry of the `conversation.composer` chain. The typed values are component state only: there is no store, no draft, and no copy on the `PendingForm`, so unmounting the form drops them. That is why, unlike a question's draft, they do not survive switching to another session. The answer travels over the client's authenticated connection to the Host.
+The `envyclock/request` Remote waterfall becomes a `PendingForm`, shown by one entry of the `conversation.input.dock` list, which follows the oldest form of its session. The `PendingForm` keeps the draft in a private field, so it survives a visit to another session, and drops the typed values when it is answered or withdrawn. The form is also published as the session's pending interaction, below approvals and questions, so the sidebar marks the session as waiting without hiding a question that stops the agent. The Host withdraws the form when the user sends a message. The answer travels over the client's authenticated connection to the Host.
 
 | File | Role |
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | Registration and the request's lifetime |
-| [`src/client/contract.ts`](src/client/contract.ts) | `PendingForm` and the form's props |
-| [`src/client/EnvyClockForm.tsx`](src/client/EnvyClockForm.tsx) | The form |
+| [`src/client/contract.ts`](src/client/contract.ts) | `PendingForm`, the open forms, and the card's props |
+| [`src/client/EnvyClockForm.tsx`](src/client/EnvyClockForm.tsx) | The card |
 | [`src/client/EnvyClockSection.tsx`](src/client/EnvyClockSection.tsx) | The Settings section |
 
 </details>
@@ -76,7 +78,7 @@ None; this package adds nothing to a model request.
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Typed values are lost when the form goes away.** Switching sessions, reloading, or crossing the phone layout width starts the form empty.
+- **Typed values are lost when the page reloads.** The form comes back empty, because nothing typed is stored in the browser.
 - **The browser is the user's own.** A browser extension that reads pages can read the form, and a browser may offer to save the value; the desktop app has neither.
 
 <a id="dev-note"></a>
