@@ -222,6 +222,12 @@ describe('codemod tool', { timeout: 60_000 }, () => {
     await expect(pending).rejects.toThrow('codemod was cancelled')
   })
 
+  it('does not start a regex step whose call was cancelled before it', async () => {
+    const step: RegexStep = { kind: 'regex', find: '(a+)+$', replace: 'x', flags: '' }
+    await expect(Codemod.runRegexStep(step, [{ key: 'a', text: `${'a'.repeat(40)}!` }], 60_000, AbortSignal.abort()))
+      .rejects.toThrow('codemod was cancelled')
+  })
+
   it('refuses a file that changed between the ast-grep run and the read', async () => {
     const root = await workspace({ 'a.ts': 'fetch(one)\n' })
     const ctx = await setup(root)

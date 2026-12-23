@@ -730,7 +730,7 @@ describe('fail-fast scheduling', () => {
     try {
       const controller = new AbortController()
       const child = gate('traps-signal', {
-        args: ['-e', "process.stdout.write('ready\\n'); process.on('SIGTERM', () => process.exit(0)); setInterval(() => {}, 1000)"],
+        args: ['-e', "process.on('SIGTERM', () => process.exit(0)); process.stdout.write('ready\\n'); setInterval(() => {}, 1000)"],
         streamOutput: true,
       })
       const promise = runGate(child, controller.signal)
