@@ -165,10 +165,11 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: a visual change seen b
     await openConversation(page)
     const root = page.locator('[role="treeitem"]').first()
     await root.waitFor({ timeout: 15_000 })
-    await expect.poll(async () => {
-      if (await root.getAttribute('aria-expanded') !== 'true') await root.click()
-      return await root.getAttribute('aria-expanded')
-    }).toBe('true')
+    for (const deadline = Date.now() + 5_000; await root.getAttribute('aria-expanded') !== 'true';) {
+      if (Date.now() >= deadline) throw new Error('the project did not open in the list')
+      await root.click()
+      await page.waitForTimeout(100)
+    }
     await page.getByRole('treeitem', { name: new RegExp(TITLE) }).click()
     await page.locator('[data-composer-input][contenteditable="true"]').first().waitFor({ timeout: 15_000 })
   }, 120_000)

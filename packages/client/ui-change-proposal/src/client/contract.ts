@@ -24,6 +24,7 @@ export interface ProposalOpener {
  * @param proposal - the proposal.
  * @returns the locale key of its state, or of the step an unfinished one is at.
  */
-export function stateKey({ state, stage }: ProposalInfo): ChangeProposalKey {
+export function stateKey(proposal: ProposalInfo): ChangeProposalKey {
+  const { state, stage } = proposal
   return state === 'preparing' || state === 'building' ? `state.${stage ?? 'copying'}` : `state.${state}`
 }
