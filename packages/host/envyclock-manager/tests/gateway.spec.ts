@@ -15,7 +15,7 @@ describe('EnvyClockManagerGateway', () => {
     const remove = vi.fn(async () => true)
     ctx.provide('envyclock', { protection: 'key-file', listAll: async () => [ENTRY], remove } as never)
     await ctx.plugin(EnvyClockManagerGateway)
-    const gateway = ctx.get('envyclockManager' as never) as unknown as EnvyClockManagerGateway
+    const gateway = ctx.get('envyclockManager') as EnvyClockManagerGateway
     expect(remoteMethods(gateway).map(entry => entry.method).sort()).toEqual(['listEntries', 'removeEntry'])
     expect(await gateway.listEntries()).toEqual({ protection: 'key-file', entries: [ENTRY] })
     const place = { name: 'API_KEY', scope: 'workspace', workspace: '/work' } as const

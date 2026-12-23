@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ToolCallId } from '@eddym06/traceagent-llm'
 import { textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import { mountHarness, typing } from './harness.ts'
 import type { Harness } from './harness.ts'
@@ -78,8 +79,8 @@ describe('envyclock_list', () => {
   it('needs an agent session', async () => {
     const harness = await run([])
     const result = await harness.ctx.tools.execute({
-      callId: 'c' as never, name: 'envyclock_list', arguments: {}, signal: new AbortController().signal,
-    } as never)
+      callId: ToolCallId('c'), name: 'envyclock_list', arguments: {}, signal: new AbortController().signal,
+    })
     expect(result.isError && result.error.message).toContain('need an agent session')
   })
 })

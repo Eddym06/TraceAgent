@@ -6,6 +6,7 @@ import { Context } from '@eddym06/cordis'
 import type { Agent } from '@eddym06/traceagent-agent'
 import { AgentMemoryStore, GLOBAL_MEMORY_SCOPE } from '@eddym06/traceagent-agent-memory'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@eddym06/traceagent-agent-loop-testkit'
+import { ToolCallId } from '@eddym06/traceagent-llm'
 import { SessionId } from '@eddym06/traceagent-session'
 import Storage from '@eddym06/traceagent-storage'
 import { DomainFacility } from '@eddym06/traceagent-storage-domain'
@@ -281,8 +282,8 @@ describe('masking and the vault folder', () => {
     return Object.assign(m, {
       async call(args: Record<string, unknown>) {
         const result = await m.ctx.tools.execute({
-          callId: 'c1' as never, name: 'echo', arguments: args as never, signal: new AbortController().signal,
-        } as never)
+          callId: ToolCallId('c1'), name: 'echo', arguments: args, signal: new AbortController().signal,
+        })
         const text = result.content.map(block => block.type === 'text' ? block.text : '').join('')
         return { isError: result.isError, text: result.isError ? `${text}|${result.error.message}` : text }
       },

@@ -6,7 +6,7 @@
 
 import type { Context as ClientContext } from '@eddym06/cordis'
 import type {} from '@eddym06/traceagent-api-remotes/client'
-import type { ISessions } from '@eddym06/traceagent-api-session-controller/client'
+import type {} from '@eddym06/traceagent-api-session-controller/client'
 import type {} from '@eddym06/traceagent-client-locale/client'
 import type { ComposerChainProps } from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
@@ -86,7 +86,7 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
   }, EnvyClockForm))
   ctx.remote.$on('envyclock/request', function (request, next) {
-    const sessionId = (ctx.sessions as ISessions).scopeOf(this)
+    const sessionId = ctx.sessions.scopeOf(this)
     return sessionId === undefined ? next() : present(sessionId, request, next, publish)
   })
 

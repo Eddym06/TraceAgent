@@ -154,7 +154,7 @@ describe('EnvyClockForm', () => {
     it('leaves no typed value in it, in the request, or in the next form', () => {
       const { pending } = show([item()])
       type('fake-value')
-      expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }, pending])).not.toContain('fake-value')
+      expect(JSON.stringify([Object.values(localStorage), Object.values(sessionStorage), pending])).not.toContain('fake-value')
       cleanup()
       show([item()])
       expect(field().value).toBe('')

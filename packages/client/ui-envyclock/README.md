@@ -66,7 +66,7 @@ The `envyclock/request` Remote waterfall becomes a `PendingForm`, published as t
 <a id="model-experience"></a>
 ## Model Experience
 
-None directly: the form's answer goes to the vault, and [tool-envyclock](../../credentials/tool-envyclock/README.md) owns what the model sees.
+None, as the form's answer goes to the vault and [tool-envyclock](../../credentials/tool-envyclock/README.md) owns what the model sees.
 
 #### KV Cache effect
 
