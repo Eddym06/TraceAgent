@@ -156,7 +156,7 @@ describe('web e2e: agent-preset authoring is a host-side copy', () => {
     expect(composition).toBe(await readFile(join(SHIPPED_PRESETS, 'manual', 'agent.cordis.yml'), 'utf8'))
     const metadata = await readFile(join(userRoot, 'my-agent', 'preset.yml'), 'utf8')
     expect(metadata).toContain('name: My Mode')
-    expect(metadata).toContain('description: Step-by-step agent that works alongside you and asks permission before edits or commands.')
+    expect(metadata).toContain('description: Works like Agent, and asks the first time it uses a new tool or opens a new site.')
     expect(metadata).not.toContain('order:')
   }, 60_000)
 

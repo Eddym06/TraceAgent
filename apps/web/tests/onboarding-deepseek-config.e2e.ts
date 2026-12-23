@@ -71,10 +71,11 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.en.continueLabel }).click()
     await welcome.waitFor({ state: 'detached', timeout: 15_000 })
 
-    // First launch no longer follows the welcome with an API-key step
-    // (.agents/notes/implemented/feature/2026-10-28-remove-api-key-onboarding.md),
-    // so the key goes in through the DeepSeek setup card in Models.
-    expect(await page.getByRole('dialog', { name: 'Add an API key to get started' }).count()).toBe(0)
+    // The guided key step follows; this scenario puts it off and enters the key
+    // through the DeepSeek setup card in Models.
+    const keyStep = page.getByRole('dialog', { name: 'One step before we start' })
+    await keyStep.getByRole('button', { name: 'Configure later' }).click()
+    await keyStep.waitFor({ state: 'detached', timeout: 10_000 })
     expect(await page.locator('#root').evaluate(root => (root as HTMLElement).inert)).toBe(false)
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const setup = page.getByRole('dialog', { name: 'Settings' })
@@ -124,7 +125,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     acknowledgeReloadConnectionLoss(tripwire, secondReloadWarnings)
     await page.waitForSelector('[class*="frame"]', { timeout: 15_000 })
     expect(await page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.en.title }).count()).toBe(0)
-    expect(await page.getByRole('dialog', { name: 'Add an API key to get started' }).count()).toBe(0)
+    expect(await page.getByRole('dialog', { name: 'One step before we start' }).count()).toBe(0)
 
     // An old acknowledgement means materially revised copy: welcome returns,
     // while the already-configured provider step remains complete.
@@ -137,7 +138,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     await welcome.waitFor({ timeout: 15_000 })
     await welcome.getByRole('button', { name: WELCOME_NOTICE_COPY.en.continueLabel }).click()
     await welcome.waitFor({ state: 'detached', timeout: 15_000 })
-    expect(await page.getByRole('dialog', { name: 'Add an API key to get started' }).count()).toBe(0)
+    expect(await page.getByRole('dialog', { name: 'One step before we start' }).count()).toBe(0)
 
     expect((await page.content()).includes(secret)).toBe(false)
     expect((await page.locator('body').ariaSnapshot()).includes(secret)).toBe(false)
@@ -165,7 +166,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
       setInterval(() => {
         if (document.querySelector(
           '[role="dialog"][aria-label="Welcome to TraceAgent"], '
-          + '[role="dialog"][aria-label="Add an API key to get started"]',
+          + '[role="dialog"][aria-label="One step before we start"]',
         ) !== null) {
           sightings.push('chrome')
         }
@@ -197,7 +198,7 @@ describe.skipIf(MODE === 'record')('web e2e: first-run DeepSeek credential setup
     expect(await page.evaluate(() =>
       (window as unknown as { __takeoverSightings: string[] }).__takeoverSightings)).toEqual([])
     expect(await page.getByRole('dialog', { name: WELCOME_NOTICE_COPY.en.title }).count()).toBe(0)
-    expect(await page.getByRole('dialog', { name: 'Add an API key to get started' }).count()).toBe(0)
+    expect(await page.getByRole('dialog', { name: 'One step before we start' }).count()).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 

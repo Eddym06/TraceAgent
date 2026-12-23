@@ -4,6 +4,9 @@
     - button "General":
       - img
       - text: General
+    - button "Your profile":
+      - img
+      - text: Your profile
     - button "Models":
       - img
       - text: Models

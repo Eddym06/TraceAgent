@@ -19,7 +19,7 @@ import { EN_BROWSER_LOCALE, saveFailureShot } from './support.ts'
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/onboarding-usable-provider', import.meta.url))
 const DISMISSED_EXPECTED = join(SNAPSHOT_DIR, 'dismissed.expected.md')
 const MODE = webSnapshotMode()
-const CREDENTIAL_STEP = 'Add an API key to get started'
+const CREDENTIAL_STEP = 'One step before we start'
 
 describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-run onboarding', () => {
   let scaffold: WebScaffold
@@ -44,10 +44,11 @@ describe.skipIf(MODE === 'record')('web e2e: another usable provider ends first-
 
   it('closes the setup card without discarding the add card beside it', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-onboarding-setup-card-cancel'))
-    // First launch no longer takes over with an API-key step
-    // (.agents/notes/implemented/feature/2026-10-28-remove-api-key-onboarding.md):
-    // the app stays usable and the DeepSeek setup card waits in Models.
-    expect(await page.getByRole('dialog', { name: CREDENTIAL_STEP }).count()).toBe(0)
+    // The guided key step greets a user with no provider; putting it off leaves
+    // the app usable with the DeepSeek setup card waiting in Models.
+    const keyStep = page.getByRole('dialog', { name: CREDENTIAL_STEP })
+    await keyStep.getByRole('button', { name: 'Configure later' }).click()
+    await keyStep.waitFor({ state: 'detached', timeout: 10_000 })
     expect(await page.locator('#root').evaluate(root => (root as HTMLElement).inert)).toBe(false)
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click()

@@ -2,9 +2,9 @@
 // own shipped presets; this is the lane that puts them in front of a browser.
 //
 // One surface: the composer's mode menu. On a blank session it offers every
-// mode; once the conversation starts, only Agent and Plan share a catalog, so
+// mode; once the conversation starts, only Agent and Manual share a catalog, so
 // only they stay switchable. Each switchable mode carries its own access level
-// (Full Access, Semi Access or Sandbox), and the session header no longer
+// (Full, Semi or Sandbox), and the session header no longer
 // names the mode at all.
 //
 // Zero model calls: no replay fixture mounts, so a stray stream fails loud.
@@ -270,7 +270,7 @@ describe('web e2e: agent-preset selection', () => {
     await rm(presetRoot, { recursive: true, force: true })
   })
 
-  it('starts on Agent with Sandbox access and seats the workspace in the composer', async () => {
+  it('starts on Agent and seats the workspace in the composer', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-hero'))
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
     await modeTrigger(page, 'Agent').waitFor({ timeout: 10_000 })
@@ -291,7 +291,7 @@ describe('web e2e: agent-preset selection', () => {
     expect(await page.getByRole('button', { name: 'Access mode' }).count()).toBe(0)
   })
 
-  it('lists Agent, Plan, Creator and custom modes, each switchable mode with its access', async () => {
+  it('lists Agent, Manual, Creator and custom modes, with the current mode access', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-menu'))
     await modeTrigger(page, 'Agent').click()
     const panel = modePanel(page, 'Agent')
@@ -301,61 +301,56 @@ describe('web e2e: agent-preset selection', () => {
 
     await compareOrRefreshGolden(MENU_EXPECTED, snapshot, MODE)
     expect(snapshot).toContain('Agent')
-    expect(snapshot).toContain('Plan')
+    expect(snapshot).toContain('Manual')
     expect(snapshot).toContain('Creator')
     expect(snapshot).toContain('Refusing mode')
-    // Manual is retired from the menu; Creator took its place and has no access row.
-    expect(snapshot).not.toContain('Manual')
     expect(snapshot).toContain('Customize instructions')
     expect(snapshot).toContain('Turn limit')
-    // Sandbox is the default for every mode until the user picks another level.
-    for (const mode of ['Agent', 'Plan']) {
-      const group = panel.getByRole('radiogroup', { name: `Access for ${mode}` })
-      expect(await group.getByRole('radio', { checked: true }).textContent()).toBe('Sandbox')
-    }
-    expect(await panel.getByRole('radiogroup', { name: 'Access for Creator' }).count()).toBe(0)
+    // Full access is the default for every mode until the user picks another level.
+    const group = panel.getByRole('radiogroup', { name: 'Access for Agent' })
+    expect(await group.getByRole('radio', { checked: true }).getAttribute('data-access')).toBe('full-access')
     await closeSettings(page)
   })
 
-  it('switches the blank session to Plan, and the host honors it', async () => {
+  it('switches the blank session to Manual, and the host honors it', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-stage'))
-    await pickMode(page, 'Agent', 'Plan')
+    await pickMode(page, 'Agent', 'Manual')
 
-    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('plan')
-    await modeTrigger(page, 'Plan').waitFor({ timeout: 10_000 })
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('manual')
+    await modeTrigger(page, 'Manual').waitFor({ timeout: 10_000 })
     const roster = await scaffold.ctx.agentPresets.remoteExportList()
     expect(roster.presets.find(preset => preset.isDefault)?.id).toBe('agent')
   })
 
   it('says why a switch was refused instead of letting the menu revert in silence', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-refused'))
-    await pickMode(page, 'Plan', 'Refusing mode')
+    await pickMode(page, 'Manual', 'Refusing mode')
 
     // Health cleared every row, so nothing on the settings page says this
     // preset is unusable: the alert is where the host's reason lands, and
     // without it the menu just snaps back to the mode it already ran.
     const banner = page.getByRole('alert').filter({ hasText: 'this row refuses to start' })
     await banner.waitFor({ timeout: 15_000 })
-    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('plan')
-    await modeTrigger(page, 'Plan').waitFor({ timeout: 10_000 })
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('manual')
+    await modeTrigger(page, 'Manual').waitFor({ timeout: 10_000 })
   }, 60_000)
 
   it('re-reads the slash catalog through the composition the switch installed', async () => {
-    // Continues the Plan switch: the blank session now runs `plan`, and this
+    // Continues the Manual switch: the blank session now runs `manual`, and this
     // reads the menu that each later switch leaves behind.
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-slash-catalog'))
     const composer = page.locator('[data-composer-input][contenteditable="true"]').last()
 
     // Creator mounts its own skill roots, so its skills join the catalog only
     // while the session runs Creator; a catalog the composer warmed under
-    // Plan must not survive the switch.
+    // Manual must not survive the switch.
     await writeComposerDraft(page, composer, '/')
     await expect.poll(() => menuOptions(page), { timeout: 15_000 })
       .toEqual(expect.arrayContaining([expect.stringContaining(SKILL_NAME)]))
     expect((await menuOptions(page)).some(option => option.includes(CREATOR_SKILL))).toBe(false)
     await writeComposerDraft(page, composer, '')
 
-    await pickMode(page, 'Plan', 'Creator')
+    await pickMode(page, 'Manual', 'Creator')
     await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('creator')
     await writeComposerDraft(page, composer, '/')
     await expect.poll(() => menuOptions(page), { timeout: 15_000 })
@@ -384,9 +379,9 @@ describe('web e2e: agent-preset selection', () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Settings' })
     await dialog.getByRole('button', { name: 'Agent presets' }).click()
-    await dialog.getByRole('button', { name: 'Set as default: Plan' }).click()
-    await dialog.getByRole('button', { name: 'New task default: Plan' }).waitFor({ timeout: 10_000 })
-    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('plan')
+    await dialog.getByRole('button', { name: 'Set as default: Manual' }).click()
+    await dialog.getByRole('button', { name: 'New task default: Manual' }).waitFor({ timeout: 10_000 })
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('manual')
     const toggle = dialog.getByRole('switch', { name: 'Allow switching Agent modes' })
     await toggle.click()
     await expect.poll(() => toggle.getAttribute('aria-checked')).toBe('false')
@@ -406,10 +401,10 @@ describe('web e2e: agent-preset selection', () => {
     const reopenedToggle = reopened.getByRole('switch', { name: 'Allow switching Agent modes' })
     await reopenedToggle.click()
     await expect.poll(() => reopenedToggle.getAttribute('aria-checked')).toBe('true')
-    await reopened.getByRole('button', { name: 'New task default: Plan' }).waitFor({ timeout: 10_000 })
+    await reopened.getByRole('button', { name: 'New task default: Manual' }).waitFor({ timeout: 10_000 })
     await reopened.getByRole('button', { name: 'Close' }).last().click()
-    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('plan')
-    await modeTrigger(page, 'Plan').waitFor({ timeout: 10_000 })
+    await expect.poll(() => livePreset(scaffold), { timeout: 15_000 }).toBe('manual')
+    await modeTrigger(page, 'Manual').waitFor({ timeout: 10_000 })
   })
 
   it('keeps the mode out of a resumed session header and in its composer', async () => {

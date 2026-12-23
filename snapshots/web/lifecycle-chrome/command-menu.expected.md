@@ -2,7 +2,6 @@
   - text: Add
   - option "File /file" [selected]
   - option "Goal /goal"
-  - option "Plan /plan"
   - option "Feedback /feedback"
   - text: Commands
   - option "Compact /compact"

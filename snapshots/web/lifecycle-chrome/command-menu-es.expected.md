@@ -2,7 +2,6 @@
   - text: Añadir
   - option "Archivo /file" [selected]
   - option "Objetivo /goal"
-  - option "Plan /plan"
   - option "Comentarios /feedback"
   - text: Comandos
   - option "Compactar /compact"

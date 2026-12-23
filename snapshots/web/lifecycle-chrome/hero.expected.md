@@ -23,7 +23,7 @@
   - img
   - text: Settings
 - main:
-  - text: Every step, traced Preview
+  - text: What will you make real?
   - textbox "Describe what you want to build, / commands, @ files or sessions":
     - paragraph
   - button "Add files or run commands":
@@ -32,7 +32,7 @@
     - img
     - text: workspace
     - img
-  - 'button "Mode: Agent"'
+  - 'button "Mode: Agent"': Agent
   - button "Remote control":
     - img
   - button "Select model, current DeepSeek-V4-Flash":

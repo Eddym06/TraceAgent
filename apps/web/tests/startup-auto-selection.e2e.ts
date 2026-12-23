@@ -41,7 +41,7 @@ describe('web e2e: startup auto-selection', () => {
   it('keeps the resident Hero and composer nodes when the first Workspace session appears', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-first-workspace-stable-tree'))
     await page.locator(`${ROOT_PHASE}[data-phase="hero"]`).waitFor({ timeout: 15_000 })
-    const headline = page.getByText('Every step, traced', { exact: true })
+    const headline = page.getByText('What will you make real?', { exact: true })
     // The headline text sits in its own span inside the title group; the brand
     // mark precedes the group. The headline text wears the brand gradient
     // (transparent ink clipped to its background), so the mark matches the
@@ -132,7 +132,7 @@ describe('web e2e: startup auto-selection', () => {
       // seat with `visibility:hidden`, which Playwright reports as not visible).
       await page.waitForSelector(ROOT_PHASE, { timeout: 15_000 })
       expect(await page.locator(ROOT_PHASE).first().getAttribute('data-phase')).toBe('hero')
-      expect(await page.getByText('Every step, traced').isVisible()).toBe(true)
+      expect(await page.getByText('What will you make real?').isVisible()).toBe(true)
       expect(await page.locator('[data-composer-input]').first().isVisible()).toBe(true)
 
       releaseOpening()
