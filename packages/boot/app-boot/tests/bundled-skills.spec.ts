@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -33,7 +33,8 @@ beforeEach(() => {
 
 /** A host install whose `node_modules` holds a skill-filesystem package, with or without `bundled-skills`. */
 function hostInstall(withBundledSkills: boolean): { anchor: string; bundledDir: string } {
-  const host = mkdtempSync(join(tmpdir(), 'ta-bundled-skills-'))
+  // Node resolves packages to real paths, and the macOS temp folder is a symlink.
+  const host = realpathSync(mkdtempSync(join(tmpdir(), 'ta-bundled-skills-')))
   tempRoots.push(host)
   const packageDir = join(host, 'node_modules', ...SKILL_PACKAGE.split('/'))
   mkdirSync(packageDir, { recursive: true })
