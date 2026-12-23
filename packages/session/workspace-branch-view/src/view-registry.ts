@@ -41,16 +41,20 @@ function assertView(value: unknown, branchId: string, viewsRoot: string): Branch
   return view as BranchView
 }
 
-async function readBranchView(viewsRoot: string, branchId: string, files: BranchViewRegistryOperations): Promise<BranchView | undefined> {
-  const directory = physicalBranchPath(viewsRoot, branchId)
-  const metadataPath = join(directory, 'view.json')
-  let raw: string
+/** Read the metadata file of one view, or undefined when the view does not exist. */
+async function readBranchMetadata(viewsRoot: string, branchId: string, files: BranchViewRegistryOperations): Promise<string | undefined> {
   try {
-    raw = await files.readFile(metadataPath, 'utf8')
+    return await files.readFile(join(physicalBranchPath(viewsRoot, branchId), 'view.json'), 'utf8')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
     throw error
   }
+}
+
+async function readBranchView(viewsRoot: string, branchId: string, files: BranchViewRegistryOperations): Promise<BranchView | undefined> {
+  const directory = physicalBranchPath(viewsRoot, branchId)
+  const raw = await readBranchMetadata(viewsRoot, branchId, files)
+  if (raw === undefined) return undefined
   const view = assertView(JSON.parse(raw) as unknown, branchId, viewsRoot)
   const directoryInfo = await files.lstat(directory)
   const workspaceInfo = await files.lstat(view.physicalRoot)
@@ -74,6 +78,9 @@ export function createBranchViewRegistry(
     throw new Error('workspace views root must be absolute')
   }
   const viewsRoot = resolve(config.viewsRoot)
+  // Views whose directory this registry is deleting. The delete is not atomic,
+  // so a concurrent read could still find the metadata and miss the workspace.
+  const dropping = new Set<string>()
   return {
     async create(options) {
       return await materializeBranchView({ ...config, viewsRoot }, options)
@@ -83,7 +90,15 @@ export function createBranchViewRegistry(
     },
     async get(branchId) {
       validateBranchId(branchId)
-      return await readBranchView(viewsRoot, branchId, files)
+      if (dropping.has(branchId)) return undefined
+      try {
+        return await readBranchView(viewsRoot, branchId, files)
+      } catch (error) {
+        // The delete can also start, or start and finish, during the read.
+        const missing = (error as NodeJS.ErrnoException).code === 'ENOENT'
+        if (missing && (dropping.has(branchId) || await readBranchMetadata(viewsRoot, branchId, files) === undefined)) return undefined
+        throw error
+      }
     },
     async drop(branchId) {
       validateBranchId(branchId)
@@ -92,7 +107,12 @@ export function createBranchViewRegistry(
         const directory = physicalBranchPath(viewsRoot, branchId)
         const info = await files.lstat(directory)
         if (info.isSymbolicLink() || !info.isDirectory()) throw new Error(`refusing to remove non-directory workspace branch: ${branchId}`)
-        await files.rm(directory, { recursive: true, force: false })
+        dropping.add(branchId)
+        try {
+          await files.rm(directory, { recursive: true, force: false })
+        } finally {
+          dropping.delete(branchId)
+        }
       }
       const manifests = await config.store.list(branchId)
       if (manifests.length === 0) return
