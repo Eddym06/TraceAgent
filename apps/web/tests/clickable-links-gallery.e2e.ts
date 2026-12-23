@@ -344,12 +344,12 @@ describe('web e2e: clickable links gallery', () => {
 
     // Produced files: one unique-basename mention links; the shared basename
     // and the unwritten file stay inert code. The turn's activity summary
-    // counts the six creates; the failed write is not among them and opens
-    // nothing.
+    // counts the five written files; the failed write is not among them and
+    // opens nothing, and the unclassified str_replace_editor is a tool call.
     const mentions = markdown.locator('code button')
     expect(await mentions.count()).toBe(1)
     expect(await mentions.first().getAttribute('title')).toBe('site/report.html')
-    expect(await page.getByText(/(^| · )created 6 files( · |$)/).count()).toBe(1)
+    expect(await page.getByText(/(^| · )created 5 files( · |$)/).count()).toBe(1)
     expect(await page.locator('button[aria-label="Open c/broken.css"]').count()).toBe(0)
 
     // Tool rows: five writes, the edit, and the read carry the dotted file
