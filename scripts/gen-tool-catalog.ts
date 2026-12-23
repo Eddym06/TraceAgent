@@ -79,6 +79,8 @@ import VmWorkflowEngine from '@eddym06/traceagent-workflow-worker-thread'
 import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
 import * as ToolEnvDoctor from '@eddym06/traceagent-tool-env-doctor'
+import * as ToolEnvyClock from '@eddym06/traceagent-tool-envyclock'
+import EnvyClockService from '@eddym06/traceagent-envyclock'
 import * as ToolSnapshotReview from '@eddym06/traceagent-tool-snapshot-review'
 import * as ToolTestImpact from '@eddym06/traceagent-tool-test-impact'
 import * as ToolMigrateCheck from '@eddym06/traceagent-tool-migrate-check'
@@ -916,6 +918,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'env_doctor runs one read-only script through the session\'s pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell\'s execution policy, git\'s line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.',
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-envyclock',
+    dir: 'tool-envyclock',
+    source: 'packages/credentials/tool-envyclock/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.envyclock', 'ctx.shellEnv', 'ctx.approval at call time', 'the pwsh or bash tool at call time'],
+    writes: ['tool/call', 'approval/request and approval/response when a use needs consent', 'nested pwsh or bash tool calls', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(AgentRegistry)
+      await ctx.plugin(BashEnvPlugin)
+      await ctx.plugin(EnvyClockService, { taHome: resolve('node_modules/.cache/ta-tool-catalog') })
+      await ctx.plugin(ToolEnvyClock)
+    },
+    note:
+      'The five tools take and return names of values the user typed into a private form; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

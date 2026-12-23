@@ -296,6 +296,23 @@ register(contributor: BashEnvContributor): () => void
 collect(execution: ToolExecution): TaEnvironment
 
 /**
+ * Lend ordinary variables to the shell calls one tool execution dispatches
+ * as its children, and to no other call. The values reach the child process
+ * alone: they are not arguments, so they are neither logged nor shown.
+ * @param execution - the calling tool execution, which the nested shell call names as its parent.
+ * @param variables - variables to add to each child's environment.
+ * @returns the disposer that ends the loan; processes already started keep their environment.
+ */
+lend(execution: ToolExecution, variables: Readonly<Record<string, string>>): () => void
+
+/**
+ * The variables lent to one shell tool execution by the call that dispatched it.
+ * @param execution - the shell tool execution.
+ * @returns the lent variables; undefined for a call nothing was lent to.
+ */
+lentTo(execution: ToolExecution): Readonly<Record<string, string>> | undefined
+
+/**
  * Enumerate plugin-contributed variables without executing their resolvers.
  * @returns declarations sorted by environment variable name.
  */

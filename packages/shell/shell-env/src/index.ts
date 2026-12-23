@@ -13,7 +13,7 @@ import z from '@eddym06/schemastery'
 import { TA_ENV_PREFIX } from '@eddym06/traceagent-shell'
 import type { TaEnvironment, TaEnvironmentKey } from '@eddym06/traceagent-shell'
 import { TA_HOME_ENV, resolveTaHome } from '@eddym06/traceagent-home-paths'
-import type { ToolExecution } from '@eddym06/traceagent-tools'
+import type { ToolExecution, ToolExecutionToken } from '@eddym06/traceagent-tools'
 
 declare module '@eddym06/cordis' {
   interface Context {
@@ -87,6 +87,7 @@ const BASH_ENV_KEY_SUFFIX = /^[A-Z][A-Z0-9_]*$/
 export class ShellEnvRegistry extends Service {
   private readonly contributors = new Map<string, BashEnvContributor>()
   private readonly keyOwners = new Map<TaEnvironmentKey, string>()
+  private readonly lent = new Map<ToolExecutionToken, Readonly<Record<string, string>>>()
   private readonly taHome: string
 
   /**
@@ -171,6 +172,28 @@ export class ShellEnvRegistry extends Service {
     }
 
     return Object.freeze(Object.fromEntries(Object.entries(values).sort(([left], [right]) => left.localeCompare(right))))
+  }
+
+  /**
+   * Lend ordinary variables to the shell calls one tool execution dispatches
+   * as its children, and to no other call. The values reach the child process
+   * alone: they are not arguments, so they are neither logged nor shown.
+   * @param execution - the calling tool execution, which the nested shell call names as its parent.
+   * @param variables - variables to add to each child's environment.
+   * @returns the disposer that ends the loan; processes already started keep their environment.
+   */
+  lend(execution: ToolExecution, variables: Readonly<Record<string, string>>): () => void {
+    this.lent.set(execution.token, variables)
+    return () => { this.lent.delete(execution.token) }
+  }
+
+  /**
+   * The variables lent to one shell tool execution by the call that dispatched it.
+   * @param execution - the shell tool execution.
+   * @returns the lent variables; undefined for a call nothing was lent to.
+   */
+  lentTo(execution: ToolExecution): Readonly<Record<string, string>> | undefined {
+    return execution.parent === undefined ? undefined : this.lent.get(execution.parent)
   }
 
   // TODO(bash-env-list-builtins): Include registry-owned built-ins before diagnostics,

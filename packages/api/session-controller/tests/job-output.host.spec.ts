@@ -66,6 +66,16 @@ describe('session jobOutput and jobKill remotes', () => {
     expect(ctx.jobs.read(jobId, agent).text).toBe('one two ')
   })
 
+  it('applies the text filters to the whole output, so a value cut between two chunks is hidden', async () => {
+    const { ctx, agent, remote, sessionId } = await harness()
+    ctx.sessions.filterText(text => text.replaceAll('fake-value', '***'))
+    const chunks = ['key fake-']
+    const jobId = ctx.jobs.start({ ...producer(chunks).spec, owner: agent })
+    await expect(remote.jobOutput({ sessionId, jobId })).resolves.toMatchObject({ value: { text: 'key fake-' } })
+    chunks.push('value end')
+    await expect(remote.jobOutput({ sessionId, jobId })).resolves.toMatchObject({ value: { text: 'key *** end' } })
+  })
+
   it('stops a live job once, and reports an already finished one', async () => {
     const { ctx, agent, remote, sessionId } = await harness()
     const p = producer([])

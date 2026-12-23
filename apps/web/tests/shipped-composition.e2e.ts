@@ -67,6 +67,9 @@ const EXPECTED_TOOLS = [
   'delete',
   'edit',
   'enable_tools',
+  'envyclock_http',
+  'envyclock_request',
+  'envyclock_run',
 
   'file_info',
   'get_goal',

@@ -206,6 +206,20 @@ describe('ShellEnvRegistry', () => {
     expect(registry.collect(execution())).not.toHaveProperty('TA_EXPLICIT_DISPOSAL')
   })
 
+  it('lends variables to the calls one execution dispatches, until the loan ends', () => {
+    const registry = new ShellEnvRegistry(new Context(), { taHome: './test-ta-home' })
+    const caller = execution()
+    const child = { ...execution(), parent: caller.token }
+    const end = registry.lend(caller, { API_KEY: 'fake' })
+    expect(registry.lentTo(child)).toEqual({ API_KEY: 'fake' })
+    expect(registry.lentTo(caller)).toBeUndefined()
+    expect(registry.lentTo({ ...execution(), parent: execution().token })).toBeUndefined()
+    // A loan is not a contributed variable, so nothing that lists or collects those sees it.
+    expect(registry.collect(child)).not.toHaveProperty('API_KEY')
+    end()
+    expect(registry.lentTo(child)).toBeUndefined()
+  })
+
   it('the plugin registers the service with no contributors on load', async () => {
     const ctx = new Context()
     await ctx.plugin(BashEnvPlugin)

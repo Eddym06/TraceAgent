@@ -825,6 +825,24 @@ export interface ValidationCommand {
 
 Source: [`packages/guard/edit-validation/src/index.ts:29`](../packages/guard/edit-validation/src/index.ts)
 
+<a id="eddym06traceagent-envyclock"></a>
+
+## `@eddym06/traceagent-envyclock`
+
+Requires: `agents` · `sessions` · `tools`
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /** Harness home that holds the vault folder; defaults to `$TA_HOME` or `~/.ta`. */
+  taHome?: string
+  /** Most fields one form may ask for; a longer list is a sign the agent should split its work. */
+  maxItems?: number
+}
+```
+
+Source: [`packages/credentials/envyclock/src/index.ts:48`](../packages/credentials/envyclock/src/index.ts)
+
 <a id="eddym06traceagent-execution-safety"></a>
 
 ## `@eddym06/traceagent-execution-safety`
@@ -2080,7 +2098,7 @@ export type PresetAsks = 'all' | 'risky' | 'rules'
 
 Depends on: [`ApprovalPolicy`](subsystems/approval.md) · [`SandboxMode`](subsystems/sandbox.md)
 
-Source: [`packages/interaction/permission-presets/src/index.ts:368`](../packages/interaction/permission-presets/src/index.ts)
+Source: [`packages/interaction/permission-presets/src/index.ts:370`](../packages/interaction/permission-presets/src/index.ts)
 
 <a id="eddym06traceagent-persona"></a>
 
@@ -3710,6 +3728,26 @@ export type ShellKind = 'bash' | 'pwsh'
 
 Source: [`packages/shell/tool-env-doctor/src/index.ts:32`](../packages/shell/tool-env-doctor/src/index.ts)
 
+<a id="eddym06traceagent-tool-envyclock"></a>
+
+## `@eddym06/traceagent-tool-envyclock`
+
+Requires: `tools` · `systemPrompt` · `envyclock` · `shellEnv`
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /** Shell tool `envyclock_run` uses; `auto` picks `bash` when the agent has it and `pwsh` otherwise. */
+  shell?: 'auto' | 'bash' | 'pwsh'
+  /** Time limit of an `envyclock_http` request that names none, in milliseconds. */
+  requestTimeoutMs?: number
+  /** Bytes of an `envyclock_http` response body returned to the model. */
+  maxResponseBytes?: number
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts:27`](../packages/credentials/tool-envyclock/src/index.ts)
+
 <a id="eddym06traceagent-tool-fs"></a>
 
 ## `@eddym06/traceagent-tool-fs`
@@ -4878,6 +4916,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-deliverables` — requires `systemPrompt` · `connection` · `sessionQuery` · `sessionController` · `workspaceFiles` · `fs` · `sandboxPolicy` ([`packages/client/ui-deliverables/src/index.ts`](../packages/client/ui-deliverables/src/index.ts))
 - `@eddym06/traceagent-client-ui-directory-picker-browse` ([`packages/client/ui-directory-picker-browse/src/index.ts`](../packages/client/ui-directory-picker-browse/src/index.ts))
 - `@eddym06/traceagent-client-ui-directory-picker-native` ([`packages/client/ui-directory-picker-native/src/index.ts`](../packages/client/ui-directory-picker-native/src/index.ts))
+- `@eddym06/traceagent-client-ui-envyclock` ([`packages/client/ui-envyclock/src/index.ts`](../packages/client/ui-envyclock/src/index.ts))
 - `@eddym06/traceagent-client-ui-goal` ([`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts))
 - `@eddym06/traceagent-client-ui-input-trigger` ([`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts))
 - `@eddym06/traceagent-client-ui-jobs` ([`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts))
@@ -4929,6 +4968,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-host-agent-memory-manager` — requires `agentMemory` · `workspaceRegistry` ([`packages/host/agent-memory-manager/src/index.ts`](../packages/host/agent-memory-manager/src/index.ts))
 - `@eddym06/traceagent-host-directory-picker-auto` — requires `webServer` · `loader` ([`packages/host/directory-picker-auto/src/index.ts`](../packages/host/directory-picker-auto/src/index.ts))
 - `@eddym06/traceagent-host-directory-picker-native` ([`packages/host/directory-picker-native/src/index.ts`](../packages/host/directory-picker-native/src/index.ts))
+- `@eddym06/traceagent-host-envyclock-manager` — requires `envyclock` ([`packages/host/envyclock-manager/src/index.ts`](../packages/host/envyclock-manager/src/index.ts))
 - `@eddym06/traceagent-host-external-agents` — requires `subagents` · `subprocess` · `systemPrompt` · `sessionProjections` · `tools` ([`packages/host/external-agents/src/index.ts`](../packages/host/external-agents/src/index.ts))
 - `@eddym06/traceagent-host-plugin-inventory` — requires `loader` ([`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts))
 - `@eddym06/traceagent-llm` ([`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts))

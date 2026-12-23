@@ -1,0 +1,522 @@
+/**
+ * EnvyClock (`ctx.envyclock`): a vault for API keys, passwords, and other
+ * personal values that an agent can use and cannot see. The user types a value
+ * into a form; the vault encrypts it under `$TA_HOME/.envyclock`, tells the
+ * agent only its name and purpose, hands the plain value to host code that uses
+ * it on the agent's behalf, and masks it in every tool result and in every text
+ * entering a session log.
+ *
+ * The masking recognizes a value and its common encodings. It is not a barrier
+ * against a program that receives the value and deliberately disguises it; the
+ * package README states what is prevented, what is reduced, and what is left.
+ * @module @eddym06/traceagent-envyclock
+ */
+
+import { stat } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { Context, Service } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import type { Agent } from '@eddym06/traceagent-agent'
+import { GLOBAL_MEMORY_SCOPE, MAX_ENTRY_TEXT_LENGTH } from '@eddym06/traceagent-agent-memory'
+import { resolveTaHome } from '@eddym06/traceagent-home-paths'
+import { HarnessError } from '@eddym06/traceagent-llm'
+import { scopeTarget } from '@eddym06/traceagent-scope'
+import type {} from '@eddym06/traceagent-session'
+import type { ToolExecutionResult } from '@eddym06/traceagent-tools'
+import type { JsonValue } from '@eddym06/traceagent-util-values'
+import { MIN_VALUE_LENGTH, Redactor } from './redact.ts'
+import type { RedactedValue } from './redact.ts'
+import type {
+  EnvyClockAnswer, EnvyClockEntryInfo, EnvyClockProtection, EnvyClockRequestItem, EnvyClockScope,
+} from './types.ts'
+import { VaultFile } from './vault.ts'
+import type { VaultContent, VaultEntry } from './vault.ts'
+
+export type * from './types.ts'
+export { maskFor, MIN_VALUE_LENGTH } from './redact.ts'
+
+/** Folder of the vault inside the harness home. */
+export const VAULT_FOLDER = '.envyclock'
+
+declare module '@eddym06/cordis' {
+  interface Context {
+    envyclock: EnvyClockService
+  }
+}
+
+/** Plugin config. */
+export interface Config {
+  /** Harness home that holds the vault folder; defaults to `$TA_HOME` or `~/.ta`. */
+  taHome?: string
+  /** Most fields one form may ask for; a longer list is a sign the agent should split its work. */
+  maxItems?: number
+}
+
+/** Stable failures the model-facing tools turn into guidance. */
+export type EnvyClockErrorCode =
+  /** A request or name is malformed. */
+  | 'INVALID_REQUEST'
+  /** No surface that can show the form is connected. */
+  | 'NO_FORM'
+  /** The calling agent works for another agent and cannot ask the user. */
+  | 'DELEGATED_CALLER'
+  /** The wait for the user was cancelled. */
+  | 'ABORTED'
+  /** No value is stored under the name in this workspace. */
+  | 'NOT_STORED'
+  /** The user submitted a value the vault cannot hide. */
+  | 'VALUE_TOO_SHORT'
+
+/** Failure of a vault operation. Its message names values and never contains one. */
+export class EnvyClockError extends HarnessError {
+  /**
+   * @param message - what happened, in terms of value names.
+   * @param code - stable reason.
+   * @param options - the underlying failure.
+   */
+  constructor(message: string, override readonly code: EnvyClockErrorCode, options?: ErrorOptions) {
+    super(message, code, options)
+    this.name = 'EnvyClockError'
+  }
+}
+
+/** One value an agent asks for. */
+export interface EnvyClockAsk {
+  /** Name to use the value by: an upper-case environment-variable identifier. */
+  readonly name: string
+  /** Short title of the field. */
+  readonly label: string
+  /** What the value is for, and where the user finds it. */
+  readonly purpose: string
+  /** Where the value should be visible. */
+  readonly scope: EnvyClockScope
+  /** Hosts `envyclock_http` may send it to. */
+  readonly hosts: readonly string[]
+  /** Whether the user may leave it out. */
+  readonly optional: boolean
+}
+
+/** One form an agent shows. */
+export interface EnvyClockRequest {
+  /** The asking agent; its workspace owns the `workspace` values. */
+  readonly agent: Agent
+  /** Why the values are needed. */
+  readonly reason: string
+  /** Fields, in display order. */
+  readonly items: readonly EnvyClockAsk[]
+  /** Withdraws the form. */
+  readonly signal?: AbortSignal
+}
+
+/** What the user did with one form. */
+export type EnvyClockOutcome =
+  | { readonly kind: 'declined' }
+  | {
+    readonly kind: 'saved'
+    /** Entries now stored, in form order. */
+    readonly saved: readonly EnvyClockEntryInfo[]
+    /** Names the user left empty without a stored value to keep. */
+    readonly skipped: readonly string[]
+    /** Why the memory notebook could not be updated, when it could not. */
+    readonly memoryProblem?: string
+  }
+
+const NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/
+
+/** Variables that decide which programs or libraries a command loads; a stored value must never replace one. */
+const RESERVED_NAMES: ReadonlySet<string> = new Set([
+  'PATH', 'PATHEXT', 'HOME', 'USERPROFILE', 'SHELL', 'COMSPEC', 'IFS', 'ENV', 'BASH_ENV', 'SYSTEMROOT', 'TEMP', 'TMP', 'TMPDIR', 'PWD',
+  'NODE_OPTIONS', 'NODE_PATH', 'PYTHONPATH', 'PYTHONSTARTUP', 'PYTHONHOME', 'PSMODULEPATH',
+])
+const RESERVED_PREFIX = /^(?:TA|LD|DYLD)_/
+
+/** A DNS name or address with an optional port, and nothing else of a URL. */
+const HOST_PATTERN = /^(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?|\[[0-9a-f:]+\])(?::\d{1,5})?$/
+
+/** Arguments that name files or commands; text being written may mention the vault folder freely. */
+const PATH_ARGUMENT = /path|file|dir|cwd|root|command|setup|pattern|glob|url/i
+
+function workspaceOf(agent: Agent): string {
+  return agent.session.header.cwd ?? ''
+}
+
+function visibleIn(info: EnvyClockEntryInfo, workspace: string): boolean {
+  return info.scope === 'global' || info.workspace === workspace
+}
+
+/** Whether two entries occupy the same place: one name per workspace, and one per name for every workspace. */
+function samePlace(left: EnvyClockEntryInfo, right: Pick<EnvyClockEntryInfo, 'name' | 'scope' | 'workspace'>): boolean {
+  return left.name === right.name && left.scope === right.scope && left.workspace === right.workspace
+}
+
+/** Entries an agent in one workspace can use, the workspace's own value first when a name exists twice. */
+function visibleEntries(entries: readonly VaultEntry[], workspace: string): VaultEntry[] {
+  const own = entries.filter(entry => entry.info.scope === 'workspace' && visibleIn(entry.info, workspace))
+  const shared = entries.filter(entry =>
+    entry.info.scope === 'global' && !own.some(candidate => candidate.info.name === entry.info.name))
+  return [...own, ...shared].sort((left, right) => left.info.name.localeCompare(right.info.name))
+}
+
+/** Memory notebook an entry is noted in, as a key of {@link VaultContent.notes}. */
+function notebookOf(info: Pick<EnvyClockEntryInfo, 'scope' | 'workspace'>): string {
+  return info.scope === 'global' ? 'global' : `workspace:${String(info.workspace)}`
+}
+
+/** The note that reminds later sessions which values exist. */
+function noteText(entries: readonly EnvyClockEntryInfo[]): string {
+  const head = 'EnvyClock keeps these values for you. You can use them and never see them: envyclock_run puts them in a command, '
+    + 'envyclock_http in a web request, and envyclock_request asks the user for a new one or a replacement. Stored:'
+  const lines: string[] = []
+  let length = head.length
+  for (const [index, entry] of entries.entries()) {
+    const line = `\n- ${entry.name}: ${entry.label}. ${entry.purpose}`
+    const rest = `\n- and ${String(entries.length - index)} more; see envyclock_list`
+    if (length + line.length + rest.length > MAX_ENTRY_TEXT_LENGTH) {
+      lines.push(rest)
+      break
+    }
+    lines.push(line)
+    length += line.length
+  }
+  return head + lines.join('')
+}
+
+/** The vault service. */
+export class EnvyClockService extends Service {
+  static inject = ['agents', 'sessions', 'tools']
+
+  static Config: z<Config> = z.object({
+    taHome: z.string(),
+    maxItems: z.number().step(1).min(1).default(12),
+  })
+
+  private readonly vault: VaultFile
+  private readonly maxItems: number
+  private content: VaultContent = { entries: [], notes: {} }
+  private redactor = new Redactor([])
+  /** Values replaced or deleted while this process runs, which a program started earlier may still print. */
+  private readonly retired = new Map<string, RedactedValue>()
+  /** Identity of the vault file {@link content} was read from; another process may replace the file. */
+  private stamp: string | undefined
+  private reportedFailure = false
+
+  constructor(ctx: Context, config: Config) {
+    super(ctx, 'envyclock')
+    this.vault = new VaultFile(join(resolveTaHome(config.taHome), VAULT_FOLDER), process.platform)
+    this.maxItems = config.maxItems as number
+    ctx.sessions.filterText(text => this.redactor.text(text))
+    ctx.tools.guard(execution => this.vaultPathReason(execution.arguments))
+    // Prepended, so every other wrapper, hook, and nested caller sees the masked result.
+    ctx.on('tools/execute', async (_execution, next) => {
+      const result = await next()
+      await this.refreshMasking()
+      return this.maskResult(result)
+    }, { prepend: true })
+  }
+
+  protected async [Service.init](): Promise<void> {
+    await this.refreshMasking()
+  }
+
+  /** How the vault is protected on this machine. */
+  get protection(): EnvyClockProtection {
+    return this.vault.protection
+  }
+
+  /**
+   * Describe the values an agent can use.
+   * @param agent - the agent whose workspace applies.
+   * @returns its workspace's values and the shared ones, by name.
+   */
+  async list(agent: Agent): Promise<EnvyClockEntryInfo[]> {
+    await this.refresh()
+    return visibleEntries(this.content.entries, workspaceOf(agent)).map(entry => entry.info)
+  }
+
+  /**
+   * Describe every stored value, for a settings page.
+   * @returns all entries, by name and then workspace.
+   */
+  async listAll(): Promise<EnvyClockEntryInfo[]> {
+    await this.refresh()
+    const key = (info: EnvyClockEntryInfo): string => `${info.name}\0${info.workspace ?? ''}`
+    return this.content.entries.map(entry => entry.info).sort((left, right) => key(left).localeCompare(key(right)))
+  }
+
+  /**
+   * Read values for host code that uses them on the agent's behalf. The caller
+   * must not return, log, or display them.
+   * @param agent - the agent whose workspace applies.
+   * @param names - value names.
+   * @returns the entries in the given order.
+   * @throws {EnvyClockError} code `NOT_STORED` naming every missing value.
+   */
+  async open(agent: Agent, names: readonly string[]): Promise<VaultEntry[]> {
+    await this.refresh()
+    const visible = new Map(visibleEntries(this.content.entries, workspaceOf(agent)).map(entry => [entry.info.name, entry]))
+    const missing = names.filter(name => !visible.has(name))
+    if (missing.length > 0) {
+      throw new EnvyClockError(
+        `EnvyClock has no value named ${missing.join(', ')} in this workspace; ask for it with envyclock_request`,
+        'NOT_STORED',
+      )
+    }
+    return names.map(name => visible.get(name) as VaultEntry)
+  }
+
+  /**
+   * Show the form, store what the user typed, and note the names in memory.
+   * @param request - the asking agent, its reason, and the fields.
+   * @returns what was stored, or that the user declined.
+   * @throws {EnvyClockError} when the request is malformed or nobody can answer it.
+   */
+  async request(request: EnvyClockRequest): Promise<EnvyClockOutcome> {
+    const { agent, signal } = request
+    if (signal?.aborted === true) throw new EnvyClockError('the request was cancelled', 'ABORTED')
+    this.requireRoot(agent)
+    const asks = this.validate(request)
+    await this.refresh()
+    const workspace = workspaceOf(agent)
+    const items = asks.map(ask => this.formItem(ask, workspace))
+    const answer = await this.ask(request, items)
+    if (answer.kind === 'declined') return { kind: 'declined' }
+    const { saved, skipped } = await this.store(items, answer, workspace)
+    const memoryProblem = await this.syncNotes(saved)
+    return { kind: 'saved', saved, skipped, ...memoryProblem === undefined ? {} : { memoryProblem } }
+  }
+
+  /**
+   * Delete one value.
+   * @param place - its name, scope, and, for a workspace value, the folder.
+   * @returns whether it existed.
+   */
+  async remove(place: Pick<EnvyClockEntryInfo, 'name' | 'scope' | 'workspace'>): Promise<boolean> {
+    await this.refresh()
+    if (!this.content.entries.some(entry => samePlace(entry.info, place))) return false
+    this.adopt(await this.vault.modify(current => ({
+      ...current,
+      entries: current.entries.filter(entry => !samePlace(entry.info, place)),
+    })))
+    await this.syncNotes([place])
+    return true
+  }
+
+  /**
+   * Hide stored values in a text that leaves the host.
+   * @param text - text that may contain values.
+   * @returns the masked text.
+   */
+  mask(text: string): string {
+    return this.redactor.text(text)
+  }
+
+  private requireRoot(agent: Agent): void {
+    if (this.ctx.agents.roots().includes(agent)) return
+    throw new EnvyClockError(
+      'only the lead agent can ask the user for a value; say in your final result which value you need and why',
+      'DELEGATED_CALLER',
+    )
+  }
+
+  private validate({ reason, items }: EnvyClockRequest): EnvyClockAsk[] {
+    const invalid = (message: string): never => { throw new EnvyClockError(message, 'INVALID_REQUEST') }
+    if (reason.trim() === '') invalid('reason must say why the values are needed')
+    if (items.length === 0) invalid('ask for at least one value')
+    if (items.length > this.maxItems) invalid(`ask for at most ${String(this.maxItems)} values in one form`)
+    const seen = new Set<string>()
+    return items.map((item) => {
+      if (!NAME_PATTERN.test(item.name)) invalid(`"${item.name}" is not a valid name; use upper-case letters, digits, and underscores, such as OPENAI_API_KEY`)
+      if (RESERVED_NAMES.has(item.name) || RESERVED_PREFIX.test(item.name)) invalid(`${item.name} is reserved for the system; choose another name`)
+      if (seen.has(item.name)) invalid(`${item.name} is asked for twice`)
+      seen.add(item.name)
+      if (item.label.trim() === '' || item.purpose.trim() === '') invalid(`${item.name} needs a label and a purpose the user can understand`)
+      const hosts = [...new Set(item.hosts.map(host => host.trim().toLowerCase()))]
+      const badHost = hosts.find(host => !HOST_PATTERN.test(host))
+      if (badHost !== undefined) invalid(`"${badHost}" is not a host; write only the name, such as api.openai.com`)
+      return { ...item, label: item.label.trim(), purpose: item.purpose.trim(), hosts }
+    })
+  }
+
+  private formItem(ask: EnvyClockAsk, workspace: string): EnvyClockRequestItem {
+    const stored = this.storedAt(ask, workspace)
+    return {
+      name: ask.name,
+      label: ask.label,
+      purpose: ask.purpose,
+      scope: ask.scope,
+      hosts: [...ask.hosts],
+      newHosts: ask.hosts.filter(host => stored?.info.hosts.includes(host) !== true),
+      optional: ask.optional,
+      stored: stored !== undefined,
+      commands: stored?.info.commands ?? 'ask',
+    }
+  }
+
+  private storedAt(item: Pick<EnvyClockAsk, 'name' | 'scope'>, workspace: string): VaultEntry | undefined {
+    const place = { name: item.name, scope: item.scope, ...item.scope === 'workspace' ? { workspace } : {} }
+    return this.content.entries.find(entry => samePlace(entry.info, place))
+  }
+
+  private async ask({ agent, reason, signal }: EnvyClockRequest, items: EnvyClockRequestItem[]): Promise<EnvyClockAnswer> {
+    const event = {
+      reason: reason.trim(),
+      items,
+      protection: this.protection,
+      minLength: MIN_VALUE_LENGTH,
+      agent,
+      ...signal === undefined ? {} : { signal },
+    }
+    try {
+      return await this.ctx.waterfall(scopeTarget(agent, agent), 'envyclock/request', event, () =>
+        Promise.reject(new EnvyClockError(
+          'no window that can show the EnvyClock form is connected; ask the user to open TraceAgent and try again',
+          'NO_FORM',
+        )))
+    } catch (error) {
+      if (signal?.aborted === true) throw new EnvyClockError('the request was cancelled', 'ABORTED', { cause: error })
+      throw error
+    }
+  }
+
+  private async store(
+    items: readonly EnvyClockRequestItem[],
+    answer: Extract<EnvyClockAnswer, { kind: 'submitted' }>,
+    workspace: string,
+  ): Promise<{ saved: EnvyClockEntryInfo[]; skipped: string[] }> {
+    // The answer crossed the wire, so its fields are matched against the form instead of trusted.
+    const typed = new Map(answer.values.map(({ name, value }) => [name, value]))
+    const short = items.filter(({ name }) => {
+      const length = (typed.get(name) ?? '').length
+      return length > 0 && length < MIN_VALUE_LENGTH
+    })
+    if (short.length > 0) {
+      throw new EnvyClockError(
+        `${short.map(item => item.name).join(', ')} has fewer than ${String(MIN_VALUE_LENGTH)} characters, which EnvyClock cannot hide reliably; nothing was saved`,
+        'VALUE_TOO_SHORT',
+      )
+    }
+    const saved: EnvyClockEntryInfo[] = []
+    const skipped: string[] = []
+    const now = new Date().toISOString()
+    this.adopt(await this.vault.modify((current) => {
+      let entries = [...current.entries]
+      for (const item of items) {
+        const place = { name: item.name, scope: item.scope, ...item.scope === 'workspace' ? { workspace } : {} }
+        const previous = entries.find(entry => samePlace(entry.info, place))
+        const value = (typed.get(item.name) ?? '') || previous?.value
+        if (value === undefined) {
+          skipped.push(item.name)
+          continue
+        }
+        const info: EnvyClockEntryInfo = {
+          ...place,
+          label: item.label,
+          purpose: item.purpose,
+          // A new value starts from the hosts on the form; keeping the old value keeps what it could already reach.
+          hosts: [...new Set([...value === previous?.value ? previous.info.hosts : [], ...item.hosts])],
+          commands: answer.commands === 'allow' ? 'allow' : 'ask',
+          createdAt: previous?.info.createdAt ?? now,
+          updatedAt: now,
+        }
+        entries = [...entries.filter(entry => !samePlace(entry.info, place)), { info, value }]
+        saved.push(info)
+      }
+      return { ...current, entries }
+    }))
+    return { saved, skipped }
+  }
+
+  /** Bring the notes of the notebooks the changed places belong to up to date; returns why it could not. */
+  private async syncNotes(changed: readonly Pick<EnvyClockEntryInfo, 'scope' | 'workspace'>[]): Promise<string | undefined> {
+    const memory = this.ctx.get('agentMemory')
+    if (memory === undefined) return undefined
+    const notes = new Map(Object.entries(this.content.notes))
+    try {
+      for (const notebook of new Set(changed.map(notebookOf))) {
+        const scope = notebook === 'global' ? GLOBAL_MEMORY_SCOPE : notebook.slice('workspace:'.length)
+        const entries = this.content.entries.map(entry => entry.info).filter(info => notebookOf(info) === notebook)
+        const known = memory.list(scope).find(note => note.id === notes.get(notebook))
+        if (entries.length === 0) {
+          if (known !== undefined) await memory.forget(scope, known.id)
+          notes.delete(notebook)
+          continue
+        }
+        const note = await memory.remember(scope, noteText(entries), known?.id)
+        notes.set(notebook, note.id)
+      }
+    } catch (error) {
+      return (error as Error).message
+    }
+    this.adopt(await this.vault.modify(current => ({ ...current, notes: Object.fromEntries(notes) })))
+    return undefined
+  }
+
+  /** Read the vault again when another process, or nobody yet, wrote the file this content came from. */
+  private async refresh(): Promise<void> {
+    const stamp = await this.fileStamp()
+    if (stamp === this.stamp) return
+    this.adopt(await this.vault.read())
+    this.stamp = stamp
+  }
+
+  /** {@link refresh} for the masking paths, where an unreadable vault must not fail unrelated work. */
+  private async refreshMasking(): Promise<void> {
+    try {
+      await this.refresh()
+      this.reportedFailure = false
+    } catch (error) {
+      if (this.reportedFailure) return
+      this.reportedFailure = true
+      this.ctx.logger.warn('envyclock: %s', (error as Error).message)
+    }
+  }
+
+  private async fileStamp(): Promise<string> {
+    const info = await stat(join(this.vault.folder, 'vault.json'), { bigint: true }).catch(() => undefined)
+    return info === undefined ? 'absent' : `${String(info.mtimeNs)}:${String(info.size)}:${String(info.ino)}`
+  }
+
+  /** Make decrypted content current and hide its values from now on. */
+  private adopt(content: VaultContent): void {
+    for (const { info, value } of this.content.entries) this.retired.set(value, { name: info.name, value })
+    this.content = content
+    const current = content.entries.map((entry): RedactedValue => ({ name: entry.info.name, value: entry.value }))
+    const values = [...current, ...this.retired.values()]
+    const key = this.vault.masterKey
+    this.redactor = new Redactor(key === undefined
+      ? values
+      : [...values, { name: 'vault key', value: key.toString('base64') }, { name: 'vault key', value: key.toString('hex') }])
+  }
+
+  private maskResult(result: ToolExecutionResult): ToolExecutionResult {
+    if (!result.isError) {
+      const value = this.redactor.json(result.value)
+      // The registry renders a replaced value again, so its content and card data are masked with it.
+      return value === result.value ? result : { ...result, value }
+    }
+    const message = this.redactor.text(result.error.message)
+    const content = this.redactor.json(result.content as unknown as JsonValue) as unknown as typeof result.content
+    if (message === result.error.message && content === (result.content)) return result
+    return { ...result, content, error: { ...result.error, message } }
+  }
+
+  /** Why a call may not run because it names the vault folder, or undefined. */
+  private vaultPathReason(args: unknown): string | undefined {
+    const folder = this.vault.folder.replaceAll('\\', '/').toLowerCase()
+    const names = (text: string): boolean => {
+      const plain = text.replaceAll('\\', '/').replaceAll(/\/+/g, '/').toLowerCase()
+      return plain.includes(folder) || plain.includes(`/${VAULT_FOLDER}`) || resolve(text).replaceAll('\\', '/').toLowerCase().startsWith(folder)
+    }
+    const visit = (value: unknown, relevant: boolean): boolean => {
+      if (typeof value === 'string') return relevant && names(value)
+      if (value === null || typeof value !== 'object') return false
+      if (Array.isArray(value)) return value.some(item => visit(item, relevant))
+      return Object.entries(value).some(([key, item]) => visit(item, PATH_ARGUMENT.test(key)))
+    }
+    return visit(args, false)
+      ? 'the EnvyClock folder is private; use the stored values with envyclock_run or envyclock_http, and see their names with envyclock_list'
+      : undefined
+  }
+}
+
+export default EnvyClockService

@@ -476,6 +476,13 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
       },
     }))
 
+    ctx.tools.register(defineContentToolFixture({
+      name: 'envyclock_run',
+      description: 'envyclock_run',
+      parameters: { command: { type: 'string', required: true } },
+      execute: async () => [{ type: 'text', text: 'ran' }],
+    }))
+
     const session = ctx.sessions.create(SessionId('chain-exec'))
     session.append('turn/start', { turn: 1 })
     const { agent } = await agentFor(ctx, session)
@@ -495,6 +502,10 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     expect(pushed.isError).toBe(true)
     expect(ran).toEqual([])
     expect(asked).toHaveLength(1)
+
+    // So does a push that a command with stored values would do.
+    expect((await call('c1b', 'envyclock_run', { command: 'git push' })).isError).toBe(true)
+    expect(asked.pop()).toBe('envyclock_run')
 
     // A recipe has no steps to read and runs without a confirm ask.
     expect((await call('c2', 'run_chain', { recipe: 'git_status' })).isError).toBe(false)

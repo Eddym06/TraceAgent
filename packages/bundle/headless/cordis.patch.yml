@@ -35,6 +35,8 @@
       - test_impact
       - snapshot_review
       - env_doctor
+      - envyclock_list
+      - envyclock_forget
       # Advanced tool-browser actions (core browse/observe/click/type/scroll stay hot).
       - browser_select
       - browser_fill_form

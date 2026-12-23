@@ -902,6 +902,26 @@
       "source": "packages/core/tools/src/json-schema.ts"
     },
     {
+      "doc": "docs/subsystems/envyclock.md",
+      "symbol": "EnvyClockEntryInfo",
+      "source": "packages/credentials/envyclock/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/envyclock.md",
+      "symbol": "EnvyClockProtection",
+      "source": "packages/credentials/envyclock/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/envyclock.md",
+      "symbol": "EnvyClockRequestEvent",
+      "source": "packages/credentials/envyclock/src/types.ts"
+    },
+    {
+      "doc": "docs/subsystems/envyclock.md",
+      "symbol": "EnvyClockAnswer",
+      "source": "packages/credentials/envyclock/src/types.ts"
+    },
+    {
       "doc": "docs/subsystems/user-questions.md",
       "symbol": "AskUserQuestionOption",
       "source": "packages/interaction/user-questions/src/types.ts"

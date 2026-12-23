@@ -57,6 +57,8 @@
       - test_impact
       - snapshot_review
       - env_doctor
+      - envyclock_list
+      - envyclock_forget
       # Advanced tool-browser actions (core browse/observe/click/type/scroll stay hot).
       - browser_select
       - browser_fill_form
@@ -201,6 +203,14 @@
 
     - id: agent-memory-manager
       name: '@eddym06/traceagent-host-agent-memory-manager'
+
+    # The vault of values an agent uses and never sees. The presets list only the
+    # `tool-envyclock` tools over it; the manager lists and deletes from Settings.
+    - id: envyclock
+      name: '@eddym06/traceagent-envyclock'
+
+    - id: envyclock-manager
+      name: '@eddym06/traceagent-host-envyclock-manager'
 
     - id: external-agents
       name: '@eddym06/traceagent-host-external-agents'
@@ -447,6 +457,10 @@
 
     - id: ui-user-questions
       name: '@eddym06/traceagent-client-ui-user-questions'
+
+    # The private form for stored values, and their list in Settings.
+    - id: ui-envyclock
+      name: '@eddym06/traceagent-client-ui-envyclock'
 
     # The suggest-a-next-step card: a Chat Node for the recorded
     # propose_next_actions offer, plus the suppressed raw Tool row.

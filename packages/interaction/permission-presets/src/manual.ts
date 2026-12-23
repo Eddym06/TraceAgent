@@ -14,6 +14,8 @@ export const DEFAULT_MANUAL_FREE_TOOLS: readonly string[] = [
   'session_search', 'session_event_read', 'session_event_search', 'session_event_trace', 'session_trace',
   'job_list', 'job_output', 'terminal_list', 'terminal_read', 'mcp_list', 'get_goal',
   'list_agents', 'agent_status', 'wait_agent', 'present',
+  // Asking for a value is itself a question, and the list shows names only.
+  'envyclock_request', 'envyclock_list',
   // Looking at or closing a page whose visit was already allowed.
   'browser_observe', 'browser_screenshot', 'browser_scroll', 'browser_wait', 'browser_close',
 ]

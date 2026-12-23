@@ -57,6 +57,9 @@
       "path": "../../interaction/user-questions"
     },
     {
+      "path": "../../credentials/envyclock"
+    },
+    {
       "path": "../session-controller/tsconfig.host.json"
     },
     {

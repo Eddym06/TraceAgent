@@ -557,7 +557,9 @@ export class SessionController extends TypertRemoteService {
 
   /**
    * Read everything one of the Session's background jobs has printed, without
-   * moving the model's read cursor on it.
+   * moving the model's read cursor on it. The Session store's text filters
+   * apply to the whole retained output, so a value that arrived in two chunks
+   * is recognized.
    * @param request - the Session and job to look at.
    * @returns the job, its retained output, and how much older output was dropped.
    * @throws RemoteError when the Session is not live or the job is not its own.
@@ -567,7 +569,7 @@ export class SessionController extends TypertRemoteService {
     const { jobs, agent } = this.jobsOf(request)
     try {
       const peek = jobs.peek(request.jobId, agent)
-      return Promise.resolve({ job: jobViewOf(peek.snapshot), text: peek.text, omitted: peek.omitted })
+      return Promise.resolve({ job: jobViewOf(peek.snapshot), text: this.ctx.sessions.filteredText(peek.text), omitted: peek.omitted })
     } catch (error) {
       throw jobUnavailable(request, error)
     }

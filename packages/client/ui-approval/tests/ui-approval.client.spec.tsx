@@ -451,6 +451,15 @@ describe('ApprovalPanel', () => {
     expect(screen.getByText('Host sentence')).toBeTruthy()
   })
 
+  it.each([
+    ['envyclock.command', 'EnvyClock: use A_KEY, B_KEY in a command', 'reason.envyclockCommand', 'A_KEY, B_KEY', ''],
+    ['envyclock.host', 'EnvyClock: send A_KEY to api.example.com:8443', 'reason.envyclockHost', 'A_KEY', 'api.example.com:8443'],
+    ['envyclock.forget', 'EnvyClock: delete A_KEY', 'reason.envyclockForget', 'A_KEY', ''],
+  ] as const)('names the stored values and the site of an %s question', (reasonCode, reason, key, names, host) => {
+    render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'envyclock_run', reason, reasonCode }))} />)
+    expect(screen.getByText(approvalMessages[key].replace('{names}', names).replace('{host}', host))).toBeTruthy()
+  })
+
   it('says how far an allowed first use reaches, alone and in a tray', async () => {
     const first = new PendingApproval(id('s1'), { toolName: 'bash', reason: 'Host sentence', reasonCode: 'manual.firstUse' })
     render(<ApprovalPanel {...panelProps(first)} />)

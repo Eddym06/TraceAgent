@@ -1,0 +1,362 @@
+/**
+ * Model-facing tools over the EnvyClock vault (`ctx.envyclock`): ask the user
+ * for values, see which ones exist, use them in a command or a web request, and
+ * delete them. The tools take and return value names; the plain values go from
+ * the vault to a child process's environment or to the wire.
+ * @module @eddym06/traceagent-tool-envyclock
+ */
+
+import type { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
+import type { Agent } from '@eddym06/traceagent-agent'
+import type { EnvyClockEntryInfo } from '@eddym06/traceagent-envyclock'
+import type { TextBlock } from '@eddym06/traceagent-llm'
+import type {} from '@eddym06/traceagent-shell-env'
+import type {} from '@eddym06/traceagent-system-prompt'
+import { pickShell, runNestedShell } from '@eddym06/traceagent-tool-run-chain'
+import type { NestedShellValue } from '@eddym06/traceagent-tool-run-chain'
+import { defineTool } from '@eddym06/traceagent-tools'
+import type { ToolExecution } from '@eddym06/traceagent-tools'
+import type {} from '@eddym06/traceagent-user-approval'
+import { planRequest, sendRequest } from './http.ts'
+
+export const name = 'tool-envyclock'
+export const inject = ['tools', 'systemPrompt', 'envyclock', 'shellEnv']
+
+/** Plugin config. */
+export interface Config {
+  /** Shell tool `envyclock_run` uses; `auto` picks `bash` when the agent has it and `pwsh` otherwise. */
+  shell?: 'auto' | 'bash' | 'pwsh'
+  /** Time limit of an `envyclock_http` request that names none, in milliseconds. */
+  requestTimeoutMs?: number
+  /** Bytes of an `envyclock_http` response body returned to the model. */
+  maxResponseBytes?: number
+}
+
+export const Config: z<Config> = z.object({
+  shell: z.union(['auto', 'bash', 'pwsh'] as const).default('auto'),
+  requestTimeoutMs: z.number().min(1).default(60_000),
+  maxResponseBytes: z.number().step(1).min(1).default(32_000),
+})
+
+const SECTION = `## EnvyClock\n${[
+  'EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.',
+  '- When a task needs such a value, call envyclock_request: the user gets a form and you get the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.',
+  '- Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.',
+  '- Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.',
+  '- Results show [EnvyClock:NAME] where a value was hidden; never write that text into a file, and never try to print, encode, copy, or save a value.',
+  '- If a service rejects a value, call envyclock_request with the same name so the user can replace it.',
+].join('\n')}`
+
+/** Response headers worth the model's attention. */
+const SHOWN_HEADER = /^(?:content-type|location|retry-after|www-authenticate|x-request-id)$/
+
+const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'] as const
+
+/** Names as a sentence lists them. */
+function listed(names: readonly string[]): string {
+  return names.join(', ')
+}
+
+function requireAgent(exec: ToolExecution): Agent {
+  if (exec.agent === undefined) throw new Error('EnvyClock tools need an agent session')
+  return exec.agent
+}
+
+function infoLine(info: EnvyClockEntryInfo): string {
+  const reach = info.hosts.length === 0 ? 'no hosts approved for envyclock_http' : `envyclock_http may send it to ${listed(info.hosts)}`
+  const commands = info.commands === 'allow' ? 'commands may use it without asking' : 'the user is asked before a command uses it'
+  return `- ${info.name} (${info.scope}): ${info.label}. ${info.purpose} [${reach}; ${commands}; updated ${info.updatedAt.slice(0, 10)}]`
+}
+
+export function apply(ctx: Context, config: Config = {}): void {
+  const settings = config as Required<Config>
+
+  ctx.systemPrompt.section({
+    name: 'tool:envyclock',
+    order: ctx.systemPrompt.getSectionOrder('TOOL_BASH'),
+    text: SECTION,
+  })
+
+  /**
+   * Put one use of stored values in front of the user. The question is graded
+   * high risk, so no preset or autonomy level answers it for them.
+   */
+  const confirm = async (
+    exec: ToolExecution, agent: Agent, question: { readonly reason: string; readonly reasonCode: string; readonly reversible?: false },
+  ): Promise<void> => {
+    const approval = ctx.get('approval')
+    const outcome = approval === undefined
+      ? 'unavailable'
+      : await approval.request({
+        agent,
+        toolName: exec.name,
+        callId: exec.callId,
+        ...question,
+        risk: 'high',
+        signal: exec.signal,
+      })
+    if (outcome === 'allowed-once') return
+    throw new Error(outcome === 'rejected'
+      ? 'the user, or a session that turns off approval questions, did not allow this use of the stored value; do not try another way to use it'
+      : 'this use of the stored value needs the user\'s approval, and nobody answered')
+  }
+
+  ctx.tools.register(defineTool({
+    name: 'envyclock_request',
+    description: 'Ask the user for API keys, passwords, tokens, or other personal values through a private form. '
+      + 'You receive the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.',
+    parameters: {
+      reason: { type: 'string', required: true, description: 'One or two sentences for the user, in their language: what you will do with these values.' },
+      values: {
+        type: 'array',
+        required: true,
+        description: 'The fields of the form. Put everything the task needs in one form.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            name: { type: 'string', required: true, description: 'Environment-variable name to use the value by, such as OPENAI_API_KEY.' },
+            label: { type: 'string', required: true, description: 'Short field title in the user\'s language, such as "OpenAI API key".' },
+            purpose: { type: 'string', required: true, description: 'One sentence in the user\'s language: what it is for and where to find it.' },
+            hosts: { type: 'array', items: { type: 'string' }, description: 'Hosts envyclock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to.' },
+            scope: { type: 'string', enum: ['workspace', 'global'], description: 'workspace (default): only this project. global: every project, for a personal account key.' },
+            optional: { type: 'boolean', description: 'Whether the user may leave it empty.' },
+          },
+        },
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          status: { type: 'string', required: true, enum: ['saved', 'declined'] },
+          saved: { type: 'array', required: true, items: { type: 'string' } },
+          skipped: { type: 'array', required: true, items: { type: 'string' } },
+          memoryProblem: { type: 'string' },
+        },
+      },
+      render: (_args, value) => {
+        if (value.status === 'declined') {
+          return [{ type: 'text', text: 'The user declined to give these values. Do not ask again for the same thing; continue without them or explain what cannot be done.' }]
+        }
+        return [{
+          type: 'text',
+          text: [
+            value.saved.length === 0 ? 'Nothing was saved.' : `Saved in EnvyClock: ${listed(value.saved)}. Use them with envyclock_run or envyclock_http.`,
+            value.skipped.length === 0 ? '' : `Left empty by the user: ${listed(value.skipped)}.`,
+            value.memoryProblem === undefined
+              ? ''
+              : `The memory note that lists stored values could not be updated: ${value.memoryProblem}`,
+          ].filter(line => line !== '').join('\n'),
+        }]
+      },
+    },
+    async execute(args, exec) {
+      const outcome = await ctx.envyclock.request({
+        agent: requireAgent(exec),
+        reason: args.reason,
+        items: args.values.map(value => ({
+          name: value.name,
+          label: value.label,
+          purpose: value.purpose,
+          scope: value.scope ?? 'workspace',
+          hosts: value.hosts ?? [],
+          optional: value.optional ?? false,
+        })),
+        signal: exec.signal,
+      })
+      if (outcome.kind === 'declined') return { status: 'declined' as const, saved: [], skipped: [] }
+      return {
+        status: 'saved' as const,
+        saved: outcome.saved.map(info => info.name),
+        skipped: [...outcome.skipped],
+        ...outcome.memoryProblem === undefined ? {} : { memoryProblem: outcome.memoryProblem },
+      }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'envyclock_list',
+    description: 'List the values stored in EnvyClock that this project can use: name, purpose, and what each may be used for. The values themselves are never shown.',
+    parameters: {},
+    output: {
+      schema: { type: 'array', items: { type: 'string' } },
+      render: (_args, lines) => [{ type: 'text', text: lines.length === 0 ? 'EnvyClock holds no values for this project.' : lines.join('\n') }],
+    },
+    async execute(_args, exec) {
+      return (await ctx.envyclock.list(requireAgent(exec))).map(infoLine)
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'envyclock_run',
+    description: 'Run one shell command that needs stored values. Each named value is an environment variable of that command only. '
+      + 'The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyClock:NAME] in the output.',
+    parameters: {
+      command: { type: 'string', required: true, description: 'The command, in the shell the session uses. Refer to a value as $NAME in bash or $env:NAME in PowerShell.' },
+      description: { type: 'string', required: true, description: 'What the command does, in 5-10 words (shown to the user).' },
+      values: { type: 'array', required: true, items: { type: 'string' }, description: 'Names of the stored values this command needs, and no others.' },
+      workdir: { type: 'string', description: 'Working directory; relative to the workspace.' },
+      timeoutMs: { type: 'number', description: 'Time limit in milliseconds.' },
+      run_in_background: { type: 'boolean', description: 'Return a job id immediately; read the output with job_output.' },
+      service: { type: 'boolean', description: 'Start a server that stays up, in the background and without a time limit.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          output: { type: 'string', required: true },
+          exitCode: { required: true, oneOf: [{ type: 'integer' }, { type: 'null' }] },
+          jobId: { type: 'string' },
+        },
+      },
+      render: (_args, value) => [{ type: 'text', text: value.output }],
+    },
+    async execute(args, exec) {
+      const agent = requireAgent(exec)
+      const names = [...new Set(args.values)]
+      if (names.length === 0) throw new Error('name the stored values the command needs, or use the shell tool for a command that needs none')
+      const shell = pickShell(ctx, exec, settings.shell)
+      const entries = await ctx.envyclock.open(agent, names)
+      const unasked = entries.filter(entry => entry.info.commands === 'ask').map(entry => entry.info.name)
+      if (unasked.length > 0) {
+        await confirm(exec, agent, { reason: `EnvyClock: use ${listed(unasked)} in a command`, reasonCode: 'envyclock.command' })
+      }
+      const endLoan = ctx.shellEnv.lend(exec, Object.fromEntries(entries.map(entry => [entry.info.name, entry.value])))
+      try {
+        const result = await runNestedShell(ctx, exec, shell, 'envyclock', {
+          command: args.command,
+          description: args.description,
+          timeoutMs: args.timeoutMs,
+          workdir: args.workdir,
+          background: args.service === true ? 'service' : args.run_in_background === true ? 'job' : undefined,
+        })
+        if (result.isError) throw new Error(result.error.message)
+        const value = result.value as unknown as NestedShellValue
+        return {
+          // Both shell tools render nothing but text.
+          output: result.content.map(block => (block as TextBlock).text).join('\n'),
+          exitCode: value.kind === 'foreground' ? value.exitCode : null,
+          ...value.kind === 'background' ? { jobId: value.jobId } : {},
+        }
+      } finally {
+        endLoan()
+      }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'envyclock_http',
+    description: 'Send one web request with stored values. Write <<NAME>> in the url path or query, a header, the body, or basic_auth, and the harness fills it in. '
+      + 'Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed.',
+    parameters: {
+      method: { type: 'string', required: true, enum: [...HTTP_METHODS] },
+      url: { type: 'string', required: true, description: 'Full https address.' },
+      headers: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            name: { type: 'string', required: true },
+            value: { type: 'string', required: true, description: 'Such as "Bearer <<OPENAI_API_KEY>>".' },
+          },
+        },
+      },
+      body: { type: 'string', description: 'Request body as text. Set the content-type header with it.' },
+      basic_auth: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          username: { type: 'string', required: true },
+          password: { type: 'string', required: true },
+        },
+        description: 'Login for HTTP Basic authentication; either field may hold <<NAME>>.',
+      },
+      timeoutMs: { type: 'number', description: 'Time limit in milliseconds.' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          status: { type: 'integer', required: true },
+          headers: {
+            type: 'array',
+            required: true,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: { name: { type: 'string', required: true }, value: { type: 'string', required: true } },
+            },
+          },
+          body: { type: 'string', required: true },
+          truncated: { type: 'boolean', required: true },
+        },
+      },
+      render: (_args, value) => {
+        const shown = value.headers.filter(header => SHOWN_HEADER.test(header.name))
+        return [{
+          type: 'text',
+          text: [
+            `HTTP ${String(value.status)}`,
+            ...shown.map(header => `${header.name}: ${header.value}`),
+            '',
+            value.body,
+            ...value.truncated ? ['[the rest of the body was cut]'] : [],
+          ].join('\n'),
+        }]
+      },
+    },
+    async execute(args, exec) {
+      const agent = requireAgent(exec)
+      const plan = planRequest({
+        method: args.method,
+        url: args.url,
+        headers: args.headers ?? [],
+        ...args.body === undefined ? {} : { body: args.body },
+        ...args.basic_auth === undefined ? {} : { basicAuth: args.basic_auth },
+      })
+      const entries = await ctx.envyclock.open(agent, plan.names)
+      const unapproved = entries.filter(entry => !entry.info.hosts.includes(plan.host)).map(entry => entry.info.name)
+      if (unapproved.length > 0) {
+        await confirm(exec, agent, { reason: `EnvyClock: send ${listed(unapproved)} to ${plan.host}`, reasonCode: 'envyclock.host' })
+      }
+      const timeout = AbortSignal.timeout(args.timeoutMs ?? settings.requestTimeoutMs)
+      try {
+        const answer = await sendRequest(plan, new Map(entries.map(entry => [entry.info.name, entry.value])), {
+          maxBytes: settings.maxResponseBytes,
+          signal: AbortSignal.any([exec.signal, timeout]),
+        })
+        return { ...answer, headers: answer.headers.map(header => ({ ...header })) }
+      } catch (error) {
+        if (timeout.aborted) throw new Error(`${plan.host} did not answer in time`)
+        const cause = (error as Error).cause
+        // The platform's message may quote the filled-in address.
+        throw new Error(ctx.envyclock.mask(`the request to ${plan.host} failed: ${cause instanceof Error ? cause.message : (error as Error).message}`))
+      }
+    },
+  }))
+
+  ctx.tools.register(defineTool({
+    name: 'envyclock_forget',
+    description: 'Delete a stored value for good, when the user asks for it. The user confirms the deletion.',
+    parameters: {
+      name: { type: 'string', required: true, description: 'Name of the stored value.' },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: false, properties: { deleted: { type: 'string', required: true } } },
+      render: (_args, value) => [{ type: 'text', text: `Deleted ${value.deleted} from EnvyClock.` }],
+    },
+    async execute(args, exec) {
+      const agent = requireAgent(exec)
+      const [entry] = await ctx.envyclock.open(agent, [args.name])
+      await confirm(exec, agent, { reason: `EnvyClock: delete ${args.name}`, reasonCode: 'envyclock.forget', reversible: false })
+      await ctx.envyclock.remove((entry as NonNullable<typeof entry>).info)
+      return { deleted: args.name }
+    },
+  }))
+}

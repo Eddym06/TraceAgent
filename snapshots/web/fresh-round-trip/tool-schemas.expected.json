@@ -686,6 +686,187 @@
       }
     },
     {
+      "name": "envyclock_http",
+      "description": "Send one web request with stored values. Write <<NAME>> in the url path or query, a header, the body, or basic_auth, and the harness fills it in. Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "HEAD"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "Full https address."
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "Such as \"Bearer <<OPENAI_API_KEY>>\"."
+                }
+              },
+              "required": [
+                "name",
+                "value"
+              ]
+            }
+          },
+          "body": {
+            "type": "string",
+            "description": "Request body as text. Set the content-type header with it."
+          },
+          "basic_auth": {
+            "type": "object",
+            "description": "Login for HTTP Basic authentication; either field may hold <<NAME>>.",
+            "additionalProperties": false,
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "password": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "username",
+              "password"
+            ]
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit in milliseconds."
+          }
+        },
+        "required": [
+          "method",
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "envyclock_request",
+      "description": "Ask the user for API keys, passwords, tokens, or other personal values through a private form. You receive the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "One or two sentences for the user, in their language: what you will do with these values."
+          },
+          "values": {
+            "type": "array",
+            "description": "The fields of the form. Put everything the task needs in one form.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Environment-variable name to use the value by, such as OPENAI_API_KEY."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Short field title in the user's language, such as \"OpenAI API key\"."
+                },
+                "purpose": {
+                  "type": "string",
+                  "description": "One sentence in the user's language: what it is for and where to find it."
+                },
+                "hosts": {
+                  "type": "array",
+                  "description": "Hosts envyclock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to.",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "scope": {
+                  "type": "string",
+                  "description": "workspace (default): only this project. global: every project, for a personal account key.",
+                  "enum": [
+                    "workspace",
+                    "global"
+                  ]
+                },
+                "optional": {
+                  "type": "boolean",
+                  "description": "Whether the user may leave it empty."
+                }
+              },
+              "required": [
+                "name",
+                "label",
+                "purpose"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reason",
+          "values"
+        ]
+      }
+    },
+    {
+      "name": "envyclock_run",
+      "description": "Run one shell command that needs stored values. Each named value is an environment variable of that command only. The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyClock:NAME] in the output.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command, in the shell the session uses. Refer to a value as $NAME in bash or $env:NAME in PowerShell."
+          },
+          "description": {
+            "type": "string",
+            "description": "What the command does, in 5-10 words (shown to the user)."
+          },
+          "values": {
+            "type": "array",
+            "description": "Names of the stored values this command needs, and no others.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workdir": {
+            "type": "string",
+            "description": "Working directory; relative to the workspace."
+          },
+          "timeoutMs": {
+            "type": "number",
+            "description": "Time limit in milliseconds."
+          },
+          "run_in_background": {
+            "type": "boolean",
+            "description": "Return a job id immediately; read the output with job_output."
+          },
+          "service": {
+            "type": "boolean",
+            "description": "Start a server that stays up, in the background and without a time limit."
+          }
+        },
+        "required": [
+          "command",
+          "description",
+          "values"
+        ]
+      }
+    },
+    {
       "name": "file_info",
       "description": "Report whether a path exists and what it is: type (file, directory, symbolic link), size in bytes, and for a directory its number of files and subdirectories. Never reads file content.",
       "parameters": {

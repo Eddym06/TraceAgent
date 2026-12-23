@@ -860,7 +860,9 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 
 /**
  * Read everything one of the Session's background jobs has printed, without
- * moving the model's read cursor on it.
+ * moving the model's read cursor on it. The Session store's text filters
+ * apply to the whole retained output, so a value that arrived in two chunks
+ * is recognized.
  * @param request - the Session and job to look at.
  * @returns the job, its retained output, and how much older output was dropped.
  * @throws RemoteError when the Session is not live or the job is not its own.
@@ -1015,6 +1017,24 @@ In-memory session store (`ctx.sessions`).
 Persistence is intentionally not implemented here — the agent lifecycle attaches a session-log writer to each published session's write handle; a session published outside that lifecycle persists nothing.
 
 ```ts cordis-catalog
+/**
+ * Rewrite the text of every event appended to a live session of this store
+ * from now on. The model's own output, the system prompt, and the request
+ * header are recorded verbatim, as are discriminants and ids; events already
+ * in a log are not rewritten. The filter leaves with the calling fiber.
+ * @param filter - synchronous rewrite of one string.
+ * @returns the disposer that removes the filter.
+ */
+filterText(filter: SessionTextFilter): () => void
+
+/**
+ * Apply the registered text filters to a text that a user interface shows
+ * without it entering a log, such as the live output of a background job.
+ * @param text - text to show.
+ * @returns the filtered text.
+ */
+filteredText(text: string): string
+
 /**
  * Create a session owned by the calling fiber: disposing that fiber stops
  * event notification and removes the session from the store. `options.seed`
