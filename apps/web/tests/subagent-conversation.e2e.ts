@@ -470,7 +470,10 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       scaffold.workspaceCwd,
       { scrollToBottom: true },
     )
-    await compareOrRefreshGolden(AVAILABLE_CHILD_EXPANDED_EXPECTED, expanded, MODE)
+    // Whether the scroll button is still on screen depends on when the capture lands; the golden
+    // covers the transcript, and the scroll scenarios cover that button.
+    const transcript = expanded.replace(/^ *- button "Back to bottom":\n *- img\n/m, '')
+    await compareOrRefreshGolden(AVAILABLE_CHILD_EXPANDED_EXPECTED, transcript, MODE)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
   })
