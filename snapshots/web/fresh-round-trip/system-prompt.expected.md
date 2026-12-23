@@ -113,6 +113,7 @@ Tokens prefixed with @ are workspace paths the user explicitly referenced, relat
 
 Check the [exit code: N] marker on every bash result; investigate failures before moving on.
 
+## EnvyClock
 EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.
 - When a task needs such a value, call envyclock_request: the user gets a form and you get the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.
 - Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.
