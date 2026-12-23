@@ -29,13 +29,12 @@ Mount this package in a composition that should give each agent session its own 
 
 ### The shipped presets
 
-Four presets ship in this package. `plan` and `ask` run the same tool catalog as `agent` with a different persona and access default; `creator` adds the self-referential toolset.
+Three presets ship in this package. `manual` runs the same tool catalog as `agent` with a different persona and access rules; `creator` adds the self-referential toolset.
 
 | Preset | Contains |
 |---|---|
-| `agent` | The autonomous lead agent: file tools, search, structural search and rewrite (`ast_search`, `ast_replace`), atomic multi-file edit (`multi_file_edit`), shell, background jobs, skills, goals, plan mode, compaction, delegation, workflows, web tools, and [explicit file delivery](../../client/ui-deliverables/README.md#explicit-deliveries) |
+| `agent` | The autonomous lead agent: file tools, search, structural search and rewrite (`ast_search`, `ast_replace`), atomic multi-file edit (`multi_file_edit`), shell, background jobs, skills, goals, compaction, delegation, workflows, web tools, and [explicit file delivery](../../client/ui-deliverables/README.md#explicit-deliveries) |
 | `manual` | `agent`'s catalog; the permission service asks the first time a conversation uses a tool that can change something or reach outside, and the first time it opens a site |
-| `ask` | `agent`'s catalog with an evidence-first answering persona; the access selector starts read-only |
 | `creator` | `agent` plus the Cordis plugin-authoring toolset and the composition-editing skill |
 
 The personas themselves live in one module, [`src/persona.ts`](src/persona.ts), exported as the `./persona` row: a preset names its mode and supplies the trailing sentence instead of copying the shared prose. That row also omits guidance for a tool the assembling scope cannot call.
