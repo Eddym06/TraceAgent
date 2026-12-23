@@ -238,6 +238,10 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
     ...probeApi === undefined ? {} : { api: probeApi },
     ...keyValue.length === 0 ? {} : { apiKey: keyValue },
   }
+  const submitDisabled = disabled || layout === 'unknown'
+    || (props.credentialOnly !== true && modelFailure !== undefined)
+    || shownKeyFailure !== undefined
+    || (props.credentialRequired === true && keyValue.length === 0)
   /**
    * The write for this card, or a failure message. Every edit travels as
    * path ops against the STORED section: the draft comes from the redacted
@@ -374,6 +378,12 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
             autoFocus={props.autoFocusCredential === true}
             disabled={disabled || keyLocked}
             onChange={(event) => { setKeyDraft(event.target.value) }}
+            onKeyDown={(event) => {
+              // A pasted key is usually the whole form, so Enter saves it like the button does.
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing || keyValue.length === 0 || submitDisabled) return
+              event.preventDefault()
+              void apply()
+            }}
           />
           {shownKeyFailure === undefined ? null : <p className={styles['error']}>{t(shownKeyFailure)}</p>}
         </div>
@@ -501,10 +511,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
       <EditorFooter
         t={t}
         busy={busy}
-        submitDisabled={disabled || layout === 'unknown'
-          || (props.credentialOnly !== true && modelFailure !== undefined)
-          || shownKeyFailure !== undefined
-          || (props.credentialRequired === true && keyValue.length === 0)}
+        submitDisabled={submitDisabled}
         submitLabelKey={props.submitLabelKey ?? 'apply'}
         submitBusyLabelKey={props.submitBusyLabelKey ?? 'applying'}
         {...props.cancelLabelKey === undefined ? {} : { cancelLabelKey: props.cancelLabelKey }}
