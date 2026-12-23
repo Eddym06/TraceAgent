@@ -80,8 +80,11 @@ describe.each(MODE === 'record' ? ['deepseek-official'] : ['deepseek-official', 
     const trigger = page.getByRole('button', { name: /^Select model, current/ })
     // A wide desktop viewport opens the model inspector; the menu path is the compact one.
     const restoreViewport = await useCompactModelMenu(page)
-    await trigger.click()
-    await page.getByRole('menuitem', { name: /^Model\b/ }).click()
+    // A projection update can close the menu between opening it and pressing the item.
+    await expect.poll(async () => {
+      if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
+      return await page.getByRole('menuitem', { name: /^Model\b/ }).click({ timeout: 2_000 }).then(() => true, () => false)
+    }, { timeout: 20_000 }).toBe(true)
     await page.getByRole('menuitemradio', { name, exact: true }).click()
     await expect.poll(() => trigger.getAttribute('aria-label')).toContain(name)
     // The durable projection can update the label before the selection reply closes the menu.

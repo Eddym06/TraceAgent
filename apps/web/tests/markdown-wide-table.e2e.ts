@@ -311,22 +311,26 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
     return readTables(page)
   }
 
+  /**
+   * The Overview island opens on mount and holds a column of its own; fold it so
+   * a page reads the transcript width the stops were chosen for.
+   */
+  const foldOverview = async (target: typeof page): Promise<void> => {
+    const overview = target.locator('[data-sidebar-right-overview]')
+    if (await overview.getAttribute('data-open') === null) return
+    await overview.locator('[data-overview-toggle]').click()
+    await expect.poll(() => overview.getAttribute('data-open')).toBeNull()
+    // The rows fold through a short transition before they stop sizing the column.
+    await target.evaluate(async () => {
+      await Promise.allSettled(document.getAnimations().map(animation => animation.finished))
+    })
+  }
+
   /** Sweep once; every assertion reads the same measurement. */
   let swept: Promise<TableStop[]> | undefined
   const sweep = (): Promise<TableStop[]> => {
     swept ??= (async () => {
-      // The Overview island opens on mount and holds a column of its own;
-      // fold it so the sweep reads the transcript width the stops were
-      // chosen for (folded, the island releases its column).
-      const overview = page.locator('[data-sidebar-right-overview]')
-      if (await overview.getAttribute('data-open') !== null) {
-        await overview.locator('[data-overview-toggle]').click()
-        await expect.poll(() => overview.getAttribute('data-open')).toBeNull()
-        // The rows fold through a short transition before they stop sizing the column.
-        await page.evaluate(async () => {
-          await Promise.allSettled(document.getAnimations().map(animation => animation.finished))
-        })
-      }
+      await foldOverview(page)
       const stops: TableStop[] = []
       for (const width of WIDTHS) stops.push({ width, tables: await settleAt(width) })
       return stops
@@ -452,6 +456,7 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
       await sessionRow.click()
       await hidpiPage.getByText(TAIL_MARKER, { exact: true }).waitFor({ timeout: 15_000 })
       await hidpiPage.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
+      await foldOverview(hidpiPage)
       await awaitTableLayout(hidpiPage)
       const readings = await readTables(hidpiPage)
       const baseline = (await sweep()).find(stop => stop.width === 1100)!

@@ -1,4 +1,4 @@
-/** Resolve the Desktop auto-update channel and its Tencent COS destination. */
+/** Resolve the Desktop auto-update channel and the URL a packaged application reads. */
 
 import { prerelease, valid } from 'semver'
 
@@ -9,16 +9,10 @@ const UPDATE_ENVIRONMENTS = {
   test: {
     originEnvName: 'DOWNLOAD_TEST_ORIGIN',
     fixedOrigin: undefined,
-    bucketEnvName: 'DOWNLOAD_TEST_COS_BUCKET',
-    secretIdEnvName: 'DOWNLOAD_TEST_COS_SECRET_ID',
-    secretKeyEnvName: 'DOWNLOAD_TEST_COS_SECRET_KEY',
   },
   production: {
     originEnvName: undefined,
     fixedOrigin: 'https://actualizador-de-traceagent.vercel.app',
-    bucketEnvName: 'DOWNLOAD_PROD_COS_BUCKET',
-    secretIdEnvName: 'DOWNLOAD_PROD_COS_SECRET_ID',
-    secretKeyEnvName: 'DOWNLOAD_PROD_COS_SECRET_KEY',
   },
 }
 
@@ -26,7 +20,7 @@ const UPDATE_TARGETS = new Set(['mac-arm64', 'mac-x64', 'win-x64'])
 
 /**
  * Resolve the update deployment, defaulting local release work to test.
- * @param {NodeJS.ProcessEnv} env - Packaging or upload environment.
+ * @param {NodeJS.ProcessEnv} env - Packaging environment.
  * @returns {'test' | 'production'} Validated deployment name.
  */
 export function resolveDesktopAutoUpdateEnvironment(env) {
@@ -53,18 +47,6 @@ export function resolveDesktopAutoUpdateTarget(platform, arch) {
 }
 
 /**
- * Return the local completion record filename for one packaged target.
- * @param {'mac-arm64' | 'mac-x64' | 'win-x64'} target - Supported release target.
- * @returns {string} Filename stored beside electron-builder artifacts.
- */
-export function desktopBuildRecordFilename(target) {
-  if (!UPDATE_TARGETS.has(target)) {
-    throw new Error(`desktop auto-update: unsupported target ${target}`)
-  }
-  return `${target}-release.json`
-}
-
-/**
  * Return the electron-builder channel metadata filename for an application version.
  * @param {string} version - Desktop semantic version.
  * @param {NodeJS.Platform} platform - Target platform.
@@ -84,7 +66,7 @@ export function desktopUpdateMetadataFilename(version, platform) {
 
 /**
  * Read one required release setting without accepting whitespace-only values.
- * @param {NodeJS.ProcessEnv} env - Packaging or upload environment.
+ * @param {NodeJS.ProcessEnv} env - Packaging environment.
  * @param {string} name - Environment variable to read.
  * @returns {string} Trimmed setting.
  */
@@ -123,10 +105,10 @@ function httpsOrigin(value, name) {
 
 /**
  * Resolve the public updater URL for one release target.
- * @param {NodeJS.ProcessEnv} env - Packaging or upload environment.
+ * @param {NodeJS.ProcessEnv} env - Packaging environment.
  * @param {NodeJS.Platform} platform - Target Node.js platform.
  * @param {string} arch - Target Node.js architecture.
- * @returns {{ environment: 'test' | 'production', target: 'mac-arm64' | 'mac-x64' | 'win-x64', origin: string, publicUrl: string, keyPrefix: string }} Resolved updater configuration.
+ * @returns {{ environment: 'test' | 'production', target: 'mac-arm64' | 'mac-x64' | 'win-x64', origin: string, publicUrl: string }} Resolved updater configuration.
  * @throws {Error} When the test deployment lacks a valid HTTPS origin.
  */
 export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
@@ -139,31 +121,10 @@ export function resolveDesktopAutoUpdateConfig(env, platform, arch) {
     if (originEnvName === undefined) throw new Error('desktop auto-update: selected deployment has no origin')
     origin = httpsOrigin(requiredEnvironmentValue(env, originEnvName), originEnvName)
   }
-  const keyPrefix = `_/harness/desktop/stable/${target}`
   return {
     environment,
     target,
     origin,
-    keyPrefix,
-    publicUrl: `${origin}/${keyPrefix}/`,
-  }
-}
-
-/**
- * Resolve the public updater URL and private COS destination for one upload target.
- * @param {NodeJS.ProcessEnv} env - Upload environment.
- * @param {NodeJS.Platform} platform - Target Node.js platform.
- * @param {string} arch - Target Node.js architecture.
- * @returns {{ environment: 'test' | 'production', target: 'mac-arm64' | 'mac-x64' | 'win-x64', origin: string, publicUrl: string, keyPrefix: string, bucket: string, secretIdEnvName: string, secretKeyEnvName: string }} Resolved upload configuration.
- * @throws {Error} When the selected deployment lacks a required origin or bucket, or the test origin is not HTTPS.
- */
-export function resolveDesktopUploadConfig(env, platform, arch) {
-  const update = resolveDesktopAutoUpdateConfig(env, platform, arch)
-  const deployment = UPDATE_ENVIRONMENTS[update.environment]
-  return {
-    ...update,
-    bucket: requiredEnvironmentValue(env, deployment.bucketEnvName),
-    secretIdEnvName: deployment.secretIdEnvName,
-    secretKeyEnvName: deployment.secretKeyEnvName,
+    publicUrl: `${origin}/_/harness/desktop/stable/${target}/`,
   }
 }

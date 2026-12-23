@@ -111,4 +111,18 @@ describe('useSessionDeepLink', () => {
     expect(window.location.hash).toBe('')
     second.unmount()
   })
+
+  it('stays on a newly opened Session when the previous one had rewritten its Turn into the hash', () => {
+    const first = mount({ sessionId: 's1', blank: false, knows: () => true, loaded: true })
+    // The transcript writes the Turn being read into the hash of the Session on screen.
+    window.history.replaceState(null, '', '/#/s/s1/t/3')
+    const openSession = vi.fn()
+    const second = renderHook((props: SessionDeepLinkSource) => { useSessionDeepLink(props) }, {
+      initialProps: { sessionId: 's2', blank: false, knows: () => true, loaded: true, openSession },
+    })
+    first.hook.unmount()
+    expect(openSession).not.toHaveBeenCalled()
+    expect(window.location.hash).toBe('#/s/s2')
+    second.unmount()
+  })
 })

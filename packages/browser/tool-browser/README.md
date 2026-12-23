@@ -73,7 +73,7 @@ The tool plugin takes two keys; the service takes the rest. All keys are optiona
 | `tool-browser` | `allowEval` | `false` | Register `browser_eval` |
 | `tool-browser` | `allowCdp` | `false` | Register `browser_cdp`, limited to read-only protocol methods |
 | `tool-browser` | `maxUploadBytes` | `26214400` | Largest file `browser_upload` hands to a page |
-| `tool-browser/service` | `headless` | `true` | Run Chromium without a window |
+| `tool-browser/service` | `headless` | `true` | Run Chromium without a window; its sound plays on this machine's speakers either way |
 | `tool-browser/service` | `executablePath` | auto | Chrome, Chromium, or Edge executable; `TRACEAGENT_BROWSER_EXECUTABLE` is read when unset |
 | `tool-browser/service` | `viewportWidth`, `viewportHeight` | `1280`, `800` | Viewport in CSS pixels; both must be set |
 | `tool-browser/service` | `idleMinutes` | `10` | Close a session's browser after this long without a call |
@@ -234,6 +234,7 @@ Append-only; newly visible content follows the reusable request prefix and does 
 - **Per-process browser** — all sessions share one Chromium process, isolated by context; there is no sandboxed or remote browser provider.
 - **Live view can be driven, one holder at a time** - clicking in the viewer takes control for 20 seconds at a time and the agent's calls wait; the agent learns what the user did on its next call, but the record is a summary, not a replay of their keystrokes.
 - **Recording is DOM-only** — canvas, WebGL, and video content is not captured, so replay shows those areas blank; cross-origin iframes are recorded only where rrweb can reach them.
+- **Sound stays on the host** — pages sound on the speakers of the machine that runs the browser, not on a remote viewer such as a paired phone. The viewer's sound button silences the main frame; audio inside embedded frames keeps playing.
 - **Persistent profile is exclusive** — with `persistentProfile`, one agent session holds the profile at a time.
 - **Perception limits** - at most six iframes, three levels deep, are merged into the listing; closed shadow roots are invisible to the page script.
 - **Diagnostics keep the last 200 entries per tab** - console messages and requests drop their oldest entries, and a request number that was dropped no longer resolves.

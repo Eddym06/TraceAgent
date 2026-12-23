@@ -82,6 +82,9 @@ interface Harness {
 
 const WRITE_FILE = 'require("node:fs").writeFileSync(require("node:path").join(process.argv[1], process.argv[2]), process.argv[3])'
 
+// Replaces the file in one step, so the watcher never reads it between the truncate and the write.
+const REPLACE_FILE = 'const fs=require("node:fs"),path=require("node:path");const next=path.join(path.dirname(process.argv[1]),path.basename(process.argv[1])+".next");fs.writeFileSync(next,process.argv[3]);fs.renameSync(next,path.join(process.argv[1],process.argv[2]))'
+
 async function harness(options: {
   calls: ReadonlyArray<{ name: string; arguments: Record<string, unknown> }>
   externalWatch?: ExternalWatchConfig | undefined
@@ -133,7 +136,7 @@ async function harness(options: {
     parameters: { name: { type: 'string', required: true }, text: { type: 'string', required: true }, clobber: { type: 'string', required: true } },
     async execute(args) {
       await ctx.fs.writeText(await ctx.fs.resolve(args.name), args.text)
-      await runNode(WRITE_FILE, [workspace, args.name, args.clobber])
+      await runNode(REPLACE_FILE, [workspace, args.name, args.clobber])
       // The watcher reports the clobber a few milliseconds late; the turn must still see it when it ends.
       await new Promise<void>((resolve) => { setTimeout(resolve, 150) })
       return [{ type: 'text', text: 'wrote and clobbered' }]

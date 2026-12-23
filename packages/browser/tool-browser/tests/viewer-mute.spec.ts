@@ -97,4 +97,12 @@ describe('viewer mute page function', () => {
     expect(doc.listeners.has('play')).toBe(false)
     expect(win.__taMutePlay).toBeUndefined()
   })
+
+  it('closes and reopens the audio tap speaker output, for sound that has no element', () => {
+    const setMuted = vi.fn()
+    win.__taAudio = { setMuted }
+    viewerMute(true)
+    viewerMute(false)
+    expect(setMuted.mock.calls).toEqual([[true], [false]])
+  })
 })

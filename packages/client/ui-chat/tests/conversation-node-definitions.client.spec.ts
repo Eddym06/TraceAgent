@@ -13,6 +13,7 @@ import {
 import type { SessionEvent } from '@eddym06/traceagent-session/types'
 import { inspectSystemPrompt } from '../../ui-conversation/src/client/contract/system-prompt.ts'
 import { AssistantStreamAccumulator } from '@eddym06/traceagent-llm/assistant-stream'
+import { LlmAttemptId } from '@eddym06/traceagent-llm/brand'
 import type { StreamChunk } from '@eddym06/traceagent-llm'
 import { hasAssistantReplyContent } from '../src/client/contract/assistant-content.ts'
 import { assistantDefinition } from '../src/client/conversation-nodes/assistant.ts'
@@ -261,6 +262,60 @@ describe('built-in conversation node Definitions', () => {
     expect(current.order).toHaveLength(1)
     expect(current.nodes.get(current.order[0] ?? '')?.kind).toBe('command')
     expect(chatViewDefinition.isActive?.(current)).toBe(false)
+  })
+
+  it.each([
+    ['a block that starts over', { type: 'block-start', index: 0, blockType: 'text' }],
+    ['a tool call in its place', { type: 'tool-call-delta', index: 0, id: 'call-1', name: 'read', argumentsDelta: '' }],
+    ['a block that ends empty', { type: 'block-end', index: 0, block: { type: 'text', text: '' } }],
+  ])('hides a streamed step emptied by %s and shows it again with new text', (_case, chunk) => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+      at(3, 'assistant/live-chunk', { turn: 1, step: 1, chunk: { type: 'text-delta', index: 0, text: 'first try' } }),
+    ])
+    const key = node(snapshot(value), 'assistant-step')?.key
+
+    value.append(at(4, 'assistant/live-chunk', { turn: 1, step: 1, chunk }))
+    value.flush()
+    expect(node(snapshot(value), 'assistant-step')).toMatchObject({ key, visibility: 'hidden' })
+
+    value.append(at(5, 'assistant/live-chunk', {
+      turn: 1, step: 1, chunk: { type: 'text-delta', index: 1, text: 'second try' },
+    }))
+    value.flush()
+    expect(node(snapshot(value), 'assistant-step')).toMatchObject({ key, visibility: 'visible' })
+  })
+
+  it('hides the step and its process row when a cut attempt settles without a message', () => {
+    const transient = (seq: number, attemptId: string, text: string): SessionEventLikeEntry => ({
+      type: 'transient',
+      event: {
+        seq,
+        time: seq,
+        type: 'assistant/live-chunk',
+        data: { turn: 1, step: 1, attemptId, chunk: { type: 'text-delta', index: 0, text } },
+      },
+    } as unknown as SessionEventLikeEntry)
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+      transient(2.5, 'attempt-1', 'first try'),
+    ])
+    const keys = ['assistant-step', 'turn-process'].map(kind => node(snapshot(value), kind)?.key)
+    const published = () => ['assistant-step', 'turn-process'].map((kind) => {
+      const current = node(snapshot(value), kind)
+      return { key: current?.key, visibility: current?.visibility }
+    })
+    expect(published()).toEqual(keys.map(key => ({ key, visibility: 'visible' })))
+
+    value.settleAssistant(LlmAttemptId('attempt-1'))
+    value.flush()
+    expect(published()).toEqual(keys.map(key => ({ key, visibility: 'hidden' })))
+
+    value.append(transient(2.75, 'attempt-2', 'second try'))
+    value.flush()
+    expect(published()).toEqual(keys.map(key => ({ key, visibility: 'visible' })))
   })
 
   it('keeps the Turn rail projection current when a chunk updates one node in place', () => {

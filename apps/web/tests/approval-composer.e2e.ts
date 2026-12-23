@@ -77,6 +77,8 @@ describe('web e2e: approval takeover keeps its actions reachable', () => {
     ).toBe(true)
 
     const settled = scaffold.whenTurnSettled(MODE === 'record' ? 240_000 : 60_000)
+    // The composer refuses input while the command above is still being submitted.
+    await expect.poll(() => input.getAttribute('contenteditable'), { timeout: 15_000 }).toBe('true')
     await input.fill(PROMPT)
     await input.press('Enter')
 

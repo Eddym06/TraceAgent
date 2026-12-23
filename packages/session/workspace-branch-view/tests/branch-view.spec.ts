@@ -308,6 +308,52 @@ it('cleans an exclusively reserved branch after a publication failure', async ()
   expect((await readdir(viewsRoot)).filter(name => name.includes('publish-failure'))).toEqual([])
 })
 
+it('reports a view that is being deleted as absent', async () => {
+  const { root, viewsRoot, storePath } = await fixture()
+  const store = await createCheckpointStore({ storePath })
+  const files: BranchViewRegistryOperations = {
+    lstat: async path => await lstat(path),
+    readFile: async (path, encoding) => await readFile(path, encoding),
+    rm: async (path, options) => { await rm(path, options) },
+  }
+  const { physicalRoot } = await createBranchViewRegistry({ viewsRoot, store }).create({ branchId: 'going', sessionId: 's', logicalRoot: root })
+  const half = Promise.withResolvers<true>()
+  const finish = Promise.withResolvers<true>()
+  const registry = createBranchViewRegistry({ viewsRoot, store }, {
+    ...files,
+    rm: async (path, options) => {
+      await rm(physicalRoot, { recursive: true })
+      half.resolve(true)
+      await finish.promise
+      await rm(path, options)
+    },
+  })
+  // This read finds the metadata, and the workspace is gone when it looks.
+  const reading = Promise.withResolvers<true>()
+  const late = createBranchViewRegistry({ viewsRoot, store }, {
+    ...files,
+    lstat: async (path) => {
+      if (path === physicalRoot) await reading.promise
+      return await lstat(path)
+    },
+  }).get('going')
+  const dropped = registry.drop('going')
+  await half.promise
+  expect(await registry.get('going')).toBeUndefined()
+  finish.resolve(true)
+  await dropped
+  reading.resolve(true)
+  expect(await late).toBeUndefined()
+})
+
+it('still fails for a view whose workspace is missing without a delete', async () => {
+  const { root, viewsRoot, storePath } = await fixture()
+  const registry = createBranchViewRegistry({ viewsRoot, store: await createCheckpointStore({ storePath }) })
+  const { physicalRoot } = await registry.create({ branchId: 'broken', sessionId: 's', logicalRoot: root })
+  await rm(physicalRoot, { recursive: true })
+  await expect(registry.get('broken')).rejects.toMatchObject({ code: 'ENOENT' })
+})
+
 it('validates canonical paths, destination conflicts, and registry race protections', async () => {
   const { root, viewsRoot, storePath } = await fixture()
   const store = await createCheckpointStore({ storePath })

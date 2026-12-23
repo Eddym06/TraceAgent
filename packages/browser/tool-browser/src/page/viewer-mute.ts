@@ -11,7 +11,7 @@
  * @param nextMuted - `true` to mute, `false` to restore.
  */
 export function viewerMute(nextMuted: boolean): void {
-  const w = window as unknown as { __taMutePlay?: (event: Event) => void }
+  const w = window as unknown as { __taMutePlay?: (event: Event) => void; __taAudio?: { setMuted: (muted: boolean) => void } }
   const mute = (media: HTMLMediaElement): void => {
     if (!media.hasAttribute('data-ta-prev-muted')) media.setAttribute('data-ta-prev-muted', media.muted ? '1' : '0')
     media.muted = true
@@ -24,6 +24,8 @@ export function viewerMute(nextMuted: boolean): void {
       media.removeAttribute('data-ta-prev-muted')
     }
   }
+  // Sound generated with Web Audio has no element; the audio tap holds its output.
+  w.__taAudio?.setMuted(nextMuted)
   if (nextMuted && w.__taMutePlay === undefined) {
     w.__taMutePlay = (event: Event): void => {
       const target = event.target

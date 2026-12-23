@@ -73,8 +73,12 @@ function SettingsPanel({ rows, renderSlot, activeId, onSelect, onClose: unmount,
       unmount()
       return
     }
-    // Whichever comes first: the animation reports finished, or the safety timer fires.
+    // Whichever comes first: the animation reports finished, or the safety timer fires. Only the first
+    // one unmounts: a late report would close a panel the user has opened again since.
+    let closed = false
     const done = () => {
+      if (closed) return
+      closed = true
       window.clearTimeout(fallback)
       unmount()
     }

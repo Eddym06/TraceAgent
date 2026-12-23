@@ -16,6 +16,7 @@ import { TurnSegmentPill } from './TurnSegmentPill.tsx'
 import { deriveTurnSegments, type TurnSegment } from './turn-segments.ts'
 import { storedTurnProcessEntry } from '../stores.ts'
 import { placeOffersLast } from './closing-offers.ts'
+import { glideColumn } from './follow-glide.ts'
 import { TurnNavigator } from './TurnNavigator.tsx'
 import { mergeTurnRailItems, type TurnRailItem } from './turn-rail-items.ts'
 import { formatRunDuration } from './message-chrome.ts'
@@ -694,6 +695,20 @@ export function ChatView({
     if (pendingJumpRef.current !== null) realizePendingJump(local, el, false)
   })
 
+  // Layout can settle after the last scroll event, so the offset is read once
+  // more on the way out, while the rows are still in the document.
+  const leaveRef = useRef(() => {})
+  leaveRef.current = () => {
+    const local = listRef.current
+    if (local === null || atBottomRef.current) return
+    const el = scrollerOf(local)
+    // A hidden view has no geometry to describe.
+    if (el.clientHeight === 0) return
+    const position = scrollPosition(local, el)
+    if (position !== null) chatScroll.save(position)
+  }
+  useLayoutEffect(() => () => { leaveRef.current() }, [])
+
   const onScrollRef = useRef(() => {})
   onScrollRef.current = () => {
     const local = listRef.current
@@ -778,9 +793,11 @@ export function ChatView({
     const local = listRef.current
     if (local !== null && atBottomRef.current) {
       const el = scrollerOf(local)
+      const before = el.scrollTop
       el.scrollTop = el.scrollHeight
       observedTopRef.current = el.scrollTop
       chatScroll.save(null)
+      if (running) glideColumn(columnRef.current, el.scrollTop - before)
     }
   }
   // Streaming, tool disclosures, and other flow changes resize the column;

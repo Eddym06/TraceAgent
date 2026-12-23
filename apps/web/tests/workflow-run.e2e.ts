@@ -172,11 +172,12 @@ describe.skipIf(MODE === 'record')('web e2e: durable workflow run in Chat', () =
       document.body.removeAttribute('data-ds-dark-theme')
     })
     await page.setViewportSize({ width: 1280, height: 800 })
-    // Leaving the phone presentation lays the transcript out once more.
-    await expandOwningTurnProcess(page, workflow)
-    await member.waitFor({ timeout: 15_000 })
-
-    await member.click()
+    // Leaving the phone presentation lays the transcript out again over several frames, which can
+    // fold the process or replace the row between finding it and pressing it.
+    await expect.poll(async () => {
+      await expandOwningTurnProcess(page, workflow)
+      return await member.click({ timeout: 2_000 }).then(() => true, () => false)
+    }, { timeout: 30_000 }).toBe(true)
     await page.getByText(CHILD_PROMPT, { exact: true }).waitFor({ timeout: 15_000 })
 
     const sessions = page.getByRole('tree', { name: 'Sessions' })

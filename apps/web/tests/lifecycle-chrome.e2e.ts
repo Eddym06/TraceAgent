@@ -110,7 +110,9 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     expect(snapshot).not.toContain('text: Subagents')
     // The menu and the hero composer both animate into place, so each box is
     // read once it holds still across animation frames.
-    const launchedBox = await settledBox(menu)
+    // The panel is measured, not the listbox inside it: the button's compact card pads its list more.
+    const panel = page.locator('[data-trigger-menu]')
+    const launchedBox = await settledBox(panel)
     // The hero composer moves once it holds a draft, so the two menus are
     // compared where they sit against the composer card they are pinned to,
     // not against the page (the editor inside the card shifts with a draft).
@@ -121,7 +123,7 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     await writeComposerDraft(page, input, '/')
     await menu.getByRole('option').first().waitFor({ timeout: 10_000 })
     await menu.getByRole('status').waitFor({ state: 'hidden', timeout: 10_000 })
-    const typedBox = await settledBox(menu)
+    const typedBox = await settledBox(panel)
     const typedInput = await settledBox(card)
     expect(launchedBox).not.toBeNull()
     expect(typedBox).not.toBeNull()

@@ -437,6 +437,18 @@ describe('SettingsPanel motion', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('leaves a reopened panel alone when the old animation finishes after the safety timer', async () => {
+    vi.useFakeTimers()
+    const { finish } = stubAnimate()
+    mount()
+    openPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    act(() => { vi.advanceTimersByTime(700) })
+    openPanel()
+    await act(async () => { finish() })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
   it('cancels the safety timer once the animation finishes', async () => {
     const { finish } = stubAnimate()
     const clear = vi.spyOn(window, 'clearTimeout')

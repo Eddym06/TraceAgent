@@ -113,6 +113,8 @@ Do not present these as root-cause fixes for deterministic local tests:
 
 Retries remain valid for documented transient external-provider tests under the real-API policy. Keep that exception at the external boundary.
 
+The web browser lane repeats a failed file once by the [owner's decision](../../notes/implemented/testing/2026-12-23-web-lane-second-attempt.md). A file listed in its warning still needs a root cause; do not copy the second attempt to another lane.
+
 Restoring a budget is not masking. Raising a suite to the lane budget it already had, or sizing a bounded retry to the contention actually measured on the runner, names the awaited work and returns what the lane granted; neither invents headroom around an unexamined wait.
 
 ## Diagnose existing flakes
