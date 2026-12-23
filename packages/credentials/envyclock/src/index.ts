@@ -237,8 +237,8 @@ export class EnvyClockService extends Service {
    */
   async listAll(): Promise<EnvyClockEntryInfo[]> {
     await this.refresh()
-    return this.content.entries.map(entry => entry.info).sort((left, right) =>
-      left.name.localeCompare(right.name) || (left.workspace ?? '').localeCompare(right.workspace ?? ''))
+    const key = (info: EnvyClockEntryInfo): string => `${info.name}\0${info.workspace ?? ''}`
+    return this.content.entries.map(entry => entry.info).sort((left, right) => key(left).localeCompare(key(right)))
   }
 
   /**

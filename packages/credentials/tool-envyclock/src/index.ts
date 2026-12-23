@@ -10,6 +10,7 @@ import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
 import type { EnvyClockEntryInfo } from '@eddym06/traceagent-envyclock'
+import type { TextBlock } from '@eddym06/traceagent-llm'
 import type {} from '@eddym06/traceagent-shell-env'
 import type {} from '@eddym06/traceagent-system-prompt'
 import { pickShell, runNestedShell } from '@eddym06/traceagent-tool-run-chain'
@@ -236,7 +237,8 @@ export function apply(ctx: Context, config: Config = {}): void {
         if (result.isError) throw new Error(result.error.message)
         const value = result.value as unknown as NestedShellValue
         return {
-          output: result.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n'),
+          // Both shell tools render nothing but text.
+          output: result.content.map(block => (block as TextBlock).text).join('\n'),
           exitCode: value.kind === 'foreground' ? value.exitCode : null,
           ...value.kind === 'background' ? { jobId: value.jobId } : {},
         }

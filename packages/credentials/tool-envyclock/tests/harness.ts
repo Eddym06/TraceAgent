@@ -56,6 +56,7 @@ export function typing(values: Record<string, string>, commands: 'ask' | 'allow'
 export async function mountHarness(
   responses: ConstructorParameters<typeof MockAdapter>[0],
   config: ToolEnvyClock.Config = {},
+  { approval = true }: { approval?: boolean } = {},
 ): Promise<Harness> {
   const root = mkdtempSync(join(tmpdir(), 'ta-envyclock-'))
   const home = join(root, 'home')
@@ -63,7 +64,7 @@ export async function mountHarness(
   const ctx = new Context()
   const user: ScriptedUser = { form: () => ({ kind: 'declined' }), approve: () => 'allowed-once', forms: [], approvals: [] }
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(ApprovalService, { policy: 'ask' })
+  if (approval) await ctx.plugin(ApprovalService, { policy: 'ask' })
   await ctx.plugin(LocalJobRegistry)
   await ctx.plugin(ToolJobs)
   await ctx.plugin(LocalSubprocessRuntime)
