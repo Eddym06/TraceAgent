@@ -69,11 +69,11 @@ function text(value: string): StreamChunk[] {
   ]
 }
 
-/** The words of the newest message, and who wrote it. */
-function newest(options: GenerateOptions): { role: string; words: string } {
-  const message = options.messages.at(-1)
-  const words = message?.content.flatMap(block => block.type === 'text' ? [block.text] : block.type === 'tool-result' ? [JSON.stringify(block.content)] : [])
-  return { role: message?.role ?? '', words: words?.join('\n') ?? '' }
+/** The newest message this model acts on; the product adds messages of its own around it. */
+function newest({ messages }: GenerateOptions): string {
+  return messages.filter(({ role }) => role !== 'system').map(({ content }) => content.flatMap(block =>
+    block.type === 'text' ? [block.text] : block.type === 'tool-result' ? [JSON.stringify(block.content)] : []).join('\n'))
+    .findLast(words => /botón de compra no se ve|Ajusta la propuesta p1|Proposal p\d/.test(words)) ?? ''
 }
 
 const COMMAND = 'node node_modules/vite/bin/vite.js --port {port} --strictPort'
@@ -84,7 +84,7 @@ class ProposingModel extends LlmAdapter {
   readonly results: string[] = []
 
   override async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
-    const { words } = newest(options)
+    const words = newest(options)
     if (options.tools?.some(tool => tool.name === 'preview_change') !== true) {
       yield * text(TITLE)
     } else if (words.includes('botón de compra no se ve')) {
@@ -245,14 +245,11 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: a visual change seen b
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: ES_BROWSER_LOCALE,
     })
     const phone = await context.newPage()
-    onTestFailed(() => saveFailureShot(phone, 'change-proposal-phone'))
     try {
       await openApp(phone)
       const dock = phone.locator('[data-proposal-dock="p2"]')
-      // The phone may start on the list of conversations.
-      const list = phone.locator('[role="treeitem"]').first()
-      await expect.poll(async () => await dock.isVisible() || await list.isVisible(), { timeout: 30_000 }).toBe(true)
-      if (!await dock.isVisible()) await openConversation(phone)
+      await phone.getByRole('button', { name: 'Sesiones', exact: true }).click()
+      await openConversation(phone)
       await dock.waitFor({ timeout: 15_000 })
       await picture(phone, '5-telefono-conversacion')
       await dock.getByRole('button', { name: 'Ver propuesta' }).click()
@@ -266,6 +263,9 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: a visual change seen b
       await picture(phone, '6-telefono-despues')
       await tab.getByRole('radio', { name: 'Antes' }).click()
       await picture(phone, '7-telefono-antes')
+    } catch (error) {
+      await saveFailureShot(phone, 'change-proposal-phone')
+      throw error
     } finally {
       await context.close()
     }

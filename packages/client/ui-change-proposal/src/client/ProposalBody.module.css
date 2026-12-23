@@ -109,8 +109,9 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  border: 1.5px solid var(--ta-line-3);
+  border: 1px solid var(--ta-line-control);
   border-radius: 50%;
+  corner-shape: round;
 }
 
 .step[data-progress='active'] .mark {
