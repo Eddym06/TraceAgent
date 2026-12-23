@@ -65,7 +65,7 @@ function constructWithRoute(
     entryBaseUrl?: string
     internal?: NonNullable<Context['loader']['internal']>
   } = {},
-): { context: Context; service: ClientModuleRegistry; route: WebRoute } {
+): { context: Context; service: ClientModuleRegistry; route: Promise<WebRoute> } {
   const ctx = new Context()
   ctx.baseUrl = options.contextBaseUrl ?? pathToFileURL(root!).href + '/'
   ctx.provide('loader', {
@@ -81,18 +81,17 @@ function constructWithRoute(
       }
     },
   })
-  let route: WebRoute | undefined
+  const { promise: route, resolve: registered } = Promise.withResolvers<WebRoute>()
   const webServer: Pick<WebServer, 'port' | 'register' | 'tapIndex'> = {
     port: 0,
     register: (candidate) => {
-      if (candidate.path === '/plugins') route = candidate
+      if (candidate.path === '/plugins') registered(candidate)
       return () => {}
     },
     tapIndex: () => () => {},
   }
   ctx.provide('webServer', webServer as WebServer)
   const service = new ClientModuleRegistry(ctx)
-  if (route === undefined) throw new Error('client bundle route was not registered')
   return { context: ctx, service, route }
 }
 
@@ -102,7 +101,7 @@ function construct(packageNames: string[]): ClientModuleRegistry {
 }
 
 /** Invoke the registered plugin route and capture status, headers, and bytes. */
-async function routeRequest(route: WebRoute, url: string, method = 'GET'): Promise<{
+async function routeRequest(route: Promise<WebRoute>, url: string, method = 'GET'): Promise<{
   status: number
   headers: Record<string, string> | undefined
   body: Buffer
@@ -121,7 +120,7 @@ async function routeRequest(route: WebRoute, url: string, method = 'GET'): Promi
       return response
     },
   } as unknown as ServerResponse
-  await route.handler({ method, url } as IncomingMessage, response)
+  await (await route).handler({ method, url } as IncomingMessage, response)
   return { status, headers, body }
 }
 
@@ -236,6 +235,29 @@ describe('HTML bootstrap facade', () => {
     target.load({ id: MODULES_ID, factory: () => exports as unknown as Record<string, unknown> })
     expect(() => target.create({ boot: graph, staticModules: {} }))
       .toThrow(`${MODULES_ID}/client.js did not export the bootstrap module face`)
+  })
+})
+
+describe('bundle route registration', () => {
+  it.each(['before', 'after'] as const)('registers when another plugin provides the web server %s it', async (order) => {
+    const ctx = new Context()
+    ctx.baseUrl = import.meta.url
+    ctx.provide('loader', { *entries() {} })
+    const { promise: route, resolve: registered } = Promise.withResolvers<WebRoute>()
+    const provider = (providerCtx: Context): void => {
+      providerCtx.provide('webServer', {
+        port: 0,
+        register: (candidate: WebRoute) => {
+          registered(candidate)
+          return () => {}
+        },
+        tapIndex: () => () => {},
+      } as unknown as WebServer)
+    }
+    if (order === 'before') await ctx.plugin(provider)
+    await ctx.plugin(ClientModuleRegistry)
+    if (order === 'after') await ctx.plugin(provider)
+    expect((await route).path).toBe('/plugins')
   })
 })
 
