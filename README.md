@@ -39,7 +39,7 @@ The project is built around three goals:
   </tr>
   <tr>
     <td width="50%" align="center"><a href=".github/assets/readme/app-review.png"><img src=".github/assets/readme/app-review.png" alt="Chat next to the Files panel showing a one-line diff of src/paginate.js" /></a><br /><sub>Review: inspect the diff, then keep or undo it</sub></td>
-    <td width="50%" align="center"><a href=".github/assets/readme/app-presets.png"><img src=".github/assets/readme/app-presets.png" alt="Agent presets settings with the Manual, Plan, Agent and Creator modes" /></a><br /><sub>Presets: Manual, Plan, Agent and Creator</sub></td>
+    <td width="50%" align="center"><a href=".github/assets/readme/app-presets.png"><img src=".github/assets/readme/app-presets.png" alt="Agent presets settings with the Agent, Manual and Creator modes" /></a><br /><sub>Presets: Agent, Manual and Creator</sub></td>
   </tr>
 </table>
 
