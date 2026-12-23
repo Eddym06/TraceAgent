@@ -331,7 +331,7 @@ describe('bursts and lost events', { timeout: WATCH_TEST_TIMEOUT_MS }, () => {
       const seen = new Set(list.filter(record => record.entry === 'file').map(record => record.path))
       const opened = list.filter(record => record.gap === 'watcher-overflow' && record.reconciled === undefined).length
       const closed = list.filter(record => record.gap === 'watcher-overflow' && record.reconciled === true).length
-      return seen.size >= total && opened === closed
+      return seen.size >= total && opened === closed && rig.tracker.coverage() === 'complete'
     }, 60_000)
     const seen = new Set(records.filter(record => record.entry === 'file').map(record => record.path))
     expect(seen.size).toBe(total)
