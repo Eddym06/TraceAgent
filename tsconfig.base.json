@@ -284,6 +284,7 @@
       "@eddym06/traceagent-tool-extras": ["./packages/fs/tool-extras/src/index.ts"],
       "@eddym06/traceagent-tool-browser": ["./packages/browser/tool-browser/src/index.ts"],
       "@eddym06/traceagent-tool-browser/service": ["./packages/browser/tool-browser/src/service.ts"],
+      "@eddym06/traceagent-schedule/service": ["./packages/schedule/schedule/src/service.ts"],
       "@eddym06/traceagent-client-ui-sidebar-browser": ["./packages/client/ui-sidebar-browser/src"],
       "@eddym06/traceagent-client-ui-sidebar-browser/client": ["./packages/client/ui-sidebar-browser/src/client"],
       "@eddym06/traceagent-client-ui-sidebar-context": ["./packages/client/ui-sidebar-context/src"],

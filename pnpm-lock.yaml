@@ -2456,6 +2456,9 @@ importers:
       '@eddym06/traceagent-message-feedback':
         specifier: workspace:^
         version: link:../../feedback/message-feedback
+      '@eddym06/traceagent-schedule':
+        specifier: workspace:^
+        version: link:../../schedule/schedule
       '@eddym06/traceagent-session-log-export':
         specifier: workspace:^
         version: link:../../session-query/session-log-export
