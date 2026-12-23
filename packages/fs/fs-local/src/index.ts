@@ -78,6 +78,11 @@ async function probeWritable(target: FsTarget, expected: FsWriteIntent | undefin
   // No expectation means an unconditional but still atomic write.
   return existing
 }
+/** Read a whole text when its consumer starts, as one chunk. */
+async function* oneChunk(read: () => Promise<string>): AsyncIterable<string> {
+  yield await read()
+}
+
 const DEFAULT_DIFF_BASIS_MAX_BYTES = 10 * 1024 * 1024
 const MAX_DIFF_BASIS_BYTES = Math.min(
   bufferConstants.MAX_LENGTH,
@@ -174,10 +179,13 @@ export class LocalFileSystem extends FileSystem {
   }
 
   override async readText(target: FsTarget, signal?: AbortSignal): Promise<string> {
-    return readWholeText({ displayPath: target.displayPath, targetKey: target.targetKey }, signal)
+    const stored = await readWholeText({ displayPath: target.displayPath, targetKey: target.targetKey }, signal)
+    return this.textViewOf(target)?.show(target, stored) ?? stored
   }
 
   override streamText(target: FsTarget, signal?: AbortSignal): Promise<AsyncIterable<string>> {
+    // A view needs the whole file, which its small files allow.
+    if (this.textViewOf(target) !== undefined) return Promise.resolve(oneChunk(() => this.readText(target, signal)))
     return Promise.resolve(streamWholeText({ displayPath: target.displayPath, targetKey: target.targetKey }, signal))
   }
 
@@ -247,10 +255,15 @@ export class LocalFileSystem extends FileSystem {
       // `before: null`; consumers retain their whole-file fallback.
       const diffable = existing !== null
         && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes
-      const before = diffable
+      const view = this.textViewOf(target)
+      const basis = diffable
         ? await readTextForDiff(target.targetKey, this.config.diffBasisMaxBytes, signal)
         : null
-      const version = await this.commitWrite(target, content, existing, expected, signal)
+      const before = basis === null || view === undefined ? basis : view.show(target, basis)
+      const stored = view === undefined
+        ? content
+        : await view.store(target, content, existing === null ? undefined : await readWholeText(target, signal))
+      const version = await this.commitWrite(target, stored, existing, expected, signal)
       return {
         operation: existing ? 'update' : 'create',
         version,
@@ -386,9 +399,12 @@ export class LocalFileSystem extends FileSystem {
         throw new FsError(`cannot edit "${target.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
       }
 
-      const original = await readForEdit(target.targetKey, target.displayPath, signal)
+      const read = await readForEdit(target.targetKey, target.displayPath, signal)
+      const view = this.textViewOf(target)
+      const original = view === undefined ? read : { ...read, content: view.show(target, read.content) }
       const edited = applyLiteralEdit(original.content, edit.oldString, edit.newString, edit.replaceAll, target.displayPath)
-      const content = restoreLineEndings(edited.content, original.lineEndings)
+      const stored = view === undefined ? edited.content : await view.store(target, edited.content, read.content)
+      const content = restoreLineEndings(stored, original.lineEndings)
       await this.beforeMutate(target, 'edit')
       await writeFileAtomic(target.targetKey, content, existing.mode, signal, this.internals)
 

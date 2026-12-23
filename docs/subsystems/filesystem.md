@@ -178,6 +178,35 @@ interface FsEditOutcome {
 }
 ```
 
+## Text views
+
+`ctx.fs.setTextView(view)` shows some files to text operations in another spelling than the stored one. `readText`, `streamText`, `writeText`, and `editText` work on the shown text, so an edit's search text, its line guard, and its diff agree with what a reader saw. Byte operations keep the stored content, which keeps copies, moves, and rollbacks exact. What a file shows can change at the same version, so a consumer must not cache the text of a file that `textViewOf()` returns a view for. One view exists at a time; [EnvyClock](envyclock.md) uses it for `.env` files, and `ta-fs-local` applies it.
+
+```ts type-equiv
+/** Another spelling of some files for the operations that read and write text. */
+interface FsTextView {
+  /**
+   * @param target - a resolved file.
+   * @returns whether this view covers it.
+   */
+  covers(target: FsTarget): boolean
+  /**
+   * @param target - the file.
+   * @param stored - its content as stored.
+   * @returns the content to show.
+   */
+  show(target: FsTarget, stored: string): string
+  /**
+   * @param target - the file.
+   * @param shown - new content in the spelling {@link show} uses.
+   * @param stored - the content the file has now; undefined when it does not exist.
+   * @returns the content to store.
+   * @throws when the shown content cannot be stored; nothing is written then.
+   */
+  store(target: FsTarget, shown: string, stored: string | undefined): Promise<string> | string
+}
+```
+
 ## The fs policy events (provider contract vocabulary)
 
 `ta-fs` owns three events the tool dispatches and the policy plugin listens for, so the emitter (`ta-tool-fs`) and the listener (`ta-fs-observation-policy`) share a vocabulary without the emitter depending on the policy plugin. They carry only `ta-fs` vocabulary plus an opaque `object` actor — no model-facing concepts and no agent/session owner structure.
@@ -389,6 +418,24 @@ Source: [`packages/guard/execution-safety/src/index.ts`](../../packages/guard/ex
 Abstract filesystem provider. Targets must preserve identity across aliases; reads expose regular UTF-8 text or typed errors, listings are stable and content-free, and mutations are atomic. Optional guards add stale protection without changing the unguarded provider contract.
 
 ```ts cordis-catalog
+/**
+ * Show some files to text operations in another spelling than the stored one.
+ * It applies to `readText`, `streamText`, `editText`, and `writeText`; byte
+ * operations keep the stored content, so copies, moves, and rollbacks are exact.
+ * One view exists at a time.
+ * @param view - which files it covers, and both directions.
+ * @returns removes the view.
+ */
+setTextView(view: FsTextView): () => void
+
+/**
+ * The view that covers one file. What a covered file shows may change while
+ * its version stays the same, so its text must not be cached by version.
+ * @param target - the resolved file.
+ * @returns the view, or undefined when the file is shown as stored.
+ */
+textViewOf(target: FsTarget): FsTextView | undefined
+
 /**
  * Resolve a model/plugin-supplied path into a stable {@link FsTarget}. May perform I/O (a
  * remote/sandboxed backend may need a round-trip to map a path to a stable identity), hence

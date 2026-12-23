@@ -258,7 +258,9 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
 
       // Only a call the model made itself reaches its context; a run_code sub-dispatch hands the
       // text to a program, so it neither answers from nor feeds the memory of what was shown.
-      const sessionId = exec.parent === undefined ? exec.agent?.session.id : undefined
+      // A file under a text view may read differently at the same version, so no cache serves it.
+      const viewed = ctx.fs.textViewOf(target) !== undefined
+      const sessionId = exec.parent === undefined && !viewed ? exec.agent?.session.id : undefined
       const key = readCacheKey(target.displayPath, offset, limit)
       if (cache !== undefined && sessionId !== undefined && !input.fresh) {
         const seen = cache.lookup(sessionId, key, info.version)
@@ -270,7 +272,7 @@ export function applyReadTool(ctx: Context, caps: ReadToolCaps): void {
 
       // Stream when the file is large OR size is unknown, so a size-less backend
       // never buffers an arbitrarily large file.
-      const chunks = await readChunks(ctx, exec, target, info, caps.streamMinSize, shared)
+      const chunks = await readChunks(ctx, exec, target, info, caps.streamMinSize, viewed ? undefined : shared)
       const window = await buildWindow(
         chunks,
         { offset, limit, maxLineLength: caps.maxLineLength, maxBytes: caps.maxBytes },

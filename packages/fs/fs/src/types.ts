@@ -186,6 +186,29 @@ export interface FsEditOutcome {
   after: string
 }
 
+/** Another spelling of some files for the operations that read and write text. */
+export interface FsTextView {
+  /**
+   * @param target - a resolved file.
+   * @returns whether this view covers it.
+   */
+  covers(target: FsTarget): boolean
+  /**
+   * @param target - the file.
+   * @param stored - its content as stored.
+   * @returns the content to show.
+   */
+  show(target: FsTarget, stored: string): string
+  /**
+   * @param target - the file.
+   * @param shown - new content in the spelling {@link show} uses.
+   * @param stored - the content the file has now; undefined when it does not exist.
+   * @returns the content to store.
+   * @throws when the shown content cannot be stored; nothing is written then.
+   */
+  store(target: FsTarget, shown: string, stored: string | undefined): Promise<string> | string
+}
+
 /**
  * Stable, machine-routable codes for filesystem failures. Carried on
  * {@link FsError}; the tool registry exposes `{ name, code }` on `isError`
