@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, expect, it, vi } from 'vitest'
-// Real filesystem and process work: a loaded host can outrun the default 5 s budget.
-vi.setConfig({ testTimeout: 30_000 })
+// Real filesystem and process work. The 500-file case takes 7 s on an ordinary
+// hosted Windows runner and passed 30 s on one whose whole suite ran at a
+// fraction of that speed, so this file uses the coverage lane's 90 s budget.
+vi.setConfig({ testTimeout: 90_000, hookTimeout: 90_000 })
 import { createCheckpointStore } from '../src/store.ts'
 
 const temp: string[] = []
@@ -88,7 +90,7 @@ it('captures 500 Unicode paths without changing their spelling', async () => {
   expect(manifest.roots[0]?.entries).toHaveLength(500)
   expect(manifest.roots[0]?.entries.map(entry => entry.path)).toContain('archivo-ñ-漢字-😀-499.txt')
   expect((await b.store.get(manifest.id)).roots[0]?.entries).toEqual(manifest.roots[0]?.entries)
-}, 30_000)
+})
 
 it('records the actual filesystem spelling when paths differ only by case', async () => {
   const b = await fixture()
