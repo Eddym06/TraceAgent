@@ -9,7 +9,8 @@ let files: EnvFiles
 const vault = new Map<string, string>()
 
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'ta-envfiles-')))
+  // The native one also spells out the short folder names Windows uses.
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ta-envfiles-')))
   vault.clear()
   files = new EnvFiles(() => vault, () => {})
 })
