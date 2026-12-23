@@ -482,6 +482,12 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
       parameters: { command: { type: 'string', required: true } },
       execute: async () => [{ type: 'text', text: 'ran' }],
     }))
+    ctx.tools.register(defineContentToolFixture({
+      name: 'preview_change',
+      description: 'preview_change',
+      parameters: { command: { type: 'string', required: true } },
+      execute: async () => [{ type: 'text', text: 'ran' }],
+    }))
 
     const session = ctx.sessions.create(SessionId('chain-exec'))
     session.append('turn/start', { turn: 1 })
@@ -506,6 +512,10 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     // So does a push that a command with stored values would do.
     expect((await call('c1b', 'envyclock_run', { command: 'git push' })).isError).toBe(true)
     expect(asked.pop()).toBe('envyclock_run')
+
+    // And one in the command that would start an app for a preview.
+    expect((await call('c1c', 'preview_change', { command: 'git push' })).isError).toBe(true)
+    expect(asked.pop()).toBe('preview_change')
 
     // A recipe has no steps to read and runs without a confirm ask.
     expect((await call('c2', 'run_chain', { recipe: 'git_status' })).isError).toBe(false)

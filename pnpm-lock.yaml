@@ -296,6 +296,9 @@ importers:
       '@eddym06/traceagent-tool-bash-persistent':
         specifier: workspace:^
         version: link:../../packages/shell/tool-bash-persistent
+      '@eddym06/traceagent-tool-change-proposal':
+        specifier: workspace:^
+        version: link:../../packages/session/tool-change-proposal
       '@eddym06/traceagent-tool-cordis':
         specifier: workspace:^
         version: link:../../packages/extensions/tool-cordis
@@ -1005,6 +1008,9 @@ importers:
       '@eddym06/traceagent-api-workspace-git':
         specifier: workspace:^
         version: link:../workspace-git
+      '@eddym06/traceagent-change-proposals':
+        specifier: workspace:^
+        version: link:../../session/change-proposals
       '@eddym06/traceagent-client-connection':
         specifier: workspace:^
         version: link:../../client/connection
@@ -2231,6 +2237,9 @@ importers:
       '@eddym06/traceagent-app-boot':
         specifier: workspace:^
         version: link:../../boot/app-boot
+      '@eddym06/traceagent-change-proposals':
+        specifier: workspace:^
+        version: link:../../session/change-proposals
       '@eddym06/traceagent-client-connection':
         specifier: workspace:^
         version: link:../../client/connection
@@ -2261,6 +2270,9 @@ importers:
       '@eddym06/traceagent-client-ui-brand-official':
         specifier: workspace:^
         version: link:../../client/ui-brand-official
+      '@eddym06/traceagent-client-ui-change-proposal':
+        specifier: workspace:^
+        version: link:../../client/ui-change-proposal
       '@eddym06/traceagent-client-ui-chat':
         specifier: workspace:^
         version: link:../../client/ui-chat
@@ -2887,6 +2899,63 @@ importers:
       '@eddym06/traceagent-client-ui-sidebar':
         specifier: workspace:^
         version: link:../ui-sidebar
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
+  packages/client/ui-change-proposal:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-api-remotes':
+        specifier: workspace:^
+        version: link:../../api/remotes
+      '@eddym06/traceagent-api-session-controller':
+        specifier: workspace:^
+        version: link:../../api/session-controller
+      '@eddym06/traceagent-change-proposals':
+        specifier: workspace:^
+        version: link:../../session/change-proposals
+      '@eddym06/traceagent-client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@eddym06/traceagent-client-test-runtime':
+        specifier: workspace:^
+        version: link:../../test-support/client-runtime
+      '@eddym06/traceagent-client-ui-conversation':
+        specifier: workspace:^
+        version: link:../ui-conversation
+      '@eddym06/traceagent-client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@eddym06/traceagent-client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@eddym06/traceagent-client-ui-session':
+        specifier: workspace:^
+        version: link:../ui-session
+      '@eddym06/traceagent-client-ui-sidebar-right':
+        specifier: workspace:^
+        version: link:../ui-sidebar-right
+      '@eddym06/traceagent-client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@eddym06/traceagent-client-ui-tool':
+        specifier: workspace:^
+        version: link:../ui-tool
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
       '@testing-library/react':
         specifier: ^16.1.0
         version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -10058,6 +10127,73 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/session/change-proposals:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-loop-testkit':
+        specifier: workspace:^
+        version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../../shell/bash-local
+      '@eddym06/traceagent-brand':
+        specifier: workspace:^
+        version: link:../../util/brand
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-home-paths':
+        specifier: workspace:^
+        version: link:../../util/home-paths
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-pwsh-local':
+        specifier: workspace:^
+        version: link:../../shell/pwsh-local
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../session-projection
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../../shell/shell
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-tool-browser':
+        specifier: workspace:^
+        version: link:../../browser/tool-browser
+      '@eddym06/traceagent-typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../workspace-branch-view
+
   packages/session/session-checkpoint-policy:
     devDependencies:
       '@eddym06/cordis':
@@ -10617,6 +10753,33 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../session-projection
+
+  packages/session/tool-change-proposal:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-brand':
+        specifier: workspace:^
+        version: link:../../util/brand
+      '@eddym06/traceagent-change-proposals':
+        specifier: workspace:^
+        version: link:../change-proposals
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-user-approval':
+        specifier: workspace:^
+        version: link:../../interaction/user-approval
 
   packages/session/workspace-branch-view:
     devDependencies:
@@ -13497,6 +13660,9 @@ importers:
       '@eddym06/traceagent-brand':
         specifier: workspace:^
         version: link:../../packages/util/brand
+      '@eddym06/traceagent-change-proposals':
+        specifier: workspace:^
+        version: link:../../packages/session/change-proposals
       '@eddym06/traceagent-code-runtime':
         specifier: workspace:^
         version: link:../../packages/code-runtime/code-runtime
@@ -13782,6 +13948,9 @@ importers:
       '@eddym06/traceagent-tool-call-timeout-policy':
         specifier: workspace:^
         version: link:../../packages/guard/timeout-policy
+      '@eddym06/traceagent-tool-change-proposal':
+        specifier: workspace:^
+        version: link:../../packages/session/tool-change-proposal
       '@eddym06/traceagent-tool-ci-doctor':
         specifier: workspace:^
         version: link:../../packages/shell/tool-ci-doctor

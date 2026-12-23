@@ -97,6 +97,8 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   snapshot_review: 'read-only',
   env_doctor: SHELL_NOT_TRACKED,
   envyclock_run: SHELL_NOT_TRACKED,
+  // Starts the app in copies of the project, with a command that could still name a path outside them.
+  preview_change: SHELL_NOT_TRACKED,
   // The vault is the user's, not part of the workspace; a web request changes nothing here.
   envyclock_request: 'read-only',
   envyclock_list: 'read-only',

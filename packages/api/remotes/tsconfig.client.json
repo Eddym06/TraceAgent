@@ -84,6 +84,9 @@
       "path": "../../credentials/envyclock"
     },
     {
+      "path": "../../session/change-proposals"
+    },
+    {
       "path": "../../host/envyclock-manager"
     },
     {

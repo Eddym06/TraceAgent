@@ -41,6 +41,7 @@ One page per subsystem of the TraceAgent: what it is, the data structures it mov
 | [subagent.md](subagent.md) | the subagent seam: the named-provider registry, `SubagentStartRequest`/`Result`/`Run`, the start-time-vs-runtime capability split |
 | [agent-team.md](agent-team.md) | Agent Teams: implicit Lead identity, named continuable teammates, durable peer mailbox, and shared task DAG |
 | [web.md](web.md) | the web access seam: `WebSearchRequest`/`Result`, `WebFetchRequest`/`Result`, `WebFetchBody`, provider availability, `WebError` |
+| [change-proposals.md](change-proposals.md) | visual changes seen before they are made: `ProposalInfo`, `ProposalState`, the `proposal/state` event, `ProposalCapture`, `ProposalFileDiff` |
 | [envyclock.md](envyclock.md) | the EnvyClock vault: `EnvyClockEntryInfo`, `EnvyClockProtection`, the `envyclock/request` form, `EnvyClockAnswer`, `EnvyClockError` |
 | [audio.md](audio.md) | the audio seam: `AudioSource`, `AudioAnalysisSpec`/`TranscriptionSpec`, `AudioInspection`/`AudioEvents`/`Transcript`, provider selection, `AudioError` |
 | [spill.md](spill.md) | the spill storage seam: `SaveTextSpill`, `SpillOwner`/`SpillSource`, `SpillRef`, the branded `SpillLocator` |

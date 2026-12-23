@@ -29,6 +29,8 @@ Copy and size measurement also exclude regular files larger than 32 MiB, `.venv`
 
 Configure `spares` (`max` copies, each at most `maxBytes`, in `spares.root` or `viewsRoot/.spares`) and call `prepareSpares` while the machine is idle. It copies a recently used workspace into a standby slot, or brings an existing slot up to date by recopying only files whose size, modification time, or mode changed and removing what vanished. `create` then claims the slot with one `rename` and applies the same delta, so a new view costs a scan of the workspace plus its changes instead of a full copy. A claim that cannot complete falls back to a full copy, and two sessions claiming at once each get a correct view. The registry remembers the most recently used workspace roots (`max` of them) so `prepareSpares()` without arguments knows what to prepare; slots beyond `max`, oldest refresh first, are removed. A workspace larger than `maxBytes` gets no slot. Preparation uses `backgroundIo` when given, so a host can run it at lower priority than the copies sessions wait for. A cancelled preparation sets its partial copy aside and the next preparation deletes it, so stopping never waits on a recursive delete.
 
+`copyWorkspaceTree` takes an `exclude` callback for a caller that leaves out more than these names, such as caches or settings files.
+
 `measureWorkspace(root, { maxBytes, maxFiles })` measures what a copy would cover, with the copy's own exclusions, and stops at the first limit passed, so a huge tree is judged in a moment.
 
 ## Measurement

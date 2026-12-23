@@ -25,6 +25,8 @@ import { makeGrid, pointIn, regionOf } from './grid.ts'
 import { awaitNavigation } from './navigation.ts'
 import type { NavigationExpectation, NavigationWatch } from './navigation.ts'
 import type { Grid } from './grid.ts'
+import { capturePage, compareCaptures } from './capture.ts'
+import type { CaptureRequest, ImageDifference, PageCapture } from './capture.ts'
 
 /**
  * The element behind one evaluated handle, or nothing when the value is not an element.
@@ -900,6 +902,8 @@ export class BrowserManager {
   private closing = false
   private launchedVia: BrowserEngine['via'] | undefined
   private launchedVersion: string | undefined
+  /** Captures and session openings under way, which keep a browser without sessions open. */
+  private holds = 0
 
   constructor(readonly config: BrowserConfig) {}
 
@@ -920,6 +924,15 @@ export class BrowserManager {
   async session(sessionId: string): Promise<BrowserSession> {
     const existing = this.sessions.get(sessionId)
     if (existing !== undefined) { existing.touch(); return existing }
+    this.holds += 1
+    try {
+      return await this.openSession(sessionId)
+    } finally {
+      this.holds -= 1
+    }
+  }
+
+  private async openSession(sessionId: string): Promise<BrowserSession> {
     const profileDir = this.config.profileDir
     const context = profileDir === undefined ? await this.isolatedContext() : await this.profileContext(sessionId, profileDir)
     const dir = this.sessionDir(sessionId)
@@ -932,18 +945,63 @@ export class BrowserManager {
     return session
   }
 
-  /** A fresh, isolated context in the shared Chromium, launching it on first use. */
-  private async isolatedContext(): Promise<BrowserContext> {
-    this.browser ??= launchBrowser(this.config, (via) => { this.launchedVia = via }).then((browser) => {
+  /**
+   * Take a still picture of a page in a clean context, outside every agent session.
+   * @param request - address, screen, and limits.
+   * @returns the picture and what identifies the page.
+   */
+  async capture(request: CaptureRequest): Promise<PageCapture> {
+    return await this.withBrowser(browser => capturePage(browser, this.config, request))
+  }
+
+  /**
+   * Compare two pictures that {@link capture} took.
+   * @param before - the first picture.
+   * @param after - the second picture.
+   * @returns how much differs and where it starts.
+   */
+  async compare(before: PageCapture, after: PageCapture): Promise<ImageDifference> {
+    return await this.withBrowser(browser => compareCaptures(browser, before, after))
+  }
+
+  /** Run work on the shared browser and close it afterwards when nothing else uses it. */
+  private async withBrowser<T>(work: (browser: Browser) => Promise<T>): Promise<T> {
+    this.holds += 1
+    try {
+      return await work(await this.launched())
+    } finally {
+      this.holds -= 1
+      await this.closeUnused()
+    }
+  }
+
+  /** Close the shared browser once no agent session, session opening, or capture needs it. */
+  private async closeUnused(): Promise<void> {
+    if (this.sessions.size > 0 || this.holds > 0 || this.closing) return
+    const browser = this.browser
+    this.browser = undefined
+    await (await browser?.catch(() => undefined))?.close().catch(() => undefined)
+  }
+
+  /** The shared Chromium, launched on first use. */
+  private async launched(): Promise<Browser> {
+    const launching = this.browser ??= launchBrowser(this.config, (via) => { this.launchedVia = via }).then((browser) => {
       this.launchedVersion = browser.version()
       browser.on('disconnected', () => {
+        // A browser that was closed on purpose may report it after its successor started.
+        if (this.browser !== launching) return
         this.browser = undefined
         for (const session of this.sessions.values()) this.remember(session)
         this.sessions.clear()
       })
       return browser
     })
-    const browser = await this.browser.catch((error: unknown) => { this.browser = undefined; throw error })
+    return await launching.catch((error: unknown) => { this.browser = undefined; throw error })
+  }
+
+  /** A fresh, isolated context in the shared Chromium. */
+  private async isolatedContext(): Promise<BrowserContext> {
+    const browser = await this.launched()
     return await browser.newContext({ ...contextOptions(this.config), userAgent: userAgentFor(browser.version()) })
   }
 
@@ -1123,11 +1181,7 @@ export class BrowserManager {
     this.sessions.delete(sessionId)
     this.remember(session)
     await session.close()
-    if (this.sessions.size === 0 && !this.closing) {
-      const browser = this.browser
-      this.browser = undefined
-      await (await browser?.catch(() => undefined))?.close().catch(() => undefined)
-    }
+    await this.closeUnused()
   }
 
   /** Close every browser session and the browser itself. */

@@ -12,6 +12,7 @@ import type {} from '@eddym06/traceagent-host-webserver'
 import type {} from '@eddym06/traceagent-settings'
 import { BrowserManager } from './session.ts'
 import type { BrowserConfig } from './session.ts'
+export type { CaptureRequest, CaptureScreen, ImageDifference, PageCapture } from './capture.ts'
 import { VIEWER_PREFIX, createViewerHandler } from './viewer.ts'
 import type { BrowserActionEntry, BrowserStatus, ReplayPull } from './contract.ts'
 

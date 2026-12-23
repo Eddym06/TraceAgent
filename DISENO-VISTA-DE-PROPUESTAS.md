@@ -1,6 +1,6 @@
 # Diseño: vista de propuestas ("ver antes de elegir")
 
-Estado: diseño sin construir. Fecha: 2026-12-22.
+Estado: V1 construida (2026-12-23); de V2 a V5, sin construir. Fecha del diseño: 2026-12-22. Cómo quedó V1: [change-proposals](packages/session/change-proposals/README.md) y su [vista](packages/client/ui-change-proposal/README.md).
 
 ## Trabajo del usuario
 
@@ -80,9 +80,14 @@ Invariantes: el proyecto no se modifica antes de "Aplicar"; lo aplicado es el di
 | V4 | dos variantes (A y B) | M | descartar una no afecta a la otra |
 | V5 | vista en vivo desde el móvil a través del túnel | L | solo accesible para dispositivos emparejados |
 
-## Riesgos a probar antes de V1
+## Riesgos probados antes de V1
 
 1. Que dos copias de un proyecto real arranquen a la vez en Windows con `node_modules` enlazado sin escribirse una sobre otra.
 2. Que "Fusionar rama" aplique exactamente el diff mostrado.
 
-Si la primera prueba falla, V1 sigue siendo posible: se capturan las versiones una tras otra.
+Resultados:
+
+1. **Sí, con enlaces a cada archivo.** Enlazar la carpeta `node_modules` entera falla en Vite y en Next.js. Una carpeta real cuyos archivos son enlaces duros funciona. Vite se comprueba en cada PR, en Linux y en Windows; Next.js 16 se probó a mano en Linux. Next.js también escribe en su carpeta al arrancar, así que la versión actual corre en otra copia.
+2. **No siempre.** "Fusionar rama" mezcla con lo que cambió después y puede dejar un texto que nadie vio. V1 no la usa: escribe el texto mostrado, y solo si cada archivo sigue como en la comparación.
+
+Si la app insiste en un puerto fijo, las versiones se capturan una tras otra.

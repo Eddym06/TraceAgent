@@ -1,0 +1,54 @@
+.area {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 160px;
+  overflow: auto;
+  border-top: 0.5px solid var(--ta-line-1);
+  background: var(--ta-sunken);
+}
+
+.area:focus-visible {
+  outline: 2px solid var(--ta-focus);
+  outline-offset: -2px;
+}
+
+/* Both pictures share one cell, so they line up from the top and scroll as one. */
+.sheet {
+  display: grid;
+  align-items: start;
+  margin: 0 auto;
+}
+
+.picture {
+  display: block;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  transition: opacity 150ms linear;
+}
+
+.picture[data-shown='true'] {
+  opacity: 1;
+}
+
+.hint {
+  margin: 0;
+  padding: 24px 14px;
+  color: var(--ta-ink-3);
+}
+
+.announced {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture {
+    transition: none;
+  }
+}

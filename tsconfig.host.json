@@ -10,6 +10,7 @@
   "include": [
     "apps/web/tests/scaffold.ts",
     "apps/web/tests/scaffold-generation.spec.ts",
+    "apps/web/tests/change-proposal.e2e.ts",
     "apps/web/tests/default-model.e2e.ts",
     "apps/web/tests/github-ready-review.e2e.ts",
     "apps/web/tests/streaming-fence-highlight.e2e.ts",
@@ -209,6 +210,8 @@
     { "path": "./packages/credentials/credentials" },
     { "path": "./packages/credentials/credentials-local" },
     { "path": "./packages/credentials/authorization" },
+    { "path": "./packages/session/change-proposals" },
+    { "path": "./packages/session/tool-change-proposal" },
     { "path": "./packages/credentials/envyclock" },
     { "path": "./packages/credentials/tool-envyclock" },
     { "path": "./packages/session-query/tool-session-query" },
