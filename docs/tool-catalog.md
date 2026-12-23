@@ -4249,9 +4249,13 @@ Run a snippet of Node, TypeScript, or Python in a process that keeps its variabl
       "type": "boolean",
       "description": "Close the language's live process first (every one when no language is given), so the code starts clean."
     },
+    "wait": {
+      "type": "boolean",
+      "description": "Wait for the snippet still running in the language's live process and show its result; send no code."
+    },
     "timeoutMs": {
       "type": "integer",
-      "description": "Time limit for this call in milliseconds. A live process that runs out of time is stopped and loses its state."
+      "description": "How long this call waits, in milliseconds. A live snippet that takes longer keeps running; a compiled one is stopped."
     }
   }
 }

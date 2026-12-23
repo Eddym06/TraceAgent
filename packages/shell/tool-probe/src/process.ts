@@ -1,6 +1,7 @@
 /**
  * One live `probe` interpreter: sends a request to its driver and collects that call's output up to
- * the driver's end mark, or until the process exits, the call times out, or the caller aborts.
+ * the driver's end mark, or until the process exits or the caller aborts. A call that outlives its time limit stays
+ * running in the process, and a later {@link ProbeProcess.collect} waits for it again.
  * @module @eddym06/traceagent-tool-probe/process
  */
 
@@ -20,7 +21,7 @@ export interface ProbeAnswer {
 /** How one call ended. */
 export type ProbeOutcome =
   | { readonly kind: 'answered'; readonly answer: ProbeAnswer }
-  | { readonly kind: 'timeout'; readonly stdout: string; readonly stderr: string }
+  | { readonly kind: 'running'; readonly stdout: string; readonly stderr: string }
   | { readonly kind: 'exited'; readonly stdout: string; readonly stderr: string; readonly exit: string }
 
 const CUT = '\n[… output cut …]\n'
@@ -56,6 +57,7 @@ export class ProbeProcess {
   private stderr = ''
   private ended: SubprocessOutcome | Error | undefined
   private wake: (() => void) | undefined
+  private pending: { readonly mark: string; readonly started: number } | undefined
 
   /**
    * @param handle - the spawned driver, with piped stdin, stdout, and stderr.
@@ -82,11 +84,16 @@ export class ProbeProcess {
     return this.ended !== undefined
   }
 
+  /** When the code still running started, or `undefined` when the process is free. */
+  get runningSince(): number | undefined {
+    return this.pending?.started
+  }
+
   /**
-   * Run code in the process.
+   * Run code in the process, which must have no code still running.
    * @param code - the code.
    * @param ts - strip TypeScript types first (Node only).
-   * @param timeoutMs - how long the call may take.
+   * @param timeoutMs - how long to wait for it.
    * @param signal - cancels the call; the process is stopped.
    * @returns how the call ended.
    * @throws the signal's reason when it aborts.
@@ -96,10 +103,27 @@ export class ProbeProcess {
     const id = this.calls
     const mark = `__TA_PROBE_${randomUUID()}__`
     this.handle.stdin?.write(`${JSON.stringify({ id, mark, code, ts })}\n`)
-    const started = Date.now()
+    this.pending = { mark, started: Date.now() }
+    return await this.collect(timeoutMs, signal)
+  }
+
+  /**
+   * Wait for the code still running.
+   * @param timeoutMs - how long to wait this time.
+   * @param signal - cancels the wait; the process is stopped.
+   * @returns how the wait ended.
+   * @throws Error when no code is running; the signal's reason when it aborts.
+   */
+  async collect(timeoutMs: number, signal: AbortSignal): Promise<ProbeOutcome> {
+    if (this.pending === undefined) throw new Error('probe: no code is running in this process.')
+    const { mark } = this.pending
+    const waited = Date.now()
     while (true) {
       const answer = this.take(mark)
-      if (answer !== undefined) return { kind: 'answered', answer }
+      if (answer !== undefined) {
+        this.pending = undefined
+        return { kind: 'answered', answer }
+      }
       if (this.ended !== undefined) {
         return { kind: 'exited', stdout: this.drain('stdout'), stderr: this.drain('stderr'), exit: describeExit(this.ended) }
       }
@@ -107,11 +131,9 @@ export class ProbeProcess {
         this.close()
         throw signal.reason
       }
-      const left = timeoutMs - (Date.now() - started)
-      if (left <= 0) {
-        this.close()
-        return { kind: 'timeout', stdout: this.drain('stdout'), stderr: this.drain('stderr') }
-      }
+      const left = timeoutMs - (Date.now() - waited)
+      // The buffers stay whole, so the answer still carries everything printed and its end marks.
+      if (left <= 0) return { kind: 'running', stdout: this.stdout, stderr: this.stderr }
       await new Promise<void>((resolve) => {
         const done = (): void => {
           clearTimeout(timer)

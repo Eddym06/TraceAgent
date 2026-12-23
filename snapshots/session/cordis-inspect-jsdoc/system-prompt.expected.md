@@ -12,7 +12,7 @@ Use run_chain instead of several bash or pwsh calls when you would run commands 
 TraceAgent shortens repetitive terminal output; the program did not print these marks, so do not search files for them or copy them into code. A line ending in (Nx) is that line printed N times in a row: "Save checkpoint (4x)" is four identical lines. A line holding (a..b) is the same line printed once for each number from a to b: "Cleaning (1..40)/40" is "Cleaning 1/40" through "Cleaning 40/40". A line ending in (Nx, varying: name low–high) stands for N lines like it whose numbers moved within those ranges; the line shown is the first of them and the order of the values is not kept. In a list of paths, a path starting with …/ shares its leading directories with the full paths that open and close that list. A progress line that was redrawn in place shows only its last state.
 
 ## probe
-`probe` runs a snippet of `node`, `typescript`, or `python` in a process that stays alive for this session, so variables, imports, and loaded data are kept between calls; the last expression's value is shown. Use it to check how a library or API behaves, try a regex or a parser on real input, or explore data, instead of writing a scratch file and running it with the shell. In Node and TypeScript, a top-level `const` or `let` cannot be declared twice: assign again or use `var`; load packages with `require` or `await import()`, and declarations in code that uses top-level `await` stay local. `c`, `cpp`, `go`, `rust`, and `java` (a `public class Main`) are built in a temporary folder and run once through the shell tool. The processes run in the workspace under the same access mode as the shell, and close when the session ends, after a long idle time, on a timeout, or with `reset: true`. Keep servers, long jobs, and changes to project files on the shell tool.
+`probe` runs a snippet of `node`, `typescript`, or `python` in a process that stays alive for this session, so variables, imports, and loaded data are kept between calls; the last expression's value is shown. Use it to check how a library or API behaves, try a regex or a parser on real input, or explore data, instead of writing a scratch file and running it with the shell. In Node and TypeScript, a top-level `const` or `let` cannot be declared twice: assign again or use `var`; load packages with `require` or `await import()`, and declarations in code that uses top-level `await` stay local. `c`, `cpp`, `go`, `rust`, and `java` (a `public class Main`) are built in a temporary folder and run once through the shell tool. The processes run in the workspace under the same access mode as the shell, and close when the session ends, after a long idle time, or with `reset: true`. A snippet that takes longer than the call waits keeps running: collect it with `wait: true` rather than running it again. Keep servers, long jobs, and changes to project files on the shell tool.
 
 ## scout
 At the start of work in a workspace you have not seen, call scout once before searching or reading: it returns the languages, manifests and their scripts, packages, entry points, docs, CI, and the folder tree with file counts. The map is kept for the session, so call it again only with refresh: true after folders were added or moved, or with path to look deeper into one folder. It does not read source files; use read, grep, or lsp for that.
@@ -652,7 +652,9 @@ interface ToolArgsMap {
     code?: string;
     /** Close the language's live process first (every one when no language is given), so the code starts clean. */
     reset?: boolean;
-    /** Time limit for this call in milliseconds. A live process that runs out of time is stopped and loses its state. */
+    /** Wait for the snippet still running in the language's live process and show its result; send no code. */
+    wait?: boolean;
+    /** How long this call waits, in milliseconds. A live snippet that takes longer keeps running; a compiled one is stopped. */
     timeoutMs?: number;
   } & Record<string, JsonValue>;
   /** Run a foreground fresh-agent Ralph loop toward one immutable objective. Use for a large objective that one context cannot hold and that the workspace can verify between rounds (a migration, a sweep over many files, a long fix-until-green loop). Say in one sentence that you are starting a loop before you do, and stop when two consecutive rounds produce no verifiable progress. Each round opens a new child with no parent conversation or prior child session; the shared workspace is long-term memory, and only a bounded structured report crosses rounds. The call returns when a worker reports completion or a concrete blocker, or at the round limit. Ordinary long-running same-session work belongs to goal tools. */
@@ -1230,7 +1232,7 @@ interface ToolOutputMap {
     text: string;
   };
   probe: {
-    status: "ok" | "error" | "timeout" | "exited" | "compile-failed" | "reset";
+    status: "ok" | "error" | "running" | "timeout" | "exited" | "compile-failed" | "reset";
     text: string;
   };
   ralph: {
