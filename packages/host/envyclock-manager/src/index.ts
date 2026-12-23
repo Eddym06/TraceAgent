@@ -24,8 +24,8 @@ export class EnvyClockManagerGateway extends TypertRemoteService {
    * Describe every stored value.
    * @returns the entries without their values, and how the vault is protected.
    */
-  @Remote('list')
-  async list(): Promise<EnvyClockListing> {
+  @Remote('listEntries')
+  async listEntries(): Promise<EnvyClockListing> {
     return { protection: this.ctx.envyclock.protection, entries: await this.ctx.envyclock.listAll() }
   }
 
@@ -34,8 +34,8 @@ export class EnvyClockManagerGateway extends TypertRemoteService {
    * @param input - the place of the value.
    * @returns whether it existed.
    */
-  @Remote('remove')
-  async remove(input: EnvyClockRemoveInput): Promise<EnvyClockRemoveResult> {
+  @Remote('removeEntry')
+  async removeEntry(input: EnvyClockRemoveInput): Promise<EnvyClockRemoveResult> {
     return { removed: await this.ctx.envyclock.remove(input) }
   }
 }

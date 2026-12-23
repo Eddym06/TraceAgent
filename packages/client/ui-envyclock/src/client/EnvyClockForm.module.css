@@ -5,14 +5,15 @@
   padding: 6px calc(var(--ta-composer-side-clearance) + 16px) 10px;
 }
 
-/* The accent stroke is what tells this form apart from an ordinary question. */
+/* The accent border is what tells this form apart from an ordinary question. */
 .card {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: var(--ta-chat-content-width);
   max-height: min(68vh, 600px);
-  --ta-elevation-stroke-color: var(--ta-accent);
+  border: 1px solid var(--ta-accent);
+  --ta-elevation-stroke-color: transparent;
   border-radius: 20px;
   background: var(--ta-surface-1);
   box-shadow: var(--ta-elevation-1);

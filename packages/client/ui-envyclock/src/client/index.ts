@@ -93,12 +93,12 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const section: EnvyClockSectionInjected = {
     async list() {
-      const result = await ctx.remote.envyclockManager.list()
+      const result = await ctx.remote.envyclockManager.listEntries()
       if (!result.ok) throw new Error(result.error.message)
       return result.value
     },
     async remove(place) {
-      const result = await ctx.remote.envyclockManager.remove(place)
+      const result = await ctx.remote.envyclockManager.removeEntry(place)
       if (!result.ok) throw new Error(result.error.message)
     },
   }

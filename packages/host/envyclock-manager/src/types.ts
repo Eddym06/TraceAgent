@@ -10,7 +10,7 @@ export interface EnvyClockListing {
   entries: EnvyClockEntryInfo[]
 }
 
-/** Input of `envyclockManager/remove`: the place of one stored value. */
+/** Input of `envyclockManager/removeEntry`: the place of one stored value. */
 export interface EnvyClockRemoveInput {
   /** Name of the value. */
   name: string
@@ -20,7 +20,7 @@ export interface EnvyClockRemoveInput {
   workspace?: string
 }
 
-/** Outcome of `envyclockManager/remove`. */
+/** Outcome of `envyclockManager/removeEntry`. */
 export interface EnvyClockRemoveResult {
   /** Whether a value was deleted; false when it was already gone. */
   removed: boolean
