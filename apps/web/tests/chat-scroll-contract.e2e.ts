@@ -369,12 +369,20 @@ async function holdNextHistoryPage(page: Page): Promise<{ held: () => boolean; r
     }
     await route.continue()
   }
-  await page.route('**/api/session/page', handler)
+  const running: Promise<void>[] = []
+  const tracked = (route: Route): Promise<void> => {
+    const work = handler(route)
+    running.push(work)
+    return work
+  }
+  await page.route('**/api/session/page', tracked)
   return {
     held: () => held,
     release: async () => {
       open()
-      await page.unroute('**/api/session/page', handler)
+      // Unrouting first would settle a held route under its handler's feet.
+      await Promise.all(running)
+      await page.unroute('**/api/session/page', tracked)
     },
   }
 }
@@ -435,6 +443,19 @@ function visibleFlowAnchor(page: Page): Promise<FlowAnchor> {
       top: row.getBoundingClientRect().top - viewport.top,
     }
   })
+}
+
+/** The visible anchor once two samples agree: a breakpoint reflow settles over several frames. */
+async function settledFlowAnchor(page: Page): Promise<FlowAnchor> {
+  let previous = await visibleFlowAnchor(page)
+  await expect.poll(async () => {
+    await page.waitForTimeout(250)
+    const next = await visibleFlowAnchor(page)
+    const still = next.key === previous.key && next.top === previous.top
+    previous = next
+    return still
+  }, { timeout: 10_000 }).toBe(true)
+  return previous
 }
 
 function flowTop(page: Page, key: string): Promise<number> {
@@ -855,7 +876,7 @@ describe('web e2e: long Chat scroll contract', () => {
       await world.page.getByRole('tab', { name: 'Chat', exact: true }).click()
       await nextPaint(world.page)
       await expectSameFlowTop(world.page, sessionAnchor, RESPONSIVE_REFLOW_TOLERANCE)
-      const narrowSessionAnchor = await visibleFlowAnchor(world.page)
+      const narrowSessionAnchor = await settledFlowAnchor(world.page)
 
       await openSeed(
         world.page,

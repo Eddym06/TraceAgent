@@ -695,6 +695,20 @@ export function ChatView({
     if (pendingJumpRef.current !== null) realizePendingJump(local, el, false)
   })
 
+  // Layout can settle after the last scroll event, so the offset is read once
+  // more on the way out, while the rows are still in the document.
+  const leaveRef = useRef(() => {})
+  leaveRef.current = () => {
+    const local = listRef.current
+    if (local === null || atBottomRef.current) return
+    const el = scrollerOf(local)
+    // A hidden view has no geometry to describe.
+    if (el.clientHeight === 0) return
+    const position = scrollPosition(local, el)
+    if (position !== null) chatScroll.save(position)
+  }
+  useLayoutEffect(() => () => { leaveRef.current() }, [])
+
   const onScrollRef = useRef(() => {})
   onScrollRef.current = () => {
     const local = listRef.current
