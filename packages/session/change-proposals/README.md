@@ -114,7 +114,11 @@ When both versions insist on the same port, they run one after the other.
 
 #### What the model sees
 
-One user-role notice when the user applies, undoes, or turns down a proposal, or when applying found a changed file. It names the proposal and its files.
+One user-role notice when the user applies, undoes, or turns down a proposal, or when applying found a changed file. It names the proposal and its files. Applying writes:
+
+```markdown
+The user applied proposal p1 ("Green"). Its edits are now in the project: src/style.css. Do not make them again.
+```
 
 #### Token effect
 

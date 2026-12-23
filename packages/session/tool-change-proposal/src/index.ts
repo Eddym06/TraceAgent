@@ -57,7 +57,8 @@ function difference({ name: screen, changed }: ProposalView): string {
  * @param outcome - the proposal and what its page looks like as text.
  * @returns the result text.
  */
-export function describeOutcome({ proposal, page }: ProposalOutcome): string {
+export function describeOutcome(outcome: ProposalOutcome): string {
+  const { proposal, page } = outcome
   const unseen = proposal.views.every(view => view.changed === 0)
   return [
     `Proposal ${proposal.id} is open: the user can compare ${proposal.page} Before and After. The project is unchanged.`,
