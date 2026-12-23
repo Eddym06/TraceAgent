@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { withFileLock, writeFileAtomic } from '../src/index.ts'
 
 const state = vi.hoisted(() => ({
-  failLockCreateWithEPERM: false,
+  lockCreateFailures: 0,
   lockStatFailures: [] as string[],
   renameAttempts: 0,
   renameFailures: [] as string[],
@@ -30,8 +30,8 @@ vi.mock('node:fs/promises', async (importOriginal) => {
       return actual.lstat(...args)
     }) as typeof actual.lstat,
     writeFile: (async (path: unknown, ...rest: never[]) => {
-      if (state.failLockCreateWithEPERM && String(path).endsWith('.lock')) {
-        state.failLockCreateWithEPERM = false
+      if (state.lockCreateFailures > 0 && String(path).endsWith('.lock')) {
+        state.lockCreateFailures -= 1
         throw Object.assign(new Error('EPERM: injected exclusive-create failure'), { code: 'EPERM' })
       }
       return (actual.writeFile as (path: unknown, ...args: never[]) => Promise<void>)(path, ...rest)
@@ -44,7 +44,7 @@ const scratchDirs: string[] = []
 afterEach(async () => {
   vi.useRealTimers()
   vi.restoreAllMocks()
-  state.failLockCreateWithEPERM = false
+  state.lockCreateFailures = 0
   state.lockStatFailures.length = 0
   state.renameAttempts = 0
   state.renameFailures.length = 0
@@ -172,7 +172,7 @@ describe('withFileLock', () => {
     const lockPath = `${target}.lock`
     await writeFile(lockPath, 'holder\n')
     const release = setTimeout(() => { void rm(lockPath, { force: true }) }, 50)
-    state.failLockCreateWithEPERM = true
+    state.lockCreateFailures = 1
     let called = false
 
     try {
@@ -186,7 +186,7 @@ describe('withFileLock', () => {
   it('retries EPERM while a just-removed lock is still pending delete', async () => {
     const dir = await scratch()
     const operation = vi.fn(async () => {})
-    state.failLockCreateWithEPERM = true
+    state.lockCreateFailures = 1
     state.lockStatFailures.push('EPERM')
 
     await withFileLock(join(dir, 'document'), operation)
@@ -196,17 +196,26 @@ describe('withFileLock', () => {
   it('preserves EPERM when the lock lstat fails for another reason', async () => {
     const dir = await scratch()
     const operation = vi.fn(async () => {})
-    state.failLockCreateWithEPERM = true
+    state.lockCreateFailures = 1
     state.lockStatFailures.push('EIO')
 
     await expect(withFileLock(join(dir, 'document'), operation)).rejects.toMatchObject({ code: 'EPERM' })
     expect(operation).not.toHaveBeenCalled()
   })
 
-  it('preserves EPERM when no lock path exists', async () => {
+  it('retries EPERM when the pending delete finishes before the lstat', async () => {
     const dir = await scratch()
     const operation = vi.fn(async () => {})
-    state.failLockCreateWithEPERM = true
+    state.lockCreateFailures = 1
+
+    await withFileLock(join(dir, 'document'), operation)
+    expect(operation).toHaveBeenCalledOnce()
+  })
+
+  it('preserves EPERM when the directory keeps refusing the lock file', async () => {
+    const dir = await scratch()
+    const operation = vi.fn(async () => {})
+    state.lockCreateFailures = Number.POSITIVE_INFINITY
 
     await expect(withFileLock(join(dir, 'document'), operation)).rejects.toMatchObject({ code: 'EPERM' })
     expect(operation).not.toHaveBeenCalled()
