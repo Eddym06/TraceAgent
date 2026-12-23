@@ -416,6 +416,8 @@ async function bootPreview(origin: string, browser: Browser): Promise<void> {
     await page.getByText(SHOWCASE_TAIL, { exact: true }).waitFor({ timeout: 30_000 })
 
     expect(await page.getByText(SHOWCASE_OLDEST, { exact: true }).count()).toBe(0)
+    // The finished turn folds its tool cards under one summary row.
+    await page.getByRole('button', { name: /read 2 files/ }).click()
     await page.getByRole('button', { name: 'PREVIEW.md', exact: true }).waitFor()
     await page.getByRole('button', { name: 'src/preview.ts', exact: true }).waitFor()
     await page.getByText('Update to-do list', { exact: true }).waitFor()
@@ -427,7 +429,9 @@ async function bootPreview(origin: string, browser: Browser): Promise<void> {
     const catalog = page.getByRole('tree', { name: 'Subagent sessions' })
     await catalog.getByRole('treeitem', { name: /Review preview architecture/ }).waitFor()
     await catalog.getByRole('treeitem', { name: /Continue preview verification/ }).waitFor()
-    await catalog.press('Escape')
+    // A hover-opened catalog holds no focus; it closes when the pointer leaves it.
+    await page.mouse.move(0, 0)
+    await catalog.waitFor({ state: 'hidden' })
 
     await page.getByRole('button', { name: 'Load earlier', exact: true }).click()
     await page.getByText(SHOWCASE_OLDEST, { exact: true }).waitFor({ timeout: 15_000 })

@@ -80,7 +80,7 @@ export interface Config {
 /** The shape after schemastery applied the defaults. */
 type ResolvedConfig = Required<Config>
 
-const require = createRequire(import.meta.url)
+const localRequire = createRequire(import.meta.url)
 let executablePromise: Promise<string> | undefined
 
 /**
@@ -89,7 +89,7 @@ let executablePromise: Promise<string> | undefined
  */
 export function resolveAstGrepPath(): Promise<string> {
   executablePromise ??= Promise.resolve().then(() => {
-    const packagePath = require.resolve('@ast-grep/cli/package.json')
+    const packagePath = localRequire.resolve('@ast-grep/cli/package.json')
     return join(dirname(packagePath), process.platform === 'win32' ? 'ast-grep.exe' : 'ast-grep')
   })
   return executablePromise
