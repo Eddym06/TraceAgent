@@ -781,7 +781,7 @@ describe('web e2e: long Chat scroll contract', () => {
 
         await wheelTranscript(world.page, -1_200)
         await world.page.getByRole('button', { name: 'Back to bottom', exact: true }).waitFor({ timeout: 10_000 })
-        const awayAnchor = await visibleFlowAnchor(world.page)
+        const awayAnchor = await settledFlowAnchor(world.page)
         const chunksBeforeRelease = world.assistantFrames.filter(frame => frame.type === 'chunk').length
         await writeFile(releasePath, 'release\n')
         released = true
