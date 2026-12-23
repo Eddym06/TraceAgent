@@ -149,7 +149,7 @@ describe('revertThroughJournal', () => {
   })
 
   it('sends a turn with unrecorded changes to the undo dialog instead of reverting it', async () => {
-    const review = { reverted: [], failed: [{ path: 'src/a.ts', reason: 'review' }] }
+    const review = { reverted: [], failed: [], plan: true }
     const untracked = vi.fn().mockResolvedValue({ ...report(['src/a.ts']), untracked: ['bash'] })
     const gap = vi.fn().mockResolvedValue({ ...report(['src/a.ts']), coverage: ['external-change-detected'] })
 

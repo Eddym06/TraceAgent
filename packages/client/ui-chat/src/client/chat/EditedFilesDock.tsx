@@ -1,16 +1,20 @@
 /**
  * Edited-files bar above the composer: summarizes the latest completed Turn's
  * file edits, lets the user keep them or undo them, and confirms every undo in
- * an island that lists the files one by one.
+ * an island that lists the files one by one. A Turn with changes the journal did
+ * not record is undone from the Turn's undo dialog, which shows that plan first.
  */
-import { memo, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   Button, IconCheckOutline14, IconChevronDownOutline14, MaterialFileIcon, Modal, useMobilePresentation,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
+import type { UndoTurnsCall } from '../contract/undo.ts'
 import { baseName } from './activity-labels.ts'
 import { reviewRows } from './mobile-review.ts'
-import { collectEdits, type EditedFile, type ReviewDecisionStore } from './review-edits.ts'
+import { collectEdits, restoredPaths, type EditedFile, type ReviewDecisionStore } from './review-edits.ts'
+import { UndoDialog } from './undo-dialog.tsx'
+import { undoRowsOf } from './undo-rows.ts'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import { ReviewSheet } from './ReviewSheet.tsx'
 import css from './EditedFilesDock.module.css'
@@ -20,14 +24,15 @@ export interface RevertOutcome {
   /** Paths restored to their pre-Turn state. */
   readonly reverted: readonly string[]
   /** Paths left unchanged with a localizable cause. */
-  readonly failed: readonly { readonly path: string; readonly reason: 'unavailable' | 'failed' | 'review' }[]
+  readonly failed: readonly { readonly path: string; readonly reason: 'unavailable' | 'failed' }[]
+  /** Nothing was restored: the Turn made changes the journal did not record, so its undo dialog must show the plan first. */
+  readonly plan?: true
 }
 
 /** Copy key that explains each reason a file stayed as it was. */
 const REVERT_FAILURE_COPY = {
   unavailable: 'review.unavailable',
   failed: 'review.failed',
-  review: 'review.needsDialog',
 } as const satisfies Record<RevertOutcome['failed'][number]['reason'], string>
 
 /** Injected face of the dock entry. */
@@ -40,6 +45,8 @@ export interface EditedFilesInjected {
    * @param paths - files to restore.
    */
   readonly revert: (turn: number, paths: readonly string[]) => Promise<RevertOutcome>
+  /** Host undo call behind the Turn's undo dialog. */
+  readonly undoTurns: UndoTurnsCall
 }
 
 /** Full props of the dock entry. */
@@ -127,13 +134,35 @@ function UndoIsland({ files, restored, busy, errors, onUndo, onClose, t }: UndoI
   )
 }
 
+/** The undo dialog of one Turn; every file it restores counts as undone in the bar too. */
+function TurnUndoDialog({ turn, edits, sessionId, useChat, decisions, undoTurns, onClose, t }: Pick<
+  EditedFilesDockProps, 'sessionId' | 'useChat' | 'decisions' | 'undoTurns' | 't'
+> & { readonly turn: number; readonly edits: readonly EditedFile[]; readonly onClose: () => void }) {
+  const rows = useChat(undoRowsOf)
+  const undo = useCallback<UndoTurnsCall>(async (request) => {
+    const report = await undoTurns(request)
+    if (request.dryRun !== true) decisions.markReverted(turn, restoredPaths(edits.map(file => file.path), report))
+    return report
+  }, [decisions, edits, turn, undoTurns])
+  return (
+    <UndoDialog
+      sessionId={sessionId}
+      turns={rows.filter(row => row.turn === turn)}
+      busy={false}
+      undoTurns={undo}
+      t={t}
+      onClose={onClose}
+    />
+  )
+}
+
 /**
  * Dock entry: the bar, its per-file dropdown, and the undo island.
  * @param props - slot runtime, injected decisions and revert verb, and the locale seat.
  * @returns the bar, or null while the session runs, the latest turn is unfinished, or nothing is pending.
  */
 export const EditedFilesDock = memo(function EditedFilesDock({
-  useChat, useSession, useSessionPendingInteraction, sessionId, decisions, revert, t,
+  useChat, useSession, useSessionPendingInteraction, sessionId, decisions, revert, undoTurns, t,
 }: EditedFilesDockProps) {
   const mobile = useMobilePresentation()
   const awaitingUser = useSessionPendingInteraction(snapshot => snapshot.get(sessionId) !== undefined)
@@ -153,6 +182,7 @@ export const EditedFilesDock = memo(function EditedFilesDock({
   const [previewPath, setPreviewPath] = useState<string | undefined>()
   const [sheet, setSheet] = useState(false)
   const [island, setIsland] = useState<readonly string[] | undefined>()
+  const [planTurn, setPlanTurn] = useState<number | undefined>()
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map())
 
@@ -165,6 +195,12 @@ export const EditedFilesDock = memo(function EditedFilesDock({
     setErrors(new Map())
     void revert(turn, paths).then((outcome) => {
       decisions.markReverted(turn, outcome.reverted)
+      if (outcome.plan === true) {
+        setIsland(undefined)
+        setSheet(false)
+        setPlanTurn(turn)
+        return
+      }
       setErrors(new Map(outcome.failed.map(failure => [
         failure.path, t(REVERT_FAILURE_COPY[failure.reason]),
       ])))
@@ -277,6 +313,18 @@ export const EditedFilesDock = memo(function EditedFilesDock({
           errors={errors}
           onUndo={undo}
           onClose={closeIsland}
+          t={t}
+        />
+      )}
+      {planTurn === turn && (
+        <TurnUndoDialog
+          turn={turn}
+          edits={edits}
+          sessionId={sessionId}
+          useChat={useChat}
+          decisions={decisions}
+          undoTurns={undoTurns}
+          onClose={() => { setPlanTurn(undefined) }}
           t={t}
         />
       )}

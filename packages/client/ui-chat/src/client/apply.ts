@@ -305,6 +305,7 @@ export function apply(ctx: Context): void {
       name: 'conversation.input.dock', id: 'edited-files', order: 50, locale: NS,
       inject: (sessionId: SessionId): EditedFilesInjected => ({
         decisions: reviewDecisions(sessionId),
+        undoTurns: async request => await ctx.sessions.undoTurns({ ...request, sessionId }),
         revert: async (turn, paths) => {
           const result = await ctx.remote.session.revertFiles({ sessionId, turn, paths: [...paths] })
           // A Turn that ran in place has no checkpoint; its journal still holds the prior content.

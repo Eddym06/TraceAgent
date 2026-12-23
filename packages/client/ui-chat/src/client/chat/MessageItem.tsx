@@ -66,6 +66,7 @@ function failureMessage(
 ): string {
   if (code === 'AUTH') return t('message.failure.auth')
   if (code === 'QUOTA') return t('message.failure.quota')
+  if (code === 'CONTEXT_WINDOW_EXCEEDED') return t('message.failure.context')
   const provider = readProviderFailure(message)
   if (provider === undefined) return message
   const { status, detail } = provider

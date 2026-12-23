@@ -1352,11 +1352,12 @@ describe('ChatView', () => {
   })
 
   it('renders terminal turn failures inline with their durable message and optional code', () => {
-    const h = makeHarness({ nodes: [user(1, 'try'), turnError(2, 'AUTH'), turnError(3)] })
+    const h = makeHarness({ nodes: [user(1, 'try'), turnError(2, 'AUTH'), turnError(3, 'CONTEXT_WINDOW_EXCEEDED'), turnError(4)] })
     const view = render(<h.ChatView {...h.props} />)
     const statuses = view.getAllByRole('status')
     expect(statuses.map(status => status.textContent)).toEqual([
-      'This turn failedAPI key is invalidAUTH',
+      'This turn failedAPI key is invalid. Change it in Settings → Models.AUTH',
+      'This turn failedThis conversation no longer fits this model. Start a new session, or choose a model with a larger context.CONTEXT_WINDOW_EXCEEDED',
       'This turn failedplugin exploded',
     ])
   })

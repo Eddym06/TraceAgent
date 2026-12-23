@@ -6,6 +6,7 @@ import { makeTranslate } from '@eddym06/traceagent-client-test-runtime'
 import { en as commonEn } from '@eddym06/traceagent-client-locale/src/locales/en.ts'
 import { EditedFilesDock, type EditedFilesDockProps, type RevertOutcome } from '../src/client/chat/EditedFilesDock.tsx'
 import { ReviewDecisionStore } from '../src/client/chat/review-edits.ts'
+import type { UndoReport, UndoRequest } from '../src/client/contract/undo.ts'
 import { en } from '../src/client/locale.ts'
 
 const t = makeTranslate(en, commonEn)
@@ -44,7 +45,7 @@ function mount(options: Options = {}) {
   const byKey = new Map(nodes.map(node => [node.key, node]))
   const keys = nodes.map(node => node.key)
   const snapshot = {
-    timeline: { turnOrder: options.turns ?? [1] },
+    timeline: { turnOrder: options.turns ?? [1], turns: new Map() },
     legacy: { turnEnds: new Map((options.ended ?? true) ? [[1, 0]] : []) },
     locations: { getTurn: () => keys },
     nodes: {
@@ -53,6 +54,12 @@ function mount(options: Options = {}) {
     },
   }
   const decisions = new ReviewDecisionStore('test')
+  const undoTurns = vi.fn(async (request: UndoRequest): Promise<UndoReport> => ({
+    applied: (request.paths ?? ['src/a.ts', 'b.ts']).map(path => ({ path, action: 'restored' as const })),
+    conflicts: [],
+    skipped: 0,
+    untracked: ['bash'],
+  }))
   const succeed = async (_turn: number, paths: readonly string[]): Promise<RevertOutcome> => ({ reverted: paths, failed: [] })
   const revert = vi.fn(options.revert ?? succeed)
   const props = {
@@ -63,12 +70,32 @@ function mount(options: Options = {}) {
     sessionId: 's1',
     decisions,
     revert,
+    undoTurns,
     t,
   } as unknown as EditedFilesDockProps
-  return { ...render(<EditedFilesDock {...props} />), decisions, revert }
+  return { ...render(<EditedFilesDock {...props} />), decisions, revert, undoTurns }
 }
 
 describe('EditedFilesDock', () => {
+  it('opens the turn undo dialog when the turn has unrecorded changes, and counts its restored files as undone', async () => {
+    const view = mount({ revert: async () => ({ reverted: [], failed: [], plan: true }) })
+    const bar = view.container.querySelector('[data-edited-files]') as HTMLElement
+    fireEvent.click(within(bar).getByRole('button', { name: 'Undo' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Undo changes' })).getByRole('button', { name: 'Undo all' }))
+    const plan = await waitFor(() => {
+      const dialog = view.container.querySelector<HTMLElement>('[data-undo-state]')
+      expect(dialog?.dataset.view).toBe('plan')
+      return dialog!
+    })
+    expect(view.undoTurns).toHaveBeenLastCalledWith({ sessionId: 's1', fromTurn: 1, dryRun: true })
+    expect([...view.decisions.snapshot(1).reverted]).toEqual([])
+
+    fireEvent.click(within(plan).getAllByRole('button', { name: /^Undo/ }).at(-1)!)
+    await waitFor(() => { expect([...view.decisions.snapshot(1).reverted].sort()).toEqual(['/w/b.ts', '/w/src/a.ts']) })
+    fireEvent.click(within(plan).getAllByRole('button', { name: /Close|Done/ }).at(-1)!)
+    expect(view.container.querySelector('[data-undo-state]')).toBeNull()
+  })
+
   it('summarizes pending edits with totals and Keep dismisses them for the turn', () => {
     const view = mount()
     const bar = view.container.querySelector('[data-edited-files]')!
