@@ -417,6 +417,20 @@ describe('execution through the bash seam', () => {
     expect(bash.specs[0]?.workdir).toBe('/sessions/s1')
   })
 
+  it('passes on the variables lent to it, and only to that call', async () => {
+    const { ctx, bash } = await setup()
+    const token = Symbol('caller') as NonNullable<ToolExecution['parent']>
+    const end = ctx.shellEnv.lend({ token } as ToolExecution, { API_KEY: 'fake' })
+    for (const parent of [token, undefined]) {
+      await ctx.tools.execute({
+        callId: ToolCallId('lent'), name: 'pwsh', arguments: { command: 'x', description: 'use it' },
+        signal: new AbortController().signal, ...parent === undefined ? {} : { parent },
+      })
+    }
+    end()
+    expect(bash.requests.map(request => request.env)).toEqual([{ API_KEY: 'fake' }, undefined])
+  })
+
   it('resolves a relative workdir against the session cwd, absolute ones verbatim', async () => {
     const { ctx, bash } = await setupSandboxed()
     const agent = registerFakeAgent(ctx, 'session-cwd')

@@ -61,6 +61,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-test-impact` | `test_impact` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs`, `the bash or pwsh tool and git on PATH at call time` | `tool/call`, `nested bash or pwsh tool calls`, `tool/result` | - | test_impact lists the changed, untracked, and workspace files in one nested call of the bash tool (pwsh where bash is not registered), reads the code files through ctx.fs, follows the imports of each test file back to the changes, and runs only the affected test files with the project's runner in one more nested call for each language, so the sandbox, approvals, and hooks apply as they do to a direct shell call. |
 | `@eddym06/traceagent-tool-snapshot-review` | `snapshot_review` | `ctx.tools`, `ctx.systemPrompt`, `ctx.fs` | `tool/call`, `tool/result` | - | snapshot_review searches the workspace through ctx.fs for -actual images with an -expected (or -reference, -baseline, snap) image beside them, decodes each pair with sharp, groups the changed pixels into regions, and splits the snapshots into the changes named in `expected`, odd ones, and noise. Nothing is written. |
 | `@eddym06/traceagent-tool-env-doctor` | `env_doctor` | `ctx.tools`, `ctx.systemPrompt`, `the pwsh or bash tool at call time` | `tool/call`, `nested pwsh or bash tool calls`, `tool/result` | - | env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed. |
+| `@eddym06/traceagent-tool-envyclock` | `envyclock_forget`, `envyclock_http`, `envyclock_list`, `envyclock_request`, `envyclock_run` | `ctx.tools`, `ctx.systemPrompt`, `ctx.envyclock`, `ctx.shellEnv`, `ctx.approval at call time`, `the pwsh or bash tool at call time` | `tool/call`, `approval/request and approval/response when a use needs consent`, `nested pwsh or bash tool calls`, `tool/result` | - | The five tools take and return names of values the user typed into a private form; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow. |
 | `@eddym06/traceagent-tool-multi-file-edit` | `checkpoint_diff`, `checkpoint_list`, `checkpoint_restore`, `multi_file_edit`, `patch` | `ctx.tools`, `ctx.fs`, `ctx.executionSafety`, `ctx.systemPrompt`, `ctx.editValidation` | `tool/call`, `fs/observed after a successful operation`, `tool/result` | - | multi_file_edit applies one exact literal replacement across explicitly named files inside an execution-safety transaction: a stale, missing, or non-matching entry restores every file it already touched. `preview` runs the same validation and rolls back, reporting the affected files without publishing changes. |
 | `@eddym06/traceagent-tool-extras` | `ports`, `read_document`, `run_tests`, `trace_prepare`, `trace_report` | `ctx.tools`, `ctx.subprocess`, `ctx.fs` | `tool/call`, `tool/result` | - | read_document converts PDF, Office, HTML, and other binary or semi-structured documents to Markdown through the `markitdown` command (preferring the copy the installer places under the harness home, falling back to PATH). ports lists a bounded set of listening and free local TCP ports, reports the process behind named ports (command line, parent, start time, connections), and frees a busy port, refusing to ever stop the harness process or its parent. trace_prepare writes a small runner for a Node.js or Python program and returns the instrumented command for the model to run itself through its own shell tool, so the sandbox and approval policy still apply; trace_report renders the resulting call counts (Node) or call order (Python) and any failure. |
 
@@ -4579,6 +4580,242 @@ Check this machine's development setup, with a focus on Windows: tool versions a
 Source: [`packages/shell/tool-env-doctor`](../packages/shell/tool-env-doctor)
 
 env_doctor runs one read-only script through the session's pwsh (or bash) tool as a child call: it prints the operating system, the shell, the PATH entries, where each tool is found and its version, PowerShell's execution policy, git's line ending settings and the files with line ending problems, and the Windows long path setting. Nothing is changed.
+
+<a id="eddym06traceagent-tool-envyclock"></a>
+
+## `@eddym06/traceagent-tool-envyclock`
+
+### `envyclock_forget`
+
+Delete a stored value for good, when the user asks for it. The user confirms the deletion.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the stored value."
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
+
+### `envyclock_http`
+
+Send one web request with stored values. Write {{NAME}} in the url path or query, a header, the body, or basic_auth, and the harness fills it in. Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "method": {
+      "type": "string",
+      "enum": [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "HEAD"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "description": "Full https address."
+    },
+    "headers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string",
+            "description": "Such as \"Bearer {{OPENAI_API_KEY}}\"."
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      }
+    },
+    "body": {
+      "type": "string",
+      "description": "Request body as text. Set the content-type header with it."
+    },
+    "basic_auth": {
+      "type": "object",
+      "description": "Login for HTTP Basic authentication; either field may hold {{NAME}}.",
+      "additionalProperties": false,
+      "properties": {
+        "username": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "username",
+        "password"
+      ]
+    },
+    "timeoutMs": {
+      "type": "number",
+      "description": "Time limit in milliseconds."
+    }
+  },
+  "required": [
+    "method",
+    "url"
+  ]
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
+
+### `envyclock_list`
+
+List the values stored in EnvyClock that this project can use: name, purpose, and what each may be used for. The values themselves are never shown.
+
+```json
+{
+  "type": "object",
+  "properties": {}
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
+
+### `envyclock_request`
+
+Ask the user for API keys, passwords, tokens, or other personal values through a private form. You receive the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "description": "One or two sentences for the user, in their language: what you will do with these values."
+    },
+    "values": {
+      "type": "array",
+      "description": "The fields of the form. Put everything the task needs in one form.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Environment-variable name to use the value by, such as OPENAI_API_KEY."
+          },
+          "label": {
+            "type": "string",
+            "description": "Short field title in the user's language, such as \"OpenAI API key\"."
+          },
+          "purpose": {
+            "type": "string",
+            "description": "One sentence in the user's language: what it is for and where to find it."
+          },
+          "hosts": {
+            "type": "array",
+            "description": "Hosts envyclock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scope": {
+            "type": "string",
+            "description": "workspace (default): only this project. global: every project, for a personal account key.",
+            "enum": [
+              "workspace",
+              "global"
+            ]
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "Whether the user may leave it empty."
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "purpose"
+        ]
+      }
+    }
+  },
+  "required": [
+    "reason",
+    "values"
+  ]
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
+
+### `envyclock_run`
+
+Run one shell command that needs stored values. Each named value is an environment variable of that command only. The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyClock:NAME] in the output.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "command": {
+      "type": "string",
+      "description": "The command, in the shell the session uses. Refer to a value as $NAME in bash or $env:NAME in PowerShell."
+    },
+    "description": {
+      "type": "string",
+      "description": "What the command does, in 5-10 words (shown to the user)."
+    },
+    "values": {
+      "type": "array",
+      "description": "Names of the stored values this command needs, and no others.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "workdir": {
+      "type": "string",
+      "description": "Working directory; relative to the workspace."
+    },
+    "timeoutMs": {
+      "type": "number",
+      "description": "Time limit in milliseconds."
+    },
+    "run_in_background": {
+      "type": "boolean",
+      "description": "Return a job id immediately; read the output with job_output."
+    },
+    "service": {
+      "type": "boolean",
+      "description": "Start a server that stays up, in the background and without a time limit."
+    }
+  },
+  "required": [
+    "command",
+    "description",
+    "values"
+  ]
+}
+```
+
+Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credentials/tool-envyclock/src/index.ts)
+
+The five tools take and return names of values the user typed into a private form; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow.
 
 <a id="eddym06traceagent-tool-multi-file-edit"></a>
 

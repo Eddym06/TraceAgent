@@ -11,6 +11,10 @@ flowchart LR
   svc_agentMemory["ctx.agentMemory<br/>Workspace-scoped agent notebook"]
   pkg_tool_agent_memory["tool-agent-memory"]
   pkg_host_agent_memory_manager["host-agent-memory-manager"]
+  pkg_envyclock["envyclock"]
+  svc_envyclock["ctx.envyclock<br/>Vault of values an agent uses and never sees"]
+  pkg_tool_envyclock["tool-envyclock"]
+  pkg_host_envyclock_manager["host-envyclock-manager"]
   pkg_tool_browser["tool-browser"]
   svc_browser["ctx.browser<br/>Shared browser session and live view"]
   pkg_api_model_benchmarks["api-model-benchmarks"]
@@ -287,6 +291,7 @@ flowchart LR
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
   pkg_e2b --> svc_e2b
   pkg_edit_validation --> svc_editValidation
+  pkg_envyclock --> svc_envyclock
   pkg_execution_safety --> svc_executionSafety
   pkg_experimental_agent_team --> svc_agentTeams
   pkg_experimental_code_runtime_python --> svc_codeRuntime
@@ -411,6 +416,8 @@ flowchart LR
   svc_editValidation --> pkg_tool_ast_grep
   svc_editValidation --> pkg_tool_fs
   svc_editValidation --> pkg_tool_multi_file_edit
+  svc_envyclock --> pkg_host_envyclock_manager
+  svc_envyclock --> pkg_tool_envyclock
   svc_executionSafety --> pkg_tool_ast_grep
   svc_executionSafety --> pkg_tool_fs
   svc_executionSafety --> pkg_tool_multi_file_edit
@@ -521,6 +528,7 @@ flowchart LR
 | ctx key | Role | Owner | Implementations | Direct consumers | Companion plugins | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.agentMemory` | `core` | [`agent-memory`](../packages/memory/agent-memory) | - | `tool-agent-memory`, [`host-agent-memory-manager`](../packages/host/agent-memory-manager) | - | Stores model-authored notes as durable workspace-scoped domain records; the per-agent tools and Settings-facing manager share the host-mounted store. |
+| `ctx.envyclock` | `core` | [`envyclock`](../packages/credentials/envyclock) | - | [`tool-envyclock`](../packages/credentials/tool-envyclock), [`host-envyclock-manager`](../packages/host/envyclock-manager) | - | Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent. |
 | `ctx.browser` | `core` | [`tool-browser`](../packages/browser/tool-browser) | - | [`tool-browser`](../packages/browser/tool-browser) | - | Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app. |
 | `ctx.modelBenchmarks` | `core` | [`api-model-benchmarks`](../packages/api/model-benchmarks) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-model-selection`](../packages/client/ui-model-selection) | - | Caches published model benchmarks and links them by name to every provider model through the modelBenchmarks Remote namespace. |
 | `ctx.workspaceGit` | `core` | [`api-workspace-git`](../packages/api/workspace-git) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-sidebar-files`](../packages/client/ui-sidebar-files) | - | Provides session-scoped Git status, diff, history, staging, commit, and sync operations through the workspaceGit Remote namespace. |

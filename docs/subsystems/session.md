@@ -1016,6 +1016,16 @@ Persistence is intentionally not implemented here — the agent lifecycle attach
 
 ```ts cordis-catalog
 /**
+ * Rewrite the text of every event appended to a live session of this store
+ * from now on. The model's own output, the system prompt, and the request
+ * header are recorded verbatim, as are discriminants and ids; events already
+ * in a log are not rewritten. The filter leaves with the calling fiber.
+ * @param filter - synchronous rewrite of one string.
+ * @returns the disposer that removes the filter.
+ */
+filterText(filter: SessionTextFilter): () => void
+
+/**
  * Create a session owned by the calling fiber: disposing that fiber stops
  * event notification and removes the session from the store. `options.seed`
  * populates the session with a copy of those events (replay/fork);

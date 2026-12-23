@@ -1030,6 +1030,51 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'envyclock',
+    summary: 'The vault service.',
+    description: 'The vault service.',
+    methods: [
+      {
+        signature: 'async list(agent: Agent): Promise<EnvyClockEntryInfo[]>',
+        description: 'Describe the values an agent can use.',
+        parameters: [{ name: 'agent', description: 'the agent whose workspace applies.' }],
+        returns: 'its workspace\'s values and the shared ones, by name.',
+      },
+      {
+        signature: 'async listAll(): Promise<EnvyClockEntryInfo[]>',
+        description: 'Describe every stored value, for a settings page.',
+        parameters: [],
+        returns: 'all entries, by name and then workspace.',
+      },
+      {
+        signature: 'async open(agent: Agent, names: readonly string[]): Promise<VaultEntry[]>',
+        description: 'Read values for host code that uses them on the agent\'s behalf. The caller must not return, log, or display them.',
+        parameters: [{ name: 'agent', description: 'the agent whose workspace applies.' }, { name: 'names', description: 'value names.' }],
+        returns: 'the entries in the given order.',
+        throws: ['{EnvyClockError} code `NOT_STORED` naming every missing value.'],
+      },
+      {
+        signature: 'async request(request: EnvyClockRequest): Promise<EnvyClockOutcome>',
+        description: 'Show the form, store what the user typed, and note the names in memory.',
+        parameters: [{ name: 'request', description: 'the asking agent, its reason, and the fields.' }],
+        returns: 'what was stored, or that the user declined.',
+        throws: ['{EnvyClockError} when the request is malformed or nobody can answer it.'],
+      },
+      {
+        signature: 'async remove(place: Pick<EnvyClockEntryInfo, \'name\' | \'scope\' | \'workspace\'>): Promise<boolean>',
+        description: 'Delete one value.',
+        parameters: [{ name: 'place', description: 'its name, scope, and, for a workspace value, the folder.' }],
+        returns: 'whether it existed.',
+      },
+      {
+        signature: 'mask(text: string): string',
+        description: 'Hide stored values in a text that leaves the host.',
+        parameters: [{ name: 'text', description: 'text that may contain values.' }],
+        returns: 'the masked text.',
+      },
+    ],
+  },
+  {
     key: 'executionSafety',
     summary: 'Native safety service mounted as `ctx.executionSafety`.',
     description: 'Native safety service mounted as `ctx.executionSafety`.',
@@ -2232,6 +2277,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'In-memory session store (`ctx.sessions`).\n\nPersistence is intentionally not implemented here — the agent lifecycle attaches a session-log writer to each published session\'s write handle; a session published outside that lifecycle persists nothing.',
     methods: [
       {
+        signature: 'filterText(filter: SessionTextFilter): () => void',
+        description: 'Rewrite the text of every event appended to a live session of this store from now on. The model\'s own output, the system prompt, and the request header are recorded verbatim, as are discriminants and ids; events already in a log are not rewritten. The filter leaves with the calling fiber.',
+        parameters: [{ name: 'filter', description: 'synchronous rewrite of one string.' }],
+        returns: 'the disposer that removes the filter.',
+      },
+      {
         signature: 'create(id?: SessionId, options?: CreateSessionOptions): Session',
         description: 'Create a session owned by the calling fiber: disposing that fiber stops event notification and removes the session from the store. `options.seed` populates the session with a copy of those events (replay/fork); `options.meta` attaches creation metadata (validated absolute `cwd`, seed and parent lineage, and delegation depth) as the immutable SessionHeader (the store fills `version`/`id`/`createdAt`).\n\nFor an agent whose session must be torn down IN ORDER with its loop (so the loop\'s final events are published before the store attachment ends), do NOT use this — fold the session lifecycle into the agent\'s own effect via prepare + enter + announce (see `ta-agent-loop`\'s creation transaction).',
         parameters: [{ name: 'id', description: 'the session id; omitted, the store mints `session-<n>`.' }, { name: 'options', description: 'seed events and/or creation metadata for the header.' }],
@@ -2517,6 +2568,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Build the trusted `TA_*` snapshot for one shell tool execution.',
         parameters: [{ name: 'execution', description: 'the current tool execution.' }],
         returns: 'an immutable environment overlay containing built-ins and current contributions.',
+      },
+      {
+        signature: 'lend(execution: ToolExecution, variables: Readonly<Record<string, string>>): () => void',
+        description: 'Lend ordinary variables to the shell calls one tool execution dispatches as its children, and to no other call. The values reach the child process alone: they are not arguments, so they are neither logged nor shown.',
+        parameters: [{ name: 'execution', description: 'the calling tool execution, which the nested shell call names as its parent.' }, { name: 'variables', description: 'variables to add to each child\'s environment.' }],
+        returns: 'the disposer that ends the loan; processes already started keep their environment.',
+      },
+      {
+        signature: 'lentTo(execution: ToolExecution): Readonly<Record<string, string>> | undefined',
+        description: 'The variables lent to one shell tool execution by the call that dispatched it.',
+        parameters: [{ name: 'execution', description: 'the shell tool execution.' }],
+        returns: 'the lent variables; undefined for a call nothing was lent to.',
       },
       {
         signature: 'list(): BashEnvVariableInfo[]',
@@ -3751,6 +3814,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'change', description: 'domain, table (`\'\'` for global), key (`\'\'` for global), operation discriminant, and on `put` the new snapshot.' }],
   },
   {
+    name: 'envyclock/request',
+    mode: 'waterfall',
+    signature: '\'envyclock/request\'( this: Scoped<Agent>, request: EnvyClockRequestEvent, next: () => Promise<EnvyClockAnswer>, ): Promise<EnvyClockAnswer>',
+    summary: 'Ask a composed surface to collect values from the user.',
+    description: 'Ask a composed surface to collect values from the user. Return an answer to claim the request or call `next()` to delegate. The answer carries the plain values, so a listener must hand them back without logging, storing, or displaying them. Scope-filtered dispatch (`@eddym06/traceagent-scope`): agent-scoped listeners receive only that agent.',
+    parameters: [{ name: 'request', description: 'pending form.' }],
+  },
+  {
     name: 'feedback/committed',
     mode: 'parallel',
     signature: '\'feedback/committed\'(inspection: SessionInspection): void',
@@ -4825,6 +4896,50 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EndedBrowserSession',
     declaration: 'export interface EndedBrowserSession {\n    readonly status: BrowserStatus;\n    readonly logs: ReadonlyMap<string, TabLog>;\n}',
+  },
+  {
+    name: 'EnvyClockAnswer',
+    declaration: 'export type EnvyClockAnswer = {\n    kind: \'declined\';\n} | {\n    kind: \'submitted\';\n    values: EnvyClockSubmittedValue[];\n    commands: EnvyClockCommandUse;\n};',
+  },
+  {
+    name: 'EnvyClockAsk',
+    declaration: 'export interface EnvyClockAsk {\n    readonly name: string;\n    readonly label: string;\n    readonly purpose: string;\n    readonly scope: EnvyClockScope;\n    readonly hosts: readonly string[];\n    readonly optional: boolean;\n}',
+  },
+  {
+    name: 'EnvyClockCommandUse',
+    declaration: 'export type EnvyClockCommandUse = \'ask\' | \'allow\';',
+  },
+  {
+    name: 'EnvyClockEntryInfo',
+    declaration: 'export interface EnvyClockEntryInfo {\n    name: string;\n    scope: EnvyClockScope;\n    workspace?: string;\n    label: string;\n    purpose: string;\n    hosts: string[];\n    commands: EnvyClockCommandUse;\n    createdAt: string;\n    updatedAt: string;\n}',
+  },
+  {
+    name: 'EnvyClockOutcome',
+    declaration: 'export type EnvyClockOutcome = {\n    readonly kind: \'declined\';\n} | {\n    readonly kind: \'saved\';\n    readonly saved: readonly EnvyClockEntryInfo[];\n    readonly skipped: readonly string[];\n    readonly memoryProblem?: string;\n};',
+  },
+  {
+    name: 'EnvyClockProtection',
+    declaration: 'export type EnvyClockProtection = \'windows-account\' | \'key-file\';',
+  },
+  {
+    name: 'EnvyClockRequest',
+    declaration: 'export interface EnvyClockRequest {\n    readonly agent: Agent;\n    readonly reason: string;\n    readonly items: readonly EnvyClockAsk[];\n    readonly signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'EnvyClockRequestEvent',
+    declaration: 'export interface EnvyClockRequestEvent {\n    reason: string;\n    items: EnvyClockRequestItem[];\n    protection: EnvyClockProtection;\n    minLength: number;\n    agent?: Agent;\n    signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'EnvyClockRequestItem',
+    declaration: 'export interface EnvyClockRequestItem {\n    name: string;\n    label: string;\n    purpose: string;\n    scope: EnvyClockScope;\n    hosts: string[];\n    newHosts: string[];\n    optional: boolean;\n    stored: boolean;\n    commands: EnvyClockCommandUse;\n}',
+  },
+  {
+    name: 'EnvyClockScope',
+    declaration: 'export type EnvyClockScope = \'workspace\' | \'global\';',
+  },
+  {
+    name: 'EnvyClockSubmittedValue',
+    declaration: 'export interface EnvyClockSubmittedValue {\n    name: string;\n    value: string;\n}',
   },
   {
     name: 'EpochHeader',
@@ -6351,6 +6466,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SessionTerminalWriteRequest extends SessionTerminalRef {\n    readonly data: string;\n}',
   },
   {
+    name: 'SessionTextFilter',
+    declaration: 'export type SessionTextFilter = (text: string) => string;',
+  },
+  {
     name: 'SessionTitleAutomaticMode',
     declaration: 'export type SessionTitleAutomaticMode = \'first-prompt\' | \'all-prompts\';',
   },
@@ -7241,6 +7360,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ValidationRun',
     declaration: 'export interface ValidationRun {\n    name: string;\n    exitCode: number | null;\n    output: string;\n}',
+  },
+  {
+    name: 'VaultEntry',
+    declaration: 'export interface VaultEntry {\n    readonly info: EnvyClockEntryInfo;\n    readonly value: string;\n}',
   },
   {
     name: 'VerifiedWebhookDelivery',

@@ -70,6 +70,9 @@ describe('deriveGroups', () => {
     expect(grouped[0]!.sessions[0]).toMatchObject({ pendingInteraction: 'question', running: true })
     expect(deriveFlat(sessions, noArchive, attention)[0])
       .toMatchObject({ pendingInteraction: 'question', running: true })
+    // The form for stored values waits for an answer too.
+    const form = new Map([[awaiting.id, { key: 'envyclock:1', kind: 'envyclock', sessionId: awaiting.id }]])
+    expect(deriveFlat(sessions, noArchive, form)[0]).toMatchObject({ pendingInteraction: 'question' })
   })
 
   it.each(['approval', 'question'] as const)(

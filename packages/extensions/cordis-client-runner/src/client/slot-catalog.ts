@@ -388,6 +388,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'an entry in \'main.conversation\' (client-ui-conversation), so it exists while that entry is mounted',
     occupants: [
       'client-ui-approval ApprovalPanel',
+      'client-ui-envyclock EnvyClockForm',
       'client-ui-subagent SubagentReadOnlyComposer',
       'client-ui-user-questions QuestionComposer',
     ],
@@ -2031,6 +2032,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [
       'client-ui-agent-preset AgentPresetSection id \'agent-presets\'',
       'client-ui-conversation PersonalizationSection id \'personalization\'',
+      'client-ui-envyclock EnvyClockSection id \'envyclock\'',
       'client-ui-settings-general GeneralSection id \'general\'',
       'client-ui-settings-memory ProfileSection id \'user-profile\'',
       'client-ui-settings-memory MemorySection id \'agent-memory\'',
