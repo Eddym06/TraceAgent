@@ -11,7 +11,7 @@ export interface HttpHeader {
   readonly value: string
 }
 
-/** A request whose URL, headers, body, and login may hold `{{NAME}}` placeholders. */
+/** A request whose URL, headers, body, and login may hold `<<NAME>>` placeholders. */
 export interface HttpTemplate {
   readonly method: string
   readonly url: string
@@ -38,7 +38,8 @@ export interface HttpAnswer {
   readonly truncated: boolean
 }
 
-const PLACEHOLDER = /\{\{\s*([A-Z][A-Z0-9_]*)\s*\}\}/g
+/** Not `{{NAME}}`: the system prompt reads that as one of its own variables, and PTC mode puts tool descriptions there. */
+const PLACEHOLDER = /<<\s*([A-Z][A-Z0-9_]*)\s*>>/g
 /** Scheme and authority exactly as the URL parser splits them, so nothing after the match can change the host. */
 const ORIGIN = /^https?:\/\/[^/?#\\]+/i
 const LOOPBACK = /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/
@@ -62,7 +63,7 @@ function fill(text: string, values: ReadonlyMap<string, string>, encode: (value:
  */
 export function planRequest(template: HttpTemplate): HttpPlan {
   const origin = ORIGIN.exec(template.url)?.[0]
-  if (origin?.includes('{{') === true) throw new Error('a value may go in the path or the query of the url, not in its host')
+  if (origin?.includes('<<') === true) throw new Error('a value may go in the path or the query of the url, not in its host')
   if (origin === undefined || !URL.canParse(origin)) throw new Error('url must be a full https address')
   const url = new URL(origin)
   if (url.username !== '' || url.password !== '') throw new Error('put the login in basic_auth instead of the url')
@@ -79,7 +80,7 @@ export function planRequest(template: HttpTemplate): HttpPlan {
     template.basicAuth?.password ?? '',
   ].flatMap(namesIn))]
   if (names.length === 0) {
-    throw new Error('the request uses no stored value; write {{NAME}} where the value goes, or use web_fetch for a request without one')
+    throw new Error('the request uses no stored value; write <<NAME>> where the value goes, or use web_fetch for a request without one')
   }
   return { template, names, host: url.host }
 }

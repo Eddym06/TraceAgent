@@ -35,7 +35,7 @@ A command asks each time, because it can do anything with a value. The user can 
 
 **Mask only tool results.** Rejected: job notices, hooks, and user messages reach the log without passing through a tool result. A test without the log filter shows the leak.
 
-**Placeholders in any tool argument.** Rejected: replacing `{{NAME}}` inside `bash` or `write` would put the value in a process list or a file, and every tool would need its own escaping rules.
+**Placeholders in any tool argument.** Rejected: replacing `<<NAME>>` inside `bash` or `write` would put the value in a process list or a file, and every tool would need its own escaping rules.
 
 **A general web request tool.** Not built: `envyclock_http` refuses a request that uses no stored value.
 

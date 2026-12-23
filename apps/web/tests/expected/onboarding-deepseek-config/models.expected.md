@@ -16,6 +16,9 @@
     - button "Memory":
       - img
       - text: Memory
+    - button "EnvyClock":
+      - img
+      - text: EnvyClock
     - button "Agent presets":
       - img
       - text: Agent presets

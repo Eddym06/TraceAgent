@@ -42,7 +42,7 @@ export const Config: z<Config> = z.object({
 const SECTION = `## EnvyClock\n${[
   'EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.',
   'When a task needs such a value, call envyclock_request: the user gets a form and you get the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat, and never create or edit a .env file to hold one.',
-  'Use a value with envyclock_http for a web request (put its name in double braces where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.',
+  'Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.',
   'Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.',
   'Results show [EnvyClock:NAME] where a value was hidden; never write that text into a file, and never try to print, encode, copy, or save a value.',
   'If a service rejects a value, call envyclock_request with the same name so the user can replace it.',
@@ -250,7 +250,7 @@ export function apply(ctx: Context, config: Config = {}): void {
 
   ctx.tools.register(defineTool({
     name: 'envyclock_http',
-    description: 'Send one web request with stored values. Write {{NAME}} in the url path or query, a header, the body, or basic_auth, and the harness fills it in. '
+    description: 'Send one web request with stored values. Write <<NAME>> in the url path or query, a header, the body, or basic_auth, and the harness fills it in. '
       + 'Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed.',
     parameters: {
       method: { type: 'string', required: true, enum: [...HTTP_METHODS] },
@@ -262,7 +262,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           additionalProperties: false,
           properties: {
             name: { type: 'string', required: true },
-            value: { type: 'string', required: true, description: 'Such as "Bearer {{OPENAI_API_KEY}}".' },
+            value: { type: 'string', required: true, description: 'Such as "Bearer <<OPENAI_API_KEY>>".' },
           },
         },
       },
@@ -274,7 +274,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           username: { type: 'string', required: true },
           password: { type: 'string', required: true },
         },
-        description: 'Login for HTTP Basic authentication; either field may hold {{NAME}}.',
+        description: 'Login for HTTP Basic authentication; either field may hold <<NAME>>.',
       },
       timeoutMs: { type: 'number', description: 'Time limit in milliseconds.' },
     },

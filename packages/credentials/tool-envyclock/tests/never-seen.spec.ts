@@ -130,10 +130,10 @@ describe('a stored value over a whole session', () => {
       }),
       toolCallResponse('c2', 'envyclock_http', {
         method: 'POST',
-        url: `http://${host}/v1/{{TEST_KEY}}?key={{TEST_KEY}}`,
-        headers: [{ name: 'X-Token', value: 'Bearer {{PLAIN_TOKEN}}' }, { name: 'Content-Type', value: 'application/json' }],
-        body: '{"key":"{{TEST_KEY}}"}',
-        basic_auth: { username: 'me', password: '{{PLAIN_TOKEN}}' },
+        url: `http://${host}/v1/<<TEST_KEY>>?key=<<TEST_KEY>>`,
+        headers: [{ name: 'X-Token', value: 'Bearer <<PLAIN_TOKEN>>' }, { name: 'Content-Type', value: 'application/json' }],
+        body: '{"key":"<<TEST_KEY>>"}',
+        basic_auth: { username: 'me', password: '<<PLAIN_TOKEN>>' },
       }),
       textResponse('done'),
     ])

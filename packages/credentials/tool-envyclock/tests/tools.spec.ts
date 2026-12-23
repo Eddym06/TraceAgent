@@ -85,6 +85,15 @@ describe('envyclock_list', () => {
   })
 })
 
+describe('what PTC mode puts in the system prompt', () => {
+  it('holds no double braces, which the prompt would read as one of its variables', async () => {
+    const { ctx } = await run([])
+    const own = ctx.tools.schemas().filter(tool => tool.name.startsWith('envyclock_'))
+    expect(own).toHaveLength(5)
+    expect(JSON.stringify(own)).not.toContain('{{')
+  })
+})
+
 describe('envyclock_run', () => {
   it('needs the names of the values, and values that exist', async () => {
     const none = await run([['envyclock_run', { command: 'true', description: 'Nothing', values: [] }]])

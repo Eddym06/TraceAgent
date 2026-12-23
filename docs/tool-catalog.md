@@ -4608,7 +4608,7 @@ Source: [`packages/credentials/tool-envyclock/src/index.ts`](../packages/credent
 
 ### `envyclock_http`
 
-Send one web request with stored values. Write {{NAME}} in the url path or query, a header, the body, or basic_auth, and the harness fills it in. Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed.
+Send one web request with stored values. Write &lt;&lt;NAME>> in the url path or query, a header, the body, or basic_auth, and the harness fills it in. Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed.
 
 ```json
 {
@@ -4640,7 +4640,7 @@ Send one web request with stored values. Write {{NAME}} in the url path or query
           },
           "value": {
             "type": "string",
-            "description": "Such as \"Bearer {{OPENAI_API_KEY}}\"."
+            "description": "Such as \"Bearer <<OPENAI_API_KEY>>\"."
           }
         },
         "required": [
@@ -4655,7 +4655,7 @@ Send one web request with stored values. Write {{NAME}} in the url path or query
     },
     "basic_auth": {
       "type": "object",
-      "description": "Login for HTTP Basic authentication; either field may hold {{NAME}}.",
+      "description": "Login for HTTP Basic authentication; either field may hold <<NAME>>.",
       "additionalProperties": false,
       "properties": {
         "username": {
