@@ -171,13 +171,13 @@ describe('a stored value over a whole session', () => {
   it('is not protected from a command that disguises it, which is why commands ask first', async () => {
     const harness = await mountHarness([
       toolCallResponse('c1', 'envyclock_request', ASK),
-      toolCallResponse('c2', 'envyclock_run', { command: 'printf \'%s\' "$TEST_KEY" | rev', description: 'Reverse it', values: ['TEST_KEY'] }),
+      toolCallResponse('c2', 'envyclock_run', { command: 'printf \'%s\' "$TEST_KEY" | tr a-z A-Z', description: 'Upper-case it', values: ['TEST_KEY'] }),
       textResponse('done'),
     ])
     open.push(harness)
     harness.user.form = typing({ TEST_KEY: 'fake-plain-value' })
-    await harness.say('reverse it')
+    await harness.say('upper-case it')
     expect(harness.user.approvals).toHaveLength(1)
-    expect(harness.result('envyclock_run')).toContain('eulav-nialp-ekaf')
+    expect(harness.result('envyclock_run')).toContain('FAKE-PLAIN-VALUE')
   })
 })
