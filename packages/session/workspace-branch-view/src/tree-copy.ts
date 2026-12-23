@@ -68,6 +68,13 @@ export interface WorkspaceCopyOptions {
    * (a size cap, preserving times) needs it, and its record is not usable for syncing.
    */
   measureFiles?: boolean
+  /**
+   * Leaves entries out beside the ones a copy never includes. A directory it names is not entered.
+   * @param path - slash-separated path relative to the tree root.
+   * @param kind - what the entry is.
+   * @returns whether the entry is left out.
+   */
+  exclude?: (path: string, kind: WorkspaceTreeEntry['kind']) => boolean
 }
 
 /** Thrown when a workspace is too large to copy. */
@@ -123,7 +130,9 @@ function slash(parent: string, name: string): string {
 }
 
 /** Walk a tree with parallel `readdir`s and classify its entries without touching file contents. */
-async function scanTree(source: string, files: WorkspaceCopyOperations, limiter: IoLimiter): Promise<ScannedEntry[]> {
+async function scanTree(
+  source: string, files: WorkspaceCopyOperations, limiter: IoLimiter, exclude: NonNullable<WorkspaceCopyOptions['exclude']> = () => false,
+): Promise<ScannedEntry[]> {
   const found: ScannedEntry[] = []
   async function visit(directory: string, relativeDirectory: string): Promise<void> {
     const children = await limiter.run(() => files.readdir(directory, { withFileTypes: true }))
@@ -134,6 +143,8 @@ async function scanTree(source: string, files: WorkspaceCopyOperations, limiter:
       if (isExcludedAsset(child.name)) continue
       const from = join(directory, child.name)
       const path = slash(relativeDirectory, child.name)
+      const kind = child.isDirectory() ? 'dir' : child.isSymbolicLink() ? 'symlink' : 'file'
+      if (exclude(path, kind)) continue
       if (child.isDirectory()) {
         found.push({ path, kind: 'dir', from })
         nested.push(visit(from, path))
@@ -253,7 +264,7 @@ export async function copyWorkspaceTree(
   const limiter = options.limiter ?? createSerialLimiter()
   const preserveTimes = options.preserveTimes ?? defaultPreserveTimes()
   const rootMode = await lstatRoot(source, files)
-  const scanned = await scanTree(source, files, limiter)
+  const scanned = await scanTree(source, files, limiter, options.exclude)
   const entries = await describeEntries(
     scanned, files, roots, limiter, options.maxBytes,
     (options.measureFiles ?? true) || preserveTimes || options.maxBytes !== undefined,

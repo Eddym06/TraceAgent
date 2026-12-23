@@ -10058,6 +10058,70 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/session/change-proposals:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-loop-testkit':
+        specifier: workspace:^
+        version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../../shell/bash-local
+      '@eddym06/traceagent-brand':
+        specifier: workspace:^
+        version: link:../../util/brand
+      '@eddym06/traceagent-fs':
+        specifier: workspace:^
+        version: link:../../fs/fs
+      '@eddym06/traceagent-fs-local':
+        specifier: workspace:^
+        version: link:../../fs/fs-local
+      '@eddym06/traceagent-home-paths':
+        specifier: workspace:^
+        version: link:../../util/home-paths
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-sandbox':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox
+      '@eddym06/traceagent-sandbox-policy':
+        specifier: workspace:^
+        version: link:../../sandbox/sandbox-policy
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-projection':
+        specifier: workspace:^
+        version: link:../session-projection
+      '@eddym06/traceagent-shell':
+        specifier: workspace:^
+        version: link:../../shell/shell
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-tool-browser':
+        specifier: workspace:^
+        version: link:../../browser/tool-browser
+      '@eddym06/traceagent-typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
+      '@eddym06/traceagent-workspace-branch-view':
+        specifier: workspace:^
+        version: link:../workspace-branch-view
+
   packages/session/session-checkpoint-policy:
     devDependencies:
       '@eddym06/cordis':
@@ -10617,6 +10681,24 @@ importers:
       '@eddym06/traceagent-session-projection':
         specifier: workspace:^
         version: link:../session-projection
+
+  packages/session/tool-change-proposal:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-change-proposals':
+        specifier: workspace:^
+        version: link:../change-proposals
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-user-approval':
+        specifier: workspace:^
+        version: link:../../interaction/user-approval
 
   packages/session/workspace-branch-view:
     devDependencies:
