@@ -6,7 +6,7 @@
   align-items: center;
   width: calc(100% - 2 * var(--ta-composer-side-clearance) - 4 * var(--ta-composer-dock-inset));
   max-width: calc(var(--ta-composer-card-max-width) - 4 * var(--ta-composer-dock-inset));
-  height: 40px;
+  min-height: 40px;
   margin: 0 auto;
   padding: 5px 5px 5px 12px;
   border: 0.5px solid var(--ta-line-1);
@@ -18,6 +18,13 @@
 
 .icon {
   flex: none;
+}
+
+.words {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
 }
 
 .title {
@@ -38,5 +45,12 @@
 
 .open {
   flex: none;
-  margin-left: auto;
+}
+
+/* Beside each other, neither would fit on a phone. */
+@media (max-width: 767px) {
+  .words {
+    flex-direction: column;
+    gap: 0;
+  }
 }

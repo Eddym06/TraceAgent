@@ -41,8 +41,10 @@ export function ProposalDock({ useProjection, open, t }: ProposalDockProps): Rea
   return (
     <div className={css.dock} data-proposal-dock={proposal.id}>
       <IconBrowseOutline16 size={14} className={css.icon} />
-      <span className={css.title}>{proposal.title}</span>
-      <span className={css.state} role="status">{t(stateKey(proposal))}</span>
+      <span className={css.words}>
+        <span className={css.title}>{proposal.title}</span>
+        <span className={css.state} role="status">{t(stateKey(proposal))}</span>
+      </span>
       <Button size="sm" variant={ready ? 'primary' : 'outline'} className={css.open} onClick={() => { open(proposal.id) }}>{t('row.open')}</Button>
     </div>
   )
