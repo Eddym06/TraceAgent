@@ -102,6 +102,9 @@ export class AcpSession {
   private outputTail = Promise.resolve()
   private inflight: InflightPrompt | undefined
   private closing: Promise<void> | undefined
+  /** Whether the client has this session's id, so updates may name it. */
+  private announced = false
+  private topologyRevision = 0
   private readonly pendingSelections = new Map<string, ModelSelection>()
 
   private constructor(
@@ -197,6 +200,24 @@ export class AcpSession {
   }
 
   /**
+   * Read the option state for the response that gives the client this session's
+   * id, and let topology updates flow from then on. A topology change that
+   * lands earlier is read into the response instead of naming an unknown id.
+   * @param signal - optional request cancellation.
+   * @returns the option state after the last topology change seen so far.
+   */
+  async announce(signal?: AbortSignal): Promise<SessionConfigOption[]> {
+    let revision: number
+    let options: SessionConfigOption[]
+    do {
+      revision = this.topologyRevision
+      options = await this.configOptions(signal)
+    } while (revision !== this.topologyRevision)
+    this.announced = true
+    return options
+  }
+
+  /**
    * Apply one standard configuration option to later ACP turns.
    * @param configId - advertised standard option id.
    * @param value - selected standard option value.
@@ -211,6 +232,10 @@ export class AcpSession {
   /** Resolve topology state off-chain, then serialize its notification without blocking execution updates. */
   topologyChanged(): void {
     if (this.closing !== undefined) return
+    if (!this.announced) {
+      this.topologyRevision++
+      return
+    }
     void this.modelControl.options()
       .then((configOptions) => {
         if (this.closing !== undefined) return
