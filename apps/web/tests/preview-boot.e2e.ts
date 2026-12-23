@@ -39,7 +39,7 @@ import {
   buildVfsExampleFiles,
 } from '../../../packages/experimental/webworker-runtime/tests/vfs-example-fixture.ts'
 import { captureStableAria, compareOrRefreshGolden, webSnapshotMode } from './scaffold.ts'
-import { newEnglishPage, REPO_ROOT, saveFailureShot } from './support.ts'
+import { newEnglishPage, REPO_ROOT, requestEarlierHistory, saveFailureShot } from './support.ts'
 
 const DIST_ROOT = fileURLToPath(new URL('../dist', import.meta.url))
 
@@ -433,7 +433,7 @@ async function bootPreview(origin: string, browser: Browser): Promise<void> {
     await page.mouse.move(0, 0)
     await catalog.waitFor({ state: 'hidden' })
 
-    await page.getByRole('button', { name: 'Load earlier', exact: true }).click()
+    await requestEarlierHistory(page)
     await page.getByText(SHOWCASE_OLDEST, { exact: true }).waitFor({ timeout: 15_000 })
     expect(pageErrors.map(error => error.message)).toEqual([])
     expect(consoleErrors.filter(line =>
