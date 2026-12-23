@@ -56,10 +56,10 @@ function Waiting({ proposal, t }: { readonly proposal: ProposalInfo; readonly t:
 /** Why there is nothing to compare, with the last lines the app printed. */
 function Failed({ proposal, t }: { readonly proposal: ProposalInfo; readonly t: ProposalBodyProps['t'] }): ReactNode {
   const { failure } = proposal
-  const title = failure?.code === 'start' && failure.side === 'after' ? 'failed.start.after' as const : `failed.${failure?.code ?? 'interrupted'}` as const
+  const key = failure?.code === 'start' && failure.side === 'after' ? 'failed.start.after' as const : `failed.${failure?.code ?? 'interrupted'}` as const
   return (
     <div className={css.message}>
-      <h2 className={css.heading}>{t(title)}</h2>
+      <h2 className={css.heading}>{t(key)}</h2>
       <p>{t('failed.text')}</p>
       {failure === undefined || failure.detail === '' ? null : <pre className={css.detail}>{failure.detail}</pre>}
     </div>

@@ -10,7 +10,7 @@ import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import type { AgentHandle } from '@eddym06/traceagent-agent'
-import { LlmAdapter, ToolCallId } from '@eddym06/traceagent-llm'
+import { createUserMessage, LlmAdapter, ToolCallId } from '@eddym06/traceagent-llm'
 import type { GenerateOptions, StreamChunk } from '@eddym06/traceagent-llm'
 import { SessionId } from '@eddym06/traceagent-session'
 import { launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
@@ -98,8 +98,9 @@ class ProposingModel extends LlmAdapter {
         command: COMMAND, page: '/', edits: [{ file_path: 'style.css', old_string: SECOND.old, new_string: SECOND.new }],
       })
     } else {
-      if (words.includes('Proposal p')) this.results.push(words)
-      yield * text('Ya puedes compararlo y decidir.')
+      const shown = words.includes('Proposal p')
+      if (shown) this.results.push(words)
+      yield * text(shown ? 'Ya puedes compararlo y decidir.' : 'Listo, dime qué quieres cambiar.')
     }
   }
 }
@@ -122,10 +123,23 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: a visual change seen b
     await target.screenshot({ path: join(PICTURES, `${name}.png`) })
   }
 
-  /** Open the conversation on a page of its own and wait until it can be written to. */
-  const openConversation = async (target: Page): Promise<void> => {
+  /** Load the app on a page of its own. */
+  const openApp = async (target: Page): Promise<void> => {
     await target.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await target.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+  }
+
+  /** Open the conversation from the list of the project, and wait until it can be written to. */
+  const openConversation = async (target: Page): Promise<void> => {
+    const root = target.locator('[role="treeitem"]').first()
+    await root.waitFor({ timeout: 15_000 })
+    for (const deadline = Date.now() + 5_000; await root.getAttribute('aria-expanded') !== 'true';) {
+      if (Date.now() >= deadline) throw new Error('the project did not open in the list')
+      await root.click()
+      await target.waitForTimeout(100)
+    }
+    await target.getByRole('treeitem', { name: new RegExp(TITLE) }).click()
+    await target.locator('[data-composer-input][contenteditable="true"]').first().waitFor({ timeout: 15_000 })
   }
 
   beforeAll(async () => {
@@ -133,7 +147,7 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: a visual change seen b
     scaffold.ctx.effect(() => scaffold.ctx.llm.registerAdapter([PROVIDER], model), 'change proposal scripted model')
     browser = await chromium.launch()
     const setup = await newEnglishPage(browser)
-    await openConversation(setup)
+    await openApp(setup)
     await connectFreshWorkspace(setup, scaffold.workspaceCwd)
     await setup.close()
 
@@ -157,21 +171,21 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: a visual change seen b
       setup: async (agentCtx) => { await scaffold.ctx.agentPresets.mount(agentCtx, preset) },
     })
     handle.agent.session.append('session/title', { title: TITLE, messageSeqs: [], source: { kind: 'user' } })
+    // The list leaves out a conversation without messages.
+    handle.agent.followup(createUserMessage({
+      content: [{ type: 'text', text: 'Esta es la página de mi tienda de café' }], source: { kind: 'user' },
+    }))
+    await handle.agent.whenIdle()
     await expect(scaffold.ctx.sessions.flush(handle.agent.session)).resolves.toBe(true)
     await workspace.attachSession(handle.agent.id)
 
     page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: ES_BROWSER_LOCALE })
     tripwire = watchConsole(page)
-    await openConversation(page)
-    const root = page.locator('[role="treeitem"]').first()
-    await root.waitFor({ timeout: 15_000 })
-    for (const deadline = Date.now() + 5_000; await root.getAttribute('aria-expanded') !== 'true';) {
-      if (Date.now() >= deadline) throw new Error('the project did not open in the list')
-      await root.click()
-      await page.waitForTimeout(100)
-    }
-    await page.getByRole('treeitem', { name: new RegExp(TITLE) }).click()
-    await page.locator('[data-composer-input][contenteditable="true"]').first().waitFor({ timeout: 15_000 })
+    await openApp(page)
+    await openConversation(page).catch(async (error: unknown) => {
+      await saveFailureShot(page, 'change-proposal-setup')
+      throw error
+    })
   }, 120_000)
 
   afterAll(async () => {
@@ -233,12 +247,12 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: a visual change seen b
     const phone = await context.newPage()
     onTestFailed(() => saveFailureShot(phone, 'change-proposal-phone'))
     try {
-      await openConversation(phone)
+      await openApp(phone)
       const dock = phone.locator('[data-proposal-dock="p2"]')
       // The phone may start on the list of conversations.
-      const row = phone.getByRole('treeitem', { name: new RegExp(TITLE) })
-      await expect.poll(async () => await dock.isVisible() || await row.isVisible(), { timeout: 30_000 }).toBe(true)
-      if (!await dock.isVisible()) await row.click()
+      const list = phone.locator('[role="treeitem"]').first()
+      await expect.poll(async () => await dock.isVisible() || await list.isVisible(), { timeout: 30_000 }).toBe(true)
+      if (!await dock.isVisible()) await openConversation(phone)
       await dock.waitFor({ timeout: 15_000 })
       await picture(phone, '5-telefono-conversacion')
       await dock.getByRole('button', { name: 'Ver propuesta' }).click()
