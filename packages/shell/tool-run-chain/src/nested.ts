@@ -27,8 +27,11 @@ export type NestedShellValue = NestedShellForeground | { readonly kind: 'backgro
 export interface NestedShellCommand {
   readonly command: string
   readonly description: string
-  readonly timeoutMs: number
+  /** Time limit; left out, the shell tool applies its own. */
+  readonly timeoutMs?: number | undefined
   readonly workdir?: string | undefined
+  /** Start it as a background job (`job`), or as one without a time limit (`service`), instead of waiting for it. */
+  readonly background?: 'job' | 'service' | undefined
 }
 
 /**
@@ -67,8 +70,9 @@ export async function runNestedShell(
     arguments: {
       command: run.command,
       description: run.description,
-      timeoutMs: run.timeoutMs,
+      ...run.timeoutMs === undefined ? {} : { timeoutMs: run.timeoutMs },
       ...run.workdir === undefined ? {} : { workdir: run.workdir },
+      ...run.background === undefined ? {} : run.background === 'job' ? { run_in_background: true } : { service: true },
     },
     ...exec.agent === undefined ? {} : { agent: exec.agent },
     parent: exec.token,

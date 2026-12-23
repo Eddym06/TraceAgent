@@ -6236,6 +6236,116 @@ importers:
         specifier: workspace:^
         version: link:../../util/launch-environment
 
+  packages/credentials/envyclock:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      koffi:
+        specifier: ^3.1.0
+        version: 3.1.1
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-memory':
+        specifier: workspace:^
+        version: link:../../memory/agent-memory
+      '@eddym06/traceagent-atomic-write':
+        specifier: workspace:^
+        version: link:../../util/atomic-write
+      '@eddym06/traceagent-home-paths':
+        specifier: workspace:^
+        version: link:../../util/home-paths
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-scope':
+        specifier: workspace:^
+        version: link:../../core/scope
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-storage':
+        specifier: workspace:^
+        version: link:../../storage/storage
+      '@eddym06/traceagent-storage-domain':
+        specifier: workspace:^
+        version: link:../../storage/storage-domain
+      '@eddym06/traceagent-storage-json':
+        specifier: workspace:^
+        version: link:../../storage/storage-json
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-util-values':
+        specifier: workspace:^
+        version: link:../../util/values
+
+  packages/credentials/tool-envyclock:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-agent-loop-testkit':
+        specifier: workspace:^
+        version: link:../../test-support/agent-loop-testkit
+      '@eddym06/traceagent-bash-local':
+        specifier: workspace:^
+        version: link:../../shell/bash-local
+      '@eddym06/traceagent-envyclock':
+        specifier: workspace:^
+        version: link:../envyclock
+      '@eddym06/traceagent-jobs-local':
+        specifier: workspace:^
+        version: link:../../jobs/jobs-local
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-shell-env':
+        specifier: workspace:^
+        version: link:../../shell/shell-env
+      '@eddym06/traceagent-subprocess-local':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess-local
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
+      '@eddym06/traceagent-tool-bash':
+        specifier: workspace:^
+        version: link:../../shell/tool-bash
+      '@eddym06/traceagent-tool-jobs':
+        specifier: workspace:^
+        version: link:../../jobs/tool-jobs
+      '@eddym06/traceagent-tool-run-chain':
+        specifier: workspace:^
+        version: link:../../shell/tool-run-chain
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-user-approval':
+        specifier: workspace:^
+        version: link:../../interaction/user-approval
+
   packages/e2b/e2b:
     dependencies:
       '@eddym06/schemastery':

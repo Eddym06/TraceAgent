@@ -10,6 +10,7 @@ import { Context, Service } from '@eddym06/cordis'
 import { isAbsolute } from 'node:path'
 import { brandString } from '@eddym06/traceagent-brand'
 import { assertNever, deepFreeze, snapshotJsonValue } from '@eddym06/traceagent-util-values'
+import type { JsonValue } from '@eddym06/traceagent-util-values'
 import { scopeOf, scopeTarget } from '@eddym06/traceagent-scope'
 import type { Scoped } from '@eddym06/traceagent-scope'
 import type { Message } from '@eddym06/traceagent-llm'
@@ -19,6 +20,8 @@ import type { CreateSessionOptions, EpochHeader, NonSurfaceAppendOptions, Prepar
 import { deriveEventMessage, SurfaceManager, validateSessionEventData, validateSurfaceMetadata } from './surface.ts'
 import type { SessionSurface } from './surface.ts'
 import { foldRequestHeader } from './request-header.ts'
+import { filterEventText } from './text-filter.ts'
+import type { SessionTextFilter } from './text-filter.ts'
 
 export * from './types.ts'
 export { SessionPreparation } from './preparation.ts'
@@ -28,6 +31,7 @@ export { interruptedTurnClosers, TOOL_NOT_STARTED, TOOL_OUTCOME_UNKNOWN } from '
 export type { SessionSurface, SurfaceFoldReplacement, SurfaceFoldResult } from './surface.ts'
 export { deriveEventMessage, foldSurface, isAppendSurfaceEvent, isReplacementSurfaceEvent, isSurfaceEvent, isSurfaceEligibleType } from './surface.ts'
 export { canonicalHeader, foldRequestHeader, headerEquals } from './request-header.ts'
+export type { SessionTextFilter } from './text-filter.ts'
 export { KNOWN_SESSION_EVENT_TYPES } from './known-event-types.ts'
 
 declare module '@eddym06/cordis' {
@@ -425,6 +429,8 @@ interface SessionEntry {
   readonly session: Session
   readonly carrier: Scoped<Session>
   readonly emitCtx: Context
+  /** The owning store's active text filters, read at each append. */
+  readonly textFilters: ReadonlySet<SessionTextFilter>
   announced: boolean
   announcing: boolean
   appending: boolean
@@ -742,7 +748,7 @@ export class Session {
       type,
       seq: SessionSeq(this.log.length),
       time: Date.now(),
-      data: dataSnapshot,
+      data: entry === undefined ? dataSnapshot : filterEventText(type, dataSnapshot as JsonValue, entry.textFilters),
       ...ignorableMetadata,
       ...(surfaceMetadataSnapshot as { surfaceOp?: unknown; sourceEventSeqs?: unknown }),
     } as unknown as SessionEvent<T>)
@@ -908,6 +914,7 @@ export class SessionForkError extends Error {
  */
 export class SessionStore extends Service {
   private store = new Map<SessionId, SessionEntry>()
+  private readonly textFilters = new Set<SessionTextFilter>()
   private counter = 0
 
   constructor(ctx: Context) {
@@ -921,6 +928,22 @@ export class SessionStore extends Service {
         resolve: sessionId => this.get(sessionId),
       })
     })
+  }
+
+  /**
+   * Rewrite the text of every event appended to a live session of this store
+   * from now on. The model's own output, the system prompt, and the request
+   * header are recorded verbatim, as are discriminants and ids; events already
+   * in a log are not rewritten. The filter leaves with the calling fiber.
+   * @param filter - synchronous rewrite of one string.
+   * @returns the disposer that removes the filter.
+   */
+  filterText(filter: SessionTextFilter): () => void {
+    const dispose = this.ctx.effect(() => {
+      this.textFilters.add(filter)
+      return () => { this.textFilters.delete(filter) }
+    }, 'sessions.filterText()')
+    return () => void dispose()
   }
 
   /**
@@ -1054,6 +1077,7 @@ export class SessionStore extends Service {
       session,
       carrier,
       emitCtx: this.ctx,
+      textFilters: this.textFilters,
       announced: false,
       announcing: false,
       appending: false,
