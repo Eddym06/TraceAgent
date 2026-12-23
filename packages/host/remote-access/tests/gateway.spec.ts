@@ -53,8 +53,8 @@ interface FakeChild {
 function fakeSubprocess() {
   const children: FakeChild[] = []
   const runtime = {
-    // Tailscale is not installed on the machines these tests describe.
-    resolveExecutable: vi.fn((program: string) => (program.includes('tailscale')
+    // Tailscale is not installed on the machines these tests describe. macOS names its app binary `Tailscale`.
+    resolveExecutable: vi.fn((program: string) => (/tailscale/iu.test(program)
       ? Promise.reject(new Error('not found'))
       : Promise.resolve(`/usr/local/bin/${program}`))),
     spawn: vi.fn((spec: SubprocessSpawnSpec): SubprocessHandle => {
