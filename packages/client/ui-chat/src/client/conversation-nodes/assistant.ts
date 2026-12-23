@@ -34,7 +34,6 @@ interface AssistantState {
   readonly firstVisibleSeq: number | undefined
   readonly firstVisibleTime: number | undefined
   readonly firstTokenTime: number | undefined
-  readonly hidden: boolean
   readonly final: ConversationMatch | undefined
   readonly usage: unknown
 }
@@ -48,7 +47,6 @@ function initialState(turn: number, step: number): AssistantState {
     firstVisibleSeq: undefined,
     firstVisibleTime: undefined,
     firstTokenTime: undefined,
-    hidden: false,
     final: undefined,
     usage: undefined,
   }
@@ -85,7 +83,6 @@ function resetForRetry(state: AssistantState): AssistantState {
   return {
     ...initialState(state.turn, state.step),
     firstTokenTime: state.firstTokenTime,
-    hidden: true,
   }
 }
 
@@ -151,7 +148,6 @@ function updateChunk(
     ...state,
     blocks,
     visibleBlocks,
-    hidden: visibleBlocks > 0 ? false : state.hidden,
     ...visibleBlocks > 0 && state.firstVisibleSeq === undefined
       ? { firstVisibleSeq: seq, firstVisibleTime: time }
       : {},
@@ -171,7 +167,6 @@ function settleMessage(
     ...state,
     blocks,
     visibleBlocks: countVisibleBlocks(blocks),
-    hidden: false,
     final: match,
     usage: event.data.usage,
   }
@@ -343,10 +338,10 @@ export const assistantDefinition: ConversationNodeDefinition<AssistantState> = {
     if (data === undefined) return null
     const settled = data.finalNode
     const visible = settled === undefined ? state.visibleBlocks > 0 : hasVisibleContent(data.blocks)
-    if (settled === undefined && !visible) {
-      const current = context.current.get('chat')
-      if (!state.hidden || current === undefined || current === null) return null
-    }
+    // A step that never showed content publishes no node. One that did keeps its
+    // key and turns hidden: a new attempt can empty the step, with or without a
+    // retry event before its first chunk, and a published node cannot be withdrawn.
+    if (settled === undefined && !visible && (context.current.get('chat') ?? null) === null) return null
     const anchorSeq = settled?.seq ?? state.firstVisibleSeq ?? context.matches[0]?.event.seq ?? 0
     return chatNode(context, 'assistant-step', anchorSeq, data, {
       visibility: settled?.interrupted === true || visible ? 'visible' : 'hidden',

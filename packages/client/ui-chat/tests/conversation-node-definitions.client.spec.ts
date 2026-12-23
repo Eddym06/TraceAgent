@@ -263,6 +263,29 @@ describe('built-in conversation node Definitions', () => {
     expect(chatViewDefinition.isActive?.(current)).toBe(false)
   })
 
+  it.each([
+    ['a block that starts over', { type: 'block-start', index: 0, blockType: 'text' }],
+    ['a tool call in its place', { type: 'tool-call-delta', index: 0, id: 'call-1', name: 'read', argumentsDelta: '' }],
+    ['a block that ends empty', { type: 'block-end', index: 0, block: { type: 'text', text: '' } }],
+  ])('hides a streamed step emptied by %s and shows it again with new text', (_case, chunk) => {
+    const value = assembler([
+      at(1, 'turn/start', { turn: 1 }),
+      at(2, 'step/start', { turn: 1, step: 1 }),
+      at(3, 'assistant/live-chunk', { turn: 1, step: 1, chunk: { type: 'text-delta', index: 0, text: 'first try' } }),
+    ])
+    const key = node(snapshot(value), 'assistant-step')?.key
+
+    value.append(at(4, 'assistant/live-chunk', { turn: 1, step: 1, chunk }))
+    value.flush()
+    expect(node(snapshot(value), 'assistant-step')).toMatchObject({ key, visibility: 'hidden' })
+
+    value.append(at(5, 'assistant/live-chunk', {
+      turn: 1, step: 1, chunk: { type: 'text-delta', index: 1, text: 'second try' },
+    }))
+    value.flush()
+    expect(node(snapshot(value), 'assistant-step')).toMatchObject({ key, visibility: 'visible' })
+  })
+
   it('keeps the Turn rail projection current when a chunk updates one node in place', () => {
     const value = assembler([
       at(1, 'turn/start', { turn: 1 }),
