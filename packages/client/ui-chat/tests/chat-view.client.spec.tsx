@@ -2714,6 +2714,39 @@ describe('ChatView', () => {
     expect(scroller.scrollTop).toBe(680)
   })
 
+  it('shows own words at once while a small scroll move still waits for its sample', () => {
+    vi.useFakeTimers()
+    try {
+      const h = makeHarness({ nodes: [user(1, 'q'), assistant(2, 'a')] })
+      const view = render(<h.ChatView {...h.props} />)
+      const scroller = view.container.querySelector('[class*="scroll"]') as HTMLDivElement
+      const column = view.container.querySelector('[data-chat-flow]') as HTMLDivElement
+      const metrics = installScrollMetrics(scroller, 1_000, 300)
+      scroller.scrollTop = 700
+      fireEvent.scroll(scroller)
+      expect(column.hasAttribute('data-following')).toBe(true)
+      // The composer shrinks and grows back as the message leaves it, which clamps the position a little short.
+      scroller.scrollTop = 692
+      fireEvent.scroll(scroller)
+      metrics.setHeight(1_120)
+      act(() => { h.setChat({ nodes: [user(1, 'q'), assistant(2, 'a'), user(3, 'mine')] }) })
+      expect(scroller.scrollTop).toBe(820)
+      metrics.setHeight(1_400)
+      act(() => { h.setChat({ nodes: [user(1, 'q'), assistant(2, 'a'), user(3, 'mine'), assistant(4, 'b')] }) })
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(scroller.scrollTop).toBe(1_100)
+      expect(view.queryByLabelText('Back to bottom')).toBeNull()
+      // The next reader move still gets its own sample.
+      scroller.scrollTop = 400
+      fireEvent.scroll(scroller)
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(view.getByLabelText('Back to bottom')).toBeTruthy()
+      expect(column.hasAttribute('data-following')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('clears an away sample when a back-to-bottom delivery restores pinned ownership', () => {
     const h = makeHarness({ nodes: [user(1, 'q'), assistant(2, 'a')] })
     const view = render(<h.ChatView {...h.props} />)
