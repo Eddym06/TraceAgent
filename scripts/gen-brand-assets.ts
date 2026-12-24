@@ -1,12 +1,14 @@
 /**
  * Generate the brand files that cannot be written by hand from the one artwork in
  * `packages/client/ui-primitives/src/brand/`: the web and website favicons, the
- * website wordmark, and the desktop `icon.png` and `icon.ico`. The SVGs are plain
+ * website wordmark, the desktop launch intro's glyph and font, and the desktop
+ * `icon.png` and `icon.ico`. The SVGs are plain
  * text; the PNG and ICO are rendered by a Chromium-family browser (Edge, Chrome or
  * Chromium, found on this machine or named by `BRAND_BROWSER`) through the DevTools
  * protocol, so small icons are drawn at their real pixel size instead of being
  * shrunk from a large one. `--check` verifies the committed files without a
- * browser, and `--svg-only` rewrites just the SVGs.
+ * browser, and `--svg-only` rewrites
+ * just the files that need no browser.
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'
@@ -16,8 +18,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
-  BRAND_OUTPUTS, checkBrandAssets, ICON_ICO_SIZES, ICON_PNG_SIZE, iconPlan, loadBrandKit, packIco, sha256,
-  sourceHash, svgAssets, tileSvg, type BrandKit, type BrandLock,
+  BRAND_OUTPUTS, checkBrandAssets, ICON_ICO_SIZES, ICON_PNG_SIZE, iconPlan, introAssets, loadBrandKit, packIco,
+  sha256, sourceHash, svgAssets, tileSvg, type BrandKit, type BrandLock,
 } from './brand-assets.ts'
 
 const root = resolve(import.meta.dirname, '..')
@@ -219,7 +221,9 @@ async function main(): Promise<void> {
 
   const svgs = svgAssets(brand)
   for (const [path, content] of Object.entries(svgs)) write(path, content)
-  console.log(`gen-brand-assets: wrote ${Object.keys(svgs).length} SVG files.`)
+  const introFiles = introAssets(brand)
+  for (const [path, content] of Object.entries(introFiles)) write(path, content)
+  console.log(`gen-brand-assets: wrote ${Object.keys(svgs).length} SVG files and ${Object.keys(introFiles).length} intro files.`)
   if (process.argv.includes('--svg-only')) return
 
   const { png, ico } = await renderRasters(brand)

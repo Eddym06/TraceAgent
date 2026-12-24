@@ -39,6 +39,8 @@ The signed `resources/ta/desktop-runtime.json` binds the shell version, bundled 
 
 Packaging records which runtime files one Host launch opens in `startup-files.json`. Electron reads them in parallel while it initializes, so the Host does not wait for the first open of each file. The Host starts while the loading page is still being displayed.
 
+A launch opens with the intro: `renderer/intro.html` lies over the main window, draws the TraceAgent glyph once, shows the name under it, and fades away when both the intro has finished and the application's text input is painted. The application loads under it. A startup error, or an intro page that does not answer, removes it. Systems that ask for reduced motion see the finished mark and name without the drawing. `pnpm run gen-brand-assets` writes its glyph and font from the client's brand sources.
+
 Every launch appends its timings to `$TA_HOME/desktop/startup.jsonl` (previous file: `startup.jsonl.1`). `source: "app"` records are Electron stages; `source: "host"` records are Host stages, plugin state changes, and one-second heartbeats. A heartbeat with a large `gapMs` means the Host thread was busy; low `cpuMs` with a normal gap means it was waiting on the resources listed in `waiting`.
 
 The loading page does not depend on the Host. Errors offer restart and reinstallation guidance. Disabling plugins and resetting Desktop are offered only when packaged application resources support profile recovery; development and early initialization failures expose restart alone. The plugin manager remains available through the application menu. Runtime identity is checked before any backend starts; plugin changes have no automatic rollback.

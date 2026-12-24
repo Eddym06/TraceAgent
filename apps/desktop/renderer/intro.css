@@ -1,0 +1,138 @@
+/*
+ * Launch intro: the glyph draws itself, then the name appears under it. The page
+ * lies over the application window and fades away once the application is painted,
+ * so its canvas repeats the `--ta-canvas` token of startup.css and the application.
+ */
+@font-face {
+  font-family: "Geist Intro";
+  src: url("geist-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+:root {
+  --canvas: oklch(0.9672 0.0041 271.4);
+  --ink: oklch(0.2 0.025 265);
+  --sheen: oklch(0.62 0.02 265);
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* intro.js sets the tone once: the application may switch the theme while the intro plays. */
+:root[data-tone="dark"] {
+  --canvas: oklch(0.1869 0.0107 268.1);
+  --ink: oklch(0.88 0.008 265);
+  --sheen: oklch(1 0 0);
+}
+
+:root:not([data-tone]) main {
+  visibility: hidden;
+}
+
+body {
+  margin: 0;
+}
+
+/* The canvas belongs to this element: a background on body would paint the whole page and ignore the fade. */
+main {
+  display: grid;
+  height: 100vh;
+  overflow: hidden;
+  place-items: center;
+  background: var(--canvas);
+  cursor: default;
+  user-select: none;
+}
+
+/* The glyph draws at the center of the window and rises to make room for the name. */
+#stage {
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  transform: translateY(35px);
+  transition: transform 1100ms var(--settle);
+}
+
+#glyph {
+  width: 196px;
+  aspect-ratio: 196 / 128;
+  display: grid;
+  place-items: center;
+}
+
+#name {
+  position: relative;
+  margin: 0;
+  padding: 0 0.12em;
+  color: var(--ink);
+  font: 560 36px/44px "Geist Intro", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(12px);
+  filter: blur(9px);
+  mask: linear-gradient(90deg, #000 33%, transparent 62%) 100% 0 / 300% 100% no-repeat;
+  transition:
+    opacity 500ms ease-out,
+    transform 1100ms var(--settle),
+    filter 900ms var(--settle),
+    mask-position 1100ms cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+
+/* A band of light crosses the letters once as they settle. */
+#name::after {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--sheen);
+  content: attr(data-text) / "";
+  mask: linear-gradient(105deg, transparent 42%, #000 50%, transparent 58%) 100% 0 / 320% 100% no-repeat;
+}
+
+.named #stage {
+  transform: none;
+}
+
+.named #name {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  mask-position: 0 0;
+}
+
+.named #name::after {
+  mask-position: 0 0;
+  transition: mask-position 1300ms 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The lockup goes first, so its name is never read over the text of the application. */
+.leaving main {
+  opacity: 0;
+  transition: opacity 340ms 140ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.leaving #stage {
+  opacity: 0;
+  transform: scale(1.035);
+  transition:
+    opacity 220ms ease-out,
+    transform 480ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stage,
+  .leaving #stage {
+    transform: none;
+    transition: opacity 220ms linear;
+  }
+
+  #name {
+    transform: none;
+    filter: none;
+    mask: none;
+    transition: opacity 300ms linear;
+  }
+
+  #name::after {
+    content: none;
+  }
+}

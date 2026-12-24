@@ -26,6 +26,7 @@ import { formatDesktopMessage, resolveDesktopLocale } from './locale.ts'
 import { claimDesktopSingleInstance } from './single-instance.ts'
 import { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { desktopErrorState } from './startup-error.ts'
+import { showIntro, type DesktopIntro } from './intro.ts'
 import { startupFailureDocument } from './startup-document.ts'
 import { readStartupFiles } from './startup-files.ts'
 import { openStartupLog } from './startup-log.ts'
@@ -66,6 +67,7 @@ const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 }
 
 interface RuntimeResources {
@@ -256,6 +258,8 @@ async function main(): Promise<void> {
   let startup: Promise<void> | undefined
   let mainWindow: BrowserWindow | undefined
   let pluginWindow: BrowserWindow | undefined
+  /** Covers the main window during the launch; dismissed as soon as the window has something to report. */
+  let intro: DesktopIntro | undefined
   let shellInstallerOwnsQuit = false
   let updateState: DesktopUpdateState = { phase: 'idle' }
   const locale = resolveDesktopLocale(app.getLocale())
@@ -263,6 +267,7 @@ async function main(): Promise<void> {
   const appPreload = fileURLToPath(new URL('./preload-app.cjs', import.meta.url))
   const managementPreload = fileURLToPath(new URL('./preload.cjs', import.meta.url))
   const startupUrl = `${SCHEME}://shell/startup.html`
+  const introUrl = `${SCHEME}://shell/intro.html`
   const installingUrl = `${startupUrl}#installing`
   let installing = false
   const applicationUrl = `${SCHEME}://app/index.html`
@@ -271,6 +276,7 @@ async function main(): Promise<void> {
 
   const showEmergencyError = async (error: unknown): Promise<void> => {
     if (quitting || emergencyDocument) return
+    intro?.dismiss()
     emergencyDocument = true
     const diagnostic = desktopErrorState(error).message
     pageError = { phase: 'error', message: diagnostic }
@@ -312,6 +318,7 @@ async function main(): Promise<void> {
   }, (state) => {
     if (state.phase === 'starting' && !emergencyDocument) pageError = undefined
     publishBackend(backendState())
+    if (state.phase === 'error') intro?.dismiss()
     if (state.phase === 'error') void navigateMain(startupUrl).catch((error: unknown) => { console.error(error) })
   })
 
@@ -360,6 +367,7 @@ async function main(): Promise<void> {
 
   const showStartupError = async (error: unknown): Promise<void> => {
     if (quitting) return
+    intro?.dismiss()
     pageError = desktopErrorState(error)
     try { await navigateMain(startupUrl) }
     catch (navigationError) {
@@ -383,6 +391,10 @@ async function main(): Promise<void> {
       await page
       if (backend.host !== undefined) await navigateMain(applicationUrl)
       recordStartup('application-page')
+      void intro?.finish().then(() => {
+        intro = undefined
+        recordStartup('intro-finished')
+      })
     })().catch(async (error: unknown) => {
       recordStartup('startup-failed')
       await showStartupError(error)
@@ -844,6 +856,7 @@ async function main(): Promise<void> {
   })
 
   mainWindow = createMainWindow()
+  intro = showIntro(mainWindow, introUrl, windowBackgroundColor())
   await reconcileBackend().catch(() => undefined)
   // Window lifecycle callbacks run while backend startup is pending.
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition

@@ -72,7 +72,9 @@ const harness = await vi.hoisted(async () => {
       if (event.preventDefault.mock.calls.length === 0) quitCompleted.resolve()
     }),
   })
+  const intro = { finish: vi.fn(async () => {}), dismiss: vi.fn() }
   return {
+    intro, showIntro: vi.fn(() => intro),
     windows, hosts, handlers, app, FakeWindow, FakeHost,
     dialog: { showErrorBox: vi.fn(), showMessageBox: vi.fn() },
     applyRelease: vi.fn(() => { preparing.resolve(); return prepared.promise }),
@@ -122,6 +124,7 @@ vi.mock('../src/project-manager.ts', () => ({
     }
   },
 }))
+vi.mock('../src/intro.ts', () => ({ showIntro: harness.showIntro }))
 vi.mock('../src/host-process.ts', () => ({ DesktopHostProcess: harness.FakeHost }))
 vi.mock('../src/update-coordinator.ts', () => ({ DesktopUpdateCoordinator: vi.fn() }))
 
@@ -309,6 +312,29 @@ describe('desktop main startup', () => {
     expect(harness.windows).toHaveLength(1)
     expect(window.urls).toEqual(['traceagent-app://shell/startup.html', 'traceagent-app://app/index.html'])
     expect(invoke(DESKTOP_IPC.backendStatus)).toEqual({ phase: 'ready' })
+  })
+
+  it('covers the launch with the intro and finishes it once the application document is loaded', async () => {
+    await import('../src/main.ts')
+    await harness.preparing.promise
+    expect(harness.showIntro).toHaveBeenCalledExactlyOnceWith(harness.windows[0], 'traceagent-app://shell/intro.html', '#f3f4f7')
+    harness.prepared.resolve()
+    await harness.hostStarted.promise
+    expect(harness.intro.finish).not.toHaveBeenCalled()
+    harness.hosts[0]!.ready.resolve()
+    await Promise.resolve(invoke(DESKTOP_IPC.backendRetry))
+    expect(harness.windows[0]!.urls.at(-1)).toBe('traceagent-app://app/index.html')
+    expect(harness.intro.finish).toHaveBeenCalledOnce()
+    expect(harness.intro.dismiss).not.toHaveBeenCalled()
+  })
+
+  it('removes the intro when the launch fails', async () => {
+    await import('../src/main.ts')
+    await harness.preparing.promise
+    harness.prepared.reject(new Error('runtime resources missing'))
+    await harness.errorPublished.promise
+    expect(harness.intro.dismiss).toHaveBeenCalled()
+    expect(harness.intro.finish).not.toHaveBeenCalled()
   })
 
   it('starts the unpackaged Host from the application development directory', async () => {

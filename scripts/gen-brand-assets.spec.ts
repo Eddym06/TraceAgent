@@ -2,7 +2,8 @@
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  BRAND_OUTPUTS, checkBrandAssets, ICON_ICO_SIZES, ICON_PNG_SIZE, iconPlan, icoSizes, loadBrandKit, packIco,
+  BRAND_OUTPUTS, checkBrandAssets, ICON_ICO_SIZES, ICON_PNG_SIZE, iconPlan, icoSizes, introAssets, loadBrandKit,
+  packIco,
   pngSize, sha256, sourceHash, svgAssets, tileSvg, wordmarkSvg, type BrandKit,
 } from './brand-assets.ts'
 
@@ -108,6 +109,7 @@ describe('brand asset check', () => {
   it('names every file that is missing', async () => {
     const problems = checkBrandAssets(await kit(), () => undefined)
     expect(problems.join('\n')).toContain(`${BRAND_OUTPUTS.webFavicon} is missing`)
+    expect(problems.join('\n')).toContain(`${BRAND_OUTPUTS.desktopIntroFont} is missing`)
     expect(problems.join('\n')).toContain(`${BRAND_OUTPUTS.lock} is missing`)
     expect(problems.join('\n')).toContain(`${BRAND_OUTPUTS.desktopPng} is not a ${ICON_PNG_SIZE}px PNG`)
     expect(problems.join('\n')).toContain(`${BRAND_OUTPUTS.desktopIco} does not hold`)
@@ -116,21 +118,25 @@ describe('brand asset check', () => {
   it('reports a stale SVG and rasters rendered from other artwork', async () => {
     const brand = await kit()
     const svgs = svgAssets(brand)
-    const files = new Map<string, Buffer>(Object.entries(svgs).map(([path, text]) => [path, Buffer.from(text)]))
+    const files = new Map<string, Buffer>([...Object.entries(introAssets(brand)),
+      ...Object.entries(svgs).map(([path, text]) => [path, Buffer.from(text)] as const)])
     files.set(BRAND_OUTPUTS.webFavicon, Buffer.from('<svg/>'))
+    files.set(BRAND_OUTPUTS.desktopIntroGlyph, Buffer.from('export const glyphMarkup = {}'))
     files.set(BRAND_OUTPUTS.lock, Buffer.from(JSON.stringify({ sourceHash: 'old', svg: {} })))
     files.set(BRAND_OUTPUTS.desktopPng, fakePng(ICON_PNG_SIZE, ICON_PNG_SIZE))
     files.set(BRAND_OUTPUTS.desktopIco, packIco(ICON_ICO_SIZES.map(size => ({ size, png: fakePng(size, size) }))))
     const problems = checkBrandAssets(brand, path => files.get(path))
     expect(problems).toEqual([
       `${BRAND_OUTPUTS.webFavicon} is stale`,
+      `${BRAND_OUTPUTS.desktopIntroGlyph} is stale`,
       `${BRAND_OUTPUTS.desktopPng} and ${BRAND_OUTPUTS.desktopIco} were rendered from other artwork`,
     ])
   })
 
   it('accepts rasters whose lock matches the artwork', async () => {
     const brand = await kit()
-    const files = new Map<string, Buffer>(Object.entries(svgAssets(brand)).map(([path, text]) => [path, Buffer.from(text)]))
+    const files = new Map<string, Buffer>([...Object.entries(introAssets(brand)),
+      ...Object.entries(svgAssets(brand)).map(([path, text]) => [path, Buffer.from(text)] as const)])
     files.set(BRAND_OUTPUTS.lock, Buffer.from(JSON.stringify({ sourceHash: sourceHash(brand), svg: {} })))
     files.set(BRAND_OUTPUTS.desktopPng, fakePng(ICON_PNG_SIZE, ICON_PNG_SIZE))
     files.set(BRAND_OUTPUTS.desktopIco, packIco(ICON_ICO_SIZES.map(size => ({ size, png: fakePng(size, size) }))))
