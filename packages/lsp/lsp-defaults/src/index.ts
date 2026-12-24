@@ -94,8 +94,10 @@ export async function resolveServers(
 ): Promise<Record<string, LspLocalServerConfig>> {
   const servers: Record<string, LspLocalServerConfig> = {}
   if (bundled !== undefined) servers.typescript = bundled
-  for (const [id, server] of Object.entries(OPTIONAL_SERVERS)) {
-    if (await resolves(server.command)) servers[id] = server
+  const optional = Object.entries(OPTIONAL_SERVERS)
+  const available = await Promise.all(optional.map(([, server]) => resolves(server.command)))
+  for (const [index, [id, server]] of optional.entries()) {
+    if (available[index] === true) servers[id] = server
   }
   return servers
 }

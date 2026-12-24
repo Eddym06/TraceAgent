@@ -134,16 +134,16 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
       )
     }
     const candidates = absolute ? [command] : this.executableCandidates(command, environment)
-    for (const candidate of candidates) {
+    // A Windows PATH expands to over a thousand candidates. Each batch is checked
+    // concurrently and its first match in PATH order wins.
+    for (let start = 0; start < candidates.length; start += EXECUTABLE_LOOKUP_BATCH) {
       signal?.throwIfAborted()
-      try {
-        const info = await stat(candidate)
-        if (!info.isFile()) continue
-        await access(candidate, constants.X_OK)
+      const batch = candidates.slice(start, start + EXECUTABLE_LOOKUP_BATCH)
+      const executable = await Promise.all(batch.map(isExecutableFile))
+      const found = batch[executable.indexOf(true)]
+      if (found !== undefined) {
         signal?.throwIfAborted()
-        return candidate
-      } catch {
-        // Try the next PATH candidate; the final miss receives one stable error.
+        return found
       }
     }
     signal?.throwIfAborted()
@@ -157,8 +157,8 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
     const extensions = process.platform === 'win32' && extname(command) === ''
       ? (environmentValue(env, 'PATHEXT') ?? '.COM;.EXE;.BAT;.CMD').split(';')
       : ['']
-    return path.split(delimiter).flatMap(directory =>
-      extensions.map(extension => resolve(process.cwd(), directory, command + extension)))
+    return [...new Set(path.split(delimiter).flatMap(directory =>
+      extensions.map(extension => resolve(process.cwd(), directory, command + extension))))]
   }
 
   spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
@@ -306,6 +306,21 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
     }
     void handle.done.then(release, release).catch(() => {})
     return handle
+  }
+}
+
+/** Candidates checked at once by an executable lookup. */
+const EXECUTABLE_LOOKUP_BATCH = 64
+
+/** Whether one candidate path is a file this process may execute; any filesystem error means no. */
+async function isExecutableFile(candidate: string): Promise<boolean> {
+  try {
+    if (!(await stat(candidate)).isFile()) return false
+    await access(candidate, constants.X_OK)
+    return true
+  } catch {
+    // A missing or inaccessible candidate is not a match; the caller reports one stable error.
+    return false
   }
 }
 
