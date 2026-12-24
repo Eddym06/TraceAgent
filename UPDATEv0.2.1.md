@@ -1,4 +1,12 @@
-# Novedades de TraceAgent v0.2.0
+# Novedades de TraceAgent v0.2.1
+
+## Actualizaciones más fiables
+
+- **Abrir la app mientras se actualiza ya no da error**: verás «Instalando la actualización…» y TraceAgent se reinicia solo al terminar.
+- **Las novedades son siempre las de la versión que instalas**, no las de una anterior.
+- **La tarjeta de novedades se ve completa**: imagen centrada, texto que se desplaza y el botón Cerrar siempre a la vista.
+
+# También nuevo desde la v0.2.0
 
 ## Antes de actualizar
 
