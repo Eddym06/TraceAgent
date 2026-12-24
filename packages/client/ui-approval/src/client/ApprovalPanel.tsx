@@ -16,11 +16,11 @@ const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
   'manual.firstUse': 'reason.manualTool',
   'manual.newSite': 'reason.manualSite',
   'manual.firstUseAndSite': 'reason.manualBoth',
-  'envyclock.command': 'reason.envyclockCommand',
-  'envyclock.host': 'reason.envyclockHost',
-  'envyclock.forget': 'reason.envyclockForget',
-  'envyclock.test': 'reason.envyclockTest',
-  'envyclock.file': 'reason.envyclockFile',
+  'envylock.command': 'reason.envylockCommand',
+  'envylock.host': 'reason.envylockHost',
+  'envylock.forget': 'reason.envylockForget',
+  'envylock.test': 'reason.envylockTest',
+  'envylock.file': 'reason.envylockFile',
   'proposal.realData': 'reason.proposalRealData',
 }
 
@@ -29,9 +29,9 @@ function manualNames(toolName: string, reason: string | undefined): { tool: stri
   return { tool: toolName, site: /first visit to (\S+)/.exec(reason ?? '')?.[1] ?? '' }
 }
 
-/** The stored values and the host or file an EnvyClock reason names, for its translated sentence. */
-function envyclockNames(reason: string | undefined): { names: string; host: string } {
-  const match = /^EnvyClock: (?:use|send|delete|test|write) (.+?)(?: in a command| (?:to|with) (.+))?$/.exec(reason ?? '')
+/** The stored values and the host or file an EnvyLock reason names, for its translated sentence. */
+function envylockNames(reason: string | undefined): { names: string; host: string } {
+  const match = /^EnvyLock: (?:use|send|delete|test|write) (.+?)(?: in a command| (?:to|with) (.+))?$/.exec(reason ?? '')
   return { names: match?.[1] ?? '', host: match?.[2] ?? '' }
 }
 
@@ -197,7 +197,7 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
             // A fixed reason the Host names is shown in the reader's language; any other stays as written.
             const reason = item.reasonCode !== undefined && item.reasonCode in REASON_COPY
               ? t(REASON_COPY[item.reasonCode] as ApprovalKey, {
-                ...manualNames(item.toolName, item.reason), ...envyclockNames(item.reason),
+                ...manualNames(item.toolName, item.reason), ...envylockNames(item.reason),
               })
               : item.reason
             const headline = item.summary ?? reason ?? t('escalation', { toolName: item.toolName })

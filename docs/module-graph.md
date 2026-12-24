@@ -175,7 +175,7 @@ flowchart TD
     pkg_client_ui_directory_picker_browse["client-ui-directory-picker-browse"]
     pkg_client_ui_directory_picker_native["client-ui-directory-picker-native"]
     pkg_client_ui_dockkit["client-ui-dockkit"]
-    pkg_client_ui_envyclock["client-ui-envyclock"]
+    pkg_client_ui_envylock["client-ui-envylock"]
     pkg_client_ui_goal["client-ui-goal"]
     pkg_client_ui_input_trigger["client-ui-input-trigger"]
     pkg_client_ui_jobs["client-ui-jobs"]
@@ -240,8 +240,8 @@ flowchart TD
     pkg_authorization["authorization"]
     pkg_credentials["credentials"]
     pkg_credentials_local["credentials-local"]
-    pkg_envyclock["envyclock"]
-    pkg_tool_envyclock["tool-envyclock"]
+    pkg_envylock["envylock"]
+    pkg_tool_envylock["tool-envylock"]
   end
   subgraph group_e2b["packages/e2b"]
     pkg_e2b["e2b"]
@@ -283,7 +283,7 @@ flowchart TD
     pkg_host_directory_picker_auto["host-directory-picker-auto"]
     pkg_host_directory_picker_browse["host-directory-picker-browse"]
     pkg_host_directory_picker_native["host-directory-picker-native"]
-    pkg_host_envyclock_manager["host-envyclock-manager"]
+    pkg_host_envylock_manager["host-envylock-manager"]
     pkg_host_external_agents["host-external-agents"]
     pkg_host_frontend_static["host-frontend-static"]
     pkg_host_mcp_manager["host-mcp-manager"]
@@ -1177,18 +1177,18 @@ flowchart TD
   pkg_compaction_tool_result_pruner --> pkg_llm
   pkg_compaction_tool_result_pruner --> pkg_session
   pkg_compaction_tool_result_pruner --> pkg_token_meter
-  pkg_envyclock --> pkg_agent
-  pkg_envyclock --> pkg_agent_memory
-  pkg_envyclock --> pkg_atomic_write
-  pkg_envyclock --> pkg_fs
-  pkg_envyclock --> pkg_home_paths
-  pkg_envyclock --> pkg_llm
-  pkg_envyclock --> pkg_scope
-  pkg_envyclock --> pkg_session
-  pkg_envyclock --> pkg_session_projection
-  pkg_envyclock --> pkg_tools
-  pkg_envyclock --> pkg_user_approval
-  pkg_envyclock --> pkg_util_values
+  pkg_envylock --> pkg_agent
+  pkg_envylock --> pkg_agent_memory
+  pkg_envylock --> pkg_atomic_write
+  pkg_envylock --> pkg_fs
+  pkg_envylock --> pkg_home_paths
+  pkg_envylock --> pkg_llm
+  pkg_envylock --> pkg_scope
+  pkg_envylock --> pkg_session
+  pkg_envylock --> pkg_session_projection
+  pkg_envylock --> pkg_tools
+  pkg_envylock --> pkg_user_approval
+  pkg_envylock --> pkg_util_values
   pkg_tool_cordis --> pkg_agent
   pkg_tool_cordis --> pkg_cordis_host_runner
   pkg_tool_cordis --> pkg_llm
@@ -1260,7 +1260,7 @@ flowchart TD
   pkg_webhook --> pkg_session_title
   pkg_webhook --> pkg_workspace
   pkg_goal_round_driver --> pkg_agent
-  pkg_goal_round_driver --> pkg_envyclock
+  pkg_goal_round_driver --> pkg_envylock
   pkg_goal_round_driver --> pkg_goal
   pkg_goal_round_driver --> pkg_invariants
   pkg_goal_round_driver --> pkg_llm
@@ -1314,17 +1314,17 @@ flowchart TD
   pkg_session_reference --> pkg_spill
   pkg_session_reference --> pkg_system_prompt
   pkg_session_reference --> pkg_typert_protocol
-  pkg_tool_envyclock --> pkg_agent
-  pkg_tool_envyclock --> pkg_envyclock
-  pkg_tool_envyclock --> pkg_llm
-  pkg_tool_envyclock --> pkg_session
-  pkg_tool_envyclock --> pkg_shell_env
-  pkg_tool_envyclock --> pkg_system_prompt
-  pkg_tool_envyclock --> pkg_tool_run_chain
-  pkg_tool_envyclock --> pkg_tools
-  pkg_tool_envyclock --> pkg_user_approval
-  pkg_host_envyclock_manager --> pkg_envyclock
-  pkg_host_envyclock_manager --> pkg_typert_protocol
+  pkg_tool_envylock --> pkg_agent
+  pkg_tool_envylock --> pkg_envylock
+  pkg_tool_envylock --> pkg_llm
+  pkg_tool_envylock --> pkg_session
+  pkg_tool_envylock --> pkg_shell_env
+  pkg_tool_envylock --> pkg_system_prompt
+  pkg_tool_envylock --> pkg_tool_run_chain
+  pkg_tool_envylock --> pkg_tools
+  pkg_tool_envylock --> pkg_user_approval
+  pkg_host_envylock_manager --> pkg_envylock
+  pkg_host_envylock_manager --> pkg_typert_protocol
   pkg_tool_change_proposal --> pkg_agent
   pkg_tool_change_proposal --> pkg_change_proposals
   pkg_tool_change_proposal --> pkg_system_prompt
@@ -1548,7 +1548,7 @@ flowchart TD
 | [`client-ui-directory-picker-browse`](../packages/client/ui-directory-picker-browse) | `client` | — |
 | [`client-ui-directory-picker-native`](../packages/client/ui-directory-picker-native) | `client` | — |
 | [`client-ui-dockkit`](../packages/client/ui-dockkit) | `client` | — |
-| [`client-ui-envyclock`](../packages/client/ui-envyclock) | `client` | — |
+| [`client-ui-envylock`](../packages/client/ui-envylock) | `client` | — |
 | [`client-ui-goal`](../packages/client/ui-goal) | `client` | — |
 | [`client-ui-input-trigger`](../packages/client/ui-input-trigger) | `client` | — |
 | [`client-ui-jobs`](../packages/client/ui-jobs) | `client` | — |
@@ -1790,7 +1790,7 @@ flowchart TD
 | [`tool-audio`](../packages/audio/tool-audio) | `audio` | [`audio`](../packages/audio/audio), [`fs`](../packages/fs/fs), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tool-browser`](../packages/browser/tool-browser), [`tools`](../packages/core/tools), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`web-app`](../packages/bundle/web-app) | `bundle` | [`shell-env`](../packages/shell/shell-env), [`system-prompt`](../packages/core/system-prompt) |
 | [`compaction-tool-result-pruner`](../packages/compaction/compaction-tool-result-pruner) | `compaction` | [`compaction`](../packages/compaction/compaction), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`token-meter`](../packages/llm/token-meter) |
-| [`envyclock`](../packages/credentials/envyclock) | `credentials` | [`agent`](../packages/core/agent), [`agent-memory`](../packages/memory/agent-memory), [`atomic-write`](../packages/util/atomic-write), [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`util-values`](../packages/util/values) |
+| [`envylock`](../packages/credentials/envylock) | `credentials` | [`agent`](../packages/core/agent), [`agent-memory`](../packages/memory/agent-memory), [`atomic-write`](../packages/util/atomic-write), [`fs`](../packages/fs/fs), [`home-paths`](../packages/util/home-paths), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`util-values`](../packages/util/values) |
 | [`tool-cordis`](../packages/extensions/tool-cordis) | `extensions` | [`agent`](../packages/core/agent), [`cordis-host-runner`](../packages/extensions/cordis-host-runner), [`llm`](../packages/llm/llm), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`host-agent-memory-manager`](../packages/host/agent-memory-manager) | `host` | [`agent-memory`](../packages/memory/agent-memory), [`typert-protocol`](../packages/typert/protocol), [`workspace`](../packages/workspace/workspace) |
 | [`host-plugin-inventory`](../packages/host/plugin-inventory) | `host` | [`agent-presets`](../packages/preset/agent-presets), [`brand`](../packages/util/brand), [`typert-protocol`](../packages/typert/protocol) |
@@ -1800,14 +1800,14 @@ flowchart TD
 | [`tool-pwsh`](../packages/shell/tool-pwsh) | `shell` | [`agent`](../packages/core/agent), [`jobs`](../packages/jobs/jobs), [`llm`](../packages/llm/llm), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`shell`](../packages/shell/shell), [`shell-env`](../packages/shell/shell-env), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval), [`workspace-branch-view`](../packages/session/workspace-branch-view) |
 | [`agent-loop-testkit`](../packages/test-support/agent-loop-testkit) | `test-support` | [`agent`](../packages/core/agent), [`agent-loop`](../packages/core/agent-loop), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools) |
 | [`webhook`](../packages/webhook/webhook) | `webhook` | [`agent`](../packages/core/agent), [`agent-default-model`](../packages/core/agent-default-model), [`agent-presets`](../packages/preset/agent-presets), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`permission-presets`](../packages/interaction/permission-presets), [`session`](../packages/core/session), [`session-title`](../packages/session/session-title), [`workspace`](../packages/workspace/workspace) |
-| [`goal-round-driver`](../packages/goal/goal-round-driver) | `goal` | [`agent`](../packages/core/agent), [`envyclock`](../packages/credentials/envyclock), [`goal`](../packages/goal/goal), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`session`](../packages/core/session) |
+| [`goal-round-driver`](../packages/goal/goal-round-driver) | `goal` | [`agent`](../packages/core/agent), [`envylock`](../packages/credentials/envylock), [`goal`](../packages/goal/goal), [`invariants`](../packages/runtime-diagnostics/invariants), [`llm`](../packages/llm/llm), [`session`](../packages/core/session) |
 | [`subagent`](../packages/subagent/subagent) | `subagent` | [`agent`](../packages/core/agent), [`agent-presets`](../packages/preset/agent-presets), [`attachment`](../packages/attachment/attachment), [`invariants`](../packages/runtime-diagnostics/invariants), [`jobs`](../packages/jobs/jobs), [`llm`](../packages/llm/llm), [`sandbox`](../packages/sandbox/sandbox), [`sandbox-policy`](../packages/sandbox/sandbox-policy), [`scope`](../packages/core/scope), [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`session-projection`](../packages/session/session-projection), [`session-projection-cache`](../packages/session/session-projection-cache), [`session-query`](../packages/session-query/session-query), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`typert-protocol`](../packages/typert/protocol), [`user-approval`](../packages/interaction/user-approval), [`util-time`](../packages/util/time) |
 | [`session-query-sqlite`](../packages/session-query/session-query-sqlite) | `session-query` | [`session`](../packages/core/session), [`session-persistence`](../packages/session/session-persistence), [`session-query`](../packages/session-query/session-query) |
 | [`tool-session-query`](../packages/session-query/tool-session-query) | `session-query` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`session-query`](../packages/session-query/session-query), [`system-prompt`](../packages/core/system-prompt), [`timeout`](../packages/util/timeout), [`tools`](../packages/core/tools) |
 | [`compaction-basic`](../packages/compaction/compaction-basic) | `compaction` | [`agent`](../packages/core/agent), [`commands`](../packages/interaction/commands), [`compaction`](../packages/compaction/compaction), [`compaction-tool-result-pruner`](../packages/compaction/compaction-tool-result-pruner), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`token-meter`](../packages/llm/token-meter) |
 | [`session-reference`](../packages/context/session-reference) | `context` | [`agent`](../packages/core/agent), [`compaction`](../packages/compaction/compaction), [`llm`](../packages/llm/llm), [`output-retention`](../packages/util/output-retention), [`session`](../packages/core/session), [`session-projection`](../packages/session/session-projection), [`session-projection-cache`](../packages/session/session-projection-cache), [`session-query`](../packages/session-query/session-query), [`session-title`](../packages/session/session-title), [`spill`](../packages/spill/spill), [`system-prompt`](../packages/core/system-prompt), [`typert-protocol`](../packages/typert/protocol) |
-| [`tool-envyclock`](../packages/credentials/tool-envyclock) | `credentials` | [`agent`](../packages/core/agent), [`envyclock`](../packages/credentials/envyclock), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`shell-env`](../packages/shell/shell-env), [`system-prompt`](../packages/core/system-prompt), [`tool-run-chain`](../packages/shell/tool-run-chain), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval) |
-| [`host-envyclock-manager`](../packages/host/envyclock-manager) | `host` | [`envyclock`](../packages/credentials/envyclock), [`typert-protocol`](../packages/typert/protocol) |
+| [`tool-envylock`](../packages/credentials/tool-envylock) | `credentials` | [`agent`](../packages/core/agent), [`envylock`](../packages/credentials/envylock), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`shell-env`](../packages/shell/shell-env), [`system-prompt`](../packages/core/system-prompt), [`tool-run-chain`](../packages/shell/tool-run-chain), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval) |
+| [`host-envylock-manager`](../packages/host/envylock-manager) | `host` | [`envylock`](../packages/credentials/envylock), [`typert-protocol`](../packages/typert/protocol) |
 | [`tool-change-proposal`](../packages/session/tool-change-proposal) | `session` | [`agent`](../packages/core/agent), [`change-proposals`](../packages/session/change-proposals), [`system-prompt`](../packages/core/system-prompt), [`tools`](../packages/core/tools), [`user-approval`](../packages/interaction/user-approval) |
 | [`webhook-github`](../packages/webhook/webhook-github) | `webhook` | [`credentials`](../packages/credentials/credentials), [`host-webserver`](../packages/host/webserver), [`session`](../packages/core/session), [`webhook`](../packages/webhook/webhook) |
 | [`subagent-acp`](../packages/subagent/subagent-acp) | `subagent` | [`agent`](../packages/core/agent), [`llm`](../packages/llm/llm), [`session`](../packages/core/session), [`subagent`](../packages/subagent/subagent), [`subprocess`](../packages/subprocess/subprocess), [`timeout`](../packages/util/timeout) |

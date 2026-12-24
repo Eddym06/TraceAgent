@@ -81,13 +81,13 @@
       "path": "../../interaction/user-questions"
     },
     {
-      "path": "../../credentials/envyclock"
+      "path": "../../credentials/envylock"
     },
     {
       "path": "../../session/change-proposals"
     },
     {
-      "path": "../../host/envyclock-manager"
+      "path": "../../host/envylock-manager"
     },
     {
       "path": "../session-controller/tsconfig.client.json"

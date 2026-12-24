@@ -76,10 +76,10 @@ export function ConversationSessionHeader({
   const mobile = useMobilePresentation()
   const connection = useConnectionState(state => state)
   const running = useSession(s => s.running)
-  // The agent works on while an EnvyClock form is open, so the strip keeps telling what it does.
+  // The agent works on while an EnvyLock form is open, so the strip keeps telling what it does.
   const pending = useSessionPendingInteraction((snapshot) => {
     const interaction = snapshot.get(sessionId)
-    return interaction !== undefined && interaction.kind !== 'envyclock'
+    return interaction !== undefined && interaction.kind !== 'envylock'
   })
   const todos = useProjection('todos')
   const runningSince = useRunningSince(running)

@@ -686,7 +686,7 @@
       }
     },
     {
-      "name": "envyclock_http",
+      "name": "envylock_http",
       "description": "Send one web request with stored values. Write <<NAME>> in the url path or query, a header, the body, or basic_auth, and the harness fills it in. Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed.",
       "parameters": {
         "type": "object",
@@ -759,7 +759,7 @@
       }
     },
     {
-      "name": "envyclock_request",
+      "name": "envylock_request",
       "description": "Ask the user for API keys, passwords, tokens, or other personal values through a private form. It returns at once: go on with the work that does not need the values, and a message tells you the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it.",
       "parameters": {
         "type": "object",
@@ -789,7 +789,7 @@
                 },
                 "hosts": {
                   "type": "array",
-                  "description": "Hosts envyclock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to.",
+                  "description": "Hosts envylock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to.",
                   "items": {
                     "type": "string"
                   }
@@ -826,8 +826,8 @@
       }
     },
     {
-      "name": "envyclock_run",
-      "description": "Run one shell command that needs stored values. Each named value is an environment variable of that command only. The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyClock:NAME] in the output.",
+      "name": "envylock_run",
+      "description": "Run one shell command that needs stored values. Each named value is an environment variable of that command only. The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyLock:NAME] in the output.",
       "parameters": {
         "type": "object",
         "properties": {

@@ -117,15 +117,15 @@ Tokens prefixed with @ are workspace paths the user explicitly referenced, relat
 
 Check the [exit code: N] marker on every bash result; investigate failures before moving on.
 
-## EnvyClock
-EnvyClock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.
-- When a task needs such a value, call envyclock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat.
-- Use a value with envyclock_http for a web request (write <<NAME>> where it goes) or envyclock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envyclock_http when one request is enough, because the value then reaches only the host the user approved.
-- Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envyclock_run.
-- Results show [EnvyClock:NAME] where a value was hidden. Never try to print, encode, copy, or save a value.
+## EnvyLock
+EnvyLock holds API keys, passwords, tokens, and other personal values. You can use them and never see them.
+- When a task needs such a value, call envylock_request: the user gets a form, you go on with the rest of the work, and a message tells you the names of what was saved. Ask for everything the task needs in one form. Never ask for a value in the chat.
+- Use a value with envylock_http for a web request (write <<NAME>> where it goes) or envylock_run for a command, which receives it as an environment variable: $NAME in bash, $env:NAME in PowerShell. Prefer envylock_http when one request is enough, because the value then reaches only the host the user approved.
+- Programs read the value from their environment, so write code that reads process.env.NAME or its equivalent, and start the program with envylock_run.
+- Results show [EnvyLock:NAME] where a value was hidden. Never try to print, encode, copy, or save a value.
 - In .env files the same labels stand for the secret values. Read and edit those files with the file tools: rename, move, or remove lines freely and keep each label exactly as it is, because the real value is written in its place. A label works only as the value of NAME= in a .env file. Create such a file only when the project reads one, and make sure Git ignores it.
-- When a key fails or a .env file looks wrong, call envyclock_env_check, which names the problem without showing the value, then envyclock_test, which asks the service. Fix what you can with an edit; when the value itself is wrong, call envyclock_request with the same name and say in problem what is wrong with it.
-- If a service rejects a value, call envyclock_request with the same name so the user can replace it.
+- When a key fails or a .env file looks wrong, call envylock_env_check, which names the problem without showing the value, then envylock_test, which asks the service. Fix what you can with an edit; when the value itself is wrong, call envylock_request with the same name and say in problem what is wrong with it.
+- If a service rejects a value, call envylock_request with the same name so the user can replace it.
 
 ## Showing a visual change before making it
 preview_change shows the user their own app Before and After an edit, and leaves the project as it is until they press Apply.
@@ -656,14 +656,14 @@ interface ToolArgsMap {
     shell?: "bash" | "pwsh";
   } & Record<string, JsonValue>;
   /** Check the .env files of the project without showing a value: spaces and quotes that slipped in, missing or extra characters, a key of another service, two keys swapped, repeated, empty, or missing variables, and whether Git leaves the file out. */
-  envyclock_env_check: Record<string, JsonValue>;
+  envylock_env_check: Record<string, JsonValue>;
   /** Delete a stored value for good, when the user asks for it. The user confirms the deletion. */
-  envyclock_forget: {
+  envylock_forget: {
     /** Name of the stored value. */
     name: string;
   } & Record<string, JsonValue>;
   /** Send one web request with stored values. Write <<NAME>> in the url path or query, a header, the body, or basic_auth, and the harness fills it in. Only hosts the user approved for the value receive it; another host asks the user first. Redirects are returned, not followed. */
-  envyclock_http: {
+  envylock_http: {
     method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD";
     /** Full https address. */
     url: string;
@@ -682,10 +682,10 @@ interface ToolArgsMap {
     /** Time limit in milliseconds. */
     timeoutMs?: number;
   } & Record<string, JsonValue>;
-  /** List the values stored in EnvyClock that this project can use: name, purpose, and what each may be used for. The values themselves are never shown. */
-  envyclock_list: Record<string, JsonValue>;
+  /** List the values stored in EnvyLock that this project can use: name, purpose, and what each may be used for. The values themselves are never shown. */
+  envylock_list: Record<string, JsonValue>;
   /** Ask the user for API keys, passwords, tokens, or other personal values through a private form. It returns at once: go on with the work that does not need the values, and a message tells you the names of what was saved, never the values. Use the same name again to replace a value or to approve another host for it. */
-  envyclock_request: {
+  envylock_request: {
     /** One or two sentences for the user, in their language: what you will do with these values. */
     reason: string;
     /** The fields of the form. Put everything the task needs in one form. */
@@ -696,7 +696,7 @@ interface ToolArgsMap {
       label: string;
       /** One sentence in the user's language: what it is for and where to find it. */
       purpose: string;
-      /** Hosts envyclock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to. */
+      /** Hosts envylock_http may send it to, such as api.openai.com. The user sees and approves them. Name only the service the value belongs to. */
       hosts?: string[];
       /** workspace (default): only this project. global: every project, for a personal account key. */
       scope?: "workspace" | "global";
@@ -706,8 +706,8 @@ interface ToolArgsMap {
       problem?: string;
     })[];
   } & Record<string, JsonValue>;
-  /** Run one shell command that needs stored values. Each named value is an environment variable of that command only. The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyClock:NAME] in the output. */
-  envyclock_run: {
+  /** Run one shell command that needs stored values. Each named value is an environment variable of that command only. The user is asked first unless they already allowed the value in commands. Hidden values appear as [EnvyLock:NAME] in the output. */
+  envylock_run: {
     /** The command, in the shell the session uses. Refer to a value as $NAME in bash or $env:NAME in PowerShell. */
     command: string;
     /** What the command does, in 5-10 words (shown to the user). */
@@ -724,8 +724,8 @@ interface ToolArgsMap {
     service?: boolean;
   } & Record<string, JsonValue>;
   /** Ask a service whether it accepts a stored key or one of a .env file, with a request that only reads and costs nothing. It tells an expired, a revoked, a mistyped, and a limited key apart. The user is asked first unless they approved the service for the value. */
-  envyclock_test: {
-    /** Name of the value: the text after "EnvyClock:" in its label. */
+  envylock_test: {
+    /** Name of the value: the text after "EnvyLock:" in its label. */
     name: string;
     /** The service, when the name does not tell. */
     service?: "anthropic" | "openrouter" | "openai" | "deepseek" | "groq" | "mistral" | "gemini" | "huggingface" | "github" | "stripe" | "resend" | "sendgrid" | "slack" | "telegram" | "cloudflare" | "vercel" | "notion" | "npm";
@@ -1824,15 +1824,15 @@ interface ToolOutputMap {
     status: "ok" | "problems";
     text: string;
   };
-  envyclock_env_check: {
+  envylock_env_check: {
     file: string;
     leftOutOfGit: boolean;
     problems: string[];
   }[];
-  envyclock_forget: {
+  envylock_forget: {
     deleted: string;
   };
-  envyclock_http: {
+  envylock_http: {
     status: number;
     headers: {
       name: string;
@@ -1841,17 +1841,17 @@ interface ToolOutputMap {
     body: string;
     truncated: boolean;
   };
-  envyclock_list: string[];
-  envyclock_request: {
+  envylock_list: string[];
+  envylock_request: {
     status: "pending";
     values: string[];
   };
-  envyclock_run: {
+  envylock_run: {
     output: string;
     exitCode: number | null;
     jobId?: string;
   };
-  envyclock_test: {
+  envylock_test: {
     service: string;
     verdict: "works" | "expired" | "revoked" | "rejected" | "no-permission" | "limit" | "unclear";
     status: number;

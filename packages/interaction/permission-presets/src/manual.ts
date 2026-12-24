@@ -15,7 +15,7 @@ export const DEFAULT_MANUAL_FREE_TOOLS: readonly string[] = [
   'job_list', 'job_output', 'terminal_list', 'terminal_read', 'mcp_list', 'get_goal',
   'list_agents', 'agent_status', 'wait_agent', 'present',
   // Asking for a value is itself a question, and the list and the check show names only.
-  'envyclock_request', 'envyclock_list', 'envyclock_env_check',
+  'envylock_request', 'envylock_list', 'envylock_env_check',
   // Looking at or closing a page whose visit was already allowed.
   'browser_observe', 'browser_screenshot', 'browser_scroll', 'browser_wait', 'browser_close',
 ]

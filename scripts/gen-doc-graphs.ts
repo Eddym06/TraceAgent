@@ -108,11 +108,11 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Stores model-authored notes as durable workspace-scoped domain records; the per-agent tools and Settings-facing manager share the host-mounted store.',
   },
   {
-    key: 'envyclock',
-    pkg: 'envyclock',
+    key: 'envylock',
+    pkg: 'envylock',
     title: 'Vault of values an agent uses and never sees',
     mode: 'core',
-    consumers: ['tool-envyclock', 'host-envyclock-manager'],
+    consumers: ['tool-envylock', 'host-envylock-manager'],
     note: 'Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent.',
   },
   {

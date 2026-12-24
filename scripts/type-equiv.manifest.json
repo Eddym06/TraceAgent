@@ -927,29 +927,29 @@
       "source": "packages/session/change-proposals/src/types.ts"
     },
     {
-      "doc": "docs/subsystems/envyclock.md",
-      "symbol": "EnvyClockEntryInfo",
-      "source": "packages/credentials/envyclock/src/types.ts"
+      "doc": "docs/subsystems/envylock.md",
+      "symbol": "EnvyLockEntryInfo",
+      "source": "packages/credentials/envylock/src/types.ts"
     },
     {
-      "doc": "docs/subsystems/envyclock.md",
-      "symbol": "EnvyClockProtection",
-      "source": "packages/credentials/envyclock/src/types.ts"
+      "doc": "docs/subsystems/envylock.md",
+      "symbol": "EnvyLockProtection",
+      "source": "packages/credentials/envylock/src/types.ts"
     },
     {
-      "doc": "docs/subsystems/envyclock.md",
-      "symbol": "EnvyClockRequestEvent",
-      "source": "packages/credentials/envyclock/src/types.ts"
+      "doc": "docs/subsystems/envylock.md",
+      "symbol": "EnvyLockRequestEvent",
+      "source": "packages/credentials/envylock/src/types.ts"
     },
     {
-      "doc": "docs/subsystems/envyclock.md",
-      "symbol": "EnvyClockAnswer",
-      "source": "packages/credentials/envyclock/src/types.ts"
+      "doc": "docs/subsystems/envylock.md",
+      "symbol": "EnvyLockAnswer",
+      "source": "packages/credentials/envylock/src/types.ts"
     },
     {
-      "doc": "docs/subsystems/envyclock.md",
-      "symbol": "EnvyClockFormRecord",
-      "source": "packages/credentials/envyclock/src/types.ts"
+      "doc": "docs/subsystems/envylock.md",
+      "symbol": "EnvyLockFormRecord",
+      "source": "packages/credentials/envylock/src/types.ts"
     },
     {
       "doc": "docs/subsystems/user-questions.md",

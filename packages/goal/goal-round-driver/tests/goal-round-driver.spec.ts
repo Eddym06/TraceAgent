@@ -187,14 +187,14 @@ describe('same-session goal driving', () => {
   it('starts no round while a form waits for the user, and goes on after the turn its end opens', async () => {
     const test = await harness([textResponse('the values are here'), textResponse('round one')])
     let waiting = true
-    test.ctx.provide('envyclock', { waiting: () => waiting } as never)
+    test.ctx.provide('envylock', { waiting: () => waiting } as never)
     test.ctx.goals.create(test.agent, { objective: 'wait for the key', maxGoalRounds: 1 })
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(test.adapter.requests).toHaveLength(0)
     waiting = false
     test.agent.followup(createUserMessage({
       content: [{ type: 'text', text: 'The user saved A_KEY.' }],
-      source: { kind: 'plugin', plugin: 'tool-envyclock', form: 'notice', summary: 'saved' },
+      source: { kind: 'plugin', plugin: 'tool-envylock', form: 'notice', summary: 'saved' },
     }))
     await vi.waitFor(() => { expect(test.adapter.requests).toHaveLength(2) })
     expect(requestText(test.adapter.requests[1] as GenerateOptions)).toContain('Round: 1/1')

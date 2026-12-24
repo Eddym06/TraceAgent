@@ -477,8 +477,8 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     }))
 
     ctx.tools.register(defineContentToolFixture({
-      name: 'envyclock_run',
-      description: 'envyclock_run',
+      name: 'envylock_run',
+      description: 'envylock_run',
       parameters: { command: { type: 'string', required: true } },
       execute: async () => [{ type: 'text', text: 'ran' }],
     }))
@@ -510,8 +510,8 @@ describe('/autonomy, /limits, and stepwise executor enforcement', () => {
     expect(asked).toHaveLength(1)
 
     // So does a push that a command with stored values would do.
-    expect((await call('c1b', 'envyclock_run', { command: 'git push' })).isError).toBe(true)
-    expect(asked.pop()).toBe('envyclock_run')
+    expect((await call('c1b', 'envylock_run', { command: 'git push' })).isError).toBe(true)
+    expect(asked.pop()).toBe('envylock_run')
 
     // And one in the command that would start an app for a preview.
     expect((await call('c1c', 'preview_change', { command: 'git push' })).isError).toBe(true)

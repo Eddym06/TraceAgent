@@ -11,10 +11,10 @@ flowchart LR
   svc_agentMemory["ctx.agentMemory<br/>Workspace-scoped agent notebook"]
   pkg_tool_agent_memory["tool-agent-memory"]
   pkg_host_agent_memory_manager["host-agent-memory-manager"]
-  pkg_envyclock["envyclock"]
-  svc_envyclock["ctx.envyclock<br/>Vault of values an agent uses and never sees"]
-  pkg_tool_envyclock["tool-envyclock"]
-  pkg_host_envyclock_manager["host-envyclock-manager"]
+  pkg_envylock["envylock"]
+  svc_envylock["ctx.envylock<br/>Vault of values an agent uses and never sees"]
+  pkg_tool_envylock["tool-envylock"]
+  pkg_host_envylock_manager["host-envylock-manager"]
   pkg_change_proposals["change-proposals"]
   svc_changeProposals["ctx.changeProposals<br/>Visual changes seen before they are made"]
   pkg_tool_change_proposal["tool-change-proposal"]
@@ -295,7 +295,7 @@ flowchart LR
   pkg_deepseek_llm_api_extensions --> svc_deepseekLlmApiExtensions
   pkg_e2b --> svc_e2b
   pkg_edit_validation --> svc_editValidation
-  pkg_envyclock --> svc_envyclock
+  pkg_envylock --> svc_envylock
   pkg_execution_safety --> svc_executionSafety
   pkg_experimental_agent_team --> svc_agentTeams
   pkg_experimental_code_runtime_python --> svc_codeRuntime
@@ -422,8 +422,8 @@ flowchart LR
   svc_editValidation --> pkg_tool_ast_grep
   svc_editValidation --> pkg_tool_fs
   svc_editValidation --> pkg_tool_multi_file_edit
-  svc_envyclock --> pkg_host_envyclock_manager
-  svc_envyclock --> pkg_tool_envyclock
+  svc_envylock --> pkg_host_envylock_manager
+  svc_envylock --> pkg_tool_envylock
   svc_executionSafety --> pkg_tool_ast_grep
   svc_executionSafety --> pkg_tool_fs
   svc_executionSafety --> pkg_tool_multi_file_edit
@@ -534,7 +534,7 @@ flowchart LR
 | ctx key | Role | Owner | Implementations | Direct consumers | Companion plugins | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.agentMemory` | `core` | [`agent-memory`](../packages/memory/agent-memory) | - | `tool-agent-memory`, [`host-agent-memory-manager`](../packages/host/agent-memory-manager) | - | Stores model-authored notes as durable workspace-scoped domain records; the per-agent tools and Settings-facing manager share the host-mounted store. |
-| `ctx.envyclock` | `core` | [`envyclock`](../packages/credentials/envyclock) | - | [`tool-envyclock`](../packages/credentials/tool-envyclock), [`host-envyclock-manager`](../packages/host/envyclock-manager) | - | Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent. |
+| `ctx.envylock` | `core` | [`envylock`](../packages/credentials/envylock) | - | [`tool-envylock`](../packages/credentials/tool-envylock), [`host-envylock-manager`](../packages/host/envylock-manager) | - | Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent. |
 | `ctx.changeProposals` | `core` | [`change-proposals`](../packages/session/change-proposals) | - | [`tool-change-proposal`](../packages/session/tool-change-proposal) | - | Runs the current and the changed version of a project in copies, captures both, and writes the change only when the user applies it. |
 | `ctx.browser` | `core` | [`tool-browser`](../packages/browser/tool-browser) | - | [`tool-browser`](../packages/browser/tool-browser), [`change-proposals`](../packages/session/change-proposals) | - | Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app. |
 | `ctx.modelBenchmarks` | `core` | [`api-model-benchmarks`](../packages/api/model-benchmarks) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-model-selection`](../packages/client/ui-model-selection) | - | Caches published model benchmarks and links them by name to every provider model through the modelBenchmarks Remote namespace. |
