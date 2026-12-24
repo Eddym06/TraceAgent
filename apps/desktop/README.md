@@ -43,6 +43,8 @@ A launch opens with the intro: `renderer/intro.html` lies over the main window, 
 
 Every launch appends its timings to `$TA_HOME/desktop/startup.jsonl` (previous file: `startup.jsonl.1`). `source: "app"` records are Electron stages; `source: "host"` records are Host stages, plugin state changes, and one-second heartbeats. A heartbeat with a large `gapMs` means the Host thread was busy; low `cpuMs` with a normal gap means it was waiting on the resources listed in `waiting`.
 
+On Windows, a silent update replaces the application files for a minute or more without a window. An application opened meanwhile shows the installing page, waits for the installer to end (up to ten minutes), and starts again from the new files. The release notes stored for the first launch are the portal's only when they belong to the installed version; otherwise a heading names that version.
+
 The loading page does not depend on the Host. Errors offer restart and reinstallation guidance. Disabling plugins and resetting Desktop are offered only when packaged application resources support profile recovery; development and early initialization failures expose restart alone. The plugin manager remains available through the application menu. Runtime identity is checked before any backend starts; plugin changes have no automatic rollback.
 
 Reset deletes every entry in `$TA_HOME/profiles/desktop` except the held transaction lock, then initializes the built-in profile. It removes Desktop configuration and installed third-party packages without a backup. Shared tasks, settings, and the Harness-home `.env` are untouched. Shell resource and preload failures use a self-contained document with the available recovery actions and diagnostics; its controls do not require preload.
