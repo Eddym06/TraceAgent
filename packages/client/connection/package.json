@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-connection",
   "description": "Authenticated RPC transport, generation lifecycle, and browser fixture",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

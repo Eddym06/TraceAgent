@@ -45,7 +45,7 @@ describe('tool tracking defaults', () => {
     expect(untrackedToolReason('write')).toBeUndefined()
     expect(untrackedToolReason('read')).toBeUndefined()
     expect(untrackedToolReason('env_doctor')).toBe(SHELL_NOT_TRACKED)
-    expect(untrackedToolReason('envyclock_run')).toBe(SHELL_NOT_TRACKED)
+    expect(untrackedToolReason('envylock_run')).toBe(SHELL_NOT_TRACKED)
     expect(untrackedToolReason('preview_change')).toBe(SHELL_NOT_TRACKED)
     expect(untrackedToolReason('snapshot_review')).toBeUndefined()
     expect(untrackedToolReason('test_impact')).toBe(SHELL_NOT_TRACKED)

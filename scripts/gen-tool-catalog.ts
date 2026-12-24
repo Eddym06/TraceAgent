@@ -80,8 +80,8 @@ import * as ToolRalph from '@eddym06/traceagent-tool-ralph'
 import * as ToolWorkflow from '@eddym06/traceagent-tool-workflow'
 import * as ToolEnvDoctor from '@eddym06/traceagent-tool-env-doctor'
 import * as ToolChangeProposal from '@eddym06/traceagent-tool-change-proposal'
-import * as ToolEnvyClock from '@eddym06/traceagent-tool-envyclock'
-import EnvyClockService from '@eddym06/traceagent-envyclock'
+import * as ToolEnvyLock from '@eddym06/traceagent-tool-envylock'
+import EnvyLockService from '@eddym06/traceagent-envylock'
 import * as ToolSnapshotReview from '@eddym06/traceagent-tool-snapshot-review'
 import * as ToolTestImpact from '@eddym06/traceagent-tool-test-impact'
 import * as ToolMigrateCheck from '@eddym06/traceagent-tool-migrate-check'
@@ -935,20 +935,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
       'preview_change never writes the project: the edits go into a copy, the current and the changed version are started and captured, and the user applies or discards the result. The call returns when the comparison is ready, with the share of each screen that changed and the first words of the page; the decision arrives later as a notice.',
   },
   {
-    pkg: '@eddym06/traceagent-tool-envyclock',
-    dir: 'tool-envyclock',
-    source: 'packages/credentials/tool-envyclock/src/index.ts',
-    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.envyclock', 'ctx.shellEnv', 'ctx.approval at call time', 'the pwsh or bash tool at call time'],
+    pkg: '@eddym06/traceagent-tool-envylock',
+    dir: 'tool-envylock',
+    source: 'packages/credentials/tool-envylock/src/index.ts',
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.envylock', 'ctx.shellEnv', 'ctx.approval at call time', 'the pwsh or bash tool at call time'],
     writes: ['tool/call', 'approval/request and approval/response when a use needs consent', 'nested pwsh or bash tool calls', 'tool/result'],
     async mount(ctx) {
       await ctx.plugin(SessionStore)
       await ctx.plugin(AgentRegistry)
       await ctx.plugin(BashEnvPlugin)
-      await ctx.plugin(EnvyClockService, { taHome: resolve('node_modules/.cache/ta-tool-catalog') })
-      await ctx.plugin(ToolEnvyClock)
+      await ctx.plugin(EnvyLockService, { taHome: resolve('node_modules/.cache/ta-tool-catalog') })
+      await ctx.plugin(ToolEnvyLock)
     },
     note:
-      'The seven tools take and return names of values the user typed into a private form or keeps in a .env file; no parameter or result field carries a value. envyclock_run lends the values to one nested shell call as environment variables, envyclock_http has the harness send the request, and both ask the user for a use the form did not already allow. envyclock_env_check explains what is wrong in the .env files, and envyclock_test asks a known service whether it accepts a key.',
+      'The seven tools take and return names of values the user typed into a private form or keeps in a .env file; no parameter or result field carries a value. envylock_run lends the values to one nested shell call as environment variables, envylock_http has the harness send the request, and both ask the user for a use the form did not already allow. envylock_env_check explains what is wrong in the .env files, and envylock_test asks a known service whether it accepts a key.',
   },
   {
     pkg: '@eddym06/traceagent-tool-multi-file-edit',

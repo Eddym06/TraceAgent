@@ -30,7 +30,7 @@
       "path": "../../runtime-diagnostics/invariants"
     },
     {
-      "path": "../../credentials/envyclock"
+      "path": "../../credentials/envylock"
     }
   ]
 }

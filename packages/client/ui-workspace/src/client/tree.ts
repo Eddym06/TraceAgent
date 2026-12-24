@@ -250,7 +250,7 @@ function visiblePendingKind(kind: string | undefined): SessionPendingInteraction
     case 'question':
       return kind
     // A form for stored values waits on the user exactly as a question does.
-    case 'envyclock':
+    case 'envylock':
       return 'question'
     default:
       return undefined

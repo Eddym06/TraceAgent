@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-change-proposal",
   "description": "Web view of visual change proposals: the app Before and After, with Apply, Ask for a change, and Discard",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

@@ -180,7 +180,7 @@ interface FsEditOutcome {
 
 ## Text views
 
-`ctx.fs.setTextView(view)` shows some files to text operations in another spelling than the stored one. `readText`, `streamText`, `writeText`, and `editText` work on the shown text, so an edit's search text, its line guard, and its diff agree with what a reader saw. Byte operations keep the stored content, which keeps copies, moves, and rollbacks exact. What a file shows can change at the same version, so a consumer must not cache the text of a file that `textViewOf()` returns a view for. One view exists at a time; [EnvyClock](envyclock.md) uses it for `.env` files, and `ta-fs-local` applies it.
+`ctx.fs.setTextView(view)` shows some files to text operations in another spelling than the stored one. `readText`, `streamText`, `writeText`, and `editText` work on the shown text, so an edit's search text, its line guard, and its diff agree with what a reader saw. Byte operations keep the stored content, which keeps copies, moves, and rollbacks exact. What a file shows can change at the same version, so a consumer must not cache the text of a file that `textViewOf()` returns a view for. One view exists at a time; [EnvyLock](envylock.md) uses it for `.env` files, and `ta-fs-local` applies it.
 
 ```ts type-equiv
 /** Another spelling of some files for the operations that read and write text. */

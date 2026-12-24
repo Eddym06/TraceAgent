@@ -363,7 +363,7 @@ describe('phone presentation', () => {
 
   it('goes on saying what the agent does while a form for stored values is open', () => {
     const b = mount(sessionSnapshotOf({ running: true }))
-    act(() => { b.pendingStore.set(new Map([[SID, { kind: 'envyclock' }]]) as never) })
+    act(() => { b.pendingStore.set(new Map([[SID, { kind: 'envylock' }]]) as never) })
     expect(b.view.getByRole('status').textContent).toContain('Working')
   })
 

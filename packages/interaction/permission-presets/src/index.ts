@@ -167,25 +167,25 @@ const EMPTY_KNOBS: PermissionProjectionState = {
 const STEPWISE_GATED_TOOLS: ReadonlySet<string> = new Set([
   'write', 'edit', 'replace_lines', 'delete', 'multi_file_edit', 'patch',
   'ast_replace', 'codemod', 'move_file', 'copy_file', 'bash', 'pwsh', 'run_code', 'run_chain', 'bisect', 'ci_doctor',
-  'probe', 'perf_profile', 'test_impact', 'env_doctor', 'envyclock_run', 'envyclock_http', 'envyclock_test',
+  'probe', 'perf_profile', 'test_impact', 'env_doctor', 'envylock_run', 'envylock_http', 'envylock_test',
   'preview_change',
 ])
 
 /** Shell tools whose command text the confirm rules read. */
 const SHELL_TOOLS: ReadonlySet<string> = new Set([
-  'bash', 'pwsh', 'run_chain', 'bisect', 'perf_profile', 'test_impact', 'envyclock_run', 'preview_change',
+  'bash', 'pwsh', 'run_chain', 'bisect', 'perf_profile', 'test_impact', 'envylock_run', 'preview_change',
 ])
 
 /** Tools asked about once for the whole call; the shell calls they dispatch underneath ask nothing more. */
 const ONE_APPROVAL_TOOLS: ReadonlySet<string> = new Set([
-  'run_chain', 'bisect', 'ci_doctor', 'probe', 'perf_profile', 'test_impact', 'env_doctor', 'envyclock_run',
+  'run_chain', 'bisect', 'ci_doctor', 'probe', 'perf_profile', 'test_impact', 'env_doctor', 'envylock_run',
 ])
 
 /**
  * The command text a confirm rule reads: `command` for bash and pwsh, every
  * step's command for run_chain (one line each), so a push or a delete hidden in
  * the middle of a chain still asks before the chain starts, bisect's command
- * with its setup command, the commands perf_profile, envyclock_run, and preview_change run, and the runner test_impact is given.
+ * with its setup command, the commands perf_profile, envylock_run, and preview_change run, and the runner test_impact is given.
  */
 function shellCommandText(args: unknown): string {
   const { command, steps, setup } = (args ?? {}) as { command?: unknown; steps?: unknown; setup?: unknown }
@@ -488,7 +488,7 @@ export class PermissionPresetService extends Service {
       apply: applyPermissionEvent,
       wire: { viewSchema: selectSchema, view: state => this.selectFor(state) },
     })
-    // A run_chain, bisect, ci_doctor, probe, perf_profile, test_impact, env_doctor, or envyclock_run call is asked about once,
+    // A run_chain, bisect, ci_doctor, probe, perf_profile, test_impact, env_doctor, or envylock_run call is asked about once,
     // for the whole call, before it starts; the shell calls it dispatches underneath skip the step-by-step and confirm-before asks so one
     // call is one approval. The sandbox and the approval service's own policy still apply to each.
     const runningChains = new Set<string>()

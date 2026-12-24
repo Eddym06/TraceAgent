@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent",
   "description": "TraceAgent CLI: profile boot, plugin management, and the browser UI alias",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },
@@ -79,7 +79,7 @@
     "@eddym06/traceagent-token-meter": "workspace:^",
     "@eddym06/traceagent-tool-ask-user": "workspace:^",
     "@eddym06/traceagent-tool-change-proposal": "workspace:^",
-    "@eddym06/traceagent-tool-envyclock": "workspace:^",
+    "@eddym06/traceagent-tool-envylock": "workspace:^",
     "@eddym06/traceagent-tool-bash": "workspace:^",
     "@eddym06/traceagent-tool-bash-persistent": "workspace:^",
     "@eddym06/traceagent-tool-cordis": "workspace:^",

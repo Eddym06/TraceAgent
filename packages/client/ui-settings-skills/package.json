@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-settings-skills",
   "description": "Skill management tab in Web Plugins settings",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

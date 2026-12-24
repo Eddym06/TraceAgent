@@ -65,7 +65,7 @@ The kernel packages boot and serve the page; the UI feature packages present it.
 | [`ui-settings-plugins/`](ui-settings-plugins/README.md) | Owns the Plugins settings section, its tab extension point, and configurable host-plane plugin cards | — |
 | [`ui-user-questions/`](ui-user-questions/README.md) | Presents interactive questions requested by the agent | — |
 | [`ui-change-proposal/`](ui-change-proposal/README.md) | The user's app Before and After a proposed change, with Apply and Discard | — |
-| [`ui-envyclock/`](ui-envyclock/README.md) | Private form for keys and passwords an agent needs, and their list in Settings | — |
+| [`ui-envylock/`](ui-envylock/README.md) | Private form for keys and passwords an agent needs, and their list in Settings | — |
 | [`ui-next-actions/`](ui-next-actions/README.md) | Presents a recorded next-step offer as a card whose choices become user messages | — |
 | [`ui-agent-preset/`](ui-agent-preset/README.md) | Selects a session's agent preset and authors preset compositions | — |
 | [`ui-settings/`](ui-settings/README.md) | Hosts the settings interface and its extension areas | — |

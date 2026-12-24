@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-audio-remote",
   "description": "Remote transcription provider for ctx.audio — an OpenAI-compatible /audio/transcriptions endpoint with timed segments, usable only when an API key is configured",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

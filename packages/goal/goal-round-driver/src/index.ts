@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { FiberState } from '@eddym06/cordis'
 import type { Context } from '@eddym06/cordis'
 import type { Agent, PreStepDecision } from '@eddym06/traceagent-agent'
-import type {} from '@eddym06/traceagent-envyclock'
+import type {} from '@eddym06/traceagent-envylock'
 import type { GoalMessageSource, GoalRef, GoalView } from '@eddym06/traceagent-goal'
 import { createUserMessage } from '@eddym06/traceagent-llm'
 import type { ContentBlock, MessageId, MessageSource } from '@eddym06/traceagent-llm'
@@ -108,7 +108,7 @@ export function apply(ctx: Context): void {
       && state.agent.status === 'idle'
       && !state.competingQueued
       // A round would only find the same values missing. The end of the form opens a turn, and its end drives again.
-      && ctx.get('envyclock')?.waiting(state.agent) !== true
+      && ctx.get('envylock')?.waiting(state.agent) !== true
   }
 
   /** Recheck every condition that an awaited checkpoint may have changed. */

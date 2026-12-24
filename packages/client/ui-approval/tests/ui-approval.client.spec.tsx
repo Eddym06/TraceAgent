@@ -452,13 +452,13 @@ describe('ApprovalPanel', () => {
   })
 
   it.each([
-    ['envyclock.command', 'EnvyClock: use A_KEY, B_KEY in a command', 'reason.envyclockCommand', 'A_KEY, B_KEY', ''],
-    ['envyclock.host', 'EnvyClock: send A_KEY to api.example.com:8443', 'reason.envyclockHost', 'A_KEY', 'api.example.com:8443'],
-    ['envyclock.forget', 'EnvyClock: delete A_KEY', 'reason.envyclockForget', 'A_KEY', ''],
-    ['envyclock.test', 'EnvyClock: test A_KEY@web/.env with api.example.com', 'reason.envyclockTest', 'A_KEY@web/.env', 'api.example.com'],
-    ['envyclock.file', 'EnvyClock: write A_KEY, db.password to .env.local', 'reason.envyclockFile', 'A_KEY, db.password', '.env.local'],
+    ['envylock.command', 'EnvyLock: use A_KEY, B_KEY in a command', 'reason.envylockCommand', 'A_KEY, B_KEY', ''],
+    ['envylock.host', 'EnvyLock: send A_KEY to api.example.com:8443', 'reason.envylockHost', 'A_KEY', 'api.example.com:8443'],
+    ['envylock.forget', 'EnvyLock: delete A_KEY', 'reason.envylockForget', 'A_KEY', ''],
+    ['envylock.test', 'EnvyLock: test A_KEY@web/.env with api.example.com', 'reason.envylockTest', 'A_KEY@web/.env', 'api.example.com'],
+    ['envylock.file', 'EnvyLock: write A_KEY, db.password to .env.local', 'reason.envylockFile', 'A_KEY, db.password', '.env.local'],
   ] as const)('names the stored values and the site of an %s question', (reasonCode, reason, key, names, host) => {
-    render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'envyclock_run', reason, reasonCode }))} />)
+    render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'envylock_run', reason, reasonCode }))} />)
     expect(screen.getByText(approvalMessages[key].replace('{names}', names).replace('{host}', host))).toBeTruthy()
   })
 

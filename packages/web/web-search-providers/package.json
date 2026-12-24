@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-web-search-providers",
   "description": "Auto web search provider: the model provider's own search, else an external service",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

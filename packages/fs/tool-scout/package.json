@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-scout",
   "description": "Model-facing scout tool: a compact map of the workspace (languages, manifests, packages, entry points, docs, CI, folder tree) kept for the session",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

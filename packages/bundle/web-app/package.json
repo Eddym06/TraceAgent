@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-web-app",
   "description": "The ta browser-surface bundle: the web patch layer over ta-base plus the runtime glue plugin (frontend dist serving, web-surface prompt, bash runtime variables, URL line)",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },
@@ -114,9 +114,9 @@
     "@eddym06/traceagent-client-ui-user-questions": "workspace:^",
     "@eddym06/traceagent-change-proposals": "workspace:^",
     "@eddym06/traceagent-client-ui-change-proposal": "workspace:^",
-    "@eddym06/traceagent-client-ui-envyclock": "workspace:^",
-    "@eddym06/traceagent-envyclock": "workspace:^",
-    "@eddym06/traceagent-host-envyclock-manager": "workspace:^",
+    "@eddym06/traceagent-client-ui-envylock": "workspace:^",
+    "@eddym06/traceagent-envylock": "workspace:^",
+    "@eddym06/traceagent-host-envylock-manager": "workspace:^",
     "@eddym06/traceagent-client-ui-workflow-run": "workspace:^",
     "@eddym06/traceagent-client-ui-workspace": "workspace:^",
     "@eddym06/traceagent-cmdline": "workspace:^",

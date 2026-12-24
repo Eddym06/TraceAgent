@@ -673,7 +673,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-chat EditedFilesDock id \'edited-files\'',
       'client-ui-conversation QueueDock id \'queue\'',
       'client-ui-conversation TodoDock id \'todo\'',
-      'client-ui-envyclock EnvyClockForm id \'envyclock\'',
+      'client-ui-envylock EnvyLockForm id \'envylock\'',
       'client-ui-goal GoalDock id \'goal\'',
     ],
     replaceRisk: 'none',
@@ -2033,7 +2033,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [
       'client-ui-agent-preset AgentPresetSection id \'agent-presets\'',
       'client-ui-conversation PersonalizationSection id \'personalization\'',
-      'client-ui-envyclock EnvyClockSection id \'envyclock\'',
+      'client-ui-envylock EnvyLockSection id \'envylock\'',
       'client-ui-settings-general GeneralSection id \'general\'',
       'client-ui-settings-memory ProfileSection id \'user-profile\'',
       'client-ui-settings-memory MemorySection id \'agent-memory\'',

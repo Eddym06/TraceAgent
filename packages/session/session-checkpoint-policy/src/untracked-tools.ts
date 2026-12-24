@@ -96,16 +96,16 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   test_impact: SHELL_NOT_TRACKED,
   snapshot_review: 'read-only',
   env_doctor: SHELL_NOT_TRACKED,
-  envyclock_run: SHELL_NOT_TRACKED,
+  envylock_run: SHELL_NOT_TRACKED,
   // Starts the app in copies of the project, with a command that could still name a path outside them.
   preview_change: SHELL_NOT_TRACKED,
   // The vault is the user's, not part of the workspace; a web request changes nothing here.
-  envyclock_request: 'read-only',
-  envyclock_list: 'read-only',
-  envyclock_forget: 'read-only',
-  envyclock_http: 'read-only',
-  envyclock_env_check: 'read-only',
-  envyclock_test: 'read-only',
+  envylock_request: 'read-only',
+  envylock_list: 'read-only',
+  envylock_forget: 'read-only',
+  envylock_http: 'read-only',
+  envylock_env_check: 'read-only',
+  envylock_test: 'read-only',
   // Command interpreters and terminals run in their own process tree.
   bash: SHELL_NOT_TRACKED,
   pwsh: SHELL_NOT_TRACKED,
