@@ -57,6 +57,13 @@ function writeBuiltPackage(packageName: string, client: Record<string, unknown>)
   writeFileSync(clientPath, 'module.exports = {}\n')
 }
 
+/** Create a built package whose bundle names the package. */
+function writeFixtureBundle(packageName: string): void {
+  const clientPath = writePackage(packageName)
+  mkdirSync(dirname(clientPath), { recursive: true })
+  writeFileSync(clientPath, `module.exports = ${JSON.stringify(packageName)}\n`)
+}
+
 /** Construct the node-half service and capture its plugin-bundle route. */
 function constructWithRoute(
   packageNames: string[],
@@ -581,6 +588,35 @@ describe('client bundle activation', () => {
     expect((await routeRequest(route, first)).status).toBe(404)
     expect((await routeRequest(route, second)).status).toBe(200)
     expect((await routeRequest(route, third)).status).toBe(200)
+  })
+
+  it('generates no script while plugins activate, then serves every arrival from one generation', async () => {
+    const names = ['@fixture/arrival-0', '@fixture/arrival-1', '@fixture/arrival-2']
+    for (const name of names) writeFixtureBundle(name)
+    const entries = [names[0]!]
+    const decode = vi.spyOn(Buffer.prototype, 'toString')
+    const scriptDecodes = (): number => decode.mock.results
+      .filter(result => typeof result.value === 'string' && result.value.startsWith('module.exports = "@fixture/arrival-')).length
+    try {
+      const { context, service, route } = constructWithRoute(entries)
+      for (const name of names.slice(1)) {
+        entries.push(name)
+        emitLoaderEntryChange(context, name)
+        await Promise.resolve()
+      }
+      const graph = service.graph()
+      expect(graph.entries.map(entry => entry.id)).toEqual(names)
+      expect(scriptDecodes()).toBe(0)
+      const url = graph.batches[0]!.url
+      const { body } = await routeRequest(route, url)
+      for (const name of names) expect(body.toString('utf8')).toContain(name)
+      expect(service.graph()).toBe(graph)
+      const generated = scriptDecodes()
+      await routeRequest(route, url)
+      expect(scriptDecodes()).toBe(generated)
+    } finally {
+      decode.mockRestore()
+    }
   })
 
   it('assigns opaque startup revisions instead of deriving them from artifact content', () => {

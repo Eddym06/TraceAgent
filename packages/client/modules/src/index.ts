@@ -147,18 +147,28 @@ interface WebPluginRecord {
   sourceMap?: { body: Buffer; parsed: Record<string, unknown> }
 }
 
-/** Fields shared by every generated combo response. */
-interface ComboArtifactBase {
+/** One advertised combo over an ordered list of plugin resources; bodies are generated on first read. */
+interface ComboArtifact {
   url: string
   rev: string
   entries: string[]
-  script: Buffer
+  script: () => Buffer
+  sourceMap: () => Buffer
+  sourceMapUrl: string
 }
 
-/** One generated combo response over an ordered list of plugin resources. */
-interface ComboArtifact extends ComboArtifactBase {
-  sourceMap: Buffer
-  sourceMapUrl: string
+/** One advertised response whose body is generated on first read. */
+interface BundleResponse {
+  body: () => Buffer
+  contentType: string
+}
+
+/** Validated table snapshot from which the served graph is generated on demand. */
+interface Composition {
+  entries: WebBootEntry[]
+  records: WebPluginRecord[]
+  bootstrap: WebPluginRecord[][]
+  application: WebPluginRecord[][]
 }
 
 /** One generated initial-load response and its wire descriptor. */
@@ -199,6 +209,12 @@ function framedHash(domain: string, parts: readonly Buffer[]): string {
   const hash = createHash('sha1').update(domain).update('\0')
   for (const part of parts) hash.update(`${String(part.byteLength)}:`).update(part)
   return hash.digest('hex').slice(0, HASH_REVISION_LENGTH)
+}
+
+/** Evaluate once, on the first call. */
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | undefined
+  return () => (made ??= { value: make() }).value
 }
 
 /** Hash every artifact input served after HMR observes one plugin change. */
@@ -267,8 +283,8 @@ function comboSource(record: WebPluginRecord): ComboSource {
 }
 
 /** Stamp a combo script's absolute indexed-map URL onto its executable bytes. */
-function comboScript(input: string, sourceMapUrl?: string): Buffer {
-  return Buffer.from(sourceMapUrl === undefined ? input : `${input}//# sourceMappingURL=${sourceMapUrl}\n`)
+function comboScript(input: string, sourceMapUrl: string): Buffer {
+  return Buffer.from(`${input}//# sourceMappingURL=${sourceMapUrl}\n`)
 }
 
 /** Parse an optional source-map artifact; missing maps do not prevent plugin execution. */
@@ -299,7 +315,7 @@ function sourceMapSnapshot(clientPath: string): WebPluginRecord['sourceMap'] {
 /** Count generated lines while assembling indexed-map section offsets. */
 function newlineCount(value: string): number {
   let count = 0
-  for (const char of value) if (char === '\n') count += 1
+  for (let at = value.indexOf('\n'); at !== -1; at = value.indexOf('\n', at + 1)) count += 1
   return count
 }
 
@@ -336,9 +352,13 @@ function identitySectionMap(source: string, sourceUrl: string): Record<string, u
   }
 }
 
-/** Concatenate one or more factory registrations and compose their maps as indexed sections. */
-function buildCombo(records: readonly WebPluginRecord[], revision?: string): ComboArtifact {
-  let source = ''
+/** Concatenate the factory registrations of one combo. */
+function comboBody(records: readonly WebPluginRecord[]): string {
+  return records.map(record => `${comboSource(record).source};\n`).join('')
+}
+
+/** Compose the maps of one combo as indexed sections. */
+function comboMap(records: readonly WebPluginRecord[]): Buffer {
   const sections: { offset: { line: number; column: 0 }; map: Record<string, unknown> }[] = []
   let line = 0
   for (const record of records) {
@@ -347,17 +367,26 @@ function buildCombo(records: readonly WebPluginRecord[], revision?: string): Com
       ? identitySectionMap(prepared.source, prepared.fallbackSource)
       : comboSectionMap(record)
     sections.push({ offset: { line, column: 0 }, map: section })
-    const bundle = `${prepared.source};\n`
-    source += bundle
-    line += newlineCount(bundle)
+    line += newlineCount(`${prepared.source};\n`)
   }
-  const sourceMap = Buffer.from(`${JSON.stringify({ version: 3, file: 'client.js', sections })}\n`)
-  const sourceBytes = Buffer.from(source)
-  const rev = revision ?? framedHash('combo', [sourceBytes, sourceMap])
+  return Buffer.from(`${JSON.stringify({ version: 3, file: 'client.js', sections })}\n`)
+}
+
+/** Address one combo. The revision hashes its inputs, so advertising it generates neither body. */
+function buildCombo(records: readonly WebPluginRecord[], revision?: string): ComboArtifact {
   const entries = records.map(record => record.entry.id)
-  const url = comboUrl(entries, rev)
+  const rev = revision ?? framedHash('combo', records.flatMap(record => [
+    Buffer.from(record.entry.id), record.bundle, record.sourceMap?.body ?? Buffer.alloc(0),
+  ]))
   const sourceMapUrl = comboUrl(entries, rev, true)
-  return { url, rev, entries, script: comboScript(source, sourceMapUrl), sourceMap, sourceMapUrl }
+  return {
+    url: comboUrl(entries, rev),
+    rev,
+    entries,
+    script: once(() => comboScript(comboBody(records), sourceMapUrl)),
+    sourceMap: once(() => comboMap(records)),
+    sourceMapUrl,
+  }
 }
 
 /** Add initial-load scheduling metadata to a combo artifact. */
@@ -499,12 +528,14 @@ export class ClientModuleRegistry extends Service {
   private readonly dirty = new Set<string>()
   private readonly initialRevisionNonce = randomBytes(8).toString('hex')
   private nextInitialRevision = 0
-  private responses = new Map<string, { body: Buffer; contentType: string }>()
-  private batchResponses = new Map<string, { body: Buffer; contentType: string }>()
+  private responses = new Map<string, BundleResponse>()
+  private batchResponses = new Map<string, BundleResponse>()
   /** One prior graph generation covers a request racing the HMR recomposition that replaced its URL. */
-  private previousBatchResponses = new Map<string, { body: Buffer; contentType: string }>()
+  private previousBatchResponses = new Map<string, BundleResponse>()
   private flushQueued = false
-  private composed: WebBootGraph
+  private composition: Composition
+  /** Graph generated from {@link composition}; absent until something reads it after a change. */
+  private composed: WebBootGraph | undefined
 
   /**
    * Build the service: subscribe, seed, and run the activation flush.
@@ -531,7 +562,7 @@ export class ClientModuleRegistry extends Service {
     // current entries, flushed synchronously (nothing async between subscribe,
     // seed, and flush).
     for (const entry of ctx.loader.entries()) this.dirty.add(entry.options.name)
-    this.composed = this.compose()
+    this.composition = this.plan()
     const failures: Error[] = []
     this.flush(err => failures.push(err))
     if (failures.length > 0) {
@@ -547,16 +578,17 @@ export class ClientModuleRegistry extends Service {
       )
     })
     ctx.on('webserver/index-inject', (table) => {
-      table.push(...bootInjections(this.composed))
+      table.push(...bootInjections(this.graph()))
     })
   }
 
   /**
-   * Current composed entry graph (stable object between changes).
+   * Current composed entry graph (stable object between changes). The first
+   * read after a change generates it, so a burst of plugin activations costs one generation.
    * @returns the graph served as `window.__TA_BOOT__`.
    */
   graph(): WebBootGraph {
-    return this.composed
+    return this.composed ??= this.compose(this.composition)
   }
 
   /**
@@ -616,7 +648,7 @@ export class ClientModuleRegistry extends Service {
     record.bundle = bundle
     if (sourceMap === undefined) delete record.sourceMap
     else record.sourceMap = sourceMap
-    this.composed = this.compose()
+    this.recompose(this.plan())
     for (const notify of this.rebuildListeners) {
       // Containment: rebuilt() runs inside the HMR watch callback — a
       // throwing subscriber must not kill the poll or skip later subscribers.
@@ -651,25 +683,35 @@ export class ClientModuleRegistry extends Service {
     return () => { this.graphListeners.delete(listener) }
   }
 
-  private compose(): WebBootGraph {
+  /** Order and partition the current table; throws when the rows cannot form a graph. */
+  private plan(): Composition {
     const entries = orderByModuleGraph([...this.table.values()].map(record => record.entry))
-    const bootstrap = PARSER_PRELOAD_IDS
-      .map(id => this.table.get(id))
+    // Copies keep a later rebuild from changing the bytes behind an advertised revision.
+    const records = new Map([...this.table].map(([id, record]) => [id, { ...record }]))
+    const select = (ids: readonly string[]): WebPluginRecord[] => ids
+      .map(id => records.get(id))
       .filter((record): record is WebPluginRecord => record !== undefined)
-    const bootstrapIds = new Set(bootstrap.map(record => record.entry.id))
-    const application = entries
-      .filter(entry => !bootstrapIds.has(entry.id))
-      .map(entry => this.table.get(entry.id))
-      .filter((record): record is WebPluginRecord => record !== undefined)
-    const artifacts: BatchArtifact[] = []
-    for (const records of partitionComboRecords(bootstrap)) {
-      artifacts.push(buildBatch('bootstrap', records))
+    const bootstrapIds = new Set<string>(PARSER_PRELOAD_IDS)
+    return {
+      entries,
+      records: [...records.values()],
+      bootstrap: partitionComboRecords(select(PARSER_PRELOAD_IDS)),
+      application: partitionComboRecords(select(entries.map(entry => entry.id).filter(id => !bootstrapIds.has(id)))),
     }
-    for (const records of partitionComboRecords(application)) {
-      artifacts.push(buildBatch('application', records))
-    }
+  }
 
-    const batchResponses = new Map<string, { body: Buffer; contentType: string }>()
+  /** Publish a new composition; the graph and its responses follow on the next read. */
+  private recompose(composition: Composition): void {
+    this.composition = composition
+    this.composed = undefined
+  }
+
+  private compose({ entries, records, bootstrap, application }: Composition): WebBootGraph {
+    const artifacts: BatchArtifact[] = []
+    for (const batch of bootstrap) artifacts.push(buildBatch('bootstrap', batch))
+    for (const batch of application) artifacts.push(buildBatch('application', batch))
+
+    const batchResponses = new Map<string, BundleResponse>()
     for (const artifact of artifacts) {
       batchResponses.set(artifact.descriptor.url, {
         body: artifact.script,
@@ -681,7 +723,7 @@ export class ClientModuleRegistry extends Service {
       })
     }
     const responses = new Map(batchResponses)
-    for (const record of this.table.values()) {
+    for (const record of records) {
       const artifact = buildCombo([record], record.entry.rev)
       responses.set(artifact.url, {
         body: artifact.script,
@@ -980,9 +1022,9 @@ export class ClientModuleRegistry extends Service {
       }
     }
     if (!changed) return
-    let composed: WebBootGraph
+    let composition: Composition
     try {
-      composed = this.compose()
+      composition = this.plan()
     } catch (error) {
       // An unorderable module graph is a property of the whole table, not of
       // the arriving package, so it surfaces here: aggregated into the
@@ -991,7 +1033,7 @@ export class ClientModuleRegistry extends Service {
       onError(error as Error)
       return
     }
-    this.composed = composed
+    this.recompose(composition)
     this.notifyGraphChanged()
   }
 
@@ -1001,6 +1043,7 @@ export class ClientModuleRegistry extends Service {
     body?: Buffer
   } {
     if (method !== 'GET' && method !== 'HEAD') return { status: 405 }
+    this.graph()
     const requestUrl = new URL(url, 'http://x')
     const resourceUrl = `${requestUrl.pathname}${requestUrl.search}`
     const response = this.responses.get(resourceUrl) ?? this.previousBatchResponses.get(resourceUrl)
@@ -1008,7 +1051,7 @@ export class ClientModuleRegistry extends Service {
       return {
         status: 200,
         headers: { 'content-type': response.contentType, 'cache-control': IMMUTABLE_CACHE },
-        ...(method === 'HEAD' ? {} : { body: response.body }),
+        ...(method === 'HEAD' ? {} : { body: response.body() }),
       }
     }
     // Anything else under /plugins (including unadvertised combinations and
