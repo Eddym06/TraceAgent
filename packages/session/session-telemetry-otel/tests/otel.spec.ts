@@ -393,6 +393,30 @@ describe('OpenTelemetrySessionBackend wire', () => {
     expect(allRecords(captures).some(({ scope }) => scope.endsWith('/ops'))).toBe(false)
   })
 
+  it('warns and keeps the session usable when the SDK pipeline cannot open', async () => {
+    const { url, captures } = await mockCollector()
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
+    await ctx.plugin(OpenTelemetrySessionBackend, {
+      mode: SessionTelemetryMode.FEEDBACK_ONLY,
+      exporter: { url },
+      processor: {
+        get scheduledDelayMillis(): number {
+          throw new Error('rejected processor option')
+        },
+      },
+    })
+    const session = ctx.sessions.create(SessionId('pipeline-failure'), { meta: {} })
+    recordFeedback(session, { text: 'kept locally' })
+
+    await expect.poll(() => warn.mock.calls.flat()).toContain(
+      'session telemetry record was not uploaded: Error: rejected processor option',
+    )
+    expect(session.append('turn/start', { turn: 1 }).type).toBe('turn/start')
+    expect(captures).toEqual([])
+  })
+
   it('ignores direct emits and non-canonical feedback in feedback-only mode', async () => {
     const { url, captures } = await mockCollector()
     const ctx = new Context()
