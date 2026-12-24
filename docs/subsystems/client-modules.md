@@ -118,7 +118,8 @@ The web plugin table service: incremental `ta.client` scan + wire composition + 
 
 ```ts cordis-catalog
 /**
- * Current composed entry graph (stable object between changes).
+ * Current composed entry graph (stable object between changes). The first
+ * read after a change generates it, so a burst of plugin activations costs one generation.
  * @returns the graph served as `window.__TA_BOOT__`.
  */
 graph(): WebBootGraph

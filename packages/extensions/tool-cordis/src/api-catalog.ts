@@ -765,7 +765,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     methods: [
       {
         signature: 'graph(): WebBootGraph',
-        description: 'Current composed entry graph (stable object between changes).',
+        description: 'Current composed entry graph (stable object between changes). The first read after a change generates it, so a burst of plugin activations costs one generation.',
         parameters: [],
         returns: 'the graph served as `window.__TA_BOOT__`.',
       },
