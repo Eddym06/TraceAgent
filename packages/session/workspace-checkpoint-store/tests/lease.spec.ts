@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile, utimes } from 'node:fs/promises'
+import { mkdtemp, mkdir, readdir, readFile, rm, writeFile, utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
@@ -18,11 +18,13 @@ it('holds a root lease, rejects a concurrent owner, and releases by matching non
   const lease = await acquireMutationLease(store, root, { sessionId: 's1', branchId: 'b1' })
   expect(leaseLockPath(store, root)).toContain('.lock')
   lease.assertHealthy()
+  expect((await readdir(join(store, 'locks'))).map(name => name.slice(64)).sort()).toEqual(['.heartbeat', '.lock'])
   await expect(acquireMutationLease(store, root, { sessionId: 's2', branchId: 'b2' }, 0)).rejects.toThrow('busy')
   await expect(acquireMutationLease(store, root, { sessionId: 's2', branchId: 'b2' }, 60)).rejects.toThrow('busy')
   await lease.release()
   const next = await acquireMutationLease(store, root, { sessionId: 's2', branchId: 'b2' })
   await next.release()
+  expect(await readdir(join(store, 'locks'))).toEqual([])
 })
 
 it('probes Windows and Linux process start identities and fails closed on ambiguity', async () => {

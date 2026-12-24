@@ -259,6 +259,9 @@ export async function acquireMutationLease(
       await new Promise(resolveDelay => setTimeout(resolveDelay, RETRY_MS))
     }
   }
+  // The lock is a second link to the same file. Another program holding the temporary
+  // name open leaves one file behind; it must not cost the lease already held.
+  await rm(temporary, { force: true, maxRetries: 3 }).catch(() => undefined)
   let heartbeatError: unknown
   const heartbeat = setInterval(() => {
     void writeOwner(heartbeatPath, record).catch((error: unknown) => { heartbeatError = error })
