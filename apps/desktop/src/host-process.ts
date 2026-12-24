@@ -93,6 +93,7 @@ export class DesktopHostProcess {
    * @param environment - Child environment; runtime and package-manager overrides are removed.
    * @param onFailure - Receives the first fatal child or transport failure, including after readiness.
    * @param allowLinkedProfile - Allow workspace-linked bundles outside the runtime directory (development mode).
+   * @param nodeArguments - Node options placed before the Host entry.
    */
   constructor(
     private readonly node: string,
@@ -102,6 +103,7 @@ export class DesktopHostProcess {
     private readonly environment: NodeJS.ProcessEnv = process.env,
     private readonly onFailure?: (error: Error) => void,
     private readonly allowLinkedProfile = inspectPort !== undefined,
+    private readonly nodeArguments: readonly string[] = [],
   ) {}
 
   /** Start the child once and resolve only after its complete composition is active. */
@@ -110,6 +112,7 @@ export class DesktopHostProcess {
     const entry = join(this.runtimeDir, 'node_modules', '@eddym06', 'traceagent-desktop-host', 'lib', 'index.js')
     const child = spawn(this.node, [
       ...(this.inspectPort === undefined ? [] : [`--inspect=127.0.0.1:${String(this.inspectPort)}`]),
+      ...this.nodeArguments,
       entry,
       this.runtimeDir,
       this.projectDir,

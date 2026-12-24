@@ -13,11 +13,16 @@ import type { DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
  * @param root - Materialized ta resources.
  * @param node - Prepared target Node executable.
  * @param runtime - Verified resource descriptor.
+ * @param launch - Extra Node arguments and environment for the Host process.
  */
-export async function smokeDesktopRuntime(root: string, node: string, runtime: DesktopRuntimeDescriptor): Promise<void> {
+export async function smokeDesktopRuntime(
+  root: string, node: string, runtime: DesktopRuntimeDescriptor,
+  launch: { nodeArguments?: readonly string[]; environment?: NodeJS.ProcessEnv } = {},
+): Promise<void> {
   const home = mkdtempSync(join(tmpdir(), 'ta-desktop-smoke-'))
   const profile = join(home, 'profiles', 'desktop')
-  const host = new DesktopHostProcess(node, root, profile, undefined, { ...process.env, TA_HOME: home })
+  const host = new DesktopHostProcess(node, root, profile, undefined,
+    { ...process.env, ...launch.environment, TA_HOME: home }, undefined, false, launch.nodeArguments)
   try {
     createPluginProfile(profile)
     const pluginName = 'desktop-runtime-smoke-plugin'

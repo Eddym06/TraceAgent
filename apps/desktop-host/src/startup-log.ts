@@ -4,7 +4,7 @@
  * @module
  */
 
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { closeSync, mkdirSync, openSync, writeSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 
 const HEARTBEAT_MS = 1000
@@ -13,7 +13,7 @@ const HEARTBEAT_MS = 1000
 export interface HostStartupLog {
   /** Append one record with the milliseconds since the Host process started. */
   record(stage: string, detail?: Readonly<Record<string, unknown>>): void
-  /** Stop the heartbeat; call once boot has settled. */
+  /** Stop the heartbeat and close the log; call after the last record. */
   stop(): void
 }
 
@@ -27,10 +27,18 @@ export function openHostStartupLog(projectDir: string): HostStartupLog {
   const profiles = dirname(projectDir)
   if (basename(profiles) !== 'profiles') return { record: () => {}, stop: () => {} }
   const directory = join(dirname(profiles), 'desktop')
+  let file: number | undefined
+  try {
+    mkdirSync(directory, { recursive: true })
+    // One descriptor for the whole boot: opening the file per record cost over 100 ms of a launch.
+    file = openSync(join(directory, 'startup.jsonl'), 'a')
+  } catch {
+    // An unwritable directory loses the timing record, not the boot.
+  }
   const record: HostStartupLog['record'] = (stage, detail = {}) => {
+    if (file === undefined) return
     try {
-      mkdirSync(directory, { recursive: true })
-      appendFileSync(join(directory, 'startup.jsonl'), `${JSON.stringify({
+      writeSync(file, `${JSON.stringify({
         at: new Date().toISOString(), source: 'host', ms: Math.round(performance.now()), stage, ...detail,
       })}\n`)
     } catch {
@@ -50,5 +58,12 @@ export function openHostStartupLog(projectDir: string): HostStartupLog {
     previous = now
   }, HEARTBEAT_MS)
   heartbeat.unref()
-  return { record, stop: () => { clearInterval(heartbeat) } }
+  return {
+    record,
+    stop: () => {
+      clearInterval(heartbeat)
+      if (file !== undefined) closeSync(file)
+      file = undefined
+    },
+  }
 }

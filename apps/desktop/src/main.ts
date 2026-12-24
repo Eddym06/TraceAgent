@@ -27,6 +27,7 @@ import { claimDesktopSingleInstance } from './single-instance.ts'
 import { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { desktopErrorState } from './startup-error.ts'
 import { startupFailureDocument } from './startup-document.ts'
+import { readStartupFiles } from './startup-files.ts'
 import { openStartupLog } from './startup-log.ts'
 
 const SCHEME = 'traceagent-app'
@@ -248,6 +249,7 @@ async function main(): Promise<void> {
   const manager = new DesktopProjectManager(paths, resources)
   const recordStartup = openStartupLog(paths.root)
   recordStartup('app-ready')
+  void startupFiles.then(() => { recordStartup('runtime-files-read') })
   profileRecoveryAvailable = () => development === undefined && manager.canRecoverProfile()
   let pageError: Extract<DesktopBackendState, { phase: 'error' }> | undefined
   let quitting = false
@@ -368,8 +370,9 @@ async function main(): Promise<void> {
   const reconcileBackend = (): Promise<void> => {
     startup ??= (async () => {
       pageError = undefined
-      await navigateMain(startupUrl)
-      recordStartup('startup-page')
+      // The Host starts while the page loads; a page failure is reported once the Host settles.
+      const page = navigateMain(startupUrl).then(() => { recordStartup('startup-page') })
+      page.catch(() => undefined)
       await backend.start(async () => {
         if (development === undefined) {
           await manager.applyRelease()
@@ -377,6 +380,7 @@ async function main(): Promise<void> {
         recordStartup('release-applied')
       })
       recordStartup('backend-ready')
+      await page
       if (backend.host !== undefined) await navigateMain(applicationUrl)
       recordStartup('application-page')
     })().catch(async (error: unknown) => {
@@ -859,6 +863,9 @@ async function main(): Promise<void> {
 }
 
 const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimaryWindow() })
+
+// Electron initializes while these reads run, so the Host finds its files already opened.
+const startupFiles = ownsDesktopInstance ? readStartupFiles(runtimeResources().traceagent) : Promise.resolve(0)
 
 if (ownsDesktopInstance) void app.whenReady().then(main).catch(async (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)

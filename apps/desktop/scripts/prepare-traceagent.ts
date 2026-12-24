@@ -27,6 +27,7 @@ import {
 import { resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 import { desktopRuntimeFileExclusion } from './runtime-file-policy.ts'
 import { bundleRuntimeLibraries } from './bundle-runtime-libraries.ts'
+import { writeStartupFiles } from './startup-files.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const BUILD_PATHS = resolveDesktopTargetBuildPaths()
@@ -138,7 +139,9 @@ async function main(): Promise<void> {
     if (process.platform === 'darwin') {
       await signMacOSRuntime(TRACEAGENT_OUTPUT_ROOT, resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env))
     }
-    writeDesktopRuntime(TRACEAGENT_OUTPUT_ROOT, release, packageSet.packages.map(entry => entry.name), target)
+    const seal = () => writeDesktopRuntime(TRACEAGENT_OUTPUT_ROOT, release, packageSet.packages.map(entry => entry.name), target)
+    await writeStartupFiles(TRACEAGENT_OUTPUT_ROOT, NODE, seal())
+    seal()
     const descriptor = await verifyDesktopRuntime(TRACEAGENT_OUTPUT_ROOT, release.version, target)
     await new Promise<void>((accept, reject) => {
       execFile(NODE, [join(APP_ROOT, 'tests/fixtures/runtime-payload-smoke.mjs'), TRACEAGENT_OUTPUT_ROOT],

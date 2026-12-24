@@ -335,11 +335,13 @@ export async function runDesktopHost(
     })
     hostCtx.provide(TA_LAUNCH_ENVIRONMENT_KEY, environment)
     provideCmdline(hostCtx, { args: [], exit: () => {} })
+  }).then((booted) => {
+    startup.record('boot-done')
+    return booted
   }).finally(() => {
     booting = false
     startup.stop()
   })
-  startup.record('boot-done')
   current = ctx
   const connection = ctx.get('connection')
   const clientModules = ctx.get('clientModules')
