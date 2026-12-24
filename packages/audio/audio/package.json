@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-audio",
   "description": "Abstract audio analysis capability seam (ctx.audio) for the TraceAgent — analysis and transcription provider registries, registration-order-independent selection, request/result vocabulary, and the AudioError taxonomy",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-audio",
   "description": "Model-facing audio tools over ctx.audio: audio_inspect, audio_events, audio_transcribe, and audio_browser_listen, which records a bounded clip of what the agent browser's page plays",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

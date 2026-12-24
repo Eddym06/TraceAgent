@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-host-remote-access",
   "description": "Remote service that pairs a phone with this installation: per-device tokens, the device roster, and revocation",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },
