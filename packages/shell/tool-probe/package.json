@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-probe",
   "description": "Model-facing probe tool: a Node, TypeScript, or Python process per session that keeps its state between calls, under the shell's access mode, and one-off builds of C, C++, Go, Rust, and Java snippets",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-client-ui-envylock",
   "description": "Web EnvyLock form above the composer, and the Settings section that lists stored values",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

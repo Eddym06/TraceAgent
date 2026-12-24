@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-root",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "type": "module",

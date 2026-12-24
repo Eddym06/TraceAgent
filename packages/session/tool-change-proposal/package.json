@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-change-proposal",
   "description": "Model-facing preview_change tool: shows the user a visual change in their own app, Before and After, instead of making it",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

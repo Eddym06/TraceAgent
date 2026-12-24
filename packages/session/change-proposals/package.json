@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-change-proposals",
   "description": "Visual change proposals: runs a project with and without an agent's edits in copies, captures both, and applies exactly what was compared",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

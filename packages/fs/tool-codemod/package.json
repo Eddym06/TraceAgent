@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-codemod",
   "description": "Model-facing codemod tool: a sequence of ast-grep and regular-expression rewrites over a set of files, shown as a preview first and applied all or nothing",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

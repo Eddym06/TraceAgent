@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-host-external-agents",
   "description": "Delegation to external coding agents (Claude Code, Codex, OpenCode, Cursor, Goose, Antigravity), chosen from settings",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-audio-local",
   "description": "Local audio provider for ctx.audio — WAV decoding and signal analysis in TypeScript (levels, silence, clipping, spectrum, event segments), ffmpeg decoding for compressed formats, and optional whisper.cpp transcription",
-  "version": "0.1.10",
+  "version": "0.2.0",
   "publishConfig": {
     "access": "public"
   },
