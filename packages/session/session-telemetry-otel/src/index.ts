@@ -7,7 +7,8 @@
  * batching, retry, queueing, and loss policy use the SDK's documented behavior, configured
  * verbatim through the `exporter`/`processor` passthroughs. This package owns
  * capture mode and an outer shutdown deadline: the SDK's export timeout does
- * not bound its preceding `forceFlush()` wait.
+ * not bound its preceding `forceFlush()` wait. The SDK modules load with the
+ * first authorized record.
  *
  * @module @eddym06/traceagent-session-telemetry-otel
  */
@@ -23,20 +24,12 @@ import {
   SessionTelemetryCoordinator,
   type SessionTelemetrySink,
   type SessionTelemetryRecord,
-  type SessionTelemetrySeverity,
   type SessionTelemetrySharingStatus,
 } from '@eddym06/traceagent-session-telemetry'
 import { APP_IDENTITY } from '@eddym06/traceagent-llm'
 import { getOrCreateAnonymousUserId } from '@eddym06/traceagent-anonymous-user-id'
-import {
-  BatchLogRecordProcessor,
-  LoggerProvider,
-  type BatchLogRecordProcessorOptions,
-} from '@opentelemetry/sdk-logs'
-import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-http'
+import type { BatchLogRecordProcessorOptions } from '@opentelemetry/sdk-logs'
 import type { OTLPExporterNodeConfigBase } from '@opentelemetry/otlp-exporter-base'
-import { SeverityNumber, type AnyValue } from '@opentelemetry/api-logs'
-import { resourceFromAttributes } from '@opentelemetry/resources'
 
 // The package's own manifest is the single source of the instrumentation-scope
 // version (same pattern as ta-llm's attribution identity).
@@ -140,24 +133,18 @@ export const DEFAULT_SHUTDOWN_TIMEOUT_MILLIS = 3_000
 // protocol limit, not a deployment default.
 const MAX_TIMER_DELAY_MILLIS = 2_147_483_647
 
-/** Severity mapping from the Service Definition's three-level vocabulary to OTel severity numbers. */
-const SEVERITY: Record<SessionTelemetrySeverity, { severityNumber: SeverityNumber; severityText: string }> = {
-  info: { severityNumber: SeverityNumber.INFO, severityText: 'INFO' },
-  warn: { severityNumber: SeverityNumber.WARN, severityText: 'WARN' },
-  error: { severityNumber: SeverityNumber.ERROR, severityText: 'ERROR' },
-}
-
 /**
  * The backend plugin — the only entry a deployment loads. It always registers
- * the `sessionTelemetry` service (duplicate load throws). `FEEDBACK_ONLY` wires the SDK
- * pipeline and on-demand {@link SessionTelemetryCoordinator}; `DISABLED` constructs no
+ * the `sessionTelemetry` service (duplicate load throws). `FEEDBACK_ONLY` wires an
+ * on-demand {@link SessionTelemetryCoordinator} whose first record loads the SDK pipeline; `DISABLED` constructs no
  * SDK state and listens only to warn when recorded feedback stays local.
  */
 export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
   static inject = ['sessions']
   static Config = Config
 
-  private readonly provider: LoggerProvider | undefined
+  /** The SDK pipeline, absent until the first authorized record. */
+  private pipeline: Promise<SessionTelemetrySink> | undefined
   private readonly shutdownTimeoutMillis: number
   override readonly sharing: SessionTelemetrySharingStatus
 
@@ -166,7 +153,6 @@ export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
     super(ctx)
     this.sharing = sharingStatusFor(mode)
     if (mode === SessionTelemetryMode.DISABLED) {
-      this.provider = undefined
       this.shutdownTimeoutMillis = DEFAULT_SHUTDOWN_TIMEOUT_MILLIS
       ctx.on('session/event', (session, event) => {
         if (isFeedback(session, event)) ctx.logger.warn(DISABLED_FEEDBACK_WARNING)
@@ -201,42 +187,25 @@ export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
       throw new Error(`session-telemetry-otel: shutdownTimeoutMillis must be a positive finite number no greater than ${MAX_TIMER_DELAY_MILLIS}, got ${String(shutdownTimeoutMillis)}`)
     }
     this.shutdownTimeoutMillis = shutdownTimeoutMillis
-    this.provider = new LoggerProvider({
-      resource: resourceFromAttributes({
+    const openPipeline = async (): Promise<SessionTelemetrySink> => {
+      const { createPipeline } = await import('./pipeline.ts')
+      return createPipeline(config, { name: '@eddym06/traceagent-session-telemetry-otel', version }, {
         'service.name': APP_IDENTITY.product,
         'service.version': APP_IDENTITY.version,
         // OTel semconv's standard user attribute, carried once per export
         // batch on the Resource rather than per record: the collector
         // aggregates by Resource, and the id is process-stable anyway.
         'user.id': getOrCreateAnonymousUserId(),
-      }),
-      processors: [
-        new BatchLogRecordProcessor({
-          ...config.processor,
-          // The complete validated exporter object, verbatim: every SDK
-          // option (`timeoutMillis`, `compression`, `keepAlive`, …) reaches
-          // the exporter — rebuilding selected fields here would silently
-          // ignore the rest. App identity travels in the Resource
-          // (service.name/version); the transport-level user-agent is the
-          // SDK's own, per the axiom.
-          exporter: new OTLPLogExporter(config.exporter),
-        }),
-      ],
-    })
-    const ledger = this.provider.getLogger('@eddym06/traceagent-session-telemetry-otel', version)
-    const enqueue: SessionTelemetrySink['emit'] = (record) => {
-      ledger.emit({
-        timestamp: record.time,
-        observedTimestamp: record.time,
-        ...SEVERITY[record.severity],
-        // JSON-serializable by the seam's contract (validated at Session.append),
-        // which is exactly the AnyValue subset.
-        body: record.body as AnyValue,
-        attributes: record.attributes,
       })
     }
     const backend: SessionTelemetrySink = {
-      emit: enqueue,
+      // Reactions on one promise run in registration order, so records keep theirs.
+      emit: (record) => {
+        this.pipeline ??= openPipeline()
+        this.pipeline.then((pipeline) => { pipeline.emit(record) }).catch((error: unknown) => {
+          ctx.logger.warn(`session telemetry record was not uploaded: ${String(error)}`)
+        })
+      },
       shutdown: () => this.shutdown(),
     }
     const coordinator = new SessionTelemetryCoordinator(ctx, backend, {
@@ -288,12 +257,12 @@ export class OpenTelemetrySessionBackend extends SessionTelemetryBackend {
    * shutdown awaits `exporter.forceFlush()` first, which can remain pending
    * when the transport never obtains a socket. The provider promise remains
    * observed after the deadline so a later rejection cannot become unhandled.
-   * `DISABLED` has no provider and resolves immediately.
+   * Without any authorized record there is no pipeline and it resolves immediately.
    * @returns resolves when the SDK pipeline quiesces or is disabled, or rejects at the configured deadline.
    */
   async shutdown(): Promise<void> {
-    if (this.provider === undefined) return
-    const providerShutdown = this.provider.shutdown()
+    if (this.pipeline === undefined) return
+    const providerShutdown = this.pipeline.then(pipeline => pipeline.shutdown())
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {

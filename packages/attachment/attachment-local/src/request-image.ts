@@ -3,7 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import sharp, { type Sharp } from 'sharp'
+import type { Sharp } from 'sharp'
 import { AttachmentError, ImageVariantId, requestImageDimensions } from '@eddym06/traceagent-attachment'
 import type {
   ImageMediaType,
@@ -19,7 +19,7 @@ import {
   encodingLadder,
   isExhaustedEncoding,
 } from './encoding.ts'
-import { detectImage, encodedAlphaIsCompatible, probeImage } from './image.ts'
+import { detectImage, encodedAlphaIsCompatible, openImage, probeImage } from './image.ts'
 
 /** Transform version included in every cache and upload-index identity. */
 export const REQUEST_IMAGE_TRANSFORM_VERSION = 'request-image-v5'
@@ -80,13 +80,10 @@ export function requestImageVariantId(
   return ImageVariantId(`sha256:${digest(descriptor(attachment, policy))}`)
 }
 
-function pipeline(attachment: StoredImageAttachment, width: number, height: number): Sharp {
-  return sourcePipeline(attachment)
+function pipeline(image: Sharp, width: number, height: number): Sharp {
+  return image
+    .toColourspace('srgb')
     .resize({ width, height, fit: 'inside', withoutEnlargement: true })
-}
-
-function sourcePipeline(attachment: StoredImageAttachment): Sharp {
-  return sharp(attachment.data, { failOn: 'error', limitInputPixels: false }).toColourspace('srgb')
 }
 
 async function createRequestImage(
@@ -106,7 +103,7 @@ async function createRequestImage(
     }
   }
   const encodedVersion = await encodeFirstWithinLimit(
-    encodingLadder(pipeline(attachment, dimensions.width, dimensions.height), hasAlpha),
+    encodingLadder(pipeline(await openImage(attachment.data), dimensions.width, dimensions.height), hasAlpha),
     policy.maxBytes,
   )
   return isExhaustedEncoding(encodedVersion) ? encodedVersion.smallest : encodedVersion

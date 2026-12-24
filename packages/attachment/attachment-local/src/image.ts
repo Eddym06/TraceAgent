@@ -1,6 +1,6 @@
 /** Raster inspection: full decode at admission, header-only probe on verified reads. */
 
-import sharp, { type Sharp } from 'sharp'
+import type { Sharp } from 'sharp'
 import { AttachmentError } from '@eddym06/traceagent-attachment'
 import type { ImageMediaType } from '@eddym06/traceagent-attachment'
 
@@ -59,6 +59,17 @@ function carriesRetainedMetadata(metadata: Awaited<ReturnType<Sharp['metadata']>
     || metadata.orientation !== undefined
 }
 
+/**
+ * Open encoded bytes as an image pipeline that rejects malformed input. The codec
+ * library loads with the first image, not at plugin activation.
+ * @param data - complete encoded image bytes.
+ * @returns a pipeline over the bytes.
+ */
+export async function openImage(data: Uint8Array): Promise<Sharp> {
+  const { default: sharp } = await import('sharp')
+  return sharp(data, { failOn: 'error', limitInputPixels: false })
+}
+
 async function imageMetadata(image: Sharp): Promise<DetectedImage> {
   const metadata = await image.metadata()
   const mediaType = MEDIA_TYPES[metadata.format as string]
@@ -90,7 +101,7 @@ async function imageMetadata(image: Sharp): Promise<DetectedImage> {
  */
 export async function probeImage(data: Uint8Array): Promise<DetectedImage> {
   try {
-    return await imageMetadata(sharp(data, { failOn: 'error', limitInputPixels: false }))
+    return await imageMetadata(await openImage(data))
   } catch (error) {
     if (error instanceof AttachmentError) throw error
     throw new AttachmentError('Unsupported or malformed image data.', 'INVALID_IMAGE', { cause: error })
@@ -113,7 +124,7 @@ export interface DecodedImageLimits {
  */
 export async function detectImage(data: Uint8Array, limits?: DecodedImageLimits): Promise<DetectedImage> {
   try {
-    const image = sharp(data, { failOn: 'error', limitInputPixels: false })
+    const image = await openImage(data)
     const detected = await imageMetadata(image)
     if (limits?.maxPixels !== undefined && detected.width * detected.height > limits.maxPixels) {
       throw new AttachmentError('Image exceeds the configured decoded-pixel limit.', 'IMAGE_TOO_MANY_PIXELS')

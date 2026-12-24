@@ -7,7 +7,6 @@
 
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { chromium } from 'playwright-core'
 import type { Browser, BrowserContext, CDPSession, Dialog, ElementHandle, Frame, JSHandle, Page } from 'playwright-core'
 import { AGENT_SCRIPT } from './page/agent-script.ts'
 import { RECORD_BINDING, TabLog, recorderInitScript } from './recorder.ts'
@@ -123,6 +122,7 @@ async function firstThatLaunches<T>(
 }
 
 async function launchBrowser(config: BrowserConfig, started: (via: BrowserEngine['via']) => void): Promise<Browser> {
+  const { chromium } = await import('playwright-core')
   const headless = config.headless !== false
   const options = { headless, args: LAUNCH_ARGS, ignoreDefaultArgs: IGNORED_DEFAULT_ARGS }
   return await firstThatLaunches(config, async attempt => await chromium.launch({ ...options, ...attempt }), started)
@@ -1013,6 +1013,7 @@ export class BrowserManager {
     const holder = [...this.sessions.keys()].find(id => id !== sessionId)
     if (holder !== undefined) throw new Error(`The persistent browser profile is in use by session "${holder}". Ask that session to call browser_close, or turn off "Keep browser logins" in Settings.`)
     mkdirSync(profileDir, { recursive: true })
+    const { chromium } = await import('playwright-core')
     const headless = this.config.headless !== false
     const context = await firstThatLaunches(this.config, async attempt => await chromium.launchPersistentContext(profileDir, {
       headless,
