@@ -26,6 +26,7 @@ import {
 } from './macos-runtime.ts'
 import { resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 import { desktopRuntimeFileExclusion } from './runtime-file-policy.ts'
+import { bundleRuntimeLibraries } from './bundle-runtime-libraries.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
 const BUILD_PATHS = resolveDesktopTargetBuildPaths()
@@ -124,6 +125,7 @@ async function main(): Promise<void> {
       recursive: true, dereference: true,
       filter: source => desktopRuntimeFileExclusion(relative(modules, source), target) === undefined,
     })
+    await bundleRuntimeLibraries(join(TRACEAGENT_OUTPUT_ROOT, 'node_modules'))
     writeFileSync(join(TRACEAGENT_OUTPUT_ROOT, 'package.json'), `${JSON.stringify({
       name: '@eddym06/traceagent-desktop-runtime', private: true, version: release.version, type: 'module',
       dependencies: Object.fromEntries(packageSet.packages.map(entry => [entry.name, entry.version])),

@@ -27,6 +27,7 @@ import { claimDesktopSingleInstance } from './single-instance.ts'
 import { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { desktopErrorState } from './startup-error.ts'
 import { startupFailureDocument } from './startup-document.ts'
+import { openStartupLog } from './startup-log.ts'
 
 const SCHEME = 'traceagent-app'
 let focusPrimaryWindow = (): void => {}
@@ -245,6 +246,8 @@ async function main(): Promise<void> {
   const development = app.isPackaged ? undefined : join(app.getAppPath(), '.desktop-build', 'development', 'project')
   const activeProject = development ?? paths.profile
   const manager = new DesktopProjectManager(paths, resources)
+  const recordStartup = openStartupLog(paths.root)
+  recordStartup('app-ready')
   profileRecoveryAvailable = () => development === undefined && manager.canRecoverProfile()
   let pageError: Extract<DesktopBackendState, { phase: 'error' }> | undefined
   let quitting = false
@@ -366,13 +369,18 @@ async function main(): Promise<void> {
     startup ??= (async () => {
       pageError = undefined
       await navigateMain(startupUrl)
+      recordStartup('startup-page')
       await backend.start(async () => {
         if (development === undefined) {
           await manager.applyRelease()
         }
+        recordStartup('release-applied')
       })
+      recordStartup('backend-ready')
       if (backend.host !== undefined) await navigateMain(applicationUrl)
+      recordStartup('application-page')
     })().catch(async (error: unknown) => {
+      recordStartup('startup-failed')
       await showStartupError(error)
       throw error
     }).finally(() => { startup = undefined })

@@ -40,6 +40,7 @@ import {
   type DesktopHostRequestFrame,
 } from './wire.ts'
 import { forwardBrowserViewer, isBrowserViewerPath } from './browser-routes.ts'
+import { openHostStartupLog } from './startup-log.ts'
 
 export { DESKTOP_HOST_PROTOCOL_VERSION } from './wire.ts'
 
@@ -313,19 +314,32 @@ export async function runDesktopHost(
   mkdirSync(absoluteProject, { recursive: true })
   const rootConfig = join(absoluteProject, ROOT_CONFIG_FILENAME)
   writeFileSync(rootConfig, ROOT_CONFIG)
+  const startup = openHostStartupLog(absoluteProject)
+  startup.record('host-start')
   const environment = loadLayeredEnv('ta desktop')
   let current: Context | undefined
   const viewerToken = randomBytes(32).toString('base64url')
-  const ctx = await boot('ta desktop', rootConfig, structuredClone(desktopPatches(
+  const patches = structuredClone(desktopPatches(
     resolve(runtimeDir),
     absoluteProject,
     options.allowLinkedPackages === true,
     viewerToken,
-  )), (hostCtx) => {
+  ))
+  startup.record('patches-composed')
+  let booting = true
+  const ctx = await boot('ta desktop', rootConfig, patches, (hostCtx) => {
     current = hostCtx
+    hostCtx.on('internal/status', (fiber) => {
+      const plugin = fiber.entry?.options.name
+      if (booting && plugin !== undefined) startup.record('plugin', { plugin, state: fiber.state })
+    })
     hostCtx.provide(TA_LAUNCH_ENVIRONMENT_KEY, environment)
     provideCmdline(hostCtx, { args: [], exit: () => {} })
+  }).finally(() => {
+    booting = false
+    startup.stop()
   })
+  startup.record('boot-done')
   current = ctx
   const connection = ctx.get('connection')
   const clientModules = ctx.get('clientModules')
