@@ -410,7 +410,7 @@ describe('OpenTelemetrySessionBackend wire', () => {
     const session = ctx.sessions.create(SessionId('pipeline-failure'), { meta: {} })
     recordFeedback(session, { text: 'kept locally' })
 
-    await expect.poll(() => warn.mock.calls.flat()).toContain(
+    await expect.poll((): unknown[] => warn.mock.calls.flat()).toContain(
       'session telemetry record was not uploaded: Error: rejected processor option',
     )
     expect(session.append('turn/start', { turn: 1 }).type).toBe('turn/start')
