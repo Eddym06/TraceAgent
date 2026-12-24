@@ -23,12 +23,10 @@ export interface ReleaseNotesPayload {
   media?: ReleaseNotesMedia | null
 }
 
-/** Default vertical showcase film shipped for the current TraceAgent release. */
+/** Default vertical visual showcase shipped for the Update Island. */
 const DEFAULT_RELEASE_MEDIA: ReleaseNotesMedia = {
-  type: 'video',
-  src: '/release-media/traceagent-v1.10.0-glass.webm',
-  fallbackSrc: '/release-media/traceagent-v1.10.0-glass.mp4',
-  poster: '/release-media/traceagent-v1.10.0-glass-poster.jpg',
+  type: 'image',
+  src: '/release-media/traceagent-update-visual.jpg',
 }
 
 /** Custom browser event name to open {@link UpdateIsland} on demand. */

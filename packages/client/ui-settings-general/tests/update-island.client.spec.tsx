@@ -23,8 +23,20 @@ function serveNotes(media?: object | null): void {
 }
 
 describe('UpdateIsland media showcase', () => {
-  it('renders the default Cristal vertical video with mute and play controls', async () => {
+  it('renders the default visual-only Cristal image', async () => {
     serveNotes()
+    render(<UpdateIsland t={t} />)
+    const img = await screen.findByAltText(en['updater.island.mediaAlt'])
+    expect(img.getAttribute('src')).toBe('/release-media/traceagent-update-visual.jpg')
+  })
+
+  it('renders a video payload with mute and play controls', async () => {
+    serveNotes({
+      type: 'video',
+      src: '/release-media/traceagent-v1.10.0-glass.webm',
+      fallbackSrc: '/release-media/traceagent-v1.10.0-glass.mp4',
+      poster: '/release-media/traceagent-v1.10.0-glass-poster.jpg',
+    })
     render(<UpdateIsland t={t} />)
     const media = await screen.findByTestId('update-island-media')
     const sources = Array.from(media.querySelectorAll('source')).map(el => el.getAttribute('src'))
