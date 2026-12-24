@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, toNamespacedPath } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { startupFileList } from '../scripts/startup-files.ts'
 import { readStartupFiles, STARTUP_FILES } from '../src/startup-files.ts'
@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 function runtime(files: Record<string, string>): string {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'desktop-startup-files-')))
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'desktop-startup-files-')))
   roots.push(root)
   for (const [name, body] of Object.entries(files)) {
     mkdirSync(dirname(join(root, name)), { recursive: true })
@@ -37,7 +37,7 @@ describe('desktop startup files', () => {
     const outside = runtime({ 'settings.yaml': '' })
     expect(startupFileList(root, [
       join(root, 'node_modules/lib/build/index.js'),
-      join(root, 'node_modules/native/addon.node'),
+      toNamespacedPath(join(root, 'node_modules/native/addon.node')),
       join(root, 'node_modules/missing.js'),
       join(outside, 'settings.yaml'),
     ])).toEqual([

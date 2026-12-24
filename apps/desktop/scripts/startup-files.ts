@@ -19,12 +19,13 @@ const FRONTEND = 'node_modules/@eddym06/traceagent-web-frontend/dist'
  * @returns Sorted slash-separated paths relative to the runtime.
  */
 export function startupFileList(root: string, opened: readonly string[]): string[] {
-  const base = realpathSync(root)
+  const base = realpathSync.native(root)
   const files = new Set<string>()
   const add = (path: string): void => { files.add(relative(base, path).split(sep).join('/')) }
   for (const candidate of opened) {
     if (!existsSync(candidate)) continue
-    const path = realpathSync(candidate)
+    // Native addons are opened through `\\?\` paths, which only the native resolver accepts.
+    const path = realpathSync.native(candidate)
     if (!path.startsWith(base + sep)) continue
     add(path)
     for (let directory = dirname(path); directory.startsWith(base); directory = dirname(directory)) {
