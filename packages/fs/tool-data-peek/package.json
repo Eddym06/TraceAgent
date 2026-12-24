@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-data-peek",
   "description": "Model-facing data_peek tool: the structure of a big JSON, JSON Lines, YAML, CSV, or SQLite file (keys and types, row counts, sample rows) without loading it into the context",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

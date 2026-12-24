@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-ci-doctor",
   "description": "Model-facing ci_doctor tool: the failed GitHub Actions jobs of a branch, cleaned to their errors with test, file, and line, each compared with the default branch as new, already there, or likely flaky",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

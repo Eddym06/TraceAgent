@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-spill",
   "description": "Abstract spill storage seam (ctx.spillStore) for the TraceAgent — save oversized tool text and return a retrieval locator",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

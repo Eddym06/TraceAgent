@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-home-paths",
   "description": "Shared filesystem path helpers for the TraceAgent",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

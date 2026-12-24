@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-sdk-jsonrpc-server",
   "description": "Stdio JSON-RPC server plugin for out-of-process TraceAgent SDK clients",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

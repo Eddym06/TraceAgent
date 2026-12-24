@@ -23,6 +23,8 @@ import { DESKTOP_CANCEL_PATH, DESKTOP_RPC_ID_HEADER, DESKTOP_THEME_PATH } from '
 import { DesktopBackendController, type DesktopBackendState } from './backend-controller.ts'
 import { DESKTOP_IPC, type DesktopUpdateState } from './ipc.ts'
 import { formatDesktopMessage, resolveDesktopLocale } from './locale.ts'
+import { installerRunning, pendingInstallerPath, waitForInstaller } from './pending-installer.ts'
+import { releaseNotesFor } from './release-notes.ts'
 import { claimDesktopSingleInstance } from './single-instance.ts'
 import { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { desktopErrorState } from './startup-error.ts'
@@ -481,6 +483,12 @@ async function main(): Promise<void> {
     return cachedRemoteManifest
   }
 
+  const offeredRelease = (remote: typeof cachedRemoteManifest) => {
+    const version = updateState.version ?? app.getVersion()
+    const notes = releaseNotesFor(version, remote)
+    return { version, updateFile: notes.file, updateVersion: notes.version, updateMarkdown: notes.markdown }
+  }
+
   const updateOffered = (): boolean => updateState.phase === 'installing' || updateState.phase === 'ready'
     || (updateState.phase === 'available' && !updates.downloading)
 
@@ -506,12 +514,7 @@ async function main(): Promise<void> {
           currentVersion: app.getVersion(),
           progress: updateState.progress ?? null,
           remote: available
-            ? {
-              version: updateState.version ?? remote?.version ?? app.getVersion(),
-              updateFile: remote?.updateFile ?? `UPDATEv${updateState.version ?? 'latest'}.md`,
-              updateVersion: remote?.updateVersion ?? updateState.version ?? '',
-              updateMarkdown: remote?.updateMarkdown ?? '',
-            }
+            ? offeredRelease(remote)
             : null,
         },
       })
@@ -538,12 +541,7 @@ async function main(): Promise<void> {
             currentVersion: app.getVersion(),
             progress: updateState.progress ?? null,
             remote: available
-              ? {
-                version: updateState.version ?? remote?.version ?? app.getVersion(),
-                updateFile: remote?.updateFile ?? `UPDATEv${updateState.version ?? 'latest'}.md`,
-                updateVersion: remote?.updateVersion ?? updateState.version ?? '',
-                updateMarkdown: remote?.updateMarkdown ?? '',
-              }
+              ? offeredRelease(remote)
               : null,
           },
         })
@@ -557,10 +555,11 @@ async function main(): Promise<void> {
             apply: { updated: false, reason: 'no-update-available' },
           }, 409)
         }
-        const remote = cachedRemoteManifest ?? await fetchRemoteManifest()
-        const version = remote?.updateVersion || updateState.version || app.getVersion()
-        const file = remote?.updateFile || `UPDATEv${version}.md`
-        writeUpdaterNotes(file, version, remote?.updateMarkdown ?? `# Novedades de TraceAgent ${version}\n`)
+        const version = updateState.version ?? app.getVersion()
+        // A manifest cached before the portal published this release's notes is read again.
+        const remote = cachedRemoteManifest?.updateVersion === version ? cachedRemoteManifest : await fetchRemoteManifest()
+        const notes = releaseNotesFor(version, remote)
+        writeUpdaterNotes(notes.file, notes.version, notes.markdown)
         // The window leaves the application for the installing page, which shows the download.
         installing = true
         // Once loaded, the page is told where the download stands.
@@ -848,14 +847,32 @@ async function main(): Promise<void> {
     // A downloaded release installs as the application quits: leave its notes for the next start.
     const pending = updates.readyVersion
     if (pending !== undefined) {
-      const version = cachedRemoteManifest?.updateVersion || pending
-      writeUpdaterNotes(cachedRemoteManifest?.updateFile || `UPDATEv${version}.md`, version,
-        cachedRemoteManifest?.updateMarkdown ?? `# Novedades de TraceAgent ${version}\n`)
+      const notes = releaseNotesFor(pending, cachedRemoteManifest)
+      writeUpdaterNotes(notes.file, notes.version, notes.markdown)
     }
     void backend.close().catch((error: unknown) => { console.error(error) }).finally(() => { app.quit() })
   })
 
   mainWindow = createMainWindow()
+  // A silent update takes a minute or more without a window. Opened meanwhile, the application
+  // would start from half-replaced files, so it waits and starts again from the new ones.
+  // The installer passes `--updated` when it opens the finished application itself.
+  const installer = process.platform === 'win32' && app.isPackaged && !process.argv.includes('--updated')
+    ? await pendingInstallerPath(process.resourcesPath, process.env.LOCALAPPDATA)
+    : undefined
+  if (installer !== undefined && await waitForInstaller({
+    running: () => installerRunning(installer),
+    onWait: () => {
+      recordStartup('installer-running')
+      void navigateMain(installingUrl).catch((error: unknown) => { console.error(error) })
+    },
+    intervalMs: 1_000,
+    timeoutMs: 10 * 60_000,
+  })) {
+    app.relaunch()
+    app.quit()
+    return
+  }
   intro = showIntro(mainWindow, introUrl, windowBackgroundColor())
   await reconcileBackend().catch(() => undefined)
   // Window lifecycle callbacks run while backend startup is pending.

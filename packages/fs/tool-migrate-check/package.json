@@ -1,7 +1,7 @@
 {
   "name": "@eddym06/traceagent-tool-migrate-check",
   "description": "Model-facing migrate_check tool: a dependency's changelog between two versions, read from its installed copy, with the places in the code that use the names its breaking notes mention",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publishConfig": {
     "access": "public"
   },

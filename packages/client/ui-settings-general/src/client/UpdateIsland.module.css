@@ -21,6 +21,8 @@
   max-height: min(760px, 86vh);
   display: grid;
   grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+  /* The row never outgrows the card: the notes scroll and the picture fills its column. */
+  grid-template-rows: minmax(0, 1fr);
   border-radius: var(--ta-modal-radius);
   border: 0.5px solid var(--ta-line-3);
   background: var(--ta-surface-1);
@@ -118,6 +120,7 @@
   .island {
     width: min(560px, 100%);
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     max-height: 90vh;
     overflow-y: auto;
   }
