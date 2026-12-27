@@ -233,6 +233,15 @@ describe('AppFrame', () => {
     expect(frame.querySelector('[data-side="sidebar"]')).toBeNull()
   })
 
+  it('marks a sidebar width that a reload would not bring back', () => {
+    const { frame, instance } = mountFrame()
+    expect(frame.hasAttribute('data-sidebar-changed')).toBe(false)
+    act(() => { instance.actions.toggleSidebar() })
+    expect(frame.hasAttribute('data-sidebar-changed')).toBe(true)
+    act(() => { instance.actions.toggleSidebar() })
+    expect(frame.hasAttribute('data-sidebar-changed')).toBe(false)
+  })
+
   it('switches only the keyed main outlet when the active panel changes', () => {
     selectedSessionTitle = 'Session title'
     const { instance, frame, slotCalls, getByTestId } = mountFrame()
