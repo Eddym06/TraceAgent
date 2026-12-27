@@ -15,6 +15,8 @@
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import type { Agent } from '@eddym06/traceagent-agent'
+import { createUserMessage } from '@eddym06/traceagent-llm'
+import type { UserMessage } from '@eddym06/traceagent-llm'
 import type { Session, SessionEvent } from '@eddym06/traceagent-session'
 import type {} from '@eddym06/traceagent-settings'
 import { deadline, timeoutOf } from '@eddym06/traceagent-timeout'
@@ -126,6 +128,8 @@ interface ActiveTurnTracker {
   warnTimer: ReturnType<typeof setTimeout> | undefined
   reachTimer: ReturnType<typeof setTimeout> | undefined
   agent: Agent | undefined
+  /** Whether a delegated child was told that a limit is close. */
+  told: boolean
 }
 
 interface SessionLimitState {
@@ -218,6 +222,18 @@ function formatLimitReason(metric: TurnLimitMetric, current: number, limit: numb
     case 'steps': return `turn limit reached: ${current}/${limit} steps`
     case 'usd': return `turn limit reached: $${current.toFixed(4)}/$${limit.toFixed(2)} USD`
   }
+}
+
+/** Tell a delegated child to report before a limit stops its turn. */
+function limitNotice(): UserMessage {
+  return createUserMessage({
+    content: [{
+      type: 'text',
+      text: 'You are close to the limit of this turn and will be stopped when you reach it. Finish what you are doing, '
+        + 'then report now: what is done, what is left, and anything you could not check.',
+    }],
+    source: { kind: 'plugin', plugin: 'timeout-policy' },
+  })
 }
 
 function clearTrackerTimers(active: ActiveTurnTracker, liveTrackers: Set<ActiveTurnTracker>): void {
@@ -395,7 +411,7 @@ export function apply(ctx: Context, config: Config): void {
       if (state.active !== undefined) clearTrackerTimers(state.active, liveTrackers)
       state.active = {
         turn: event.data.turn, startedAt: Date.now(), costUsd: 0, warned: new Set(), reached: new Set(),
-        warnTimer: undefined, reachTimer: undefined, agent: undefined,
+        warnTimer: undefined, reachTimer: undefined, agent: undefined, told: false,
       }
       return
     }
@@ -420,6 +436,14 @@ export function apply(ctx: Context, config: Config): void {
       if (stoppedReason !== undefined) {
         agent.cancel({ kind: 'hook', reason: stoppedReason }, { keepInbox: true })
         return Promise.resolve({ kind: 'reject' })
+      }
+      // The notice enters with the step instead of waiting in the inbox: a pending
+      // message would keep a finished child from settling with its parent.
+      if (active.warned.size > 0 && !active.told && agent.session.header.origin === 'subagent') {
+        active.told = true
+        return next().then(decision => decision.kind === 'enter'
+          ? { ...decision, messages: [...decision.messages, limitNotice()] }
+          : decision)
       }
     }
     return next()

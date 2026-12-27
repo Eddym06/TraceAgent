@@ -37,6 +37,7 @@ import SubagentRuntime from '@eddym06/traceagent-subagent'
 import type { SubagentProvider } from '@eddym06/traceagent-subagent'
 import * as ToolSubagentControl from '@eddym06/traceagent-tool-subagent-control'
 import * as ToolSubagentListAgents from '@eddym06/traceagent-tool-subagent-control/list-agents'
+import * as ToolSubagentAccess from '@eddym06/traceagent-tool-subagent-control/access'
 import SkillRegistry from '@eddym06/traceagent-skill'
 import * as SkillFileSystem from '@eddym06/traceagent-skill-filesystem'
 import LocalJobRegistry from '@eddym06/traceagent-jobs-local'
@@ -569,6 +570,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@eddym06/traceagent-tool-subagent-control',
     dir: 'tool-subagent-control',
     source: {
+      agent_access: 'packages/subagent/tool-subagent-control/src/access.ts',
       interrupt_agent: 'packages/subagent/tool-subagent-control/src/index.ts',
       list_agents: 'packages/subagent/tool-subagent-control/src/list-agents.ts',
       send_message: 'packages/subagent/tool-subagent-control/src/index.ts',
@@ -585,9 +587,10 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(SessionStore)
       await ctx.plugin(ToolSubagentControl)
       await ctx.plugin(ToolSubagentListAgents)
+      await ctx.plugin(ToolSubagentAccess)
     },
     note:
-      'The globally named control tools over continuable background subagents: provider-bound `tool-subagent` instances register distinct delegation tools, while this package registers `send_message` and `interrupt_agent` once, plus `list_agents` from its separately loaded `/list-agents` plugin (whose catalog rows use the sessionProjections and live Agent registries). `agent_status`, `agent_restrict`, and `agent_delete` (from `/lead.ts`) let any agent manage exactly the agents it deployed, directly or through other agents; an agent that merely coexists with another is invisible to it.',
+      'The globally named control tools over continuable background subagents: provider-bound `tool-subagent` instances register distinct delegation tools, while this package registers `send_message` and `interrupt_agent` once, plus `list_agents` from its separately loaded `/list-agents` plugin (whose catalog rows use the sessionProjections and live Agent registries), and `agent_access` from its separately loaded `/access` plugin. `agent_status`, `agent_restrict`, and `agent_delete` (from `/lead.ts`) let any agent manage exactly the agents it deployed, directly or through other agents; an agent that merely coexists with another is invisible to it.',
   },
   {
     pkg: '@eddym06/traceagent-tool-jobs',

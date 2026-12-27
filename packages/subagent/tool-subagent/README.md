@@ -51,6 +51,9 @@ Load the subagent service, an in-process or remote backend, and this tool; then 
 | `persona` | — | Per-child persona; requires the provider's `persona` capability |
 | `toolFilter` | — | Per-child global-tool restriction; requires the `toolFilter` capability |
 | `maxDepth` | `3` | Absolute delegation-depth cap (`0` forbids delegation); `'provider-managed'` sends no cap to an out-of-process provider |
+| `accessSelection` | `false` | Add an optional `access` parameter with which the caller picks the child's sandbox mode, never wider than its own; requires provider `delegatedPolicy` support |
+| `limits` | — | Per-turn `steps`, `minutes`, and `usd` limits of every child, with `warnAt` (default `0.8`); a smaller limit the user set on the parent wins; requires provider `delegatedPolicy` support |
+| `reportGuidance` | — | Text appended to every delegated prompt that tells the child how to report |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-tool-subagent) is the exhaustive source for every accepted field and its JSDoc.
 

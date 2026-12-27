@@ -68,7 +68,7 @@ function nonEmptyQueue(
  * @returns The approval decision tray takeover.
  */
 export function ApprovalPanel(props: ApprovalComposerProps) {
-  const { matched, queue: explicitQueue, renderSlot, t } = props
+  const { matched, queue: explicitQueue, renderSlot, sessionId, t } = props
   const version = useSyncExternalStore(
     matched.subscribeQueue ?? NOOP_SUBSCRIBE,
     matched.queueVersion ?? ZERO_VERSION,
@@ -84,14 +84,17 @@ export function ApprovalPanel(props: ApprovalComposerProps) {
     <ApprovalTrayFlow
       key={items.length > 1 ? `tray:${matched.sessionId}` : matched.key}
       items={items}
+      openSessionId={sessionId}
       renderSlot={renderSlot}
       t={t}
     />
   )
 }
 
-function ApprovalTrayFlow({ items, renderSlot, t }: {
+function ApprovalTrayFlow({ items, openSessionId, renderSlot, t }: {
   items: readonly [PendingApproval, ...PendingApproval[]]
+  /** The conversation on screen; a request from another one names its origin. */
+  openSessionId: ApprovalComposerProps['sessionId']
   renderSlot: ApprovalComposerProps['renderSlot']
   t: ApprovalComposerProps['t']
 }) {
@@ -186,14 +189,16 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
         >
           {items.map((item) => {
             const busy = answering.has(item.key)
-            const detail = item.callId === undefined
+            const detail = item.detail ?? (item.callId === undefined
               ? null
-              : renderSlot('conversation.approval.detail', { callId: item.callId })
+              : renderSlot('conversation.approval.detail', { callId: item.callId }))
+            const fromSubagent = item.sessionId !== openSessionId
+            const showOrigin = fromSubagent || (isTray && item.originSessionTitle !== undefined)
             const recommendReject = item.recommendation === 'reject'
               || (item.recommendation === undefined && item.riskLevel === 'high')
             const hasBadges = item.riskLevel !== undefined
               || item.reversible !== undefined
-              || (isTray && item.originSessionTitle !== undefined)
+              || showOrigin
             // A fixed reason the Host names is shown in the reader's language; any other stays as written.
             const reason = item.reasonCode !== undefined && item.reasonCode in REASON_COPY
               ? t(REASON_COPY[item.reasonCode] as ApprovalKey, {
@@ -215,9 +220,11 @@ function ApprovalTrayFlow({ items, renderSlot, t }: {
                         {t(item.reversible ? 'seal.reversible' : 'seal.irreversible')}
                       </span>
                     )}
-                    {isTray && item.originSessionTitle !== undefined && (
+                    {showOrigin && (
                       <span className={css.originTag}>
-                        {t('origin.subagent', { title: item.originSessionTitle })}
+                        {item.originSessionTitle === undefined
+                          ? t('origin.unnamed')
+                          : t('origin.subagent', { title: item.originSessionTitle })}
                       </span>
                     )}
                   </div>

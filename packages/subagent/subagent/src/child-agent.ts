@@ -19,7 +19,12 @@ import type { ToolRestriction } from '@eddym06/traceagent-tools'
 // opportunistically (the documented `ctx.get` pattern), never as a hard dep —
 // and merge the `sandbox/mode` / `approval/policy` session-event payloads.
 import type {} from '@eddym06/traceagent-sandbox-policy'
-import type {} from '@eddym06/traceagent-user-approval'
+import type { ApprovalPolicy, AutonomyLevel } from '@eddym06/traceagent-user-approval'
+// Type-only: `ctx.get('permissionPresets')` names the parent's access preset
+// and turn limits when that service is composed, and merges the
+// `permission/preset` / `guard/limits` payloads.
+import type {} from '@eddym06/traceagent-permission-presets'
+import type { TurnLimitsSpec } from '@eddym06/traceagent-permission-presets/types'
 // Type-only: make `ctx.get('agentPresets')` resolve to the preset roster when
 // composed — a child inherits its parent's composition opportunistically (the
 // documented `ctx.get` pattern), never as a hard dep. A rosterless deployment
@@ -27,6 +32,8 @@ import type {} from '@eddym06/traceagent-user-approval'
 // them through the tool registry's global layer.
 import type {} from '@eddym06/traceagent-agent-presets'
 import { delegationDepthOf } from './depth.ts'
+import { SubagentError } from './error.ts'
+import type { DelegatedPolicyRequest } from './types.ts'
 
 /** Thrown when starting a child would exceed the requested depth cap. */
 export class SubagentDepthError extends Error {
@@ -174,6 +181,12 @@ export const SUBAGENT_DELEGATION_CONTEXT
     + 'When the task needs access beyond that scope, do not retry the denied operation; state the '
     + 'limitation in your reply so the delegating agent can handle it.'
 
+/** Delegation-scope statement for a child whose approval questions reach the user. */
+export const SUBAGENT_ASKING_CONTEXT
+  = 'You are a delegated subagent. An operation that requires approval asks the user, who sees the question in '
+    + 'the conversation that started you and may take a while to answer. When the user refuses, do not retry the '
+    + 'operation or work around it; state the limitation in your reply so the delegating agent can handle it.'
+
 /**
  * Compose one child inside its creation window: join its parent's preset,
  * register the fixed delegation-scope statement, then apply the child's own
@@ -205,7 +218,9 @@ export function applyChildComposition(
   childCtx.systemPrompt.context({
     name: 'subagent:delegation',
     order: childCtx.systemPrompt.getContextOrder('SUBAGENT_DELEGATION'),
-    text: SUBAGENT_DELEGATION_CONTEXT,
+    text: ({ agent }) => agent !== undefined && childCtx.get('approval')?.overrideOf(agent.session) === 'ask'
+      ? SUBAGENT_ASKING_CONTEXT
+      : SUBAGENT_DELEGATION_CONTEXT,
   })
   if (composition.persona !== undefined) {
     childCtx.systemPrompt.section({
@@ -219,30 +234,109 @@ export function applyChildComposition(
 
 /** Policy seeded onto a child session's log at the delegation boundary. */
 export interface DelegatedPolicyOverrides {
-  /** The parent session's explicit sandbox-mode override, or `undefined` without one. */
+  /**
+   * The sandbox mode the delegation names, else the parent session's explicit
+   * override, else `undefined`.
+   */
   readonly sandboxMode: SandboxMode | undefined
   /**
-   * `'never'` whenever the approval capability is composed, `undefined`
-   * otherwise: a delegated child acts only within the sandbox scope fixed at
-   * delegation, so its asks are rejected deterministically.
+   * `undefined` without the approval capability. `'never'` rejects every ask of
+   * the child; `'ask'` sends them to the user, and is used only when the
+   * deployment sets `childApprovals: user`.
    */
-  readonly approvalPolicy: 'never' | undefined
+  readonly approvalPolicy: ApprovalPolicy | undefined
+  /** The parent's access preset, copied when the child asks the user under the parent's own access. */
+  readonly preset?: string
+  /** The parent's explicit autonomy level, copied under the same condition as {@link preset}. */
+  readonly autonomy?: AutonomyLevel
+  /** Per-turn limits of the child. */
+  readonly limits?: TurnLimitsSpec
+}
+
+/** Sandbox modes from the narrowest to the widest. */
+const ACCESS_ORDER: readonly SandboxMode[] = ['read-only', 'workspace-write', 'danger-full-access']
+
+/** The smaller of two optional limits. */
+function smaller(a: number | undefined, b: number | undefined): number | undefined {
+  if (a === undefined || b === undefined) return a ?? b
+  return Math.min(a, b)
+}
+
+/** Combine the limits a delegation names with the limits the user put on the parent; the smaller value wins. */
+function combineLimits(
+  requested: TurnLimitsSpec | undefined,
+  parent: TurnLimitsSpec | undefined,
+): TurnLimitsSpec | undefined {
+  if (requested === undefined || parent === undefined) return requested ?? parent
+  const minutes = smaller(requested.minutes, parent.minutes)
+  const steps = smaller(requested.steps, parent.steps)
+  const usd = smaller(requested.usd, parent.usd)
+  return {
+    ...minutes === undefined ? {} : { minutes },
+    ...steps === undefined ? {} : { steps },
+    ...usd === undefined ? {} : { usd },
+    warnAt: requested.warnAt,
+  }
 }
 
 /**
  * Capture the policy to seed into one delegation. Call synchronously before
  * the child start's first await: a later parent switch belongs to the
- * parent's future, not to this child. Only the parent session's explicit
- * sandbox override is captured — never deployment defaults or one-shot
- * grants — and the approval policy is pinned to `'never'` regardless of the
- * parent's own policy.
+ * parent's future, not to this child. Deployment defaults and one-shot grants
+ * are never captured.
+ *
+ * With `childApprovals: reject` (the default) every ask of the child is
+ * rejected. With `childApprovals: user` the child keeps the parent's access
+ * preset, autonomy level, and approval policy, so its questions reach the user
+ * exactly where the parent's would. The exception is a parent that acts without
+ * asking (Agent mode on Full access) and starts a child with narrower access:
+ * that parent decides about its child, so the child's asks are rejected and the
+ * parent widens the access itself.
  * @param parent - the delegating parent agent.
- * @returns the sandbox override (or `undefined` without one) and the approval pin.
+ * @param request - access and limits the delegation names.
+ * @returns the policy to append to the child's log.
+ * @throws {SubagentError} `ACCESS_WIDER_THAN_PARENT` when the requested access exceeds the parent's own.
  */
-export function captureDelegatedPolicyOverrides(parent: Agent): DelegatedPolicyOverrides {
+export function captureDelegatedPolicyOverrides(
+  parent: Agent,
+  request: DelegatedPolicyRequest = {},
+): DelegatedPolicyOverrides {
+  const { session } = parent
+  const sandboxPolicy = parent.ctx.get('sandboxPolicy')
+  const approval = parent.ctx.get('approval')
+  const presets = parent.ctx.get('permissionPresets')
+  const own = sandboxPolicy?.resolve({ session }).mode
+  const { access } = request
+  if (access !== undefined) {
+    if (own === undefined) {
+      throw new SubagentError('this deployment has no sandbox policy, so a subagent\'s access cannot be chosen', 'ACCESS_UNAVAILABLE')
+    }
+    if (ACCESS_ORDER.indexOf(access) > ACCESS_ORDER.indexOf(own)) {
+      throw new SubagentError(
+        `a subagent cannot have more access than you: you have "${own}", you asked for "${access}"`,
+        'ACCESS_WIDER_THAN_PARENT',
+      )
+    }
+  }
+  const narrowed = access !== undefined && access !== own
+  const limits = combineLimits(request.limits, presets?.limitsOf(session))
+  const base = {
+    sandboxMode: access ?? sandboxPolicy?.overrideOf(session),
+    ...limits === undefined ? {} : { limits },
+  }
+  if (approval === undefined) return { ...base, approvalPolicy: undefined }
+  const asksUser = parent.ctx.get('subagents')?.childApprovals === 'user'
+  if (!asksUser || (narrowed && presets?.actsWithoutAsking(session) === true)) {
+    return { ...base, approvalPolicy: 'never' }
+  }
+  const approvalPolicy = approval.effectivePolicy(session)
+  const autonomy = approval.overrideAutonomyOf(session)
+  const preset = narrowed ? undefined : presets?.current(session)
   return {
-    sandboxMode: parent.ctx.get('sandboxPolicy')?.overrideOf(parent.session),
-    approvalPolicy: parent.ctx.get('approval') === undefined ? undefined : 'never',
+    ...base,
+    approvalPolicy,
+    ...autonomy === undefined ? {} : { autonomy },
+    ...preset === undefined || presets?.names.includes(preset) !== true ? {} : { preset },
   }
 }
 
@@ -259,11 +353,20 @@ export function appendDelegatedPolicyOverrides(
   childSession: Session,
   overrides: DelegatedPolicyOverrides,
 ): void {
+  if (overrides.preset !== undefined) {
+    childSession.append('permission/preset', { preset: overrides.preset })
+  }
   if (overrides.sandboxMode !== undefined) {
     childSession.append('sandbox/mode', { mode: overrides.sandboxMode, source: 'delegation' })
   }
   if (overrides.approvalPolicy !== undefined) {
     childSession.append('approval/policy', { policy: overrides.approvalPolicy, source: 'delegation' })
+  }
+  if (overrides.autonomy !== undefined) {
+    childSession.append('approval/autonomy', { level: overrides.autonomy }, { ignorable: true })
+  }
+  if (overrides.limits !== undefined) {
+    childSession.append('guard/limits', overrides.limits, { ignorable: true })
   }
 }
 

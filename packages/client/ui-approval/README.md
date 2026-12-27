@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Browser approval presentation over the Agent-scoped Remote Event waterfall. The plugin publishes each pending request through `ctx.uiSession`, aggregates simultaneous pending requests across a session and its descendant subagents in `ApprovalQueueStore` for the composer `DecisionTray`, displays optional `riskLevel`, `reversible` checkpoint seals, `summary`, `recommendation`, and subagent `originSessionTitle`, supports batch `Allow recommended` / `Reject all` decisions alongside per-item actions, renders inline Chat notices for denied outcomes or `autoApprovedBy` decisions, and optionally renders correlated Tool detail. Use it when a browser must collect approval for waiting Host operations.
+Browser approval presentation over the Agent-scoped Remote Event waterfall. The plugin publishes each pending request through `ctx.uiSession`, aggregates simultaneous pending requests across a session and its descendant subagents in `ApprovalQueueStore` for the composer `DecisionTray`, displays the command and origin of a subagent's request, optional `riskLevel`, `reversible` checkpoint seals, `summary`, and `recommendation`, supports batch `Allow recommended` / `Reject all` decisions alongside per-item actions, renders inline Chat notices for denied outcomes or `autoApprovedBy` decisions, and optionally renders correlated Tool detail. Use it when a browser must collect approval for waiting Host operations.
 
 ## Table of Contents
 

@@ -34,6 +34,8 @@ export interface ActivationTerminal {
   readonly stopReason: SubagentResult['stopReason']
   /** The epoch's final assistant content, absent when it produced none or failed. */
   readonly output?: ContentBlock[]
+  /** Why a guard stopped the last turn, such as a reached step limit. */
+  readonly stoppedBy?: string
 }
 
 /**
@@ -201,8 +203,10 @@ export function createActivationObserver(
       // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
       const own = child.session.snapshotEvents(boundary)
       const output = finalAssistantOutput(own)
+      const stoppedBy = guardStopReason(own)
       captured = {
         stopReason: epochStopReason(own),
+        ...stoppedBy === undefined ? {} : { stoppedBy },
         ...output === undefined ? {} : { output },
       }
     },
@@ -259,6 +263,16 @@ function epochStopReason(events: readonly SessionEvent[]): SubagentResult['stopR
     default:
       return 'error'
   }
+}
+
+/**
+ * The reason a plugin gave when it stopped the last turn.
+ * @param events - one child's own event suffix.
+ * @returns the reason, or `undefined` when no plugin stopped it.
+ */
+export function guardStopReason(events: readonly SessionEvent[]): string | undefined {
+  const reason = foldConsumedWork(events).end?.data.reason
+  return reason?.kind === 'aborted' && reason.reason.kind === 'hook' ? reason.reason.reason : undefined
 }
 
 /** Render any listener-thrown value without letting coercion escape containment. */

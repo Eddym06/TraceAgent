@@ -141,6 +141,15 @@ setAutonomy(agent: Agent, level: AutonomyLevel): void
 async request(req: ApprovalRequest): Promise<ApprovalOutcome>
 
 /**
+ * The session's effective policy: its own `approval/policy` fold, else the
+ * configured default (the schema already defaulted an omitted policy to
+ * `'ask'`; the `??` only narrows the optional-input TYPE).
+ * @param session - the exact accepted session whose policy applies.
+ * @returns the policy every ask for this session resolves under right now.
+ */
+effectivePolicy(session: Session): ApprovalPolicy
+
+/**
  * Resolve the session's effective autonomy dial level (`stepwise`, `guided`, or `autonomous`).
  * @param session - session whose log and deployment defaults apply.
  * @returns the active autonomy level.

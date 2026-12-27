@@ -1469,3 +1469,43 @@ describe('depth budget configuration', () => {
     expect(requests[0]?.toolFilter).toBeUndefined()
   })
 })
+
+describe('access, limits, and report guidance', () => {
+  const parent = () => {
+    const id = SessionId('sess-access')
+    return { id, inject: () => {}, options: {}, session: Session.create(id) } as unknown as Agent
+  }
+  const base = { description: 'd', prompt: 'p', run_in_background: false }
+
+  it('passes the chosen access, the configured limits, and the guidance to the child', async () => {
+    const seen: SubagentStartRequest[] = []
+    const ctx = await setup(
+      { provider: 'mock', accessSelection: true, limits: { steps: 40, minutes: 5, usd: 1 }, reportGuidance: 'Be brief.' },
+      { capabilities: { delegatedPolicy: true }, onStart: (request) => { seen.push(request) } },
+    )
+    const limits = { steps: 40, minutes: 5, usd: 1, warnAt: 0.8 }
+    expect((await callSubagent(ctx, { ...base, access: 'read-only' }, { agent: parent() })).isError).toBe(false)
+    expect((await callSubagent(ctx, base, { agent: parent() })).isError).toBe(false)
+    expect(seen.map(request => request.delegatedPolicy)).toEqual([{ access: 'read-only', limits }, { limits }])
+    expect(seen[0]?.prompt).toEqual([{ type: 'text', text: 'p' }, { type: 'text', text: 'Be brief.' }])
+    expect((await callSubagent(ctx, { ...base, access: 'root' }, { agent: parent() })).isError).toBe(true)
+  })
+
+  it('offers no access parameter by default and refuses a forced one', async () => {
+    const seen: SubagentStartRequest[] = []
+    const ctx = await setup({ provider: 'mock' }, { onStart: (request) => { seen.push(request) } })
+    const schema = ctx.tools.schemas().find(entry => entry.name === 'subagent')
+    expect(JSON.stringify(schema?.parameters)).not.toContain('"access"')
+    const forced = await callSubagent(ctx, { ...base, access: 'read-only' }, { agent: parent() })
+    expect(text(forced)).toContain('access cannot be chosen for this tool instance')
+    await callSubagent(ctx, base, { agent: parent() })
+    expect(seen.map(request => 'delegatedPolicy' in request)).toEqual([false])
+  })
+
+  it('fails at mount on empty limits or a provider that cannot apply the policy', async () => {
+    await expect(setup({ provider: 'mock', limits: { warnAt: 0.9 } }, { capabilities: { delegatedPolicy: true } }))
+      .rejects.toThrow('names none of')
+    await expect(setup({ provider: 'mock', accessSelection: true })).rejects.toThrow('no delegatedPolicy capability')
+    await expect(setup({ provider: 'mock', limits: { steps: 3 } })).rejects.toThrow('no delegatedPolicy capability')
+  })
+})

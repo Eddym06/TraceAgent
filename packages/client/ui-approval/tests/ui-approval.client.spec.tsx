@@ -923,3 +923,21 @@ describe('package entries', () => {
     expect(() => { nodeApply() }).not.toThrow()
   })
 })
+
+describe('a question that belongs to a subagent', () => {
+  it('names the subagent and shows what the call would run in the open parent conversation', () => {
+    const renderSlot = vi.fn(() => null)
+    const named = new PendingApproval(id('child'), {
+      toolName: 'bash', callId: 'c1' as never, detail: 'rm -rf build', originSessionTitle: 'Cleaner',
+    })
+    const view = render(<ApprovalPanel {...panelProps(named, renderSlot)} sessionId={id('parent')} />)
+    expect(screen.getByText('From Cleaner')).toBeTruthy()
+    expect(screen.getByText('rm -rf build')).toBeTruthy()
+    expect(renderSlot).not.toHaveBeenCalled()
+    view.rerender(<ApprovalPanel {...panelProps(named)} sessionId={id('child')} />)
+    expect(screen.queryByText('From Cleaner')).toBeNull()
+    const unnamed = new PendingApproval(id('child'), { toolName: 'bash' })
+    view.rerender(<ApprovalPanel {...panelProps(unnamed)} sessionId={id('parent')} />)
+    expect(screen.getByText('From a subagent')).toBeTruthy()
+  })
+})

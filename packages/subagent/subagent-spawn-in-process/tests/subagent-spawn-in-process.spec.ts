@@ -300,6 +300,7 @@ describe('ta-subagent-spawn-in-process', () => {
       depthLimit: true,
       toolFilter: true,
       persona: true,
+      delegatedPolicy: true,
     })
   })
 

@@ -26,6 +26,7 @@ import {
   captureDelegatedPolicyOverrides,
   childSessionMeta,
   finalAssistantOutput,
+  guardStopReason,
   resolveChildAgentOptions,
   resolveChildDepth,
 } from '@eddym06/traceagent-subagent'
@@ -116,7 +117,7 @@ export async function startInProcessRun(
 
   // Capture before the first await: a later parent switch belongs to the
   // parent's future.
-  const inherited = captureDelegatedPolicyOverrides(parent)
+  const inherited = captureDelegatedPolicyOverrides(parent, request.delegatedPolicy)
 
   let structured: StructuredAttachment | undefined
   const setup = (childCtx: Context, child: Agent): void => {
@@ -234,5 +235,6 @@ function readResult(
     }
     if (stopReason === 'completed') return { output, stopReason: cancelled ? 'aborted' : 'error' }
   }
-  return { output, stopReason }
+  const stoppedBy = stopReason === 'aborted' ? guardStopReason(own) : undefined
+  return { output, stopReason, ...stoppedBy === undefined ? {} : { diagnostic: stoppedBy } }
 }

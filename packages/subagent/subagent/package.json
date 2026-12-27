@@ -56,7 +56,8 @@
     "zod": "^4.4.3",
     "@eddym06/traceagent-brand": "workspace:^",
     "@eddym06/traceagent-chunked-list": "workspace:^",
-    "@eddym06/traceagent-util-values": "workspace:^"
+    "@eddym06/traceagent-util-values": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^",
@@ -66,6 +67,7 @@
     "@eddym06/traceagent-invariants": "workspace:^",
     "@eddym06/traceagent-jobs": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
+    "@eddym06/traceagent-permission-presets": "workspace:^",
     "@eddym06/traceagent-sandbox": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-scope": "workspace:^",
@@ -107,6 +109,9 @@
     },
     "@eddym06/traceagent-user-approval": {
       "optional": true
+    },
+    "@eddym06/traceagent-permission-presets": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -133,6 +138,8 @@
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-typert-protocol": "workspace:^",
     "@eddym06/traceagent-user-approval": "workspace:^",
-    "@eddym06/traceagent-util-time": "workspace:^"
+    "@eddym06/traceagent-util-time": "workspace:^",
+    "@eddym06/traceagent-permission-presets": "workspace:^",
+    "@eddym06/traceagent-commands": "workspace:^"
   }
 }

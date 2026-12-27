@@ -145,6 +145,34 @@ function hasOpenTurn(session: Session): boolean {
   return false
 }
 
+/** Longest argument text shown for a call that is not a command; commands are never shortened. */
+const DETAIL_CHARS = 2000
+
+/**
+ * What a subagent's tool call would run, for a prompt shown outside its own
+ * conversation. A command is returned whole, because the user decides on it.
+ * @param session - the requesting session.
+ * @param callId - the correlated tool call.
+ * @returns the command or the arguments, or `undefined` for other sessions and unknown calls.
+ */
+function subagentCallDetail(session: Session, callId: ToolCallId | undefined): string | undefined {
+  if (session.header.origin !== 'subagent' || callId === undefined) return undefined
+  for (let seq = session.seq - 1; seq >= 0; seq -= 1) {
+    // oxlint-disable-next-line typescript/no-deprecated -- Reads back only to the call being decided.
+    const event = session.eventAt(SessionSeq(seq))
+    if (event?.type === 'turn/start') return undefined
+    if (event?.type !== 'tool/call' || event.data.callId !== callId) continue
+    const raw = event.data.arguments
+    let command: unknown
+    try {
+      command = (JSON.parse(raw) as { command?: unknown } | null)?.command
+    } catch { /* Malformed model JSON has no command; its text is shown instead. */ }
+    if (typeof command === 'string') return command
+    return raw.length > DETAIL_CHARS ? `${raw.slice(0, DETAIL_CHARS)}… (${String(raw.length - DETAIL_CHARS)} more characters)` : raw
+  }
+  return undefined
+}
+
 const autonomyCache = new WeakMap<Session, AutonomyLevel>()
 
 const autonomyStateSchema = zod.union([
@@ -377,7 +405,7 @@ export class ApprovalService extends Service {
    * @param session - the exact accepted session whose policy applies.
    * @returns the policy every ask for this session resolves under right now.
    */
-  private effectivePolicy(session: Session): ApprovalPolicy {
+  effectivePolicy(session: Session): ApprovalPolicy {
     return this.overrideOf(session) ?? this.config.policy ?? 'ask'
   }
 
@@ -445,14 +473,16 @@ export class ApprovalService extends Service {
     ) {
       return { outcome: 'allowed-once', autoApprovedBy: autonomy }
     }
+    const detail = req.detail ?? subagentCallDetail(session, req.callId)
+    const described = detail === undefined ? req : { ...req, detail }
     const dispatched: ApprovalRequest = enrichDispatch
       ? {
-        ...req,
+        ...described,
         risk: classified.risk,
         reversible: classified.reversible,
         ...(classified.recommendation === undefined ? {} : { recommendation: classified.recommendation }),
       }
-      : req
+      : described
     // Enter the promise chain BEFORE dispatching: a listener that throws
     // SYNCHRONOUSLY (before its first await) must land in the same rejection
     // path as an async one — `Promise.resolve(call())` would let it escape

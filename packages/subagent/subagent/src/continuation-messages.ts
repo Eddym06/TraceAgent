@@ -101,10 +101,18 @@ export function withContinuableReturnGuidance(
  * the parent's own task vocabulary.
  * @param childId - the durable child the parent knows by id.
  * @param stopReason - how the child's last ordinary turn ended.
+ * @param stoppedBy - why a guard stopped that turn, when one did.
  * @returns the model-facing opening line of the settlement notice.
  */
-function settlementSummary(childId: SessionId, stopReason: SubagentResult['stopReason']): string {
+function settlementSummary(
+  childId: SessionId,
+  stopReason: SubagentResult['stopReason'],
+  stoppedBy: string | undefined,
+): string {
   const subject = `Background subagent ${childId}`
+  if (stopReason === 'aborted' && stoppedBy !== undefined) {
+    return `${subject} was stopped before it finished: ${stoppedBy}. Its work so far is kept; a new message starts another turn.`
+  }
   switch (stopReason) {
     case 'completed':
       return `${subject} finished and will do no further work unless you send it more.`
@@ -136,7 +144,7 @@ export function createSettlementMessage(
   childId: SessionId,
   terminal: ActivationTerminal,
 ): ReturnType<typeof createUserMessage> {
-  const summary = settlementSummary(childId, terminal.stopReason)
+  const summary = settlementSummary(childId, terminal.stopReason, terminal.stoppedBy)
   return createUserMessage({
     content: [
       { type: 'text' as const, text: summary },

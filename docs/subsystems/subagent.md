@@ -32,6 +32,8 @@ interface SubagentCapabilities {
   readonly depthLimit: boolean
   readonly toolFilter: boolean
   readonly persona: boolean
+  /** Whether the provider applies `delegatedPolicy`; absent means it does not. */
+  readonly delegatedPolicy?: boolean
 }
 ```
 
@@ -103,6 +105,11 @@ interface SubagentStartRequest {
    * persona (strict `{{…}}` interpolation against the registered variables).
    */
   readonly persona?: string
+  /**
+   * Optional access and per-turn limits of the child. Requires
+   * {@link SubagentCapabilities.delegatedPolicy}; rejected at start otherwise.
+   */
+  readonly delegatedPolicy?: DelegatedPolicyRequest
 }
 ```
 
@@ -186,6 +193,12 @@ interface AgentMessageSource {
 interface SubagentSendMessageOptions {
   /** Caller cancellation, owning the operation only until inbox acceptance. */
   readonly signal: AbortSignal
+  /**
+   * New access of a direct child, applied before it receives the message. It
+   * cannot exceed the sender's own access, and is rejected for a message to a
+   * parent.
+   */
+  readonly access?: SandboxMode
 }
 ```
 

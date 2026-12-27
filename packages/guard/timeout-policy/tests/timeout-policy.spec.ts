@@ -541,3 +541,24 @@ describe('timeout-policy per-turn limits (steps, usd, minutes, warnAt)', () => {
     vi.useRealTimers()
   })
 })
+
+describe('a delegated child near its limit', () => {
+  const NOTICE = 'You are close to the limit of this turn'
+  async function runToLimit(id: string, origin?: 'subagent') {
+    const h = await loopHarness({ config: { defaultLimits: { steps: 4, warnAt: 0.5 } } })
+    h.ctx.llm.registerAdapter(['mock'], new MockAdapter([
+      toolCallResponse('p1', 'ping', {}), toolCallResponse('p2', 'ping', {}), toolCallResponse('p3', 'ping', {}), textResponse('report'),
+    ]))
+    const agent = await h.ctx.agentLoop.create(
+      SessionId(id), { provider: 'mock', model: 'mock' }, origin === undefined ? {} : { origin } as never,
+    )
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    return h.eventsOf(agent.session).filter(event => event.type === 'user/message' && JSON.stringify(event.data).includes(NOTICE))
+  }
+
+  it('is told once to report, and the user\'s own agent is not', async () => {
+    expect(await runToLimit('limited-child', 'subagent')).toHaveLength(1)
+    expect(await runToLimit('limited-lead')).toHaveLength(0)
+  })
+})

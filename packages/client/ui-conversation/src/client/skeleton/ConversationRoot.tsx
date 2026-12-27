@@ -11,6 +11,7 @@ import { conversationPhase } from '../contract/snapshot.ts'
 import { HeroShell, HeroSuggestions, WorkspaceChip, workspaceLabel } from './EmptyHero.tsx'
 import { CommandPalette } from './CommandPalette.tsx'
 import { matchGlobalShortcut } from './global-shortcuts.ts'
+import { shownInteraction } from './pending-interaction.ts'
 import { useSessionDeepLink } from './session-deep-link.ts'
 import { AwayDigestCard } from './AwayDigestCard.tsx'
 import { buildAwayDigest, useAwaySince, type AwayDigestCoordinatorState } from './away-digest.ts'
@@ -144,8 +145,7 @@ export function ConversationRoot({
   renderSlot, renderSlotChain, selectWorkspace, openSession, awayDigest, inputActions, t,
 }: ConversationRootProps) {
   const session = useSession(s => s)
-  const pendingInteraction = useSessionPendingInteraction(snapshot =>
-    sessionId === undefined ? undefined : snapshot.get(sessionId))
+  const allPending = useSessionPendingInteraction(snapshot => snapshot)
   const conversation = useConversation(s => s)
   const shellPhase = session === undefined || conversation === undefined
     ? 'blank'
@@ -167,6 +167,7 @@ export function ConversationRoot({
 
   // `#/s/<id>` mirrors the open Session and opens a linked one.
   const sessionList = useSessions(s => s)
+  const pendingInteraction = shownInteraction(sessionId, allPending, sessionList.byId)
   useSessionDeepLink({
     sessionId,
     knows: id => sessionList.byId[id as never] !== undefined,

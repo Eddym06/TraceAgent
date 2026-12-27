@@ -15,6 +15,7 @@ import * as SubagentSpawn from '@eddym06/traceagent-subagent-spawn-in-process'
 import type { GenerateOptions, StreamChunk } from '@eddym06/traceagent-llm'
 import { LlmAdapter } from '@eddym06/traceagent-llm'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
+import * as access from '../src/access.ts'
 import * as tool from '../src/index.ts'
 import { parkParent } from './park-parent.ts'
 import { TestSessionQuery } from './test-session-query.ts'
@@ -519,5 +520,23 @@ describe('ta-tool-subagent-control interrupt_agent', () => {
     const result = await callTool(ctx, 'interrupt_agent', { agent_id: 'x' })
     expect(result.isError).toBe(true)
     expect(text(result)).toContain('requires a calling agent')
+  })
+})
+
+describe('agent_access', () => {
+  it('sends the new access with the message, refuses a call without an agent, and unregisters', async () => {
+    const { ctx, parent } = await setup([])
+    const fiber = await ctx.plugin(access)
+    const send = vi.spyOn(ctx.subagents, 'sendMessage').mockResolvedValue('m1' as never)
+    const args = { agent_id: 'child', access: 'read-only', message: 'look only' }
+    const input = { callId: ToolCallId('a1'), name: 'agent_access', arguments: args, signal: testToolSignal }
+    const result = await ctx.tools.execute({ ...input, agent: parent })
+    expect(text(result)).toBe('agent child now has read-only access and received your message')
+    expect(send).toHaveBeenCalledWith(parent, 'child', [{ type: 'text', text: 'look only' }], expect.objectContaining({ access: 'read-only' }))
+    expect(text(await ctx.tools.execute(input))).toContain('requires a calling agent')
+    expect((await ctx.tools.execute({ ...input, arguments: { ...args, access: 'root' }, agent: parent })).isError).toBe(true)
+    expect(send).toHaveBeenCalledOnce()
+    await fiber.dispose()
+    expect(ctx.tools.schemas().some(schema => schema.name === 'agent_access')).toBe(false)
   })
 })

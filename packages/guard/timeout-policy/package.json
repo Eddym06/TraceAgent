@@ -40,7 +40,6 @@
   },
   "peerDependenciesMeta": {
     "@eddym06/traceagent-agent": { "optional": true },
-    "@eddym06/traceagent-llm": { "optional": true },
     "@eddym06/traceagent-session": { "optional": true },
     "@eddym06/traceagent-settings": { "optional": true }
   },

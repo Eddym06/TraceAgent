@@ -140,9 +140,16 @@ describe('a Manual mode session', () => {
     expect((await call(ctx, agent, 'bash', { command: 'rm -f notes.txt' })).asked).toEqual([])
   })
 
-  it('lets a delegated subagent only read', async () => {
+  it('asks the user for a delegated subagent whose questions reach them', async () => {
     const ctx = await harness()
     const child = await sessionOnFullAccess(ctx, 'child', { meta: { origin: 'subagent' } } as never)
+    expect(await call(ctx, child, 'write')).toEqual({ asked: ['Manual mode: first use of write'], isError: false })
+  })
+
+  it('lets a delegated subagent whose questions are rejected only read', async () => {
+    const ctx = await harness()
+    const child = await sessionOnFullAccess(ctx, 'child', { meta: { origin: 'subagent' } } as never)
+    child.session.append('approval/policy', { policy: 'never', source: 'delegation' })
     expect((await call(ctx, child, 'read')).isError).toBe(false)
     expect(await call(ctx, child, 'write')).toEqual({ asked: [], isError: true })
   })

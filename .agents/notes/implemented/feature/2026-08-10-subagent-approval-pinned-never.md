@@ -18,6 +18,8 @@ Every in-process child is told, not trapped: `applyChildComposition` registers t
 
 This supersedes the approval half of the [in-process delegation-policy decision](2026-07-25-subagent-policy-inheritance.md) and reverses its "forcing `'never'` forecloses a future child answerer" verdict: approval inheritance shipped, produced the invisible blocked states above, and a future child answerer now requires reversing this note first.
 
+The [subagent access, approvals, and limits note](2026-12-27-subagent-access-approvals-and-limits.md) reverses the pin where the deployment sets `childApprovals: user`; `reject` stays the default and keeps this decision.
+
 ## Alternatives considered
 
 - **Inheriting the parent's approval override** (the prior behavior) — rejected: only a parent already at `'never'` produced deterministic children; an interactive parent seeded children whose asks waited on a prompt no one was watching or failed closed `'unavailable'`, and the outcome depended on which surfaces happened to be attached.

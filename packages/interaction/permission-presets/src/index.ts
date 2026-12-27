@@ -503,12 +503,18 @@ export class PermissionPresetService extends Service {
       const state = this.permissionState(exec.agent.session)
       const projected = this.ctx.sessionProjections.snapshot(exec.agent.session).values as Record<string, unknown>
       const manual = projected.agentPreset === 'manual'
-      // A delegated child cannot ask anyone, so under Manual it only reads; the lead agent does the rest and asks.
-      if (manual && exec.agent.session.header.origin === 'subagent' && !manualFree.has(exec.name)) {
+      const asksUser = this.effectiveApproval(state) === 'ask'
+      const child = exec.agent.session.header.origin === 'subagent'
+      // A child whose asks are rejected cannot ask anyone, so under Manual it only reads; the lead agent does the rest and asks.
+      if (manual && child && !asksUser && !manualFree.has(exec.name)) {
         return { kind: 'deny', reason: `Manual mode: a subagent may only read. Report back and let the lead agent run ${exec.name}.` }
       }
-      if (this.effectiveApproval(state) !== 'ask') return next()
       const rule = confirmRuleReason(exec.name, exec.arguments, this.defaultSettings().confirmBefore)
+      // The user's confirm-before rules bind a child with narrower access too, although its own asks are rejected.
+      if (rule !== undefined && child && !asksUser && this.derive(state) === CUSTOM_PRESET) {
+        return { kind: 'deny', reason: `${rule.reason}. A subagent cannot ask here: report back and let the lead agent run it.` }
+      }
+      if (!asksUser) return next()
       if (rule !== undefined) {
         const decision = await next()
         return decision.kind === 'allow' ? { kind: 'ask', ...rule } : decision
@@ -709,6 +715,28 @@ export class PermissionPresetService extends Service {
    */
   current(session: Session): string {
     return this.derive(this.permissionState(session))
+  }
+
+  /**
+   * Whether the session's agent runs its tools without asking the user: Full
+   * access outside Manual mode. The user's confirm-before rules still ask.
+   * @param session - the session whose access is read.
+   * @returns true when the agent decides on its own.
+   */
+  actsWithoutAsking(session: Session): boolean {
+    const state = this.permissionState(session)
+    if (this.effectiveApproval(state) !== 'ask') return true
+    const values = this.ctx.sessionProjections.snapshot(session).values as Record<string, unknown>
+    return values.agentPreset !== 'manual' && this.presets[this.derive(state)]?.asks === 'rules'
+  }
+
+  /**
+   * The per-turn limits the user set on a session.
+   * @param session - the session whose limits are read.
+   * @returns the limits, or `undefined` when none are set.
+   */
+  limitsOf(session: Session): TurnLimitsSpec | undefined {
+    return this.permissionState(session).limits ?? undefined
   }
 
   private effectiveApproval(state: KnobState): ApprovalPolicy {

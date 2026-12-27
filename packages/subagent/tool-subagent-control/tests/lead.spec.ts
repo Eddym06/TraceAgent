@@ -46,6 +46,26 @@ describe('lead agent tools', () => {
     expect((await run('agent_status', {}, peer)).text).toBe('You have not deployed any agent.')
   })
 
+  it('says what a running agent is doing, from its open turn only', async () => {
+    const { child, grandchild, lead, run } = setup()
+    const log = (events: { type: string; data?: unknown }[]) => ({ seq: events.length, eventAt: (seq: number) => events[seq] })
+    child.status = 'running'
+    const events = [
+      { type: 'step/start' }, { type: 'turn/start' }, { type: 'step/start' },
+      { type: 'tool/call', data: { name: 'read', arguments: '{}' } }, { type: 'step/start' },
+      { type: 'tool/call', data: { name: 'bash', arguments: `{"command":\n"${'x'.repeat(200)}"}` } },
+      { type: 'approval/asked', data: { toolName: 'bash' } },
+    ]
+    Object.assign(child, { session: log(events) })
+    grandchild.status = 'running'
+    Object.assign(grandchild, { session: log([{ type: 'turn/start' }]) })
+    const first = (await run('agent_status', {}, lead)).text
+    expect(first).toContain('child [running] step 2, latest call: bash {"command": "xxx')
+    expect(first).toContain('…, waiting for approval of bash\n  - grandchild [running]')
+    Object.assign(child, { session: log([...events, { type: 'approval/decided', data: {} }]) })
+    expect((await run('agent_status', {}, lead)).text).not.toContain('waiting for approval')
+  })
+
   it('restricts and lifts the tools of a deployed agent', async () => {
     const { lead, grandchild, run } = setup()
     const lift = vi.fn()

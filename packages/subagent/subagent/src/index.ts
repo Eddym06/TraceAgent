@@ -30,6 +30,7 @@
  */
 
 import { Context } from '@eddym06/cordis'
+import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-attachment'
 import { scopeTarget } from '@eddym06/traceagent-scope'
 import type { Scoped } from '@eddym06/traceagent-scope'
@@ -80,6 +81,7 @@ import { deliverSubagentPrompt } from './internal.ts'
 export type {} from './catalog.ts'
 export * from './out-of-process.ts'
 export { AssistantOutputFold, finalAssistantOutput } from './assistant-output.ts'
+export { guardStopReason } from './lifecycle.ts'
 export { SubagentRunId } from './types.ts'
 export type {
   ContinuableCreateRequest,
@@ -124,6 +126,7 @@ export {
   SubagentDepthError,
 } from './child-agent.ts'
 export type { ChildComposition, DelegatedPolicyOverrides } from './child-agent.ts'
+export type { DelegatedPolicyRequest } from './types.ts'
 export type { AgentMessageSource, SubagentSettledMessageSource } from './continuation-messages.ts'
 export type * from './control-types.ts'
 export type { SubagentDescendantListEntry } from './list-children.ts'
@@ -184,6 +187,19 @@ interface BrowserPromptSource {
   readonly clientTimeZone?: string
 }
 
+/**
+ * Who answers when an in-process child needs approval. `reject` refuses every
+ * such operation. `user` asks the person using the app, and needs a surface
+ * that shows a child's question.
+ */
+export type ChildApprovals = 'reject' | 'user'
+
+/** Subagent service configuration. */
+export interface Config {
+  /** Who answers when an in-process child needs approval (default `reject`). */
+  childApprovals?: ChildApprovals
+}
+
 /** Named provider registry with one-shot runs, durable discovery, and continuable-child operations. */
 export class SubagentRuntime extends TypertRemoteService {
   private providers = new Map<string, SubagentProvider>()
@@ -195,8 +211,16 @@ export class SubagentRuntime extends TypertRemoteService {
    */
   private readonly emitLifecycle: LifecycleEmitter
 
-  constructor(ctx: Context) {
+  static Config: z<Config> = z.object({
+    childApprovals: z.union(['reject', 'user'] as const).default('reject'),
+  })
+
+  /** Who answers when a child needs approval; see {@link Config.childApprovals}. */
+  readonly childApprovals: ChildApprovals
+
+  constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'subagents')
+    this.childApprovals = config.childApprovals ?? 'reject'
     this.emitLifecycle = createLifecycleEmitter(this.ctx, parent => scopeTarget(this, parent))
     ctx.inject(['agents'], (childCtx: Context) => {
       const manager = new SubagentContinuationManager(childCtx, {
@@ -645,6 +669,7 @@ export class SubagentRuntime extends TypertRemoteService {
       { when: request.maxDepth !== undefined, cap: 'depthLimit' },
       { when: request.toolFilter !== undefined, cap: 'toolFilter' },
       { when: request.persona !== undefined, cap: 'persona' },
+      { when: request.delegatedPolicy !== undefined, cap: 'delegatedPolicy' },
     ]
     for (const { when, cap } of needs) {
       if (when && !provider.capabilities[cap]) {

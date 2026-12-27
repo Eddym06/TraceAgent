@@ -25,6 +25,8 @@ import {
 } from '@eddym06/traceagent-subagent'
 import type { SubagentProvider, SubagentResult, SubagentRun } from '@eddym06/traceagent-subagent'
 import type { JobOutcome } from '@eddym06/traceagent-jobs'
+import type { TurnLimitsSpec } from '@eddym06/traceagent-permission-presets/types'
+import type { SandboxMode } from '@eddym06/traceagent-sandbox'
 import {
   assertAllowedModelSelection,
   hasConfiguredLlmSelection,
@@ -100,6 +102,29 @@ export interface Config {
    * budget belongs to the child runtime or its own deployment.
    */
   maxDepth?: number | 'provider-managed'
+  /**
+   * Let the calling agent choose the child's sandbox mode with an `access`
+   * parameter, never wider than its own (default false). Requires the
+   * provider's `delegatedPolicy` capability.
+   */
+  accessSelection?: boolean
+  /**
+   * Limits applied to each turn of every child. A child near a limit is told to
+   * report, and a new message starts another turn with fresh limits. Requires
+   * the provider's `delegatedPolicy` capability.
+   */
+  limits?: {
+    /** Maximum model steps per turn. */
+    steps?: number
+    /** Maximum minutes per turn; time spent waiting for an approval counts. */
+    minutes?: number
+    /** Maximum estimated cost per turn in USD. */
+    usd?: number
+    /** Fraction of a limit at which the child is told to report (default 0.8). */
+    warnAt?: number
+  }
+  /** Text appended to every delegated prompt that tells the child how to report. */
+  reportGuidance?: string
 }
 
 export const Config: z<Config> = z.object({
@@ -127,7 +152,31 @@ export const Config: z<Config> = z.object({
     deny: z.array(z.string()).default(undefined as unknown as string[]),
   }).default(undefined as unknown as { allow: string[]; deny: string[] }),
   maxDepth: z.union([z.natural().max(Number.MAX_SAFE_INTEGER), z.const('provider-managed' as const)]).default(3),
+  accessSelection: z.boolean().default(false),
+  // Preserve omission: absent limits must not reach a provider that cannot apply them.
+  limits: z.object({
+    steps: z.number().step(1).min(1),
+    minutes: z.number().min(0.001),
+    usd: z.number().min(0.0001),
+    warnAt: z.number().min(0.5).max(0.95).default(0.8),
+  }).default(undefined as unknown as { steps: number; minutes: number; usd: number; warnAt: number }),
+  reportGuidance: z.string(),
 })
+
+/** Resolve the configured child limits into the complete per-turn record. */
+function resolveLimits(limits: Config['limits']): TurnLimitsSpec | undefined {
+  if (limits === undefined) return undefined
+  const { steps, minutes, usd } = limits
+  if (steps === undefined && minutes === undefined && usd === undefined) {
+    throw new Error('tool-subagent: `limits` is configured but names none of `steps`, `minutes`, or `usd`')
+  }
+  return {
+    ...steps === undefined ? {} : { steps },
+    ...minutes === undefined ? {} : { minutes },
+    ...usd === undefined ? {} : { usd },
+    warnAt: limits.warnAt ?? 0.8,
+  }
+}
 
 /** Render text blocks from the canonical JSON block array without trusting arbitrary values. */
 function outputValueText(values: JsonValue[]): string {
@@ -321,6 +370,8 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
   const backgroundEnabled = config.enableRunInBackground !== false
   const continuable = (config.backgroundMode ?? 'one-shot') === 'continuable'
   const toolName = config.toolName ?? 'subagent'
+  const accessSelection = config.accessSelection === true
+  const limits = resolveLimits(config.limits)
 
   const modelSelectionCapable = config.modelSelectionSettings === true
   ctx.sessionProjections.register(subagentModelSelectionProjectionDefinition)
@@ -340,6 +391,11 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
     if (modelSelectionCapable && !subagentProvider.capabilities.agentOptions) {
       throw new Error(
         `tool-subagent: provider "${subagentProvider.name}" does not support child model selection`,
+      )
+    }
+    if ((accessSelection || limits !== undefined) && subagentProvider.capabilities.delegatedPolicy !== true) {
+      throw new Error(
+        `tool-subagent: provider "${subagentProvider.name}" cannot apply \`accessSelection\` or \`limits\` (no delegatedPolicy capability)`,
       )
     }
     if (continuable && subagentProvider.prepareContinuable === undefined) {
@@ -415,6 +471,14 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
               description: providerRouteDefaults !== undefined
                 ? 'Adapter-owned reasoning effort for the effective child route. Omit to use a compatible configured effort or the selected model\'s default.'
                 : 'Adapter-owned reasoning effort for the effective child route. Omit to inherit a compatible configured/parent effort or use a newly selected model\'s default.',
+            },
+          } : {},
+          ...accessSelection ? {
+            access: {
+              type: 'string' as const,
+              enum: ['read-only', 'workspace-write', 'danger-full-access'],
+              description: 'What the subagent may do to files and commands. Omit it to give the subagent your own access; '
+                + 'it cannot have more than you. Use read-only for work that only looks, and workspace-write for work that stays in the workspace.',
             },
           } : {},
           ...backgroundEnabled ? {
@@ -511,15 +575,27 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
             }
           }
           exec.signal.throwIfAborted()
+          const { access } = args as { readonly access?: SandboxMode }
+          // The validator permits undeclared keys, so omitting the parameter also needs a check here.
+          if (access !== undefined && !accessSelection) {
+            throw new Error('access cannot be chosen for this tool instance (accessSelection: false)')
+          }
+          const delegatedPolicy = access === undefined && limits === undefined
+            ? undefined
+            : { ...access === undefined ? {} : { access }, ...limits === undefined ? {} : { limits } }
           const maxDepth = typeof config.maxDepth === 'number' ? config.maxDepth : undefined
           const request = {
             label: args.description,
-            prompt: [{ type: 'text', text: args.prompt }] as ContentBlock[],
+            prompt: [
+              { type: 'text', text: args.prompt },
+              ...config.reportGuidance === undefined ? [] : [{ type: 'text', text: config.reportGuidance }],
+            ] as ContentBlock[],
             parent,
             ...requestedChildAgentOptions !== undefined ? { agentOptions: requestedChildAgentOptions } : {},
             ...config.persona !== undefined ? { persona: config.persona } : {},
             ...config.toolFilter !== undefined ? { toolFilter: config.toolFilter } : {},
             ...maxDepth !== undefined ? { maxDepth } : {},
+            ...delegatedPolicy !== undefined ? { delegatedPolicy } : {},
           }
 
           const runSpec = resolveDelegationRun(args, { backgroundEnabled, continuable })

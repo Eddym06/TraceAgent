@@ -14,7 +14,7 @@ import type {} from '@eddym06/traceagent-schedule/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import { workspaceTitleOf } from '@eddym06/traceagent-util-workspace-path'
 import {
-  indexSubagentDescendants, type SubagentDescendantSummary,
+  indexSubagentDescendants, raiseSubagentQuestions, type SubagentDescendantSummary,
 } from './subagent-lineage.ts'
 
 /** Group key for Sessions outside every Workspace. */
@@ -301,6 +301,7 @@ export function deriveGroups(
   const archived = new Set(archivedSessionIds)
   const expandedGroups = new Set(view.expandedGroups)
   const descendants = indexSubagentDescendants(list.byId)
+  const questions = raiseSubagentQuestions(pendingInteractions, list.byId)
   const currentGroup = list.current === undefined
     ? undefined
     : owningGroupKey(workspaces, list.current)
@@ -317,7 +318,7 @@ export function deriveGroups(
       expanded,
       containsCurrent: g.key === currentGroup,
       sessions: expanded
-        ? g.sessions.map(session => sessionNode(session, descendants, pendingInteractions))
+        ? g.sessions.map(session => sessionNode(session, descendants, questions))
         : [],
     })
   }
@@ -341,6 +342,7 @@ export function deriveFlat(
 ): SessionNode[] {
   const archived = new Set(archivedSessionIds)
   const descendants = indexSubagentDescendants(list.byId)
+  const questions = raiseSubagentQuestions(pendingInteractions, list.byId)
   const rows: SessionSummary[] = []
   for (const id of list.ids) {
     const s = list.byId[id]
@@ -348,7 +350,7 @@ export function deriveFlat(
     rows.push(s)
   }
   rows.sort(byRecency)
-  return rows.map(session => sessionNode(session, descendants, pendingInteractions))
+  return rows.map(session => sessionNode(session, descendants, questions))
 }
 
 /**
@@ -377,6 +379,7 @@ export function deriveSearchResults(
   if (q === '') return { items: [], hasMore: false }
   const archived = new Set(archivedSessionIds)
   const descendants = indexSubagentDescendants(list.byId)
+  const questions = raiseSubagentQuestions(pendingInteractions, list.byId)
 
   const workspaceBySession = new Map<SessionId, string>()
   for (const workspace of workspaces) {
@@ -422,7 +425,7 @@ export function deriveSearchResults(
   return {
     items: ordered.slice(0, limit).map((summary) => {
       const match = contentBySession.get(summary.id)
-      const pendingInteraction = visiblePendingKind(pendingInteractions.get(summary.id)?.kind)
+      const pendingInteraction = visiblePendingKind(questions.get(summary.id)?.kind)
       return {
         id: summary.id,
         title: sessionTitle(summary),

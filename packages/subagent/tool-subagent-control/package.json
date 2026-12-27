@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-tool-subagent-control",
-  "description": "Globally named send_message, interrupt_agent, and list_agents tools over ctx.subagents continuations",
+  "description": "Globally named send_message, interrupt_agent, list_agents, and agent_access tools over ctx.subagents continuations",
   "version": "0.2.1",
   "publishConfig": {
     "access": "public"
@@ -22,6 +22,10 @@
       "types": "./lib/types/list-agents.d.ts",
       "default": "./lib/types/list-agents.js"
     },
+    "./access": {
+      "types": "./lib/types/access.d.ts",
+      "default": "./lib/types/access.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
@@ -36,7 +40,8 @@
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-subagent": "workspace:^",
-    "@eddym06/traceagent-tools": "workspace:^"
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^"
   },
   "devDependencies": {
     "@eddym06/cordis": "workspace:^",
@@ -52,7 +57,8 @@
     "@eddym06/traceagent-subagent": "workspace:^",
     "@eddym06/traceagent-subagent-fork-in-process": "workspace:^",
     "@eddym06/traceagent-subagent-spawn-in-process": "workspace:^",
-    "@eddym06/traceagent-tools": "workspace:^"
+    "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-approval": "workspace:^"
   },
   "dependencies": {
     "@eddym06/traceagent-brand": "workspace:^",

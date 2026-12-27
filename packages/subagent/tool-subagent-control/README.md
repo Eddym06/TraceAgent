@@ -1,5 +1,5 @@
 ---
-description: "Global send_message, interrupt_agent, and list_agents tools for users and maintainers composing or debugging continuable-child control."
+description: "Global send_message, interrupt_agent, list_agents, and agent_access tools for users and maintainers composing or debugging continuable-child control."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`ta-tool-subagent-control` adds the global control tools for continuable children: `send_message` steers between a direct parent and child, `interrupt_agent` stops a child's current turn while keeping its inbox and descendants intact, and `list_agents` (from the separately loadable `list-agents` plugin) lists continuable children by durable id and label. Parents and continuable children inherit the same `send_message` definition and ordering, so model communication adds no child-only tool schema. No tool's presence decides whether a delegation tool starts continuable work.
+`ta-tool-subagent-control` adds the global control tools for continuable children: `send_message` steers between a direct parent and child, `interrupt_agent` stops a child's current turn while keeping its inbox and descendants intact, and `list_agents` (from the separately loadable `list-agents` plugin) lists continuable children by durable id and label. The separately loadable `access` plugin adds `agent_access`, which changes what a direct child may do to files and commands. Parents and continuable children inherit the same `send_message` definition and ordering, so model communication adds no child-only tool schema. No tool's presence decides whether a delegation tool starts continuable work.
 
 ## Table of Contents
 
@@ -56,6 +56,14 @@ Stops only the target's current turn: queued messages stay parked until a later 
 
 Lists the continuable children below the calling agent: `children` (default) shows direct children, `descendants` walks the whole tree in stable pre-order, annotating each entry with its durable direct-parent session id and depth. Status comes from the live Agent registry — `running`, `idle`, or `ready`. One-shot children are intentionally absent because they cannot accept `send_message`, and unreadable candidates appear as diagnostics.
 
+### agent_access
+
+From the separate `@eddym06/traceagent-tool-subagent-control/access` plugin. Gives a direct continuable child new `access` (`read-only`, `workspace-write`, or `danger-full-access`) together with a `message`; a finished child resumes with the new access. The subagent service refuses more access than the caller has and any target but a direct child, and then sends nothing. Mount it only where the delegation tool sets `accessSelection`.
+
+### agent_status
+
+Lists the agents the caller deployed. A running one also shows its step in the current turn, the start of its latest tool call, and whether it waits for an approval, all read from its own log.
+
 -----
 
 <a id="understand-the-implementation"></a>
@@ -84,6 +92,8 @@ The tool forwards its execution signal, which owns admission only until inbox ac
 |---|---|
 | [`src/index.ts`](src/index.ts) | `send_message` and `interrupt_agent` registration |
 | [`src/list-agents.ts`](src/list-agents.ts) | `list_agents` registration: scopes, status refinement, projection |
+| [`src/access.ts`](src/access.ts) | `agent_access` registration |
+| [`src/lead.ts`](src/lead.ts) | `agent_status`, `agent_restrict`, and `agent_delete` registration |
 | — | No runtime invariant companion is published; this model-facing adapter has no independent lifecycle stream; delivery and activation relations are owned by the subagent service it calls. |
 
 </details>
@@ -108,7 +118,7 @@ Read these pages when the package-level contract is not enough; they move from t
 
 #### What the model sees
 
-The generated [schemas](../../../docs/tool-catalog.md#eddym06traceagent-tool-subagent-control): `send_message` takes `agent_id` and `message`; `interrupt_agent` takes `agent_id`; `list_agents` takes the optional `scope` enum.
+The generated [schemas](../../../docs/tool-catalog.md#eddym06traceagent-tool-subagent-control): `send_message` takes `agent_id` and `message`; `interrupt_agent` takes `agent_id`; `list_agents` takes the optional `scope` enum; `agent_access` takes `agent_id`, `access`, and `message`.
 
 #### Token effect
 
@@ -145,6 +155,20 @@ One short acknowledgement per call; the target's response never returns through 
 #### KV Cache effect
 
 Append-only; newly visible content follows the reusable request prefix and does not invalidate existing KV-cache entries.
+
+### Access result
+
+#### What the model sees
+
+`agent <agent_id> now has <access> access and received your message`, or an errored result that names the refusal.
+
+#### Token effect
+
+One short acknowledgement per call.
+
+#### KV Cache effect
+
+Append-only; each result follows the reusable request prefix.
 
 ### Listing result
 

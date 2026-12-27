@@ -11,7 +11,10 @@ import type { Context } from '@eddym06/cordis'
 import { brandString } from '@eddym06/traceagent-brand'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { Agent } from '@eddym06/traceagent-agent'
+import { SessionSeq } from '@eddym06/traceagent-session'
 import type { SessionId } from '@eddym06/traceagent-session'
+// Type-only: merges the `approval/*` session-event payloads.
+import type {} from '@eddym06/traceagent-user-approval'
 
 interface Restriction {
   readonly allow: string[]
@@ -51,11 +54,44 @@ function ownedTarget(ctx: Context, caller: Agent | undefined, id: string): { age
   return found
 }
 
+/** Longest argument text shown for a child's latest tool call. */
+const PREVIEW_CHARS = 120
+
+/**
+ * What a running agent is doing, read from its own log: its step in the open
+ * turn, its latest tool call, and whether that call waits for an approval.
+ * @param agent - the live agent.
+ * @returns the text after its status, or an empty string outside a turn.
+ */
+function activityOf(agent: Agent): string {
+  if (agent.status !== 'running') return ''
+  let steps = 0
+  let call: string | undefined
+  let approval: string | undefined
+  for (let seq = agent.session.seq - 1; seq >= 0; seq -= 1) {
+    // oxlint-disable-next-line typescript/no-deprecated -- Reads only the open turn at the end of the log.
+    const event = agent.session.eventAt(SessionSeq(seq))
+    if (event === undefined || event.type === 'turn/start') break
+    if (event.type === 'step/start') steps += 1
+    if (event.type === 'approval/decided') approval ??= ''
+    if (event.type === 'approval/asked') approval ??= event.data.toolName
+    if (event.type === 'tool/call' && call === undefined) {
+      const text = event.data.arguments.replaceAll(/\s+/g, ' ')
+      call = `${event.data.name} ${text.length > PREVIEW_CHARS ? `${text.slice(0, PREVIEW_CHARS)}…` : text}`
+    }
+  }
+  return [
+    steps === 0 ? '' : ` step ${String(steps)}`,
+    call === undefined ? '' : `, latest call: ${call}`,
+    approval === undefined || approval === '' ? '' : `, waiting for approval of ${approval}`,
+  ].join('')
+}
+
 function describe(agent: Agent): string {
   const restriction = restrictions.get(agent)
-  if (restriction === undefined) return `${String(agent.id)} [${agent.status}]`
+  if (restriction === undefined) return `${String(agent.id)} [${agent.status}]${activityOf(agent)}`
   const parts = [restriction.allow.length > 0 ? `allow: ${restriction.allow.join(',')}` : '', restriction.deny.length > 0 ? `deny: ${restriction.deny.join(',')}` : '']
-  return `${String(agent.id)} [${agent.status}] restricted(${parts.filter(Boolean).join('; ')})`
+  return `${String(agent.id)} [${agent.status}] restricted(${parts.filter(Boolean).join('; ')})${activityOf(agent)}`
 }
 
 const TEXT_OUTPUT = {

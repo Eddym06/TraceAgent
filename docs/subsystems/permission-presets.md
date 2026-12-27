@@ -102,6 +102,21 @@ Owns the deployment's permission presets and their write path. Requires a confin
 current(session: Session): string
 
 /**
+ * Whether the session's agent runs its tools without asking the user: Full
+ * access outside Manual mode. The user's confirm-before rules still ask.
+ * @param session - the session whose access is read.
+ * @returns true when the agent decides on its own.
+ */
+actsWithoutAsking(session: Session): boolean
+
+/**
+ * The per-turn limits the user set on a session.
+ * @param session - the session whose limits are read.
+ * @returns the limits, or `undefined` when none are set.
+ */
+limitsOf(session: Session): TurnLimitsSpec | undefined
+
+/**
  * Build the whole select value for one folded knob state: every table
  * option in declaration order, `custom` appended exactly while derived.
  * @param state - the folded knob overrides.

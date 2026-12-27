@@ -92,6 +92,11 @@ export interface ApprovalRequestEvent {
   readonly reason?: string
   /** Stable name of a fixed reason, so a Client can show it in its own language. */
   readonly reasonCode?: string
+  /**
+   * What the correlated tool call would run: its command, else its arguments.
+   * Set for a subagent's request, whose conversation the user may not have open.
+   */
+  readonly detail?: string
   /** Cancellation lifetime of the pending request. */
   readonly signal?: AbortSignal
   /** Classified risk level of the requested operation. */

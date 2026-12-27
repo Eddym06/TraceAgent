@@ -50,6 +50,15 @@ One-shot children run once and settle with a single result, plus an optional str
 
 Every exact live Agent can use `sendMessage()` with a direct continuable child; a resident continuable child can also use it with its direct parent. A working target receives the Agent message through Steer at its nearest step; an idle target starts a turn, and only a direct child can be cold-resumed. The parent can also interrupt a running descendant or list its children at any time. A browser continuation prompt independently selects Queue or Steer and may carry image parts: the Host admits and persists each image batch through the attachment store before the child inbox accepts the message, and refuses delivery when the child's declared model does not accept image input. Discovery covers both shapes: the service lists direct children and the full descendant tree — mode, activity, and lineage — reading live session state and optional persistence, without loading any child.
 
+### What a child may do and whom it asks
+
+A child follows its parent's sandbox mode unless the request names a narrower `access`; more than the parent has is refused with `ACCESS_WIDER_THAN_PARENT`. `sendMessage()` accepts `access` too and records it in the child's log just before the message. `childApprovals` decides what happens when a child needs an approval:
+
+- `reject` (default) rejects it at once, for deployments where nobody sees a child's question.
+- `user` copies the parent's access preset, autonomy level, and approval policy, so the child asks the user where the parent would. In Agent mode on Full access neither asks; in Manual mode both do. When a parent that acts without asking gives a child less access than its own, the child's asks are rejected and the parent decides whether to widen the access.
+
+`limits` in the request, combined with the limits the user set on the parent, apply to each turn of the child; the smaller value wins. The settlement notice says when a limit stopped the child.
+
 ### Failure and recovery
 
 Requests that need a capability the chosen provider lacks fail loudly at start rather than being silently ignored. A failed child run returns a stop reason, and provider backends add a safe diagnostic; a cancelled request settles as `aborted`. Children are isolated: a crashed or misbehaving child cannot corrupt the parent's session.

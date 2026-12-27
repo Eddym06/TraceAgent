@@ -44,3 +44,27 @@ export function indexSubagentDescendants(
   return indexed
 }
 /* jscpd:ignore-end */
+
+/**
+ * Show a subagent's waiting question on every conversation above it, because
+ * the subagent itself has no row. A conversation's own question wins.
+ * @param pending - waiting questions by Session.
+ * @param summaries - Session summaries keyed by id.
+ * @returns the questions by the Session whose row shows them.
+ */
+export function raiseSubagentQuestions<T>(
+  pending: ReadonlyMap<SessionId, T>,
+  summaries: Readonly<Record<SessionId, LineageEntry>>,
+): ReadonlyMap<SessionId, T> {
+  const raised = new Map(pending)
+  for (const [owner, question] of pending) {
+    const seen = new Set<SessionId>()
+    let current: LineageEntry | undefined = summaries[owner]
+    while (current?.origin === 'subagent' && current.parentId !== undefined && !seen.has(current.id)) {
+      seen.add(current.id)
+      if (!raised.has(current.parentId)) raised.set(current.parentId, question)
+      current = summaries[current.parentId]
+    }
+  }
+  return raised
+}

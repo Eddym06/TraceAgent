@@ -23,6 +23,7 @@ function fakeAgent(seed: Array<{ type: string }> = [{ type: 'turn/start' }, { ty
   const events: Array<{ type: string; data?: Record<string, unknown> }> = [...seed]
   const agent = {
     session: {
+      header: {},
       get seq() { return events.length },
       eventAt: (seq: number) => events[seq],
       append: (type: string, data: Record<string, unknown>) => {
@@ -601,5 +602,34 @@ describe('autonomy dial and risk classification', () => {
     expect(ctx.approval.overrideAutonomyOf(fresh)).toBeUndefined()
     fresh.append('approval/autonomy', { level: 'autonomous' })
     expect(ctx.approval.overrideAutonomyOf(fresh)).toBe('autonomous')
+  })
+})
+
+describe('what a subagent\'s request shows', () => {
+  async function detailOf(args: string, options: { origin?: 'subagent'; callId?: string } = { origin: 'subagent' }) {
+    const ctx = await mounted()
+    const { agent } = fakeAgent([
+      { type: 'turn/start' },
+      { type: 'tool/call', data: { callId: 'call-1', name: 'bash', arguments: args } } as never,
+      { type: 'step/start' },
+    ])
+    if (options.origin !== undefined) Object.assign(agent.session.header, { origin: options.origin })
+    let seen: ApprovalRequest | undefined
+    ctx.on('approval/request', (request) => { seen = request; return Promise.resolve('rejected') })
+    await ctx.approval.request(requestOf(agent, { callId: ToolCallId(options.callId ?? 'call-1') }))
+    return seen?.detail
+  }
+
+  it('carries the whole command, or the arguments of another tool', async () => {
+    const long = `echo ${'x'.repeat(5000)}`
+    expect(await detailOf(JSON.stringify({ command: long }))).toBe(long)
+    expect(await detailOf('{"path":"a.txt"}')).toBe('{"path":"a.txt"}')
+    expect(await detailOf('{broken')).toBe('{broken')
+    expect(await detailOf('y'.repeat(2005))).toBe(`${'y'.repeat(2000)}… (5 more characters)`)
+  })
+
+  it('stays absent for the user\'s own conversation and for an unknown call', async () => {
+    expect(await detailOf('{"command":"ls"}', {})).toBeUndefined()
+    expect(await detailOf('{"command":"ls"}', { origin: 'subagent', callId: 'other' })).toBeUndefined()
   })
 })

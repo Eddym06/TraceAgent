@@ -12,6 +12,8 @@
 import type { Agent, AgentOptions } from '@eddym06/traceagent-agent'
 import type { Branded } from '@eddym06/traceagent-brand'
 import type { ContentBlock, MessageId } from '@eddym06/traceagent-llm'
+import type { TurnLimitsSpec } from '@eddym06/traceagent-permission-presets/types'
+import type { SandboxMode } from '@eddym06/traceagent-sandbox'
 import type { SessionEvent, SessionId } from '@eddym06/traceagent-session'
 import type { ObjectJsonSchema, ToolRestriction } from '@eddym06/traceagent-tools'
 import type { SubagentDescriptorData } from './descriptor.ts'
@@ -70,6 +72,20 @@ export type SubagentInterruptAuthority =
 export interface SubagentSendMessageOptions {
   /** Caller cancellation, owning the operation only until inbox acceptance. */
   readonly signal: AbortSignal
+  /**
+   * New access of a direct child, applied before it receives the message. It
+   * cannot exceed the sender's own access, and is rejected for a message to a
+   * parent.
+   */
+  readonly access?: SandboxMode
+}
+
+/** Access and limits a delegation names for its child; omitted fields follow the parent. */
+export interface DelegatedPolicyRequest {
+  /** Sandbox mode of the child; it cannot be wider than the parent's own. */
+  readonly access?: SandboxMode
+  /** Limits applied to each turn of the child; a smaller limit on the parent wins. */
+  readonly limits?: TurnLimitsSpec
 }
 
 /**
@@ -133,6 +149,8 @@ export interface SubagentCapabilities {
   readonly depthLimit: boolean
   readonly toolFilter: boolean
   readonly persona: boolean
+  /** Whether the provider applies `delegatedPolicy`; absent means it does not. */
+  readonly delegatedPolicy?: boolean
 }
 
 /**
@@ -198,6 +216,11 @@ export interface SubagentStartRequest {
    * persona (strict `{{…}}` interpolation against the registered variables).
    */
   readonly persona?: string
+  /**
+   * Optional access and per-turn limits of the child. Requires
+   * {@link SubagentCapabilities.delegatedPolicy}; rejected at start otherwise.
+   */
+  readonly delegatedPolicy?: DelegatedPolicyRequest
 }
 
 /**

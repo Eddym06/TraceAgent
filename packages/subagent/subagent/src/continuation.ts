@@ -23,7 +23,9 @@ import { SessionLogOffset } from '@eddym06/traceagent-session'
 import type { SessionId } from '@eddym06/traceagent-session'
 import type { SessionPersistence } from '@eddym06/traceagent-session-persistence'
 import type { SessionObservation, SessionQueryEngine } from '@eddym06/traceagent-session-query'
+import type { DelegatedPolicyOverrides } from './child-agent.ts'
 import {
+  appendDelegatedPolicyOverrides,
   childSessionMeta,
   captureDelegatedPolicyOverrides,
   resolveChildAgentOptions,
@@ -62,6 +64,8 @@ type ChildDeliveryOptions =
      */
     readonly source?: MessageSource
     readonly signal: AbortSignal
+    /** New policy appended to the child's log just before the message. */
+    readonly policy?: DelegatedPolicyOverrides
   }
   | { readonly delivery: 'queue'; readonly source: MessageSource; readonly signal: AbortSignal }
 
@@ -126,7 +130,7 @@ export class SubagentContinuationManager {
     })
     // Capture before the first await: a later parent switch belongs to the
     // parent's future, not to this child.
-    const delegatedPolicies = captureDelegatedPolicyOverrides(parent)
+    const delegatedPolicies = captureDelegatedPolicyOverrides(parent, request.delegatedPolicy)
 
     // An idle continuation-managed parent must not settle while a caller is
     // still creating its child. A turn-scoped delegation does not need this,
@@ -213,6 +217,10 @@ export class SubagentContinuationManager {
     }
     this.activations.assertAdmitting(sender)
     const senderActivation = this.activations.get(sender.id)
+    const { access } = options
+    if (access !== undefined && sender.session.header.parentSession === targetId) {
+      throw new SubagentError('an agent cannot change the access of its parent', 'UNAUTHORIZED')
+    }
     if (senderActivation !== undefined
       && senderActivation.handle.agent === sender
       && senderActivation.parentSession === targetId) {
@@ -228,6 +236,8 @@ export class SubagentContinuationManager {
     return this.deliverToChild(sender, targetId, content, {
       signal: options.signal,
       delivery: 'steer',
+      // Resolved before the delivery so a refused access sends nothing.
+      ...access === undefined ? {} : { policy: captureDelegatedPolicyOverrides(sender, { access }) },
     })
   }
 
@@ -494,6 +504,12 @@ export class SubagentContinuationManager {
     const message = options.source === undefined
       ? createAgentMessage(parent, content)
       : createUserMessage({ content, source: options.source })
+    if (options.delivery === 'steer' && options.policy !== undefined) {
+      // The child's access may change only after its lineage is proved.
+      this.activations.authorizeLineage(parent, activation.childId, activation.handle.agent.session.header.parentSession)
+      options.signal.throwIfAborted()
+      appendDelegatedPolicyOverrides(activation.handle.agent.session, options.policy)
+    }
     return this.activations.submitAdmitted(
       activation,
       message,

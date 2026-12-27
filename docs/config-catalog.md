@@ -3051,6 +3051,27 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 
 Source: [`packages/storage/storage-sqlite/src/index.ts:24`](../packages/storage/storage-sqlite/src/index.ts)
 
+<a id="eddym06traceagent-subagent"></a>
+
+## `@eddym06/traceagent-subagent`
+
+```ts config-catalog
+/** Subagent service configuration. */
+export interface Config {
+  /** Who answers when an in-process child needs approval (default `reject`). */
+  childApprovals?: ChildApprovals
+}
+
+/**
+ * Who answers when an in-process child needs approval. `reject` refuses every
+ * such operation. `user` asks the person using the app, and needs a surface
+ * that shows a child's question.
+ */
+export type ChildApprovals = 'reject' | 'user'
+```
+
+Source: [`packages/subagent/subagent/src/index.ts:198`](../packages/subagent/subagent/src/index.ts)
+
 <a id="eddym06traceagent-subagent-acp"></a>
 
 ## `@eddym06/traceagent-subagent-acp`
@@ -3639,7 +3660,7 @@ export interface TurnLimitModelPrice {
 }
 ```
 
-Source: [`packages/guard/timeout-policy/src/index.ts:71`](../packages/guard/timeout-policy/src/index.ts)
+Source: [`packages/guard/timeout-policy/src/index.ts:73`](../packages/guard/timeout-policy/src/index.ts)
 
 <a id="eddym06traceagent-tool-ci-doctor"></a>
 
@@ -4377,12 +4398,35 @@ export interface Config {
    * budget belongs to the child runtime or its own deployment.
    */
   maxDepth?: number | 'provider-managed'
+  /**
+   * Let the calling agent choose the child's sandbox mode with an `access`
+   * parameter, never wider than its own (default false). Requires the
+   * provider's `delegatedPolicy` capability.
+   */
+  accessSelection?: boolean
+  /**
+   * Limits applied to each turn of every child. A child near a limit is told to
+   * report, and a new message starts another turn with fresh limits. Requires
+   * the provider's `delegatedPolicy` capability.
+   */
+  limits?: {
+    /** Maximum model steps per turn. */
+    steps?: number
+    /** Maximum minutes per turn; time spent waiting for an approval counts. */
+    minutes?: number
+    /** Maximum estimated cost per turn in USD. */
+    usd?: number
+    /** Fraction of a limit at which the child is told to report (default 0.8). */
+    warnAt?: number
+  }
+  /** Text appended to every delegated prompt that tells the child how to report. */
+  reportGuidance?: string
 }
 ```
 
 Depends on: [`AgentOptions`](subsystems/core.md)
 
-Source: [`packages/subagent/tool-subagent/src/index.ts:48`](../packages/subagent/tool-subagent/src/index.ts)
+Source: [`packages/subagent/tool-subagent/src/index.ts:50`](../packages/subagent/tool-subagent/src/index.ts)
 
 <a id="eddym06traceagent-tool-terminal"></a>
 
@@ -4644,7 +4688,7 @@ export type ApprovalPolicy = 'ask' | 'never'
 export type AutonomyLevel = 'stepwise' | 'guided' | 'autonomous'
 ```
 
-Source: [`packages/interaction/user-approval/src/index.ts:213`](../packages/interaction/user-approval/src/index.ts)
+Source: [`packages/interaction/user-approval/src/index.ts:241`](../packages/interaction/user-approval/src/index.ts)
 
 <a id="eddym06traceagent-verify-before-finish"></a>
 
@@ -5028,7 +5072,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-session-turn-outline` — requires `sessionProjections` ([`packages/session/session-turn-outline/src/index.ts`](../packages/session/session-turn-outline/src/index.ts))
 - `@eddym06/traceagent-skill-badge` — requires `skills` ([`packages/skill/skill-badge/src/index.ts`](../packages/skill/skill-badge/src/index.ts))
 - `@eddym06/traceagent-storage` ([`packages/storage/storage/src/index.ts`](../packages/storage/storage/src/index.ts))
-- `@eddym06/traceagent-subagent` ([`packages/subagent/subagent/src/index.ts`](../packages/subagent/subagent/src/index.ts))
 - `@eddym06/traceagent-subprocess-local` ([`packages/subprocess/subprocess-local/src/index.ts`](../packages/subprocess/subprocess-local/src/index.ts))
 - `@eddym06/traceagent-terminal` ([`packages/terminal/terminal/src/index.ts`](../packages/terminal/terminal/src/index.ts))
 - `@eddym06/traceagent-tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))

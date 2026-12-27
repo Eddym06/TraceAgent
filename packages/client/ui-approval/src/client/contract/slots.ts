@@ -63,6 +63,8 @@ export interface ApprovalPresentationRequest {
   /** Human-readable reason supplied by the requester. */
   readonly reason?: string
   readonly reasonCode?: string
+  /** What the call would run, sent for a subagent whose conversation may not be open. */
+  readonly detail?: string
   /** Classified risk level (`low`, `medium`, `high`). */
   readonly riskLevel?: ApprovalRiskLevel
   /** Whether the operation is covered by workspace rollback/checkpointing. */
@@ -102,6 +104,8 @@ export class PendingApproval {
   readonly reason: string | undefined
   /** Stable name of a fixed reason, when the asker gave one. */
   readonly reasonCode: string | undefined
+  /** What the call would run, when the Host sent it. */
+  readonly detail: string | undefined
   /** Classified risk tier when provided by the Host classifier. */
   readonly riskLevel: ApprovalRiskLevel | undefined
   /** Reversibility marker when provided by the Host classifier. */
@@ -140,6 +144,7 @@ export class PendingApproval {
     this.callId = request.callId
     this.reason = request.reason
     this.reasonCode = request.reasonCode
+    this.detail = request.detail
     this.riskLevel = request.riskLevel
     this.reversible = request.reversible
     this.summary = request.summary

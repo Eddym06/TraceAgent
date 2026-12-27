@@ -522,7 +522,7 @@ Source: [`packages/goal/goal/src/domain.ts:66`](../packages/goal/goal/src/domain
 }
 ```
 
-Source: [`packages/guard/timeout-policy/src/index.ts:35`](../packages/guard/timeout-policy/src/index.ts)
+Source: [`packages/guard/timeout-policy/src/index.ts:37`](../packages/guard/timeout-policy/src/index.ts)
 
 <a id="guardlimits--log-only"></a>
 

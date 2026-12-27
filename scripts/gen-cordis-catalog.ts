@@ -674,6 +674,7 @@ export const LINK_MAP: Readonly<Record<string, string>> = {
   WebhookRule: 'webhook.md',
   PresetOption: 'permission-presets.md',
   PresetSpec: 'permission-presets.md',
+  TurnLimitsSpec: 'permission-presets.md',
   LiveAgent: 'permission-presets.md',
   InitialPresetProvider: 'permission-presets.md',
   InvariantInstaller: 'invariants.md',

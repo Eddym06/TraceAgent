@@ -13,7 +13,7 @@ Permission presets give users one selector for applying sandbox mode and approva
 
 ## Manual mode
 
-In a session running the `manual` agent preset, the service asks before the first use of each tool that is not in `manualFreeTools` (read, search and talk-to-the-user tools by default) and before the first `url` call to each host other than the user's own machine. An allowed question is remembered for the rest of the conversation: the permission projection derives it from the logged `approval/asked` and `approval/decided` events, so a resumed session asks nothing twice. No autonomy level answers these questions, high-risk commands still ask under Full access, and a delegated subagent in Manual mode may only run the free tools.
+In a session running the `manual` agent preset, the service asks before the first use of each tool that is not in `manualFreeTools` (read, search and talk-to-the-user tools by default) and before the first `url` call to each host other than the user's own machine. An allowed question is remembered for the rest of the conversation: the permission projection derives it from the logged `approval/asked` and `approval/decided` events, so a resumed session asks nothing twice. No autonomy level answers these questions, high-risk commands still ask under Full access, and a delegated subagent in Manual mode may only run the free tools. A subagent whose approval policy is `ask` follows the same rule; one whose asks are rejected may only use `manualFreeTools`. The confirm-before rules also refuse, instead of asking, for a subagent with narrower access than any preset whose asks are rejected.
 
 ## Table of Contents
 
