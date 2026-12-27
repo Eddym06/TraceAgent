@@ -42,6 +42,7 @@ const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
  * its tools row) are not in the hot roster: `enable_tools` loads them.
  */
 const EXPECTED_TOOLS = [
+  'agent_access',
   'agent_delete',
   'agent_restrict',
   'agent_status',
