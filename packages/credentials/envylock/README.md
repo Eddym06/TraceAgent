@@ -186,7 +186,7 @@ Follows `ta-agent-memory`: a session reads its notes when it starts.
 The cases a vault of this kind cannot prevent are under [What it cannot prevent](#what-it-cannot-prevent). The rest is deferred work:
 
 - **No system key store on macOS and Linux.** Keychain and Secret Service would keep the key out of the folder.
-- **A very large workspace is searched in part.** After 20,000 folders the search stops; a file beyond them is found when a call names it.
+- **A very large workspace is searched in part.** After 20,000 folders the search stops; a file beyond them is found when a call names it. After a search that took long, a new file below the workspace folder can be missed for a while (100 ms of searching: five seconds) when a program reads it and neither the call nor its result names it; one in the workspace folder itself is seen at once.
 - **Masking knows a fixed list of encodings.** A compressed, encrypted, or custom-encoded value passes through.
 - **A piece of a value can pass.** Two pieces with other text between them are recognized; a value cut into three pieces, or into pieces under six characters, is not. The scheme of an address, such as `postgres://`, is never masked by itself.
 

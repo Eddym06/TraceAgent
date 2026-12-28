@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EnvFiles, isEnvFile, namesEnvFile } from '../src/envfiles.ts'
 
 let root: string
@@ -14,7 +14,10 @@ beforeEach(() => {
   vault.clear()
   files = new EnvFiles(() => vault, () => {})
 })
-afterEach(() => { rmSync(root, { recursive: true, force: true }) })
+afterEach(() => {
+  vi.restoreAllMocks()
+  rmSync(root, { recursive: true, force: true })
+})
 
 function write(name: string, text: string): string {
   mkdirSync(join(root, name, '..'), { recursive: true })
@@ -42,6 +45,24 @@ describe('EnvFiles', () => {
     await files.refresh('', '')
     expect(files.lookup('A_KEY')).toBeUndefined()
     expect(files.everywhere()).toEqual([{ name: 'A_KEY', value: 'FAKE-12345' }])
+  })
+
+  it('sees a new file in the workspace folder at once, and one below it after a pause or when a wildcard can match it', async () => {
+    // Every look at the clock is a second later, so the first search counts as a long one.
+    let now = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => now += 1000)
+    await files.refresh(root, '')
+    write('.env', 'A_KEY=FAKE-12345\n')
+    write('web/.env', 'B_KEY=FAKE-23456\n')
+    await files.refresh(root, 'cat ./run.*')
+    expect(files.lookup('A_KEY')).toMatchObject({ value: 'FAKE-12345' })
+    expect(files.lookup('B_KEY')).toBeUndefined()
+    await files.refresh(root, 'cat web/.e*')
+    expect(files.lookup('B_KEY')).toMatchObject({ value: 'FAKE-23456' })
+    write('api/.env', 'C_KEY=FAKE-34567\n')
+    now += 100_000
+    await files.refresh(root, '')
+    expect(files.lookup('C_KEY')).toMatchObject({ value: 'FAKE-34567' })
   })
 
   it('leaves out folders, large files, and those of dependencies', async () => {

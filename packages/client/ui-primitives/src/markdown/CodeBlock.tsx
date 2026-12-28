@@ -314,11 +314,14 @@ export function CodeBlock({
        typed fallback if the DOM shape ever diverges. */
     const text = runnableTerminal ? activeCode : (rootRef.current?.querySelector('pre')?.textContent ?? trimmed)
     void writeClipboard(text).then((ok) => {
-      if (!ok) return
-      setCopied(true)
-      window.setTimeout(() => { setCopied(false) }, 1000)
+      if (ok) setCopied(true)
     })
   }, [copied, trimmed, runnableTerminal, activeCode])
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => { setCopied(false) }, 1000)
+    return () => { window.clearTimeout(timer) }
+  }, [copied])
 
   // shiki's HTML output is a static span tree it generated from `code` (no
   // user HTML passes through), the sanctioned innerHTML consumption path per

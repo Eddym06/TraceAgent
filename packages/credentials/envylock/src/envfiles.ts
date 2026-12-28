@@ -26,8 +26,7 @@ const MAX_FOLDERS = 20_000
 /** Largest file taken for a settings file. */
 const MAX_FILE_BYTES = 1024 * 1024
 
-/** Shortest time between two searches nothing asked for, and how many times its own duration a search waits. */
-const SEARCH_PAUSE_MS = 10_000
+/** How many times its own duration a search nothing asked for waits before the next one. */
 const SEARCH_SHARE = 50
 
 const ENV_FILE = /^(?:\.env(?:[.-][\w.-]+)?|[\w.-]+\.env|\.envrc|\.dev\.vars(?:\.[\w-]+)?)$/i
@@ -35,6 +34,9 @@ const TEMPLATE_FILE = /(?:^|[._-])(?:example|sample|template|dist|defaults?|sche
 
 /** A path in a command or a result whose last part looks like a settings file. */
 const NAMED_FILE = /[^\s"'`<>|;&()=,[\]{}]*(?:\.env\b[\w.-]*|\.envrc\b|\.dev\.vars\b[\w.-]*)/gi
+
+/** A wildcard that can match a settings file without naming it, such as `.*` or `.e*`. */
+const HIDDEN_WILDCARD = /(?<![\w.*?\]])\.(?:en?)?[*?[]/i
 
 /** Ending of a label that stands for the value without the characters that spoil it. */
 const REPAIRED = '|repaired'
@@ -135,7 +137,8 @@ export class EnvFiles {
   constructor(private readonly vault: () => ReadonlyMap<string, string>, private readonly changed: () => void) {}
 
   /**
-   * Bring the known files up to date.
+   * Bring the known files up to date. The workspace folder itself is looked at
+   * every time; the folders below it wait after a search that took long.
    * @param root - workspace folder; empty for a session without one.
    * @param hint - text that may name settings files: a call's arguments or its result.
    */
@@ -150,12 +153,11 @@ export class EnvFiles {
     await Promise.all(named.map(path => add(isAbsolute(path) ? path : resolve(root, path))))
     if (root !== '') {
       if (!this.roots.has(root)) this.roots.set(root, await realpath(root).catch(() => root))
-      if (named.length > 0 || Date.now() >= (this.nextSearch.get(root) ?? 0)) {
-        const started = Date.now()
-        await Promise.all((await search(root)).map(add))
-        const ended = Date.now()
-        this.nextSearch.set(root, ended + Math.max(SEARCH_PAUSE_MS, (ended - started) * SEARCH_SHARE))
-      }
+      const deep = named.length > 0 || HIDDEN_WILDCARD.test(hint) || Date.now() >= (this.nextSearch.get(root) ?? 0)
+      const started = Date.now()
+      await Promise.all((await search(root, deep ? MAX_FOLDERS : 1)).map(add))
+      const ended = Date.now()
+      if (deep) this.nextSearch.set(root, ended + (ended - started) * SEARCH_SHARE)
     }
     const loaded = await Promise.all([...paths].map(async path => [path, await this.load(path)] as const))
     if (loaded.every(([path, file]) => this.files.get(path) === file)) return
@@ -377,12 +379,12 @@ function labelsIn(text: string): string[] {
   return [...text.matchAll(LABEL)].map(match => match[1] as string)
 }
 
-/** Find the settings files below a folder, without following links. */
-async function search(root: string): Promise<string[]> {
+/** Find the settings files in a folder and below it, without following links, until `limit` folders were visited. */
+async function search(root: string, limit: number): Promise<string[]> {
   const found: string[] = []
   let level = [root]
   let visited = 0
-  while (level.length > 0 && visited < MAX_FOLDERS) {
+  while (level.length > 0 && visited < limit) {
     visited += level.length
     const listings = await Promise.all(level.map(async folder => ({
       folder, entries: await readdir(folder, { withFileTypes: true }).catch(() => []),
