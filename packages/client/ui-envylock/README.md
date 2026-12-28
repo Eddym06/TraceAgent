@@ -33,7 +33,7 @@ A stored value can be kept by leaving its field empty. A pasted private key keep
 
 ### The Settings section
 
-Settings → EnvyLock lists each value's label, name, purpose, scope, sites, and date. Deleting takes two presses. New values come only from the form an agent shows.
+Settings → EnvyLock lists each value's label, name, purpose, scope, sites, and date. Deleting takes two presses. New values come from the form an agent shows, or from a key typed on the Plugins page.
 
 -----
 

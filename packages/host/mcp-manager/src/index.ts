@@ -5,7 +5,8 @@
  * @module @eddym06/traceagent-host-mcp-manager
  */
 
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
@@ -17,12 +18,15 @@ import type { GenerateOptions } from '@eddym06/traceagent-llm'
 import type {} from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-system-prompt'
 import type {} from '@eddym06/traceagent-agent-default-model'
+import type {} from '@eddym06/traceagent-envylock'
+import type {} from '@eddym06/traceagent-mcp-client'
+import type {} from '@eddym06/traceagent-subprocess'
 import {
   appendRow, cleanDescription, composeGuide, parseRows, removeRow, renderRow, setDescription,
 } from './patch-file.ts'
 import { McpSessionGate } from './lazy.ts'
 import type {
-  McpActionResult, McpAddInput, McpDescribeInput, McpManagerSnapshot, McpRemoveInput, McpServerRow,
+  McpActionResult, McpAddInput, McpDescribeInput, McpLaunchers, McpManagerSnapshot, McpRemoveInput, McpServerRow,
 } from './types.ts'
 
 export type * from './types.ts'
@@ -54,6 +58,14 @@ const DESCRIBE_MAX_TOKENS = 340
 /** Characters per token of the heuristic that prices tool definitions, as the token meter prices them. */
 const CHARS_PER_TOKEN = 4
 
+/** Reference to a private value inside `env` or `headers` of an add request. */
+const SECRET_REFERENCE = /\{\{([A-Z][A-Z0-9_]*)\}\}/g
+
+/** Start of the vault names of one server's private values; `removeServer` deletes only such names. */
+function secretPrefix(serverName: string): string {
+  return `MCP_${serverName.toUpperCase().replaceAll('-', '_')}_`
+}
+
 /** Live tool counts and estimated definition tokens per MCP server name, from the registered `mcp__<server>__<tool>` schemas. */
 function countTools(schemas: readonly { name: string }[]): Map<string, { count: number; tokens: number }> {
   const totals = new Map<string, { count: number; tokens: number }>()
@@ -73,7 +85,7 @@ function countTools(schemas: readonly { name: string }[]): Map<string, { count: 
 
 /** Remote-only service managing the profile patch file's MCP rows. */
 export class McpManagerGateway extends TypertRemoteService {
-  static inject = ['tools', 'systemPrompt']
+  static inject = ['subprocess', 'tools', 'systemPrompt']
 
   /** Runtime schema. */
   static Config = z.object({
@@ -83,6 +95,8 @@ export class McpManagerGateway extends TypertRemoteService {
   private readonly patchPath: string
   private guide = ''
   private readonly stop = new AbortController()
+  /** Why each server's last connection attempt failed. */
+  private readonly problems = new Map<string, string>()
 
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'mcpManager')
@@ -93,6 +107,11 @@ export class McpManagerGateway extends TypertRemoteService {
       text: () => this.guide,
     }), 'mcp-manager: server guide section')
     ctx.on('tools/change', () => { void this.refreshGuide() })
+    ctx.on('mcp/connection', ({ serverName, status }) => {
+      if (status.state === 'connected') this.problems.delete(serverName)
+      // A server can repeat the key it was given in its refusal.
+      else this.problems.set(serverName, ctx.get('envylock')?.mask(status.reason) ?? status.reason)
+    })
     // Every session starts with the MCP tools hidden; the model activates servers itself.
     void new McpSessionGate(ctx, () => this.rows())
     ctx.effect(() => () => { this.stop.abort() }, 'mcp-manager: cancel background work')
@@ -111,6 +130,7 @@ export class McpManagerGateway extends TypertRemoteService {
 
   /** Serialize one read-modify-write cycle against other writers of the file. */
   private async edit<T>(change: (text: string) => { next: string; result: T } | { failure: string }): Promise<T | { failure: string }> {
+    await mkdir(dirname(this.patchPath), { recursive: true })
     return withFileLock(this.patchPath, async () => {
       const outcome = change(await this.read())
       if ('failure' in outcome) return outcome
@@ -126,6 +146,7 @@ export class McpManagerGateway extends TypertRemoteService {
     for (const row of rows) {
       row.toolCount = totals.get(row.serverName)?.count ?? 0
       row.toolTokens = totals.get(row.serverName)?.tokens ?? 0
+      row.problem = this.problems.get(row.serverName) ?? ''
     }
     return rows
   }
@@ -232,6 +253,44 @@ export class McpManagerGateway extends TypertRemoteService {
   }
 
   /**
+   * Look for the programs that start MCP servers.
+   * @returns which of them this computer has.
+   */
+  @Remote('checkLaunchers')
+  async checkLaunchers(): Promise<McpLaunchers> {
+    const has = async (program: string): Promise<boolean> => {
+      try {
+        await this.ctx.subprocess.resolveExecutable(program)
+        return true
+      } catch {
+        // The lookup rejects only when the program is not on the PATH.
+        return false
+      }
+    }
+    const [npx, uvx] = await Promise.all([has('npx'), has('uvx')])
+    return { npx, uvx }
+  }
+
+  /**
+   * Store the private values of an add request and put their names in its place.
+   * Nothing is stored when a reference or the row itself is invalid.
+   */
+  private async keepSecrets(serverName: string, input: McpAddInput): Promise<{ failure: string } | undefined> {
+    const secrets = input.secrets ?? []
+    if (secrets.length === 0) return undefined
+    const vault = this.ctx.get('envylock')
+    if (vault === undefined) return { failure: 'this installation has no EnvyLock vault to keep the key in' }
+    try {
+      await vault.saveShared(secrets.map(({ key, label, value }) => ({
+        name: secretPrefix(serverName) + key, label, purpose: `Used by the "${serverName}" connector.`, value,
+      })))
+      return undefined
+    } catch (error) {
+      return { failure: vault.mask(error instanceof Error ? error.message : String(error)) }
+    }
+  }
+
+  /**
    * Append one server row. With no description a background pass writes one
    * once the server has connected and registered its tools.
    * @param input - the server to add.
@@ -240,29 +299,64 @@ export class McpManagerGateway extends TypertRemoteService {
   @Remote('addServer')
   async addServer(input: McpAddInput): Promise<McpActionResult> {
     const description = cleanDescription(input.description ?? '')
+    const serverName = input.serverName.trim()
+    const keys = new Set((input.secrets ?? []).map(secret => secret.key))
+    const unknown: string[] = []
+    const label = (values: Record<string, string> = {}): Record<string, string> => Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [name, value.replaceAll(SECRET_REFERENCE, (_reference, key: string) => {
+        if (!keys.has(key)) unknown.push(key)
+        return `[EnvyLock:${secretPrefix(serverName)}${key}]`
+      })]),
+    )
+    const env = label(input.env)
+    const headers = label(input.headers)
+    if (unknown.length > 0) return { ok: false, error: `no value was given for ${unknown.join(', ')}` }
     const rendered = renderRow({
-      serverName: input.serverName.trim(),
+      serverName,
       transport: input.transport,
       description,
       command: (input.command ?? '').trim(),
       args: input.args ?? [],
       url: (input.url ?? '').trim(),
+      env,
+      headers,
+      signIn: input.signIn ?? false,
     })
     if ('error' in rendered) return { ok: false, error: rendered.error }
-    const outcome = await this.edit((text) => {
-      if (parseRows(text).some(row => row.serverName === input.serverName.trim() || row.id === rendered.rowId)) {
-        return { failure: `a server named "${input.serverName.trim()}" already exists` }
-      }
+    const taken = (rows: readonly McpServerRow[]): { failure: string } | undefined =>
+      rows.some(row => row.serverName === serverName || row.id === rendered.rowId)
+        ? { failure: `a server named "${serverName}" already exists` }
+        : undefined
+    // Before the values are stored, so a repeated request cannot replace the key of the existing server.
+    const refused = taken(parseRows(await this.read())) ?? await this.keepSecrets(serverName, input)
+    if (refused !== undefined) return { ok: false, error: refused.failure }
+    this.problems.delete(serverName)
+    const written = this.edit((text) => {
+      const conflict = taken(parseRows(text))
+      if (conflict !== undefined) return conflict
       return { next: appendRow(text, rendered.block), result: undefined }
+    })
+    const outcome = await written.catch(async (error: unknown) => {
+      await this.forgetSecrets(parseRows(rendered.block)[0])
+      return { failure: error instanceof Error ? error.message : String(error) }
     })
     if (outcome !== undefined) return { ok: false, error: outcome.failure }
     await this.refreshGuide()
-    if (description === '') void this.describeInBackground(rendered.rowId, input.serverName.trim())
+    if (description === '') void this.describeInBackground(rendered.rowId, serverName)
     return { ok: true, rowId: rendered.rowId, describing: description === '' }
   }
 
+  /** Delete the vault values that {@link addServer} stored for a removed row. */
+  private async forgetSecrets(row: McpServerRow | undefined): Promise<void> {
+    const vault = this.ctx.get('envylock')
+    if (row === undefined || vault === undefined) return
+    for (const name of row.secretNames) {
+      if (name.startsWith(secretPrefix(row.serverName))) await vault.remove({ name, scope: 'global' })
+    }
+  }
+
   /**
-   * Remove one server row; the profile's live reload disconnects the server.
+   * Remove one server row and the private values stored with it; the profile's live reload disconnects the server.
    * @param input - the row to remove.
    * @returns the removed row id, or the reason nothing was removed.
    */
@@ -270,9 +364,12 @@ export class McpManagerGateway extends TypertRemoteService {
   async removeServer(input: McpRemoveInput): Promise<McpActionResult> {
     const outcome = await this.edit((text) => {
       const next = removeRow(text, input.id)
-      return next === undefined ? { failure: `row ${input.id} not found` } : { next, result: undefined }
+      if (next === undefined) return { failure: `row ${input.id} not found` }
+      return { next, result: parseRows(text).find(row => row.id === input.id) }
     })
-    if (outcome !== undefined) return { ok: false, error: outcome.failure }
+    if (outcome !== undefined && 'failure' in outcome) return { ok: false, error: outcome.failure }
+    if (outcome !== undefined) this.problems.delete(outcome.serverName)
+    await this.forgetSecrets(outcome)
     await this.refreshGuide()
     return { ok: true, rowId: input.id }
   }

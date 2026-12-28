@@ -83,6 +83,7 @@ const stdioConfig: Config = {
   env: {},
   cwd: '',
   toolCallTimeoutMs: 60_000,
+  connectTimeoutMs: 60_000,
   failOnStartupError: false,
   // These tests assert what activation publishes, so they wait for the first connection.
   startup: 'blocking',
@@ -452,6 +453,7 @@ describe('apply (plugin lifecycle)', () => {
       url: 'http://localhost:3000/mcp',
       headers: { Authorization: 'Bearer x' },
       toolCallTimeoutMs: 30_000,
+      connectTimeoutMs: 60_000,
       failOnStartupError: false,
       startup: 'blocking',
     }

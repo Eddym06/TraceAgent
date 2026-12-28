@@ -253,6 +253,7 @@
       "@eddym06/traceagent-client-ui-theme": ["./packages/client/ui-theme/src"],
       "@eddym06/traceagent-client-ui-settings": ["./packages/client/ui-settings/src"],
       "@eddym06/traceagent-client-ui-settings-general": ["./packages/client/ui-settings-general/src"],
+      "@eddym06/traceagent-client-ui-marketplace": ["./packages/client/ui-marketplace/src"],
       "@eddym06/traceagent-client-ui-settings-mcp": ["./packages/client/ui-settings-mcp/src"],
       "@eddym06/traceagent-client-ui-settings-memory": ["./packages/client/ui-settings-memory/src"],
       "@eddym06/traceagent-client-ui-settings-skills": ["./packages/client/ui-settings-skills/src"],

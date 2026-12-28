@@ -184,6 +184,25 @@ takeLost(agent: Agent): string[]
 async checkEnvFiles(agent: Agent): Promise<EnvyLockFileCheck[]>
 
 /**
+ * Store values the user typed on a page of their own, such as the key of a
+ * connector. They are visible in every workspace, and a command still asks
+ * before it receives one.
+ * @param items - the values with their names and descriptions.
+ * @throws {EnvyLockError} when a name is malformed or a value is too short to hide; nothing is stored then.
+ */
+async saveShared(items: readonly EnvyLockSharedValue[]): Promise<void>
+
+/**
+ * Replace the labels of shared values in a text with the values, for host
+ * code that starts a program or a connection. The caller must not return,
+ * log, or display the result.
+ * @param text - text with labels such as `[EnvyLock:NAME]`.
+ * @returns the text with the values in place.
+ * @throws {EnvyLockError} code `NOT_STORED` when a shared value is missing.
+ */
+async fillShared(text: string): Promise<string>
+
+/**
  * Delete one value.
  * @param place - its name, scope, and, for a workspace value, the folder.
  * @returns whether it existed.

@@ -481,6 +481,10 @@
     - id: ui-envylock
       name: '@eddym06/traceagent-client-ui-envylock'
 
+    # The Plugins and Extensions pages of the sidebar.
+    - id: ui-marketplace
+      name: '@eddym06/traceagent-client-ui-marketplace'
+
     # The suggest-a-next-step card: a Chat Node for the recorded
     # propose_next_actions offer, plus the suppressed raw Tool row.
     - id: ui-next-actions

@@ -132,6 +132,7 @@
     { "path": "./packages/client/ui-settings" },
     { "path": "./packages/client/ui-settings-general" },
     { "path": "./packages/client/ui-remote-access" },
+    { "path": "./packages/client/ui-marketplace" },
     { "path": "./packages/client/ui-settings-mcp" },
     { "path": "./packages/client/ui-settings-memory" },
     { "path": "./packages/client/ui-settings-skills" },

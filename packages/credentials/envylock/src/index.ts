@@ -118,6 +118,18 @@ export interface EnvyLockAsk {
   readonly problem?: string
 }
 
+/** One value for {@link EnvyLockService.saveShared}. */
+export interface EnvyLockSharedValue {
+  /** Name to use the value by: an upper-case environment-variable identifier. */
+  readonly name: string
+  /** Short title shown in Settings. */
+  readonly label: string
+  /** What the value is for. */
+  readonly purpose: string
+  /** The value itself. */
+  readonly value: string
+}
+
 /** One form an agent shows. */
 export interface EnvyLockRequest {
   /** The asking agent; its workspace owns the `workspace` values. */
@@ -179,6 +191,8 @@ interface OpenForm {
 }
 
 const NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/
+/** Label that stands for a shared value in the settings of host code. */
+const SHARED_LABEL = /\[EnvyLock:([A-Z][A-Z0-9_]*)\]/g
 
 /** Variables that decide which programs or libraries a command loads; a stored value must never replace one. */
 const RESERVED_NAMES: ReadonlySet<string> = new Set([
@@ -465,6 +479,46 @@ export class EnvyLockService extends Service {
     return await Promise.all((await this.envFiles.check(root)).map(async ({ path, ...report }) => ({
       ...report, leftOutOfGit: await leftOutOfGit(path),
     })))
+  }
+
+  /**
+   * Store values the user typed on a page of their own, such as the key of a
+   * connector. They are visible in every workspace, and a command still asks
+   * before it receives one.
+   * @param items - the values with their names and descriptions.
+   * @throws {EnvyLockError} when a name is malformed or a value is too short to hide; nothing is stored then.
+   */
+  async saveShared(items: readonly EnvyLockSharedValue[]): Promise<void> {
+    const malformed = items.filter(({ name }) => !NAME_PATTERN.test(name))
+    if (malformed.length > 0) {
+      throw new EnvyLockError(`${malformed.map(item => item.name).join(', ')} is not an upper-case identifier`, 'INVALID_REQUEST')
+    }
+    const empty = items.filter(({ value }) => value === '')
+    if (empty.length > 0) throw new EnvyLockError(`${empty.map(item => item.name).join(', ')} has no value`, 'INVALID_REQUEST')
+    await this.save(
+      items.map(({ name, label, purpose }) => ({
+        name, label, purpose, scope: 'global', hosts: [], newHosts: [], optional: false, stored: false, commands: 'ask',
+      })),
+      { kind: 'submitted', values: items.map(({ name, value }) => ({ name, value })), commands: 'ask' },
+      '',
+    )
+  }
+
+  /**
+   * Replace the labels of shared values in a text with the values, for host
+   * code that starts a program or a connection. The caller must not return,
+   * log, or display the result.
+   * @param text - text with labels such as `[EnvyLock:NAME]`.
+   * @returns the text with the values in place.
+   * @throws {EnvyLockError} code `NOT_STORED` when a shared value is missing.
+   */
+  async fillShared(text: string): Promise<string> {
+    await this.refresh()
+    return text.replaceAll(SHARED_LABEL, (_label, name: string) => {
+      const entry = this.content.entries.find(({ info }) => info.scope === 'global' && info.name === name)
+      if (entry === undefined) throw new EnvyLockError(`EnvyLock has no shared value named ${name}`, 'NOT_STORED')
+      return entry.value
+    })
   }
 
   /**

@@ -65,7 +65,7 @@ describe('parseRows', () => {
 })
 
 describe('renderRow and appendRow', () => {
-  const request = { serverName: 'files', transport: 'stdio' as const, description: '', command: 'npx', args: ['-y', 'srv'], url: '' }
+  const request = { serverName: 'files', transport: 'stdio' as const, description: '', command: 'npx', args: ['-y', 'srv'], url: '', env: {}, headers: {}, signIn: false }
 
   it('renders a row the reader reads back', () => {
     const rendered = renderRow({ ...request, description: 'It\'s files.' })
@@ -82,7 +82,20 @@ describe('renderRow and appendRow', () => {
     expect(parseRows(rendered.block)[0]).toMatchObject({ transport: 'streamable-http', url: 'https://example.com/mcp' })
   })
 
+  it('renders environment, headers, and the time a sign-in needs', () => {
+    const local = renderRow({ ...request, env: { API_KEY: '[EnvyLock:MCP_FILES_API_KEY]' }, signIn: true })
+    if ('error' in local) throw new Error(local.error)
+    expect(local.block).toContain('        env:\n          API_KEY: \'[EnvyLock:MCP_FILES_API_KEY]\'\n')
+    expect(local.block).toContain('        connectTimeoutMs: 300000\n        reconnect:\n          maxAttempts: 2\n')
+    expect(parseRows(local.block)[0]).toMatchObject({ envKeys: ['API_KEY'], secretNames: ['MCP_FILES_API_KEY'], serverName: 'files' })
+    const remote = renderRow({ ...request, transport: 'streamable-http', url: 'https://x.test', headers: { Authorization: 'Bearer [EnvyLock:K]' } })
+    if ('error' in remote) throw new Error(remote.error)
+    expect(remote.block).toContain('        headers:\n          Authorization: \'Bearer [EnvyLock:K]\'\n')
+  })
+
   it.each([
+    [{ env: { 'bad key': 'x' } }, /env entry "bad key"/],
+    [{ transport: 'streamable-http' as const, url: 'https://x.test', headers: { A: 'x\ny' } }, /headers entry "A"/],
     [{ serverName: 'bad name' }, /serverName/],
     [{ serverName: 'x'.repeat(33) }, /serverName/],
     [{ command: '' }, /command/],

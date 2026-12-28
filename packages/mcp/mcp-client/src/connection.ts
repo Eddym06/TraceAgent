@@ -19,7 +19,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js'
 import type { Context } from '@eddym06/cordis'
 import { MAX_TIMER_DELAY_MS } from '@eddym06/traceagent-timeout'
-import { createTransport } from './transport.ts'
+import { createTransport, fillSecrets } from './transport.ts'
 import { syncTools } from './tools.ts'
 import type { ToolBridgeOptions, ToolDisposers } from './tools.ts'
 import type { Config } from './index.ts'
@@ -89,6 +89,27 @@ export function resolveReconnectPolicy(config: ReconnectConfig | undefined, path
   return Object.freeze({ enabled, initialDelayMs, maxDelayMs, maxAttempts })
 }
 
+/** How the last connection attempt of one MCP server ended. */
+export type McpConnectionStatus =
+  | { readonly state: 'connected' }
+  | {
+    readonly state: 'failed'
+    /** Why it failed, as the transport or the server put it. */
+    readonly reason: string
+  }
+
+declare module '@eddym06/cordis' {
+  interface Events {
+    /**
+     * A connection attempt of one MCP server ended.
+     * @mode emit
+     * @param event.serverName - namespace of the server's tools.
+     * @param event.status - whether it connected, or why it did not.
+     */
+    'mcp/connection'(event: { readonly serverName: string; readonly status: McpConnectionStatus }): void
+  }
+}
+
 /** Result from the initial connection attempt, for startup-await semantics. */
 export interface ConnectionOutcome {
   /** If the initial connection or tool sync failed, the error; otherwise absent. */
@@ -148,6 +169,10 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
   let connectedAt: number | undefined
   /** The real error from the first connection attempt, for startup-await diagnostics. */
   let firstAttemptError: unknown
+
+  const report = (status: McpConnectionStatus): void => {
+    ctx.emit('mcp/connection', { serverName: config.serverName, status })
+  }
 
   /** A generation may act only while it is the current one on a live plugin. */
   const isCurrent = (generation: Client): boolean => !disposed && client === generation
@@ -269,7 +294,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
       },
     )
     try {
-      await generation.connect(createTransport(config))
+      await generation.connect(createTransport(await fillSecrets(ctx, config)), { timeout: config.connectTimeoutMs })
       if (hasClosed()) {
         attemptSettled = true
         generationDown(generation)
@@ -280,7 +305,10 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
       if (firstAttemptError === undefined) firstAttemptError = error
       // Disposal clears current ownership before it closes the generation, so
       // only a live supervisor reports an attempt failure.
-      if (isCurrent(generation)) ctx.logger.warn(`${label}: connection attempt failed: ${String(error)}`)
+      if (isCurrent(generation)) {
+        ctx.logger.warn(`${label}: connection attempt failed: ${String(error)}`)
+        report({ state: 'failed', reason: error instanceof Error ? error.message : String(error) })
+      }
       try { await generation.close() } catch { /* transport already gone */ }
       const quiesced = hasClosed() || await waitForClose(closed.promise)
       attemptSettled = true
@@ -301,6 +329,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     }
     if (!isCurrent(generation)) return
     connectedAt = Date.now()
+    report({ state: 'connected' })
     if (failedAttempts > 0) ctx.logger.info(`${label}: reconnected and re-synced tools (attempt ${failedAttempts}/${policy.maxAttempts})`)
   }
 

@@ -12,7 +12,7 @@ import ToolRuntime from '@eddym06/traceagent-tools'
 import type { JsonValue } from '@eddym06/traceagent-util-values'
 import type { PostToolDecision } from '@eddym06/traceagent-tools'
 import { publicToolName, syncTools, type ToolBridgeOptions } from '@eddym06/traceagent-mcp-client/src/tools.ts'
-import { createTransport } from '@eddym06/traceagent-mcp-client/src/transport.ts'
+import { createTransport, fillSecrets } from '@eddym06/traceagent-mcp-client/src/transport.ts'
 import type { Config } from '@eddym06/traceagent-mcp-client'
 
 const testToolSignal = new AbortController().signal
@@ -1162,6 +1162,28 @@ describe('tool execution edge cases', () => {
   })
 })
 
+describe('fillSecrets', () => {
+  const base = { serverName: 'keyed', toolCallTimeoutMs: 1, connectTimeoutMs: 1, failOnStartupError: false }
+  const local = { ...base, transport: 'stdio' as const, command: 'x', args: [], cwd: '', env: { KEY: '[EnvyLock:A_KEY]', PLAIN: 'yes' } }
+
+  it('puts vault values where env and headers name them', async () => {
+    const ctx = new Context()
+    const fillShared = vi.fn((text: string) => Promise.resolve(text.replace('[EnvyLock:A_KEY]', 'value')))
+    ctx.provide('envylock', { fillShared } as never)
+    expect(await fillSecrets(ctx, local)).toEqual({ ...local, env: { KEY: 'value', PLAIN: 'yes' } })
+    expect(fillShared).toHaveBeenCalledOnce()
+    const remote = { ...base, transport: 'streamable-http' as const, url: 'https://x.test', headers: { Authorization: 'Bearer [EnvyLock:A_KEY]' } }
+    expect(await fillSecrets(ctx, remote)).toEqual({ ...remote, headers: { Authorization: 'Bearer value' } })
+    await ctx.fiber.dispose()
+  })
+
+  it('fails when a value is named and there is no vault', async () => {
+    const ctx = new Context()
+    await expect(fillSecrets(ctx, local)).rejects.toThrow('no EnvyLock vault')
+    await ctx.fiber.dispose()
+  })
+})
+
 describe('createTransport', () => {
   it('creates StdioClientTransport for stdio config', () => {
     const config: Config = {
@@ -1172,6 +1194,7 @@ describe('createTransport', () => {
       env: {},
       cwd: '/tmp',
       toolCallTimeoutMs: 60_000,
+      connectTimeoutMs: 60_000,
       failOnStartupError: false,
     }
     const transport = createTransport(config)
@@ -1187,6 +1210,7 @@ describe('createTransport', () => {
       url: 'http://localhost:3000/mcp',
       headers: {},
       toolCallTimeoutMs: 60_000,
+      connectTimeoutMs: 60_000,
       failOnStartupError: false,
     }
     const transport = createTransport(config)
@@ -1202,6 +1226,7 @@ describe('createTransport', () => {
       url: 'http://localhost:3000/mcp',
       headers: { Authorization: 'Bearer token' },
       toolCallTimeoutMs: 60_000,
+      connectTimeoutMs: 60_000,
       failOnStartupError: false,
     }
     const transport = createTransport(config)
@@ -1226,6 +1251,7 @@ describe('createTransport', () => {
         env: { EXTRA: 'injected' },
         cwd: '',
         toolCallTimeoutMs: 60_000,
+        connectTimeoutMs: 60_000,
         failOnStartupError: false,
       }
       // StdioClientTransport keeps its env private; the observable contract is
@@ -1252,6 +1278,7 @@ describe('createTransport', () => {
       env: { CUSTOM: 'value' },
       cwd: '',
       toolCallTimeoutMs: 60_000,
+      connectTimeoutMs: 60_000,
       failOnStartupError: false,
     }
     const transport = createTransport(config)

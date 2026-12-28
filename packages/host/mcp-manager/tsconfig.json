@@ -37,6 +37,15 @@
     },
     {
       "path": "../../util/home-paths"
+    },
+    {
+      "path": "../../credentials/envylock"
+    },
+    {
+      "path": "../../mcp/mcp-client"
+    },
+    {
+      "path": "../../subprocess/subprocess"
     }
   ]
 }

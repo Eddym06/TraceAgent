@@ -582,6 +582,28 @@ Types: [ScopeKey](scope.md)
 
 Source: [`packages/core/tools/src/index.ts`](../../packages/core/tools/src/index.ts)
 
+<a id="mcp-events"></a>
+
+### `mcp/*` events
+
+<a id="mcpconnection--emit"></a>
+
+#### `mcp/connection` — emit
+
+A connection attempt of one MCP server ended.
+
+```ts cordis-catalog
+/**
+ * A connection attempt of one MCP server ended.
+ * @mode emit
+ * @param event.serverName - namespace of the server's tools.
+ * @param event.status - whether it connected, or why it did not.
+ */
+'mcp/connection'(event: { readonly serverName: string; readonly status: McpConnectionStatus }): void
+```
+
+Source: [`packages/mcp/mcp-client/src/connection.ts`](../../packages/mcp/mcp-client/src/connection.ts)
+
 <a id="tools-events"></a>
 
 ### `tools/*` events

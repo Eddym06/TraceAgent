@@ -57,6 +57,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `command` / `args` / `env` / `cwd` | — | stdio: executable, arguments, extra env merged over scrubbed ambient env, working directory |
 | `url` / `headers` | — | streamable-http: endpoint URL and extra request headers |
 | `toolCallTimeoutMs` | `60,000` | Timeout per `tools/call` invocation |
+| `connectTimeoutMs` | `60,000` | Time for the server to answer the first request; longer for a server that waits for the user to sign in |
 | `failOnStartupError` | `false` | Reject plugin activation when the initial connection or tool synchronization fails; implies `startup: blocking` |
 | `startup` | `background`, or `blocking` when `failOnStartupError` is `true` | `background` finishes activation at once and registers the tools when the server has connected; `blocking` finishes activation after the first connection and tool discovery. `failOnStartupError: true` with `startup: background` fails at load, because a background start has no outcome to fail on |
 | `reconnect.enabled` | `true` | Reconnect automatically after a lost connection |
@@ -65,6 +66,10 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
 
 The generated [configuration catalog](../../../docs/config-catalog.md#eddym06traceagent-mcp-client) is the exhaustive source for every accepted field.
+
+A value of `env` or `headers` may name a shared value of the [EnvyLock](../../credentials/envylock/README.md) vault, as in `Authorization: 'Bearer [EnvyLock:GITHUB_TOKEN]'`. It is filled in at each connection, and the connection fails when the value or the vault is missing.
+
+The end of each connection attempt is emitted as `mcp/connection` with the server name and either `connected` or `failed` and its reason.
 
 Once the server has connected, its tools appear as `mcp__<serverName>__<tool>` — try a prompt that uses one. If the initial connection fails, the harness still starts, no tools from that server appear, an error is logged, and the supervisor keeps retrying under the reconnect policy; set `failOnStartupError: true` to make a startup failure abort the harness instead. Any command works: a server launched through `npx` and one launched through `node` use the same fields, and `npx` adds its package-resolution time to the background start, not to the harness startup.
 

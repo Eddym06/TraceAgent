@@ -82,6 +82,27 @@ async function mount({ home, memory, form = true, ...config }: MountOptions = {}
   return mounted
 }
 
+describe('shared values from another page', () => {
+  it('stores them for every workspace and fills their labels in host settings', async () => {
+    const m = await mount()
+    await m.vault.saveShared([{ name: 'MCP_X_KEY', label: 'X key', purpose: 'Used by X.', value: 'secret-value' }])
+    expect(await m.vault.listAll()).toMatchObject([{ name: 'MCP_X_KEY', scope: 'global', label: 'X key', commands: 'ask', hosts: [] }])
+    expect(await m.vault.fillShared('Bearer [EnvyLock:MCP_X_KEY]')).toBe('Bearer secret-value')
+    expect(m.vault.mask('it is secret-value')).toBe('it is [EnvyLock:MCP_X_KEY]')
+    await expect(m.vault.fillShared('[EnvyLock:OTHER]')).rejects.toThrow('no shared value named OTHER')
+  })
+
+  it.each([
+    [{ name: 'bad name', value: 'secret-value' }, 'not an upper-case identifier'],
+    [{ name: 'A_KEY', value: '' }, 'A_KEY has no value'],
+    [{ name: 'A_KEY', value: 'abc' }, 'fewer than'],
+  ])('refuses %j', async (item, reason) => {
+    const m = await mount()
+    await expect(m.vault.saveShared([{ label: 'A', purpose: 'B', ...item }])).rejects.toThrow(reason)
+    expect(await m.vault.listAll()).toEqual([])
+  })
+})
+
 describe('EnvyLockService.request', () => {
   it('shows the form, stores what was typed, and describes it without the value', async () => {
     const m = await mount()

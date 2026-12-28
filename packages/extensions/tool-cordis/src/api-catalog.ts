@@ -1135,6 +1135,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'each file with its findings, and whether Git leaves it out.',
       },
       {
+        signature: 'async saveShared(items: readonly EnvyLockSharedValue[]): Promise<void>',
+        description: 'Store values the user typed on a page of their own, such as the key of a connector. They are visible in every workspace, and a command still asks before it receives one.',
+        parameters: [{ name: 'items', description: 'the values with their names and descriptions.' }],
+        throws: ['{EnvyLockError} when a name is malformed or a value is too short to hide; nothing is stored then.'],
+      },
+      {
+        signature: 'async fillShared(text: string): Promise<string>',
+        description: 'Replace the labels of shared values in a text with the values, for host code that starts a program or a connection. The caller must not return, log, or display the result.',
+        parameters: [{ name: 'text', description: 'text with labels such as `[EnvyLock:NAME]`.' }],
+        returns: 'the text with the values in place.',
+        throws: ['{EnvyLockError} code `NOT_STORED` when a shared value is missing.'],
+      },
+      {
         signature: 'async remove(place: Pick<EnvyLockEntryInfo, \'name\' | \'scope\' | \'workspace\'>): Promise<boolean>',
         description: 'Delete one value.',
         parameters: [{ name: 'place', description: 'its name, scope, and, for a workspace value, the folder.' }],
@@ -4011,6 +4024,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'options', description: 'the full request. A LOOP-built request carries the process-local {@link markAgentLoopRequest} identity and arrives deep-frozen (mutation throws): its content is a pure function of the session log (the reconstructability Agent Note), so listeners read it, never rewrite it. Hand-built calls do not carry that marker; their messages already obey the immutable creation contract.' }],
   },
   {
+    name: 'mcp/connection',
+    mode: 'emit',
+    signature: '\'mcp/connection\'(event: { readonly serverName: string; readonly status: McpConnectionStatus }): void',
+    summary: 'A connection attempt of one MCP server ended.',
+    description: 'A connection attempt of one MCP server ended.',
+    parameters: [{ name: 'event', description: '.status - whether it connected, or why it did not.' }],
+  },
+  {
     name: 'session-telemetry/record',
     mode: 'waterfall',
     signature: '\'session-telemetry/record\'(record: SessionTelemetryRecord, next: () => SessionTelemetryRecord): SessionTelemetryRecord',
@@ -5079,6 +5100,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type EnvyLockScope = \'workspace\' | \'global\';',
   },
   {
+    name: 'EnvyLockSharedValue',
+    declaration: 'export interface EnvyLockSharedValue {\n    readonly name: string;\n    readonly label: string;\n    readonly purpose: string;\n    readonly value: string;\n}',
+  },
+  {
     name: 'EnvyLockSubmittedValue',
     declaration: 'export interface EnvyLockSubmittedValue {\n    name: string;\n    value: string;\n}',
   },
@@ -5609,6 +5634,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ManualCompactAgentContext',
     declaration: 'export interface ManualCompactAgentContext extends CompactionAgentContext {\n    runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
+  },
+  {
+    name: 'McpConnectionStatus',
+    declaration: 'export type McpConnectionStatus = {\n    readonly state: \'connected\';\n} | {\n    readonly state: \'failed\';\n    readonly reason: string;\n};',
   },
   {
     name: 'Memory',

@@ -19,8 +19,12 @@ export interface McpServerRow {
   url: string
   /** Names of the environment variables the row sets; values are never read out. */
   envKeys: string[]
+  /** Names of the EnvyLock values the row uses. */
+  secretNames: string[]
   /** Guidance telling the model when to use this server; empty when unwritten. */
   description: string
+  /** Why the last connection attempt failed; empty when it did not or none has ended. */
+  problem: string
   /** Live count of registered `mcp__<serverName>__*` tools; 0 when not connected. */
   toolCount: number
   /** Estimated tokens the server's registered tool definitions cost every request (characters / 4); 0 when not connected. */
@@ -49,6 +53,32 @@ export interface McpAddInput {
   args?: string[]
   /** Endpoint; required for streamable-http. */
   url?: string
+  /** Environment variables of a stdio server. `{{KEY}}` stands for the {@link McpSecretInput} of that key. */
+  env?: Record<string, string>
+  /** Request headers of a streamable-http server. `{{KEY}}` stands for the {@link McpSecretInput} of that key. */
+  headers?: Record<string, string>
+  /** Values to keep in the EnvyLock vault; the patch file gets their names only. */
+  secrets?: McpSecretInput[]
+  /** Whether the user signs in on a web page while the server connects, which gives them time to do it. */
+  signIn?: boolean
+}
+
+/** One private value of a new server. */
+export interface McpSecretInput {
+  /** Key that `env` or `headers` refer to: an upper-case identifier. */
+  key: string
+  /** Short title shown among the stored values in Settings. */
+  label: string
+  /** The value itself. */
+  value: string
+}
+
+/** Which programs that start MCP servers this computer has. */
+export interface McpLaunchers {
+  /** Node.js package runner. */
+  npx: boolean
+  /** Python package runner. */
+  uvx: boolean
 }
 
 /** Outcome of a mutating call: a failure is data, so the UI shows the reason inline. */

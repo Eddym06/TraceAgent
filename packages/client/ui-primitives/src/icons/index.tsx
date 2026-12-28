@@ -1033,3 +1033,16 @@ export const IconDeviceMobileOutline16 = ({ size = 16, className }: IconProps) =
     <path d="M7 12h2" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" />
   </svg>
 )
+
+/** Three blocks and a plus where the fourth goes: the Extensions page. Hand-authored. */
+export const IconExtensionsOutline16 = ({ size = 16, className }: IconProps) => (
+  <svg width={size} height={size} className={className} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M3 1.9H5.7A1.1 1.1 0 0 1 6.8 3V5.7A1.1 1.1 0 0 1 5.7 6.8H3A1.1 1.1 0 0 1 1.9 5.7V3A1.1 1.1 0 0 1 3 1.9ZM10.3 1.9H13A1.1 1.1 0 0 1 14.1 3V5.7A1.1 1.1 0 0 1 13 6.8H10.3A1.1 1.1 0 0 1 9.2 5.7V3A1.1 1.1 0 0 1 10.3 1.9ZM3 9.2H5.7A1.1 1.1 0 0 1 6.8 10.3V13A1.1 1.1 0 0 1 5.7 14.1H3A1.1 1.1 0 0 1 1.9 13V10.3A1.1 1.1 0 0 1 3 9.2ZM11.65 9.2V14.1M9.2 11.65H14.1"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)

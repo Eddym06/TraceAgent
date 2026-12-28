@@ -1280,7 +1280,7 @@ Source: [`packages/host/frontend-static/src/index.ts:30`](../packages/host/front
 
 ## `@eddym06/traceagent-host-mcp-manager`
 
-Requires: `tools` · `systemPrompt`
+Requires: `subprocess` · `tools` · `systemPrompt`
 
 ```ts config-catalog
 /** Plugin configuration. */
@@ -1294,7 +1294,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/host/mcp-manager/src/index.ts:31`](../packages/host/mcp-manager/src/index.ts)
+Source: [`packages/host/mcp-manager/src/index.ts:35`](../packages/host/mcp-manager/src/index.ts)
 
 <a id="eddym06traceagent-host-open-in-app"></a>
 
@@ -2011,12 +2011,14 @@ export interface StdioConfig {
   command: string
   /** Arguments passed directly, without shell interpolation. */
   args: string[]
-  /** Extra env vars merged on top of scrubbed ambient env. */
+  /** Extra env vars merged on top of scrubbed ambient env; `[EnvyLock:NAME]` stands for a shared value of the vault. */
   env: Record<string, string>
   /** Working directory for the child process. */
   cwd: string
   /** Per-tool-call timeout in milliseconds. */
   toolCallTimeoutMs: number
+  /** Time for the server to answer the first request, in milliseconds; longer for one that waits for a sign-in. */
+  connectTimeoutMs: number
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
   /**
@@ -2040,10 +2042,12 @@ export interface StreamableHttpConfig {
   serverName: string
   /** MCP endpoint URL. */
   url: string
-  /** Additional headers attached to MCP requests. */
+  /** Additional headers attached to MCP requests; `[EnvyLock:NAME]` stands for a shared value of the vault. */
   headers: Record<string, string>
   /** Per-tool-call timeout in milliseconds. */
   toolCallTimeoutMs: number
+  /** Time for the server to answer the first request, in milliseconds; longer for one that waits for a sign-in. */
+  connectTimeoutMs: number
   /** Fail plugin activation when the initial connection or tool synchronization fails. */
   failOnStartupError: boolean
   /**
@@ -2076,7 +2080,7 @@ export interface ReconnectConfig {
 }
 ```
 
-Source: [`packages/mcp/mcp-client/src/index.ts:116`](../packages/mcp/mcp-client/src/index.ts)
+Source: [`packages/mcp/mcp-client/src/index.ts:123`](../packages/mcp/mcp-client/src/index.ts)
 
 <a id="eddym06traceagent-message-feedback"></a>
 
@@ -5063,6 +5067,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-client-ui-input-trigger` ([`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts))
 - `@eddym06/traceagent-client-ui-jobs` ([`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts))
 - `@eddym06/traceagent-client-ui-layout` ([`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts))
+- `@eddym06/traceagent-client-ui-marketplace` ([`packages/client/ui-marketplace/src/index.ts`](../packages/client/ui-marketplace/src/index.ts))
 - `@eddym06/traceagent-client-ui-message-feedback` ([`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts))
 - `@eddym06/traceagent-client-ui-model-selection` ([`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts))
 - `@eddym06/traceagent-client-ui-next-actions` ([`packages/client/ui-next-actions/src/index.ts`](../packages/client/ui-next-actions/src/index.ts))

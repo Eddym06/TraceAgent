@@ -213,6 +213,7 @@ export const EVENT_SCOPE_PAGE: Record<string, string> = {
   'fs': 'filesystem.md',
   'goal': 'goal.md',
   'llm': 'llm-streaming.md',
+  'mcp': 'tools.md',
   'session': 'session.md',
   'settings': 'settings.md',
   'skills': 'skills.md',
@@ -748,6 +749,7 @@ export const FOUNDATION_TYPE_NAMES: ReadonlySet<string> = new Set([
 
 /** Project types deliberately documented outside the subsystems catalog. */
 export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
+  McpConnectionStatus: 'event payload is owned by packages/mcp/mcp-client/README.md',
   z: 'schemastery schema constructor is owned by vendor/schemastery (vendored upstream)',
   AudioAnalysisProvider: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
   AudioAnalysisSpec: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
@@ -772,6 +774,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   EnvyLockForm: 'service result is owned by packages/credentials/envylock/src/index.ts',
   EnvyLockOutcome: 'service result is owned by packages/credentials/envylock/src/index.ts',
   EnvyLockRequest: 'service request is owned by packages/credentials/envylock/src/index.ts',
+  EnvyLockSharedValue: 'service request is owned by packages/credentials/envylock/src/index.ts',
   VaultEntry: 'decrypted entry for host code is owned by packages/credentials/envylock/src/vault.ts',
   SessionTextFilter: 'log text filter is owned by packages/core/session/src/text-filter.ts',
   MemoryEntry: 'durable memory entry view is owned by packages/memory/agent-memory/README.md',

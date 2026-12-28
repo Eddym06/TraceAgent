@@ -25,13 +25,14 @@ The `mcpManager` Remote lets the web client manage the MCP servers of the instal
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount `@eddym06/traceagent-host-mcp-manager` in a profile that serves the web client; the `web-app` bundle already does. Clients call four Remote methods under the `mcpManager` namespace:
+Mount `@eddym06/traceagent-host-mcp-manager` in a profile that serves the web client; the `web-app` bundle already does. Clients call five Remote methods under the `mcpManager` namespace:
 
 | Method | Effect |
 |---|---|
-| `listServers` | Returns the patch file path and every MCP row with its transport, launch line, environment variable names, description, and the number of tools it currently has registered. |
-| `addServer` | Validates and appends a `stdio` or `streamable-http` row. A duplicate server name or an invalid field is refused with a reason and the file is left untouched. |
-| `removeServer` | Deletes one MCP row, including the comment block directly above it. |
+| `listServers` | Returns the patch file path and every MCP row with its transport, launch line, environment variable names, description, the number of tools it currently has registered, the EnvyLock names it uses, and why its last connection failed. |
+| `checkLaunchers` | Says whether this computer has `npx` and `uvx`, which start most servers. |
+| `addServer` | Validates and appends a `stdio` or `streamable-http` row. A duplicate server name or an invalid field is refused with a reason and the file is left untouched. It takes `env`, `headers`, and private values; see [Private values](#private-values). |
+| `removeServer` | Deletes one MCP row, including the comment block directly above it, and the private values stored with it. |
 | `describeServer` | Stores the given description on a row, or, when none is given, asks the default model to write one from the server's registered tools. |
 
 A failed call returns `ok: false` with an `error` string instead of throwing, so a caller can show the reason inline.
@@ -39,6 +40,11 @@ A failed call returns `ok: false` with an `error` string instead of throwing, so
 ### Which file it edits
 
 By default the service edits `profiles/web/cordis.patch.yml` under the installation's home (`$TA_HOME`, or `~/.ta`). Set the `patchPath` config to point at another patch file. Comments, `!!js` expressions, and every non-MCP row in the file are preserved byte for byte, and a file whose only content is `[]` is rewritten as a valid list on the first add and restored to `[]` when the last row is removed.
+
+<a id="private-values"></a>
+### Private values
+
+A request lists each private value in `secrets` and refers to it as `{{KEY}}` inside `env` or `headers`. The service stores the value in the [EnvyLock](../../credentials/envylock/README.md) vault as `MCP_<SERVER>_<KEY>` and writes only `[EnvyLock:MCP_<SERVER>_<KEY>]` in the file. Without a vault the request is refused. `signIn` gives the user five minutes to sign in on a web page during the first connection.
 
 ### Descriptions
 

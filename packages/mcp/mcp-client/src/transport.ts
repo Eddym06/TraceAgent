@@ -9,6 +9,9 @@
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import type { Context } from '@eddym06/cordis'
+// Type-only: declaration-merges `envylock` onto Context.
+import type {} from '@eddym06/traceagent-envylock'
 import { scrubbedParentEnv } from '@eddym06/traceagent-subprocess'
 import type { Config } from './index.ts'
 
@@ -20,6 +23,39 @@ import type { Config } from './index.ts'
  */
 function buildChildEnv(extra: Record<string, string>): Record<string, string> {
   return { ...scrubbedParentEnv(), ...extra }
+}
+
+/** Text that names a value of the EnvyLock vault. */
+const VAULT_LABEL = /\[EnvyLock:[^\]\n]+\]/
+
+/** Replace the vault labels among the values of one map. */
+async function fillValues(ctx: Context, values: Record<string, string>): Promise<Record<string, string>> {
+  const filled: Record<string, string> = {}
+  for (const [key, value] of Object.entries(values)) {
+    if (!VAULT_LABEL.test(value)) {
+      filled[key] = value
+      continue
+    }
+    const vault = ctx.get('envylock')
+    if (vault === undefined) throw new Error(`${key} names an EnvyLock value, but this composition has no EnvyLock vault`)
+    filled[key] = await vault.fillShared(value)
+  }
+  return filled
+}
+
+/**
+ * Put the values of the EnvyLock vault where `env` or `headers` name them, as
+ * in `[EnvyLock:GITHUB_TOKEN]`. Read again for each connection, so a replaced
+ * key applies on the next one.
+ * @param ctx - context whose `envylock` service holds the values.
+ * @param config - resolved plugin config.
+ * @returns a config for {@link createTransport} that must not be logged.
+ * @throws when a named value is not stored or no vault is mounted.
+ */
+export async function fillSecrets(ctx: Context, config: Config): Promise<Config> {
+  return config.transport === 'stdio'
+    ? { ...config, env: await fillValues(ctx, config.env) }
+    : { ...config, headers: await fillValues(ctx, config.headers) }
 }
 
 /**

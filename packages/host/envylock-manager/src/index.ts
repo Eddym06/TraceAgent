@@ -1,7 +1,7 @@
 /**
  * Remote service behind the EnvyLock settings section: it describes the stored
  * values and deletes one. It never returns a value, and it cannot store one:
- * values enter the vault only through the form an agent asks for.
+ * values enter the vault through the form an agent asks for, or with a connector.
  * @module @eddym06/traceagent-host-envylock-manager
  */
 

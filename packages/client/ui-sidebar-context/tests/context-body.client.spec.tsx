@@ -17,7 +17,7 @@ const tEs = makeTranslate(es, commonEn) as ContextProps['t']
 
 const BREAKDOWN = { systemTokens: 120, toolsTokens: 21_500, messageTokens: 477_000 }
 const ROW = {
-  id: 'mcp-docs', serverName: 'docs', transport: 'stdio', command: 'npx', args: [], url: '', envKeys: [],
+  id: 'mcp-docs', serverName: 'docs', transport: 'stdio', command: 'npx', args: [], url: '', envKeys: [], secretNames: [], problem: '',
   description: 'Reads the docs', toolCount: 3, toolTokens: 14_800,
 }
 

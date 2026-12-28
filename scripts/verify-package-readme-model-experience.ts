@@ -132,6 +132,7 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-settings': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },
   'packages/client/ui-settings-general': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },
   'packages/client/ui-settings-models': { kind: 'none', reason: 'Browser-side UI plugin layer; registers nothing model-facing.' },
+  'packages/client/ui-marketplace': { kind: 'none', reason: 'Browser-side catalog of MCP servers; registers nothing model-facing.' },
   'packages/client/ui-settings-mcp': { kind: 'none', reason: 'Browser-side MCP management tab; registers nothing model-facing.' },
   'packages/client/ui-settings-skills': { kind: 'none', reason: 'Browser-side skill management tab; the model-facing catalog stays in tool-skill.' },
   'packages/client/ui-remote-access': { kind: 'none', reason: 'Browser-side composer action; registers nothing model-facing.' },

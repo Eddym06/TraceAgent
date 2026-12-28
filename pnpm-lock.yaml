@@ -2324,6 +2324,9 @@ importers:
       '@eddym06/traceagent-client-ui-layout':
         specifier: workspace:^
         version: link:../../client/ui-layout
+      '@eddym06/traceagent-client-ui-marketplace':
+        specifier: workspace:^
+        version: link:../../client/ui-marketplace
       '@eddym06/traceagent-client-ui-message-feedback':
         specifier: workspace:^
         version: link:../../client/ui-message-feedback
@@ -3727,6 +3730,51 @@ importers:
       react:
         specifier: ^18.2.0
         version: 18.3.1
+
+  packages/client/ui-marketplace:
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-api-remotes':
+        specifier: workspace:^
+        version: link:../../api/remotes
+      '@eddym06/traceagent-client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@eddym06/traceagent-client-test-runtime':
+        specifier: workspace:^
+        version: link:../../test-support/client-runtime
+      '@eddym06/traceagent-client-ui-layout':
+        specifier: workspace:^
+        version: link:../ui-layout
+      '@eddym06/traceagent-client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@eddym06/traceagent-client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@eddym06/traceagent-client-ui-settings':
+        specifier: workspace:^
+        version: link:../ui-settings
+      '@eddym06/traceagent-client-ui-sidebar':
+        specifier: workspace:^
+        version: link:../ui-sidebar
+      '@eddym06/traceagent-client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
 
   packages/client/ui-message-feedback:
     devDependencies:
@@ -8648,15 +8696,24 @@ importers:
       '@eddym06/traceagent-atomic-write':
         specifier: workspace:^
         version: link:../../util/atomic-write
+      '@eddym06/traceagent-envylock':
+        specifier: workspace:^
+        version: link:../../credentials/envylock
       '@eddym06/traceagent-home-paths':
         specifier: workspace:^
         version: link:../../util/home-paths
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm
+      '@eddym06/traceagent-mcp-client':
+        specifier: workspace:^
+        version: link:../../mcp/mcp-client
       '@eddym06/traceagent-scope':
         specifier: workspace:^
         version: link:../../core/scope
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
       '@eddym06/traceagent-system-prompt':
         specifier: workspace:^
         version: link:../../core/system-prompt
@@ -9548,6 +9605,9 @@ importers:
       '@eddym06/traceagent-attachment-local':
         specifier: workspace:^
         version: link:../../attachment/attachment-local
+      '@eddym06/traceagent-envylock':
+        specifier: workspace:^
+        version: link:../../credentials/envylock
       '@eddym06/traceagent-http-proxy':
         specifier: workspace:^
         version: link:../../util/http-proxy

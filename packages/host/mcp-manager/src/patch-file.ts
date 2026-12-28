@@ -22,6 +22,8 @@ const NEXT_ROW = /^\s*-(?:\s*id:|\s*insert:)/
 const INSERT_WRAPPER = /^\s*-\s*insert:\s*$/
 const KEY_VALUE = /^(\s*)([A-Za-z0-9_.-]+):\s*(.*)$/
 const LIST_ITEM = /^\s*-\s?(.*)$/
+const VAULT_LABEL = /\[EnvyLock:([A-Z0-9_]+)\]/g
+const MAP_KEY = /^[A-Za-z0-9_-]+$/
 const EMPTY_LIST = /^\s*\[\s*\]\s*$/
 
 /** Location of one row block: `[start, end)` line indexes. */
@@ -116,11 +118,12 @@ function locateRows(lines: readonly string[]): RowSpan[] {
   return spans
 }
 
-/** Read one row block into its public fields (`toolCount` and `toolTokens` are filled by the caller). */
+/** Read one row block into its public fields (`problem`, `toolCount`, and `toolTokens` are filled by the caller). */
 function readRow(block: readonly string[], id: string): McpServerRow {
   const row: McpServerRow = {
-    id, serverName: id, transport: '', command: '', args: [], url: '', envKeys: [], description: '', toolCount: 0, toolTokens: 0,
+    id, serverName: id, transport: '', command: '', args: [], url: '', envKeys: [], secretNames: [], description: '', problem: '', toolCount: 0, toolTokens: 0,
   }
+  row.secretNames = [...new Set([...block.join('\n').matchAll(VAULT_LABEL)].map(match => match[1] ?? ''))]
   let inArgs = false
   let inEnv = false
   let envIndent = -1
@@ -155,7 +158,7 @@ function readRow(block: readonly string[], id: string): McpServerRow {
 /**
  * Read every MCP row of a patch file.
  * @param text - the patch file content.
- * @returns the rows in file order, with `toolCount` and `toolTokens` 0.
+ * @returns the rows in file order, with `problem` empty and `toolCount` and `toolTokens` 0.
  */
 export function parseRows(text: string): McpServerRow[] {
   const lines = linesOf(text)
@@ -171,6 +174,26 @@ export interface RowRequest {
   command: string
   args: readonly string[]
   url: string
+  env: Readonly<Record<string, string>>
+  headers: Readonly<Record<string, string>>
+  signIn: boolean
+}
+
+/** First-connection time of a server whose user signs in on a web page. */
+const SIGN_IN_TIMEOUT_MS = 300_000
+/** Attempts of such a server: each one can open another sign-in page. */
+const SIGN_IN_ATTEMPTS = 2
+
+/** Render one map of single-line strings, or say which entry is invalid. */
+function renderMap(name: string, values: Readonly<Record<string, string>>): string[] | { error: string } {
+  const entries = Object.entries(values)
+  if (entries.length === 0) return []
+  const out = [`        ${name}:`]
+  for (const [key, value] of entries) {
+    if (!MAP_KEY.test(key) || /[\r\n]/.test(value)) return { error: `${name} entry "${key}" is invalid` }
+    out.push(`          ${key}: ${yamlString(value)}`)
+  }
+  return out
 }
 
 /**
@@ -201,9 +224,18 @@ export function renderRow(input: RowRequest): { block: string; rowId: string } |
         out.push(`          - ${yamlString(arg)}`)
       }
     }
+    const env = renderMap('env', input.env)
+    if ('error' in env) return env
+    out.push(...env)
   } else {
     if (!/^https?:\/\//.test(input.url)) return { error: 'streamable-http requires an http(s) url' }
     out.push('        transport: streamable-http', `        url: ${yamlString(input.url)}`)
+    const headers = renderMap('headers', input.headers)
+    if ('error' in headers) return headers
+    out.push(...headers)
+  }
+  if (input.signIn) {
+    out.push(`        connectTimeoutMs: ${String(SIGN_IN_TIMEOUT_MS)}`, '        reconnect:', `          maxAttempts: ${String(SIGN_IN_ATTEMPTS)}`)
   }
   return { block: `${out.join('\n')}\n`, rowId }
 }

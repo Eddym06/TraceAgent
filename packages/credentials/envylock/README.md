@@ -59,6 +59,10 @@ A value belongs to the workspace it was saved from, or to every workspace when t
 | Reading a `.env` file, by any tool | Its secret values show as labels; see [`.env` files](#env-files) |
 | An edited vault file that adds a host or drops the question | The value no longer opens |
 
+### Values from another page
+
+Host code that takes a key on a page of its own, such as the Plugins page, stores it with `saveShared()`, visible in every workspace. `fillShared()` puts such values where a setting has the label `[EnvyLock:NAME]`, as the [MCP client](../../mcp/mcp-client/README.md) does for `env` and `headers`.
+
 <a id="env-files"></a>
 ### `.env` files
 
