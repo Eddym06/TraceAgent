@@ -267,6 +267,20 @@ describe('apply (plugin lifecycle)', () => {
     expect(mockClose).toHaveBeenCalled()
   })
 
+  it.each([
+    ['an Error', new Error('connection refused')],
+    ['another thrown value', 'connection refused'],
+  ])('reports why the connection failed for %s', async (_kind, thrown) => {
+    mockConnect.mockRejectedValue(thrown)
+    const reports: unknown[] = []
+    ctx.on('mcp/connection', (event) => { reports.push(event) })
+
+    await apply(ctx, { ...stdioConfig, startup: 'blocking' })
+
+    expect(reports[0]).toEqual({ serverName: 'srv', status: { state: 'failed', reason: 'connection refused' } })
+    await ctx.fiber.dispose()
+  })
+
   it('rejects activation and still closes the client when startup failure is configured as fatal', async () => {
     const cause = new Error('connection refused')
     mockConnect.mockRejectedValue(cause)
