@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-tool-peer-sessions",
-  "description": "Model-facing find_sessions and read_session tools: what the user and the agent said and did in other sessions, without tool outputs",
+  "description": "Model-facing find_sessions, read_session and message_session tools: what was said and done in other sessions, and messages to their agents",
   "version": "0.2.1",
   "publishConfig": {
     "access": "public"
@@ -29,6 +29,7 @@
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-api-session-mailbox": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
@@ -38,6 +39,11 @@
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-user-approval": "workspace:^"
   },
+  "peerDependenciesMeta": {
+    "@eddym06/traceagent-api-session-mailbox": {
+      "optional": true
+    }
+  },
   "dependencies": {
     "@eddym06/schemastery": "workspace:^",
     "@eddym06/traceagent-brand": "workspace:^"
@@ -45,6 +51,7 @@
   "devDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-api-session-mailbox": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",

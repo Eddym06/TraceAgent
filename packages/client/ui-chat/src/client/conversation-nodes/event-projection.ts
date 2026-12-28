@@ -78,6 +78,19 @@ export function contextProvenance(source: unknown): ContextProvenanceView {
 }
 
 /**
+ * Read who wrote a message that came from another conversation of the user.
+ * @param source - Logged `user/message` source.
+ * @returns the writing session, or null for every other source, including a parent or child agent.
+ */
+export function peerSender(source: unknown): { readonly sessionId: string; readonly title: string } | null {
+  const record = asRecord(source)
+  if (record === null || readString(record, 'kind') !== 'agent-message') return null
+  const sessionId = readString(record, 'senderSessionId')
+  const title = readString(record, 'senderTitle')
+  return sessionId === null || title === null ? null : { sessionId, title }
+}
+
+/**
  * Read distinct labels cited by a durable cross-session recall source.
  * @param source - Logged `user/message` source.
  * @returns Labels in first-seen order.

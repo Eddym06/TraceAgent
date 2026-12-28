@@ -1008,6 +1008,23 @@ Types: [SessionId](core.md) · [SessionInspection](persistence.md) · [SessionMe
 
 Source: [`packages/api/session-controller/src/index.ts`](../../packages/api/session-controller/src/index.ts)
 
+<a id="ctxsessionmailbox--sessionmailbox"></a>
+
+### `ctx.sessionMailbox` — `SessionMailbox`
+
+Owner of the stored messages and of their delivery.
+
+```ts cordis-catalog
+/**
+ * Store one message and hand it to the receiving agent, which reads it at its next step or starts working on it.
+ * @param mail - sender, receiver, and what the receiver reads.
+ * @throws {Error} when the receiving session cannot be opened; nothing stays stored then.
+ */
+async send(mail: SessionMail): Promise<void>
+```
+
+Source: [`packages/api/session-mailbox/src/index.ts`](../../packages/api/session-mailbox/src/index.ts)
+
 <a id="ctxsessions--sessionstore"></a>
 
 ### `ctx.sessions` — `SessionStore`

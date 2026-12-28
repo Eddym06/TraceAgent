@@ -594,7 +594,7 @@ describe('autonomy dial and risk classification', () => {
     await ctx.plugin(ApprovalService, { autonomy: 'autonomous' })
     ctx.on('approval/request', () => Promise.resolve<ApprovalOutcome>('rejected'))
     const { agent } = sessionAgent('sess-autonomy-user-only')
-    for (const reasonCode of ['sessions.otherProject', 'manual.firstUse']) {
+    for (const reasonCode of ['sessions.otherProject', 'sessions.message', 'manual.firstUse']) {
       await expect(ctx.approval.request({ agent, toolName: 'read_session', reasonCode })).resolves.toBe('rejected')
     }
     await expect(ctx.approval.request({ agent, toolName: 'read_session' })).resolves.toBe('allowed-once')

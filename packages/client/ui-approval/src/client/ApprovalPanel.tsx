@@ -22,6 +22,7 @@ const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
   'envylock.test': 'reason.envylockTest',
   'envylock.file': 'reason.envylockFile',
   'sessions.otherProject': 'reason.sessionsOtherProject',
+  'sessions.message': 'reason.sessionsMessage',
   'proposal.realData': 'reason.proposalRealData',
 }
 
@@ -39,6 +40,11 @@ function envylockNames(reason: string | undefined): { names: string; host: strin
 /** The project a question about reading other sessions names, for its translated sentence. */
 function projectName(reason: string | undefined): { project: string } {
   return { project: /^Read the conversations of another project: (.+)$/.exec(reason ?? '')?.[1] ?? '' }
+}
+
+/** The session a question about writing to it names, for its translated sentence. */
+function sessionTitle(reason: string | undefined): { title: string } {
+  return { title: /^Send a message to the agent of another session: (.+)$/.exec(reason ?? '')?.[1] ?? '' }
 }
 
 /** Whether an allowed request also covers later ones of its kind in this conversation, as Manual mode does. */
@@ -209,6 +215,7 @@ function ApprovalTrayFlow({ items, openSessionId, renderSlot, t }: {
             const reason = item.reasonCode !== undefined && item.reasonCode in REASON_COPY
               ? t(REASON_COPY[item.reasonCode] as ApprovalKey, {
                 ...manualNames(item.toolName, item.reason), ...envylockNames(item.reason), ...projectName(item.reason),
+                ...sessionTitle(item.reason),
               })
               : item.reason
             const headline = item.summary ?? reason ?? t('escalation', { toolName: item.toolName })

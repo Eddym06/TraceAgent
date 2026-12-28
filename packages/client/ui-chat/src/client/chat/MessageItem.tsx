@@ -16,6 +16,8 @@ import type { ModelRetryNode, TurnErrorNode, UserMessageNode } from '../contract
 import { CompactionItem } from './CompactionItem.tsx'
 import { readProviderFailure } from './provider-failure.ts'
 import { ContextInjectionRow } from './ContextInjectionRow.tsx'
+import { PeerMessage } from './PeerMessage.tsx'
+import { peerSender } from '../conversation-nodes/event-projection.ts'
 import { MessageIconActions } from './MessageIconActions.tsx'
 import { UndoDialog, type UndoDialogProps } from './undo-dialog.tsx'
 import { undoRowsOf } from './undo-rows.ts'
@@ -523,6 +525,8 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
 /** Injected-context keyed Chat renderer. */
 export const ContextMessageNodeView = memo(function ContextMessageNodeView({ node, t }: ChatNodeViewProps<'context'>) {
   const data = node.data
+  const sender = peerSender(data.source)
+  if (sender !== null) return <PeerMessage content={data.content} sender={sender} t={t} />
   return (
     <ContextInjectionRow
       content={data.content}

@@ -4035,10 +4035,12 @@ export interface Config {
   maxResultChars?: number
   /** Longest text kept from one argument of an action. */
   argumentChars?: number
+  /** Messages an agent may send to other sessions before its own user writes again. */
+  maxMessagesPerRequest?: number
 }
 ```
 
-Source: [`packages/session-query/tool-peer-sessions/src/index.ts:31`](../packages/session-query/tool-peer-sessions/src/index.ts)
+Source: [`packages/session-query/tool-peer-sessions/src/index.ts:33`](../packages/session-query/tool-peer-sessions/src/index.ts)
 
 <a id="eddym06traceagent-tool-perf-profile"></a>
 
@@ -5044,6 +5046,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-acp-app` — requires `cmdlineArgs` ([`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts))
 - `@eddym06/traceagent-agent` ([`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts))
 - `@eddym06/traceagent-api-remotes` — requires `typertGateway` ([`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts))
+- `@eddym06/traceagent-api-session-mailbox` — requires `agents` · `sessionController` · `storageDomain` ([`packages/api/session-mailbox/src/index.ts`](../packages/api/session-mailbox/src/index.ts))
 - `@eddym06/traceagent-api-workspace-controller` — requires `typert` · `workspaceRegistry` ([`packages/api/workspace-controller/src/index.ts`](../packages/api/workspace-controller/src/index.ts))
 - `@eddym06/traceagent-authorization` — requires `credentials` ([`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts))
 - `@eddym06/traceagent-client-file-upload` — requires `agents` · `attachments` · `commands` · `connection` ([`packages/client/file-upload/src/index.ts`](../packages/client/file-upload/src/index.ts))

@@ -1259,6 +1259,43 @@ importers:
         specifier: ^3.0.1
         version: 3.0.1
 
+  packages/api/session-mailbox:
+    dependencies:
+      '@eddym06/traceagent-brand':
+        specifier: workspace:^
+        version: link:../../util/brand
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@eddym06/traceagent-api-session-controller':
+        specifier: workspace:^
+        version: link:../session-controller
+      '@eddym06/traceagent-llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@eddym06/traceagent-session':
+        specifier: workspace:^
+        version: link:../../core/session
+      '@eddym06/traceagent-session-persistence':
+        specifier: workspace:^
+        version: link:../../session/session-persistence
+      '@eddym06/traceagent-storage':
+        specifier: workspace:^
+        version: link:../../storage/storage
+      '@eddym06/traceagent-storage-domain':
+        specifier: workspace:^
+        version: link:../../storage/storage-domain
+      '@eddym06/traceagent-subagent':
+        specifier: workspace:^
+        version: link:../../subagent/subagent
+
   packages/api/settings-controller:
     dependencies:
       '@eddym06/schemastery':
@@ -2237,6 +2274,9 @@ importers:
       '@eddym06/traceagent-api-session-controller':
         specifier: workspace:^
         version: link:../../api/session-controller
+      '@eddym06/traceagent-api-session-mailbox':
+        specifier: workspace:^
+        version: link:../../api/session-mailbox
       '@eddym06/traceagent-api-settings-controller':
         specifier: workspace:^
         version: link:../../api/settings-controller
@@ -10171,6 +10211,9 @@ importers:
       '@eddym06/traceagent-agent':
         specifier: workspace:^
         version: link:../../core/agent
+      '@eddym06/traceagent-api-session-mailbox':
+        specifier: workspace:^
+        version: link:../../api/session-mailbox
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm

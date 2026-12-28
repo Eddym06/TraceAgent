@@ -467,6 +467,11 @@ describe('ApprovalPanel', () => {
     expect(screen.getByText(approvalMessages['reason.sessionsOtherProject'].replace('{project}', 'C:/otro'))).toBeTruthy()
   })
 
+  it('names the session an agent wants to write to', () => {
+    render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'message_session', reason: 'Send a message to the agent of another session: Página', reasonCode: 'sessions.message' }))} />)
+    expect(screen.getByText(approvalMessages['reason.sessionsMessage'].replace('{title}', 'Página'))).toBeTruthy()
+  })
+
   it('says what a preview with the private settings means', () => {
     render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'preview_change', reason: 'Host sentence', reasonCode: 'proposal.realData' }))} />)
     expect(screen.getByText(approvalMessages['reason.proposalRealData'])).toBeTruthy()

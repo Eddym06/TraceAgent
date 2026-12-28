@@ -21,6 +21,7 @@ describe('commandOf', () => {
     expect(commandOf(undefined)).toBeUndefined()
     expect(commandOf({ callId: 'c1', argsRaw: '{' })).toBeUndefined()
     expect(commandOf({ callId: 'c1', argsRaw: '{}' })).toBeUndefined()
+    expect(commandOf({ callId: 'c1', name: 'message_session', argsRaw: '{"message":"hola","command":"x"}' })).toBe('hola')
     expect(commandOf({ callId: 'c1', argsRaw: '{"command":42}' })).toBeUndefined()
     expect(commandOf({ callId: 'c1', argsRaw: '{"command":"pnpm test"}' })).toBe('pnpm test')
   })

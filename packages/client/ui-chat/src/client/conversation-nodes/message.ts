@@ -5,7 +5,7 @@ import type {
 import { isAppendSurfaceEvent, isReplacementSurfaceEvent } from '@eddym06/traceagent-session/surface'
 import type { InboxState } from './inbox.ts'
 import { chatNode } from './common.ts'
-import { contextForm, contextProvenance } from './event-projection.ts'
+import { contextForm, contextProvenance, peerSender } from './event-projection.ts'
 
 interface ReferencedUserMessageNode extends UserMessageNode {
   /** Labels cited by the immediately following session-reference context. */
@@ -85,7 +85,9 @@ export const messageDefinition: ConversationNodeDefinition<MessageNode> = {
   update: context => context.state,
   buildViewNode: (context) => {
     if (context.state === undefined) return null
-    return chatNode(context, context.state.kind, context.state.seq, context.state)
+    const node = chatNode(context, context.state.kind, context.state.seq, context.state)
+    // A message from another conversation is something the reader has to see, not a step of the work.
+    return peerSender(context.state.source) !== null ? { ...node, processIndependent: true } : node
   },
 }
 

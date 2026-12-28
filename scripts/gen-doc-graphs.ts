@@ -214,6 +214,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns Session commands, cold reads, durable-event following, live control state, model catalogs, workspace opening, and Agent activation policy.',
   },
   {
+    key: 'sessionMailbox',
+    pkg: 'api-session-mailbox',
+    title: 'Durable messages between sessions',
+    mode: 'core',
+    consumers: ['tool-peer-sessions'],
+    note: 'Stores a message from one session\'s agent, opens the receiving session, and keeps the message until its log holds it.',
+  },
+  {
     key: 'sessionFileReferences',
     pkg: 'api-session-controller',
     title: 'Session-addressed file-reference Remote adapter',

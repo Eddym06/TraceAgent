@@ -532,6 +532,24 @@ describe('MessageItem arms', () => {
     expect(disclosure.getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('shows a message from another conversation open, with its sender and without the text for the agent', () => {
+    const view = render(
+      <MessageItem t={t} node={{
+        kind: 'context',
+        seq: 3,
+        content: [{ type: 'text', text: 'The agent of another session' }, { type: 'text', text: 'Uso SQLite.' }],
+        source: { kind: 'agent-message', form: 'relay', senderSessionId: 'a b', senderTitle: 'Tienda' },
+        provenance: { role: 'inject', label: 'agent-message' },
+        form: 'relay',
+      } as never}
+      />,
+    )
+    const card = view.getByRole('region', { name: 'Message from the agent of “Tienda”' })
+    expect(card.textContent).toContain('Uso SQLite.')
+    expect(card.textContent).not.toContain('another session')
+    expect(view.getByRole('link', { name: 'Open session' }).getAttribute('href')).toBe('#/s/a%20b')
+  })
+
   it('the instructions form names the files it reconciled above their text', () => {
     const view = render(
       <MessageItem t={t} node={{

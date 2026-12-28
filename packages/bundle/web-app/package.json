@@ -52,6 +52,7 @@
     "@eddym06/traceagent-host-mcp-manager": "workspace:^",
     "@eddym06/traceagent-host-skill-manager": "workspace:^",
     "@eddym06/traceagent-api-session-controller": "workspace:^",
+    "@eddym06/traceagent-api-session-mailbox": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-browser": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar-context": "workspace:^",

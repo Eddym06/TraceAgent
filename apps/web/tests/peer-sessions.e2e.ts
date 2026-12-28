@@ -164,4 +164,60 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: other sessions', () =>
     expect(events.filter(({ event }) => event.type === 'approval/asked')).toHaveLength(1)
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
+
+  it('sends a message to another session after the user agrees, and gets the answer back', async () => {
+    onTestFailed(async () => {
+      console.log(JSON.stringify(events.map(({ session, event }) => [session, event.type === 'tool/result' ? event.data.message.content : event.type])).slice(-6000))
+      await saveFailureShot(page, 'peer-sessions-message')
+    })
+    model.scripts['Pregúntale al otro'] = [
+      call('enable_tools', { names: ['message_session'] }),
+      call('message_session', { session_id: 'almacen', message: 'Necesito saber qué base de datos usas. Contéstame.' }),
+      text('Le he preguntado; te aviso cuando conteste.'),
+      text('El otro agente dice que usa SQLite.'),
+    ]
+    // Only the letter that the other session receives names its sender this way.
+    model.scripts['session_id: tienda, project'] = [
+      call('enable_tools', { names: ['message_session'] }),
+      call('message_session', { session_id: 'tienda', message: 'Uso SQLite.' }),
+      text('Contestado.'),
+    ]
+    const store = await create('almacen', project)
+    const asker = await create('tienda', project)
+    for (const { agent } of [store, asker]) {
+      agent.session.append('sandbox/mode', { mode: 'workspace-write' })
+      agent.session.append('approval/policy', { policy: 'ask' })
+      await (await scaffold.ctx.workspaceRegistry.resolveByPath(project))?.attachSession(agent.id)
+    }
+    await page.goto(`${scaffold.authenticatedUrl}#/s/tienda`, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const done = say(asker, 'Pregúntale al otro')
+    const panel = page.locator('[data-approval-key]')
+    await panel.waitFor({ timeout: 30_000 })
+    expect(await panel.textContent()).toContain('¿Enviar este mensaje al agente de tu sesión «almacen»?')
+    // The user reads the message itself before deciding.
+    expect(await panel.textContent()).toContain('Necesito saber qué base de datos usas. Contéstame.')
+    await picture('12-permiso-mensaje')
+    await panel.getByRole('button', { name: 'Permitir' }).click()
+    await done
+
+    // The other agent needs the user's permission to answer, in its own session.
+    await page.goto(`${scaffold.authenticatedUrl}#/s/almacen`, { waitUntil: 'load' })
+    await panel.waitFor({ timeout: 30_000 })
+    expect(await panel.textContent()).toContain('«tienda»')
+    const received = page.getByRole('region', { name: 'Mensaje del agente de «tienda»' })
+    expect(await received.innerText()).toContain('Necesito saber qué base de datos usas. Contéstame.')
+    await picture('13-mensaje-recibido')
+    await panel.getByRole('button', { name: 'Permitir' }).click()
+    await store.agent.whenIdle()
+
+    // The card leads back to the conversation that wrote.
+    await received.getByRole('link', { name: 'Abrir sesión' }).click()
+    await page.getByText('El otro agente dice que usa SQLite.').waitFor({ timeout: 30_000 })
+    await picture('14-respuesta-de-la-otra-sesion')
+    const letters = (session: string) => events.flatMap(({ session: id, event }) => id === session && event.type === 'user/message' && event.data.source.kind === 'agent-message' ? [event.data] : [])
+    expect(letters('almacen')).toMatchObject([{ source: { form: 'relay', senderSessionId: 'tienda' } }])
+    expect(letters('tienda')).toMatchObject([{ source: { form: 'relay', senderSessionId: 'almacen' } }])
+    expect(tripwire.pageErrors).toEqual([])
+  }, 120_000)
 })

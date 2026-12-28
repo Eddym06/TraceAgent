@@ -36,7 +36,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'env_doctor',
       'envylock_env_check', 'envylock_forget', 'envylock_http', 'envylock_list', 'envylock_request', 'envylock_run', 'envylock_test', 'file_info', 'find_sessions', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
-      'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_code_action', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'migrate_check', 'move_file',
+      'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_code_action', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'message_session', 'migrate_check', 'move_file',
       'multi_file_edit', 'patch', 'perf_profile', 'ports', 'ports', 'present', 'preview_change', 'probe', 'profile_update', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
       'read', 'read_document', 'read_document', 'read_image', 'read_session', 'replace_lines', 'run_chain', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
       'schedule_list', 'scout', 'send_message', 'send_message', 'session_event_read', 'session_event_search',

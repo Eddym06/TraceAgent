@@ -2107,6 +2107,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'sessionMailbox',
+    summary: 'Owner of the stored messages and of their delivery.',
+    description: 'Owner of the stored messages and of their delivery.',
+    methods: [
+      {
+        signature: 'async send(mail: SessionMail): Promise<void>',
+        description: 'Store one message and hand it to the receiving agent, which reads it at its next step or starts working on it.',
+        parameters: [{ name: 'mail', description: 'sender, receiver, and what the receiver reads.' }],
+        throws: ['{Error} when the receiving session cannot be opened; nothing stays stored then.'],
+      },
+    ],
+  },
+  {
     key: 'sessionPersistence',
     summary: 'Durable append-only session storage addressed through per-session handles.',
     description: 'Durable append-only session storage addressed through per-session handles.\n\nStorage semantics shared by every backend: events are contiguous from seq 0 and never rewritten; a torn physical tail is never returned to a reader and is truncated by the write path before its first append; reads validate current-format records only and refuse unknown vocabulary fail-closed. `append` persists best-effort; `flush` — per handle or service-wide — is the durability barrier.\n\nVisibility: a created session is observable through `stat`/`list`/`open` in this process from the moment `create` resolves, even while a backend defers physical materialization (a pure optimization); other processes see the session only once it materializes, and a session that never materialized before a crash never existed. `SessionHandle.flush` forces materialization.\n\nFreshness: once an `append` or `flush` resolves, reads started afterwards on this backend instance observe at least that prefix.',
@@ -6442,6 +6455,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionLogSnapshot',
     declaration: 'export interface SessionLogSnapshot {\n    session: SessionHeader;\n    inheritedEventCount: SessionLogOffset;\n    events: SessionEvent[];\n}',
+  },
+  {
+    name: 'SessionMail',
+    declaration: 'export interface SessionMail {\n    readonly from: SessionId;\n    readonly to: SessionId;\n    readonly title: string;\n    readonly introduction: string;\n    readonly text: string;\n}',
   },
   {
     name: 'SessionMergeApplyRequest',

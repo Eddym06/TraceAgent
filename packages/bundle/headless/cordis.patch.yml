@@ -37,6 +37,7 @@
       - env_doctor
       - find_sessions
       - read_session
+      - message_session
       - envylock_list
       - envylock_env_check
       - envylock_test

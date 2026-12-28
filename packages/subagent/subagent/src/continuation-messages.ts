@@ -11,13 +11,18 @@ import type { SessionId } from '@eddym06/traceagent-session'
 import type { ActivationTerminal } from './lifecycle.ts'
 import type { SubagentResult } from './types.ts'
 
-/** Durable attribution for one model-authored message between adjacent Agents. */
+/** Durable attribution for one model-authored message between Agents. */
 export interface AgentMessageSource {
   readonly kind: 'agent-message'
   /** A message another agent addressed to this one (`relay` context form). */
   readonly form: 'relay'
   /** Session id of the Agent whose tool call produced the message. */
   readonly senderSessionId: SessionId
+  /**
+   * Title of the sender's session, present only when that session is another conversation of the user and not a
+   * parent or child of this one. The last content block then holds what the sender wrote.
+   */
+  readonly senderTitle?: string
 }
 
 /**

@@ -140,14 +140,16 @@ export const ChatNodeSeat = memo(function ChatNodeSeat({
     && foldable
     && processPresentation.compactAnswer
     && !processOpen)
+  const independentContext = routedNode?.kind === 'context' && routedNode.processIndependent === true
   const earlyContext = compactTranscript
     && !historyIncomplete
     && processSpec === undefined
+    && !independentContext
     && routedNode?.kind === 'context'
     && (routedNode.location.kind === 'turn' || routedNode.location.kind === 'step')
     && routedNode.location.turn.status !== 'closed'
   const memberOpen = processOpen || segmentOpen === true
-  const processHidden = controllerInactive || earlyContext || routedNode?.kind === 'context'
+  const processHidden = controllerInactive || earlyContext || (routedNode?.kind === 'context' && !independentContext)
     || (foldable && processMember && !memberOpen)
   const revealProcess = useCallback(() => {
     if (!processMember) return

@@ -65,6 +65,7 @@
       - env_doctor
       - find_sessions
       - read_session
+      - message_session
       - envylock_list
       - envylock_env_check
       - envylock_test
@@ -149,6 +150,11 @@
     # Session commands, cold reads, and live control over Typert Remote.
     - id: session-controller
       name: '@eddym06/traceagent-api-session-controller'
+
+    # Durable messages from the agent of one session to the agent of another;
+    # the message_session tool of tool-peer-sessions exists only with it.
+    - id: session-mailbox
+      name: '@eddym06/traceagent-api-session-mailbox'
 
     # Workspace file service: bounded read, directory listing, and the
     # agent-write change feed inside the session workspace root.
