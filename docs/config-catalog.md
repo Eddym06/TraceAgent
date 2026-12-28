@@ -295,6 +295,25 @@ export interface Config {
 
 Source: [`packages/api/settings-controller/src/index.ts:36`](../packages/api/settings-controller/src/index.ts)
 
+<a id="eddym06traceagent-api-workspace-controller"></a>
+
+## `@eddym06/traceagent-api-workspace-controller`
+
+Requires: `typert` · `workspaceRegistry`
+
+```ts config-catalog
+/** Workspace Controller configuration. */
+export interface Config {
+  /**
+   * Directory of the general Workspace used when no project folder is chosen, absolute or below `~`.
+   * It is created on first use; omit it to offer no such Workspace.
+   */
+  readonly quickStartDirectory?: string
+}
+```
+
+Source: [`packages/api/workspace-controller/src/index.ts:37`](../packages/api/workspace-controller/src/index.ts)
+
 <a id="eddym06traceagent-api-workspace-files"></a>
 
 ## `@eddym06/traceagent-api-workspace-files`
@@ -5047,7 +5066,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@eddym06/traceagent-agent` ([`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts))
 - `@eddym06/traceagent-api-remotes` — requires `typertGateway` ([`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts))
 - `@eddym06/traceagent-api-session-mailbox` — requires `agents` · `sessionController` · `storageDomain` ([`packages/api/session-mailbox/src/index.ts`](../packages/api/session-mailbox/src/index.ts))
-- `@eddym06/traceagent-api-workspace-controller` — requires `typert` · `workspaceRegistry` ([`packages/api/workspace-controller/src/index.ts`](../packages/api/workspace-controller/src/index.ts))
 - `@eddym06/traceagent-authorization` — requires `credentials` ([`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts))
 - `@eddym06/traceagent-client-file-upload` — requires `agents` · `attachments` · `commands` · `connection` ([`packages/client/file-upload/src/index.ts`](../packages/client/file-upload/src/index.ts))
 - `@eddym06/traceagent-client-locale` ([`packages/client/locale/src/index.ts`](../packages/client/locale/src/index.ts))

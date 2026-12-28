@@ -32,6 +32,8 @@ export interface WorkspaceSnapshot {
   readonly state: 'idle' | 'loading' | 'error'
   readonly phase: WorkspaceListPhase
   readonly error: RemoteFailure | null
+  /** Canonical path of the Host's quick-start directory, registered or not; absent when it offers none. */
+  readonly quickStartPath?: string
 }
 
 /** State operations emitted by a decoded Workspace follow generation. */
@@ -57,6 +59,7 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
   private state: WorkspaceSnapshot['state'] = 'loading'
   private phase: WorkspaceListPhase = 'pending'
   private error: RemoteFailure | null = null
+  private quickStartPath: string | undefined
   /** Latest local reorder request; only its unary echo may install order. */
   private orderRequestGeneration = 0
   /** Increments on stream orders so a later remote commit outranks an older unary echo. */
@@ -84,6 +87,17 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
    */
   async create(input: WorkspaceCreateRequest): Promise<RemoteResult<WorkspaceCreateValue>> {
     const result = await this.remote.create(input)
+    if (result.ok) this.upsert(result.value.workspace)
+    return result
+  }
+
+  /**
+   * Resolve the quick-start Workspace and merge the unary result immediately.
+   * @param title - title for a Workspace registered by this call.
+   * @returns generated Remote result.
+   */
+  async quickStart(title: string): Promise<RemoteResult<WorkspaceCreateValue>> {
+    const result = await this.remote.quickStart({ title })
     if (result.ok) this.upsert(result.value.workspace)
     return result
   }
@@ -178,6 +192,7 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
     this.orderFrameGeneration++
     this.installViews(baseline.items)
     this.installArchived(baseline.archivedSessionIds)
+    this.quickStartPath = baseline.quickStartPath
     this.state = 'idle'
     this.phase = 'ready'
     this.error = null
@@ -252,6 +267,7 @@ export class ClientWorkspaceModel implements WorkspaceFollowSink {
       state: this.state,
       phase: this.phase,
       error: this.error,
+      ...this.quickStartPath === undefined ? {} : { quickStartPath: this.quickStartPath },
     }
   }
 

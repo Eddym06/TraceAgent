@@ -19,6 +19,7 @@ import type {
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
   WorkspaceOrderValue,
+  WorkspaceQuickStartRequest,
   WorkspaceRenameRequest,
   WorkspaceValue,
   WorkspaceView,
@@ -86,6 +87,9 @@ export const workspaceWorld: RemoteTable = {
   unary: {
     'workspace/create': (request: WorkspaceCreateRequest): RemoteResult<WorkspaceCreateValue> => ok({
       workspace: workspace('created', { path: request.path }), created: true,
+    }),
+    'workspace/quickStart': (request: WorkspaceQuickStartRequest): RemoteResult<WorkspaceCreateValue> => ok({
+      workspace: workspace('quick', { title: request.title }), created: true,
     }),
     'workspace/rename': (request: WorkspaceRenameRequest): RemoteResult<WorkspaceValue> => ok({
       workspace: workspace(String(request.workspaceId), { title: request.title }),

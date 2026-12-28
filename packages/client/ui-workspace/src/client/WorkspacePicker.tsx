@@ -11,7 +11,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Button, IconFolderClose16, IconPlusOutline16, Menu, Modal, type MenuEntry,
+  Button, IconEditOutline16, IconFolderClose16, IconPlusOutline16, Menu, Modal, type MenuEntry,
 } from '@eddym06/traceagent-client-ui-primitives'
 import type {
   WorkspaceId, WorkspaceSnapshot, WorkspaceView,
@@ -21,6 +21,7 @@ import type { DirectoryFlowOwnerProps, WorkspacePickerProps } from './contract/s
 import css from './WorkspacePicker.module.css'
 
 const ADD_WORKSPACE = '::add-workspace'
+const QUICK_START = '::quick-start'
 
 /** Core flow props: the owner supplies popover control and pick semantics. */
 export interface WorkspacePickFlowProps {
@@ -34,6 +35,8 @@ export interface WorkspacePickFlowProps {
   useWorkspaces: <S>(selector: (state: WorkspaceSnapshot) => S) => S
   /** Adopt a picked host directory as a real Workspace. */
   createWorkspace: (input: { path: string }) => Promise<WorkspaceView>
+  /** Resolve the quick-start Workspace; absent on surfaces that only add folders. */
+  quickStart?: () => Promise<WorkspaceView>
   /** Bound occupancy selector hook for this surface's directory-flow hole (empty leaves the surface with no add action). */
   useDirectoryFlow: SnapshotSelectorHook<boolean>
   /** Render this surface's directory-flow hole with the owner conversation (the entry's narrowed renderSlot). */
@@ -61,6 +64,7 @@ export function WorkspacePickFlow({
   anchorRef,
   useWorkspaces,
   createWorkspace,
+  quickStart,
   useDirectoryFlow,
   renderDirectoryFlow,
   onPick,
@@ -104,14 +108,20 @@ export function WorkspacePickFlow({
   // With workspaces listed, the add action pins below the scroll region
   // (divider + always visible); otherwise it IS the menu.
   const pinAdd = !addOnly && workspaces.length > 0
-  const items: MenuEntry[] = pinAdd
+  // Once registered, the quick-start Workspace is one of the listed rows.
+  const quickStartPath = workspaceSnapshot.quickStartPath
+  const quickEntries: MenuEntry[] = quickStart !== undefined && quickStartPath !== undefined
+    && !workspaces.some(workspace => workspace.path === quickStartPath)
+    ? [{ id: QUICK_START, label: t('quickStart.title'), icon: <IconEditOutline16 size={16} />, disabled: flowBusy }]
+    : []
+  const items: MenuEntry[] = [...quickEntries, ...pinAdd
     ? workspaces.map(workspace => ({
       id: workspace.workspaceId,
       label: workspace.title,
-      icon: <IconFolderClose16 size={16} />,
+      icon: workspace.path === quickStartPath ? <IconEditOutline16 size={16} /> : <IconFolderClose16 size={16} />,
       disabled: flowBusy,
     }))
-    : addEntries
+    : addEntries]
   // Nothing listed and nothing to add with (a composition that mounts this
   // package without any directory-picker): an empty popover would claim a
   // choice that does not exist, so the anchor gesture shows nothing at all.
@@ -122,9 +132,9 @@ export function WorkspacePickFlow({
     setModalError(null)
   }
 
-  /** Adopt a picked directory; failures land in the folder-error dialog (Choose again reopens the flow). */
-  const adoptDirectory = (path: string): Promise<void> =>
-    createWorkspace({ path }).then((workspace) => {
+  /** Settle on a resolved Workspace; failures land in the folder-error dialog (Choose again reopens the flow). */
+  const adopt = (resolved: Promise<WorkspaceView>): Promise<void> =>
+    resolved.then((workspace) => {
       setFlowOpen(false)
       onPick(workspace.workspaceId)
     }).catch((reason: unknown) => {
@@ -149,7 +159,7 @@ export function WorkspacePickFlow({
   // loading status instead of jumping into a flow the arriving list would have
   // made unnecessary; the add-only surface lists nothing and never waits.
   const listSettled = addOnly || workspaceSnapshot.phase === 'ready'
-  const addIsTheOnlyEntry = !pinAdd && listSettled && addEntries.length === 1
+  const addIsTheOnlyEntry = !pinAdd && listSettled && addEntries.length === 1 && quickEntries.length === 0
   // `flowBusy` gates this exactly as it disables the equivalent menu entry: a
   // pick still being adopted owns the surface until it settles.
   useEffect(() => {
@@ -162,7 +172,7 @@ export function WorkspacePickFlow({
     busy: pickingFolder,
     onPicked: (path) => {
       setPickingFolder(true)
-      void adoptDirectory(path).finally(() => { setPickingFolder(false) })
+      void adopt(createWorkspace({ path })).finally(() => { setPickingFolder(false) })
     },
     onCancel: () => { setFlowOpen(false) },
     onError: (message) => {
@@ -175,6 +185,12 @@ export function WorkspacePickFlow({
   const handleSelect = (id: string): void => {
     if (id === ADD_WORKSPACE) {
       openDirectoryFlow()
+      return
+    }
+    if (id === QUICK_START && quickStart !== undefined) {
+      onClose()
+      setPickingFolder(true)
+      void adopt(quickStart()).finally(() => { setPickingFolder(false) })
       return
     }
     onPick(id as WorkspaceId)
@@ -230,6 +246,7 @@ export function WorkspacePicker({
   onPick,
   onClose,
   createWorkspace,
+  quickStart,
   useDirectoryFlow,
   renderSlot,
   t,
@@ -241,6 +258,7 @@ export function WorkspacePicker({
       anchorRef={anchorRef}
       useWorkspaces={useWorkspaces}
       createWorkspace={createWorkspace}
+      quickStart={quickStart}
       useDirectoryFlow={useDirectoryFlow}
       renderDirectoryFlow={owner => renderSlot('conversation.hero.workspace.directoryFlow', owner)}
       selectedId={selectedId}

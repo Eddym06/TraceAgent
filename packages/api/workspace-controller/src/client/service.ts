@@ -40,6 +40,12 @@ export interface IWorkspaces {
    */
   create(input: { path: string }): Promise<WorkspaceView>
   /**
+   * Resolve the Host's quick-start Workspace, registering it on first use.
+   * @param title - title for a Workspace registered by this call.
+   * @returns the quick-start Workspace.
+   */
+  quickStart(title: string): Promise<WorkspaceView>
+  /**
    * Rename a Workspace.
    * @param workspaceId - target Workspace.
    * @param title - new display title.
@@ -92,6 +98,12 @@ export class WorkspaceController extends Service implements IWorkspaces {
   async create(input: { path: string }): Promise<WorkspaceView> {
     const result = await this.model.create(input)
     if (!result.ok) throw new WorkspaceCreateError(result.error)
+    return result.value.workspace
+  }
+
+  async quickStart(title: string): Promise<WorkspaceView> {
+    const result = await this.model.quickStart(title)
+    if (!result.ok) throw commandError('quick start', result.error)
     return result.value.workspace
   }
 

@@ -7,7 +7,7 @@ import type {
   SessionListState,
 } from '@eddym06/traceagent-api-session-controller/client'
 import type {
-  IWorkspaces, WorkspaceId, WorkspaceView,
+  IWorkspaces, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@eddym06/traceagent-api-workspace-controller/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
 import type {} from '@eddym06/traceagent-client-ui-layout/client'
@@ -40,9 +40,14 @@ export interface UiWorkspace {
   connectWorkspace(workspaceId: WorkspaceId): Promise<SessionId>
   /**
    * Start a New Session flow and navigate to its Session.
-   * @param workspaceId - explicit target; absent inherits the current or most recent Workspace.
+   * @param workspaceId - explicit target; absent inherits the current or most recent Workspace, then the quick-start one.
    */
   startSession(workspaceId?: WorkspaceId): void
+  /**
+   * Resolve the Host's quick-start Workspace, registering it under the current language's title on first use.
+   * @returns the quick-start Workspace.
+   */
+  quickStart(): Promise<WorkspaceView>
   /**
    * Archive a Session and clear it when it is the current selection.
    * @param sessionId - Session to archive.
@@ -97,12 +102,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * @param directoryPicker - the directory-picking Remote namespace.
    * @param workspaces - pure Workspace Controller.
    * @param sessions - pure Session Controller.
+   * @param quickStartTitle - localized title for a quick-start Workspace registered by this Client.
    */
   constructor(
     ctx: Context,
     private readonly directoryPicker: ClientRemote['directoryPicker'],
     private readonly workspaces: IWorkspaces,
     private readonly sessions: ISessions,
+    private readonly quickStartTitle: () => string,
   ) {
     super(ctx, 'uiWorkspace')
     ctx.effect(() => this.watchNavigation(), 'ui-workspace: Workspace navigation policy')
@@ -163,14 +170,24 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       ? recentWorkspace(workspace.items, sessions.byId)
       : undefined
     const target = workspaceId ?? currentWorkspaceId ?? recent
-    if (target === undefined) {
+    if (target === undefined && !offersQuickStart(workspace)) {
       this.sessions.clear()
       this.ctx.layout.selectPanel(null)
       return
     }
-    void this.openWorkspace(target).catch(
+    void (target === undefined ? this.openQuickStart() : this.openWorkspace(target)).catch(
       (reason: unknown) => { console.warn('new session failed:', reason) },
     )
+  }
+
+  quickStart(): Promise<WorkspaceView> {
+    return this.workspaces.quickStart(this.quickStartTitle())
+  }
+
+  private async openQuickStart(): Promise<void> {
+    const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
+    const { workspaceId } = await this.quickStart()
+    if (!navigation.aborted) await this.openWorkspace(workspaceId)
   }
 
   async archiveSession(sessionId: SessionId): Promise<void> {
@@ -210,12 +227,15 @@ class UiWorkspaceService extends Service implements UiWorkspace {
         return
       }
       const target = recentWorkspace(workspace.items, sessions.byId)
-      if (target === undefined) {
+      if (target === undefined && !offersQuickStart(workspace)) {
         initial = 'done'
         return
       }
       initial = 'connecting'
-      void this.connectWorkspace(target).then(
+      const connected = target === undefined
+        ? this.quickStart().then(({ workspaceId }) => this.connectWorkspace(workspaceId))
+        : this.connectWorkspace(target)
+      void connected.then(
         (sessionId) => {
           if (this.lifetime.signal.aborted) return
           if (this.sessions.list.getSnapshot().current === undefined) {
@@ -256,6 +276,11 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
 /** Automatic attempts to open the initial workspace before the user has to choose one. */
 const MAX_INITIAL_ATTEMPTS = 3
+
+/** Quick start replaces a missing choice only: a listed Workspace always wins. */
+function offersQuickStart(workspaces: WorkspaceSnapshot): boolean {
+  return workspaces.items.length === 0 && workspaces.quickStartPath !== undefined
+}
 
 /** Stable tie-breaking follows Host Workspace order. */
 function recentWorkspace(

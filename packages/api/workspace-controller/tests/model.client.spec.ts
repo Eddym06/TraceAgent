@@ -13,6 +13,7 @@ import type {
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
   WorkspaceOrderValue,
+  WorkspaceQuickStartRequest,
   WorkspaceRenameRequest,
   WorkspaceValue,
   WorkspaceId,
@@ -67,6 +68,8 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
   readonly calls: Array<{ readonly method: string; readonly request: unknown }> = []
   onCreate: (request: WorkspaceCreateRequest) => Promise<RemoteResult<WorkspaceCreateValue>> = request =>
     Promise.resolve(remoteOk({ workspace: workspace(request.path.split('/').pop() ?? 'workspace'), created: true }))
+  onQuickStart: (request: WorkspaceQuickStartRequest) => Promise<RemoteResult<WorkspaceCreateValue>> = request =>
+    Promise.resolve(remoteOk({ workspace: { ...workspace('quick'), title: request.title }, created: true }))
   onRename: (request: WorkspaceRenameRequest) => Promise<RemoteResult<WorkspaceValue>> = request =>
     Promise.resolve(remoteOk({ workspace: { ...workspace(String(request.workspaceId)), title: request.title } }))
   onDelete: (_request: WorkspaceDeleteRequest) => Promise<RemoteResult<WorkspaceDeleteValue>> = () =>
@@ -88,6 +91,11 @@ class FakeWorkspaceRemote implements WorkspaceRemote {
   create(request: WorkspaceCreateRequest): Promise<RemoteResult<WorkspaceCreateValue>> {
     this.record('create', request)
     return this.onCreate(request)
+  }
+
+  quickStart(request: WorkspaceQuickStartRequest): Promise<RemoteResult<WorkspaceCreateValue>> {
+    this.record('quickStart', request)
+    return this.onQuickStart(request)
   }
 
   rename(request: WorkspaceRenameRequest): Promise<RemoteResult<WorkspaceValue>> {
@@ -135,6 +143,22 @@ function baseline(
 }
 
 describe('ClientWorkspaceModel', () => {
+  it('publishes the quick-start path of the latest baseline and lists the resolved Workspace', async () => {
+    const remote = new FakeWorkspaceRemote()
+    const model = modelFor(remote)
+    expect(model.getSnapshot()).not.toHaveProperty('quickStartPath')
+    model.replaceBaseline({ items: [], archivedSessionIds: [], quickStartPath: '/w/quick' })
+    expect(model.getSnapshot().quickStartPath).toBe('/w/quick')
+    await model.quickStart('Quick start')
+    expect(remote.calls).toEqual([{ method: 'quickStart', request: { title: 'Quick start' } }])
+    expect(model.getSnapshot().items).toMatchObject([{ workspaceId: 'quick', title: 'Quick start' }])
+    remote.onQuickStart = () => Promise.resolve(workspaceError(new RemoteError('workspace/quick-start-unavailable', 'none', {})))
+    await expect(model.quickStart('Again')).resolves.toMatchObject({ ok: false })
+    expect(model.getSnapshot().items).toHaveLength(1)
+    baseline(model)
+    expect(model.getSnapshot()).not.toHaveProperty('quickStartPath')
+  })
+
   it('replaces reconnect state and applies ordered increments', () => {
     const model = modelFor()
     expect(model.getSnapshot()).toMatchObject({ phase: 'pending', state: 'loading' })

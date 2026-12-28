@@ -66,12 +66,14 @@
   "license": "MIT",
   "dependencies": {
     "zod": "^4.4.3",
-    "@eddym06/traceagent-deque": "workspace:^"
+    "@eddym06/traceagent-deque": "workspace:^",
+    "@eddym06/schemastery": "workspace:^"
   },
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-api-gateway": "workspace:^",
     "@eddym06/traceagent-client-connection": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
     "@eddym06/traceagent-host-directory-picker": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
     "@eddym06/traceagent-storage-domain": "workspace:^",
@@ -84,6 +86,7 @@
     "@eddym06/traceagent-client-connection": "workspace:^",
     "@eddym06/traceagent-client-store": "workspace:^",
     "@eddym06/traceagent-client-test-runtime": "workspace:^",
+    "@eddym06/traceagent-home-paths": "workspace:^",
     "@eddym06/traceagent-host-directory-picker": "workspace:^",
     "@eddym06/traceagent-remote-mock": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",

@@ -293,6 +293,7 @@ export class FakeApiClient {
       },
       workspace: {
         create: payload => this.record('workspace.create', payload, this.onWorkspaceCreate(payload)),
+        quickStart: payload => this.record('workspace.quickStart', payload, this.onWorkspaceCreate({ path: '/quick-start' })),
         rename: payload => this.record('workspace.rename', payload, this.onWorkspaceRename(payload)),
         delete: payload => this.record('workspace.delete', payload, this.onWorkspaceDelete(payload)),
         insertBefore: payload => this.record(

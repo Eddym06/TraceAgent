@@ -287,6 +287,8 @@ export interface WebScaffold {
 
 /** Options for {@link launchWebScaffold}. */
 export interface LaunchOptions {
+  /** Directory of the quick-start Workspace; omitted leaves an empty start without a Workspace. */
+  quickStartDirectory?: string
   /** Enable the real Open In rows with deterministic launch-environment facts. */
   openInAppEnvironment?: LaunchEnvironmentSnapshot
   /** Compare the replayed root session with `replayFixture`; defaults on for a manifest-owned canonical recording. */
@@ -599,6 +601,12 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     ...options.remoteAuthority === undefined
       ? []
       : [{ id: 'connection', config: { trustedHosts: [options.remoteAuthority] } }],
+    // The shipped row creates a Workspace below the user's home on an empty
+    // start; scenarios choose their own Workspace unless they ask for it.
+    {
+      id: 'workspace-controller',
+      config: options.quickStartDirectory === undefined ? {} : { quickStartDirectory: options.quickStartDirectory },
+    },
     { id: 'settings', config: { taHome: harnessHome } },
     { id: 'credentials', config: { taHome: harnessHome } },
     // The shipped directory-picker row is the -auto chooser, which resolves

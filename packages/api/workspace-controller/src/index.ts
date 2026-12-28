@@ -1,10 +1,12 @@
 /** Host Workspace Remote owner: explicit commands and reconnect-safe state. */
 
 import { Context } from '@eddym06/cordis'
+import Schema from '@eddym06/schemastery'
 import { Remote, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import { WorkspaceCommands } from './commands.ts'
 import { DirectoryPickerController } from './directory-picker.ts'
 import { WorkspaceFeed } from './feed.ts'
+import { QuickStartDirectory } from './quick-start.ts'
 import type {
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
@@ -16,6 +18,7 @@ import type {
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
   WorkspaceOrderValue,
+  WorkspaceQuickStartRequest,
   WorkspaceRenameRequest,
   WorkspaceValue,
 } from './types.ts'
@@ -30,18 +33,37 @@ declare module '@eddym06/cordis' {
   }
 }
 
+/** Workspace Controller configuration. */
+export interface Config {
+  /**
+   * Directory of the general Workspace used when no project folder is chosen, absolute or below `~`.
+   * It is created on first use; omit it to offer no such Workspace.
+   */
+  readonly quickStartDirectory?: string
+}
+
 /** Host service backing the generated `ctx.remote.workspace` namespace. */
 export class WorkspaceController extends TypertRemoteService {
   static inject = ['typert', 'workspaceRegistry']
 
+  static Config: Schema<Config> = Schema.object({
+    quickStartDirectory: Schema.string(),
+  })
+
   private readonly commands: WorkspaceCommands
   private readonly feed: WorkspaceFeed
 
-  /** @param ctx - Host context containing the Workspace registry. */
-  constructor(ctx: Context) {
+  /**
+   * @param ctx - Host context containing the Workspace registry.
+   * @param config - quick-start directory choice.
+   */
+  constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'workspaceController', { namespace: 'workspace' })
-    this.commands = new WorkspaceCommands(ctx)
-    this.feed = new WorkspaceFeed(ctx)
+    const quickStart = config.quickStartDirectory === undefined
+      ? undefined
+      : new QuickStartDirectory(config.quickStartDirectory)
+    this.commands = new WorkspaceCommands(ctx, quickStart)
+    this.feed = new WorkspaceFeed(ctx, quickStart?.path)
     // This package is the Loader entry for both Remote owners it hosts: the
     // directory-picking seam is abstract and never an entry itself. The child
     // stays pending until a picking backend is composed, so a host without one
@@ -57,6 +79,16 @@ export class WorkspaceController extends TypertRemoteService {
   @Remote('create')
   create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue> {
     return this.commands.create(request)
+  }
+
+  /**
+   * Create the quick-start directory when it is missing and resolve its Workspace.
+   * @param request - title for a Workspace registered by this call.
+   * @returns the Workspace and whether this call created it.
+   */
+  @Remote('quickStart')
+  quickStart(request: WorkspaceQuickStartRequest): Promise<WorkspaceCreateValue> {
+    return this.commands.quickStart(request)
   }
 
   /**

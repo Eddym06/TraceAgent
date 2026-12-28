@@ -30,6 +30,8 @@ declare module '@eddym06/traceagent-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** The requested directory cannot back a Workspace. */
     'workspace/invalid-path': { readonly path: string }
+    /** This Host configures no quick-start directory. */
+    'workspace/quick-start-unavailable': {}
     /** Another Workspace already uses the requested name. */
     'workspace/name-conflict': { readonly name: string }
     /** The Session or its anchor is not in the Workspace's manual order. */
@@ -58,6 +60,12 @@ export interface WorkspaceCreateRequest {
 export interface WorkspaceCreateValue {
   readonly workspace: WorkspaceView
   readonly created: boolean
+}
+
+/** Quick-start Workspace request. */
+export interface WorkspaceQuickStartRequest {
+  /** Title given to the Workspace when this call registers it; an existing title is kept. */
+  readonly title: string
 }
 
 /** Workspace title mutation. */
@@ -113,6 +121,8 @@ export interface WorkspaceArchiveValue {
 export interface WorkspaceBaseline {
   readonly items: readonly WorkspaceView[]
   readonly archivedSessionIds: readonly SessionId[]
+  /** Canonical path of the quick-start directory, registered or not; absent when the Host configures none. */
+  readonly quickStartPath?: string
 }
 
 /** One ordered Workspace change after a generation's baseline. */

@@ -181,6 +181,10 @@
     # Workspace commands and reconnect-safe projection over Typert Remote.
     - id: workspace-controller
       name: '@eddym06/traceagent-api-workspace-controller'
+      config:
+        # General Workspace for work without a project folder. It stays outside
+        # the harness home, which holds settings, sessions, and credentials.
+        quickStartDirectory: ~/TraceAgent/quick-start
 
     - id: cordis-host-runner
       name: '@eddym06/traceagent-cordis-host-runner'
