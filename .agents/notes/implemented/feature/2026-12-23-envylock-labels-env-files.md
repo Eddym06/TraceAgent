@@ -34,7 +34,7 @@ A value of the vault, or of another project, enters a file only after the user a
 
 ## Consequences
 
-- Every tool call checks the known files with `stat`, and searches the workspace at most every ten seconds.
+- Every tool call checks the known files with `stat`, and looks at the workspace folder itself. The folders below it are searched too, unless the last search took long: the next one then waits fifty times that duration. A new file further down can stay unknown during that pause when a program reads it and neither the call nor its result names it.
 - What a file shows can change at the same version, because a label depends on the names in the vault. The caches of `read` skip such a file.
 - An agent that reads files without `ctx.fs`, such as a Codex or Claude Code session, sees the real file.
 
