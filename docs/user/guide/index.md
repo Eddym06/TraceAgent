@@ -14,7 +14,9 @@ The [model configuration guide](./providers.md) covers other providers and custo
 
 ## Choose a workspace
 
-Click **Choose workspace**, add the project directory where you started `ta`, and select it. The session composer remains unavailable until a workspace is selected.
+To work on a project, open the workspace menu next to the message box, add the project directory, and select it.
+
+You can also start writing at once. When you have no workspace yet, TraceAgent opens **Quick start**, a general workspace in `TraceAgent/quick-start` below your home directory. Its sessions share that one folder. The menu keeps offering it when you have other workspaces.
 
 ## Run a task
 

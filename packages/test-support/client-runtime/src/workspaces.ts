@@ -81,6 +81,19 @@ export class TestWorkspaces implements IWorkspaces {
   }
 
   /**
+   * Resolve the quick-start Workspace (recorded). The default echoes a view
+   * holding the title.
+   * @param title - title for a newly registered Workspace.
+   * @returns the quick-start Workspace view.
+   */
+  async quickStart(title: string): Promise<WorkspaceView> {
+    this.calls.push({ method: 'quickStart', args: [title] })
+    const stub = this.stubs.get('quickStart')
+    if (stub !== undefined) return await (stub(title) as Promise<WorkspaceView>)
+    return { workspaceId: 'ws-quick-start' as WorkspaceId, title, path: '/quick-start', sessionIds: [] } as unknown as WorkspaceView
+  }
+
+  /**
    * Rename a Workspace (recorded). The default echoes a minimal view.
    * @param workspaceId - target workspace.
    * @param title - new title.

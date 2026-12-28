@@ -1332,6 +1332,9 @@ importers:
 
   packages/api/workspace-controller:
     dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
       '@eddym06/traceagent-deque':
         specifier: workspace:^
         version: link:../../util/deque
@@ -1354,6 +1357,9 @@ importers:
       '@eddym06/traceagent-client-test-runtime':
         specifier: workspace:^
         version: link:../../test-support/client-runtime
+      '@eddym06/traceagent-home-paths':
+        specifier: workspace:^
+        version: link:../../util/home-paths
       '@eddym06/traceagent-host-directory-picker':
         specifier: workspace:^
         version: link:../../host/directory-picker

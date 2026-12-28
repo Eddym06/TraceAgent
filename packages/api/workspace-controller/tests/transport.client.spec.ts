@@ -315,6 +315,7 @@ describe('WorkspaceController', () => {
     expect(controller.list).toBe(model)
     expect(client.ctx.workspaces.list).toBe(model)
     await expect(controller.create({ path: '/work/created' })).resolves.toMatchObject({ workspaceId: 'created' })
+    await expect(controller.quickStart('Quick start')).resolves.toMatchObject({ title: 'Quick start' })
     await expect(controller.rename(wid('one'), 'renamed')).resolves.toMatchObject({ title: 'renamed' })
     await expect(controller.insertBefore(wid('one'))).resolves.toBeUndefined()
     await expect(controller.insertSessionBefore(wid('one'), sid('session'))).resolves.toMatchObject({
@@ -342,6 +343,8 @@ describe('WorkspaceController', () => {
     await expect(create).rejects.toBeInstanceOf(WorkspaceCreateError)
     await expect(create).rejects.toThrow('workspace create failed: workspace/invalid-path: missing path')
 
+    mock.remote.workspace.quickStart.mockResolvedValueOnce(err(missingWorkspace))
+    await expect(controller.quickStart('Quick start')).rejects.toThrow('workspace quick start failed: workspace/not-found: gone')
     mock.remote.workspace.rename.mockResolvedValueOnce(err(missingWorkspace))
     await expect(controller.rename(wid('missing'), 'name')).rejects.toThrow('workspace rename failed: workspace/not-found: gone')
     mock.remote.workspace.delete.mockResolvedValueOnce(err(missingWorkspace))

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -9,7 +9,7 @@ import { DomainFacility } from '@eddym06/traceagent-storage-domain'
 import { RemoteError } from '@eddym06/traceagent-typert-protocol'
 import WorkspaceRegistry from '@eddym06/traceagent-workspace'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
-import WorkspaceController from '../src/index.ts'
+import WorkspaceController, { type Config } from '../src/index.ts'
 import { WorkspaceFeed } from '../src/feed.ts'
 import type { WorkspaceFollowFrame } from '../src/types.ts'
 import { MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
@@ -41,7 +41,7 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve }
 }
 
-async function harness() {
+async function harness(config: (root: string) => Config = () => ({})) {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ta-workspace-controller-')))
   tempDirs.push(root)
   const ctx = new Context()
@@ -59,7 +59,7 @@ async function harness() {
     lookups: { configure: () => dispose },
     contexts: { configureHost: () => dispose },
   } as never)
-  const controller = new WorkspaceController(ctx)
+  const controller = new WorkspaceController(ctx, config(root))
   return { controller, ctx, root, storageDomain }
 }
 
@@ -333,5 +333,51 @@ describe('WorkspaceController follow', () => {
     await ctx.fiber.dispose()
     roots.splice(roots.indexOf(ctx), 1)
     await expect(closing).resolves.toEqual({ done: true, value: undefined })
+  })
+})
+
+describe('quick start', () => {
+  const inside = (root: string): Config => ({ quickStartDirectory: join(root, 'TraceAgent', 'quick-start') })
+
+  it('announces its path before the directory exists, then creates and registers it once', async () => {
+    const { controller, ctx, root } = await harness(inside)
+    const path = join(root, 'TraceAgent', 'quick-start')
+    const abort = new AbortController()
+    const frames = controller.follow(abort.signal)[Symbol.asyncIterator]()
+    expect(await nextFrame(frames)).toEqual({
+      type: 'baseline', value: { items: [], archivedSessionIds: [], quickStartPath: path },
+    })
+    abort.abort()
+    expect(existsSync(path)).toBe(false)
+
+    const first = await controller.quickStart({ title: ' Quick start ' })
+    expect(first).toMatchObject({ created: true, workspace: { path, title: 'Quick start' } })
+    expect(existsSync(path)).toBe(true)
+    await controller.rename({ workspaceId: first.workspace.workspaceId, title: 'Mine' })
+    rmSync(path, { recursive: true })
+    await expect(controller.quickStart({ title: 'Inicio rápido' }))
+      .resolves.toMatchObject({ created: false, workspace: { workspaceId: first.workspace.workspaceId, title: 'Mine' } })
+    expect(existsSync(path)).toBe(true)
+    expect(ctx.workspaceRegistry.list()).toHaveLength(1)
+  })
+
+  it('rejects a blank title, a missing configuration, and a location that cannot hold a directory', async () => {
+    const { controller } = await harness(inside)
+    await expect(controller.quickStart({ title: ' ' })).rejects.toMatchObject({ code: 'gateway/bad-request' })
+
+    const none = await harness()
+    await expect(none.controller.quickStart({ title: 'Quick start' }))
+      .rejects.toMatchObject({ code: 'workspace/quick-start-unavailable' })
+
+    const blocked = await harness((root) => {
+      writeFileSync(join(root, 'taken'), 'a file')
+      return { quickStartDirectory: join(root, 'taken') }
+    })
+    await expect(blocked.controller.quickStart({ title: 'Quick start' }))
+      .rejects.toMatchObject({ code: 'workspace/invalid-path' })
+  })
+
+  it('fails to load when the configured path cannot be resolved', async () => {
+    await expect(harness(root => ({ quickStartDirectory: join(root, 'nul\0byte') }))).rejects.toThrow()
   })
 })

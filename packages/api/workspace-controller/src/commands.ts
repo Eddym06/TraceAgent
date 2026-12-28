@@ -10,6 +10,7 @@ import {
 } from '@eddym06/traceagent-workspace'
 import { RemoteError, remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
 import { workspaceView } from './feed.ts'
+import type { QuickStartDirectory } from './quick-start.ts'
 import type {
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
@@ -20,6 +21,7 @@ import type {
   WorkspaceInsertBeforeRequest,
   WorkspaceInsertSessionBeforeRequest,
   WorkspaceOrderValue,
+  WorkspaceQuickStartRequest,
   WorkspaceRenameRequest,
   WorkspaceValue,
 } from './types.ts'
@@ -28,8 +30,14 @@ import type {
 export class WorkspaceCommands {
   private operationTail = Promise.resolve()
 
-  /** @param ctx - Host context containing the Workspace registry. */
-  constructor(private readonly ctx: Context) {}
+  /**
+   * @param ctx - Host context containing the Workspace registry.
+   * @param quickStartDirectory - configured quick-start directory, when the Host offers one.
+   */
+  constructor(
+    private readonly ctx: Context,
+    private readonly quickStartDirectory: QuickStartDirectory | undefined,
+  ) {}
 
   /**
    * Create or resolve one Workspace over an existing directory.
@@ -37,24 +45,28 @@ export class WorkspaceCommands {
    * @returns the Workspace and whether this call created it.
    */
   create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue> {
-    return this.enqueue(async () => {
-      try {
-        const existing = await this.ctx.workspaceRegistry.resolveByPath(request.path)
-        if (existing !== undefined) {
-          return { workspace: workspaceView(existing), created: false }
-        }
-        const workspace = await this.ctx.workspaceRegistry.create(request.path)
-        return { workspace: workspaceView(workspace), created: true }
-      } catch (error) {
-        if (remoteErrorOf(error) !== undefined) throw error
-        throw new RemoteError(
-          'workspace/invalid-path',
-          `cannot create a Workspace at "${request.path}": ${errorMessage(error)}`,
-          { path: request.path },
-          { cause: error },
-        )
-      }
-    })
+    return this.enqueue(() => this.adopt(request.path))
+  }
+
+  /**
+   * Create the quick-start directory when it is missing and resolve its Workspace.
+   * @param request - title for a Workspace registered by this call.
+   * @returns the Workspace and whether this call created it.
+   */
+  quickStart(request: WorkspaceQuickStartRequest): Promise<WorkspaceCreateValue> {
+    const directory = this.quickStartDirectory
+    if (directory === undefined) {
+      return Promise.reject(new RemoteError(
+        'workspace/quick-start-unavailable',
+        'this Host configures no quick-start directory',
+        {},
+      ))
+    }
+    const title = request.title.trim()
+    if (title === '') {
+      return Promise.reject(new RemoteError('gateway/bad-request', 'Quick start requires a non-blank title', {}))
+    }
+    return this.enqueue(() => this.adopt(directory.path, { title, prepare: () => directory.ensure() }))
   }
 
   /**
@@ -158,6 +170,30 @@ export class WorkspaceCommands {
       throw new RemoteError('session/not-found', error.message, { sessionId: request.sessionId }, { cause: error })
     }
     return { archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds] }
+  }
+
+  /** Resolve or register one directory, reporting any failure as an unusable path. */
+  private async adopt(
+    path: string,
+    options: { readonly title?: string; readonly prepare?: () => Promise<void> } = {},
+  ): Promise<WorkspaceCreateValue> {
+    try {
+      await options.prepare?.()
+      const existing = await this.ctx.workspaceRegistry.resolveByPath(path)
+      if (existing !== undefined) {
+        return { workspace: workspaceView(existing), created: false }
+      }
+      const workspace = await this.ctx.workspaceRegistry.create(path, options.title)
+      return { workspace: workspaceView(workspace), created: true }
+    } catch (error) {
+      if (remoteErrorOf(error) !== undefined) throw error
+      throw new RemoteError(
+        'workspace/invalid-path',
+        `cannot create a Workspace at "${path}": ${errorMessage(error)}`,
+        { path },
+        { cause: error },
+      )
+    }
   }
 
   private requireWorkspace(workspaceId: WorkspaceId): Workspace {

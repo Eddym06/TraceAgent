@@ -352,7 +352,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       {
         signature: 'startSession(workspaceId?: WorkspaceId): void',
         description: 'Start a New Session flow and navigate to its Session.',
-        parameters: [{ name: 'workspaceId', description: 'explicit target; absent inherits the current or most recent Workspace.' }],
+        parameters: [{ name: 'workspaceId', description: 'explicit target; absent inherits the current or most recent Workspace, then the quick-start one.' }],
       },
       {
         signature: 'archiveSession(sessionId: SessionId): Promise<void>',
@@ -389,6 +389,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Register an existing path as a Workspace.',
         parameters: [{ name: 'input', description: 'Host create payload.' }],
         returns: 'the created or idempotently resolved Workspace.',
+      },
+      {
+        signature: 'quickStart(title: string): Promise<WorkspaceView>',
+        description: 'Resolve the Host\'s quick-start Workspace, registering it on first use.',
+        parameters: [{ name: 'title', description: 'title for a Workspace registered by this call.' }],
+        returns: 'the quick-start Workspace.',
       },
       {
         signature: 'rename(workspaceId: WorkspaceId, title: string): Promise<WorkspaceView>',

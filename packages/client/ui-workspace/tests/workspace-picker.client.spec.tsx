@@ -88,7 +88,9 @@ function mount(
   items: readonly WorkspaceView[] = [workspace('alpha', 'Alpha')],
   createWorkspace = vi.fn(),
   occupancy = occupancySource(),
+  quickStartPath?: string,
 ) {
+  const quickStart = vi.fn(async () => workspace('quick', 'Quick start'))
   const onPick = vi.fn()
   const onClose = vi.fn()
   const anchorRef = anchor()
@@ -100,10 +102,11 @@ function mount(
       useSessions={hook(sessions)}
       useSessionPendingInteraction={hook(noPendingInteraction)}
       usePanelInfo={usePanelInfo} useResource={useResource}
-      useWorkspaces={hook(workspaceState(nextItems))}
+      useWorkspaces={hook({ ...workspaceState(nextItems), ...quickStartPath === undefined ? {} : { quickStartPath } })}
       onPick={onPick}
       onClose={onClose}
       createWorkspace={createWorkspace}
+      quickStart={quickStart}
       useDirectoryFlow={occupancy.useDirectoryFlow}
       renderSlot={renderSlot}
       t={t}
@@ -113,7 +116,7 @@ function mount(
     renderPicker(items),
   )
   return {
-    view, onPick, onClose, createWorkspace, probe, occupancy,
+    view, onPick, onClose, createWorkspace, quickStart, probe, occupancy,
     rerenderItems: (nextItems: readonly WorkspaceView[]) => { view.rerender(renderPicker(nextItems)) },
   }
 }
@@ -144,6 +147,20 @@ describe('WorkspacePicker', () => {
     await waitFor(() => { expect(b.onPick).toHaveBeenCalledWith(created.workspaceId) })
     // Successful adoption withdraws the flow request.
     expect(screen.queryByTestId('directory-flow')).toBeNull()
+  })
+
+  it('offers quick start until its Workspace is listed, and selects the one the Host returns', async () => {
+    const b = mount([], vi.fn(), occupancySource(), '/projects/quick')
+    // Two choices exist, so the anchor gesture keeps its menu.
+    expect(screen.getByRole('menuitem', { name: 'Add workspace…' })).toBeTruthy()
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Quick start' })) })
+    expect(b.onClose).toHaveBeenCalled()
+    expect(b.quickStart).toHaveBeenCalledOnce()
+    expect(b.onPick).toHaveBeenCalledWith(wid('quick'))
+
+    b.rerenderItems([workspace('quick', 'Mine'), workspace('alpha', 'Alpha')])
+    expect(screen.queryByRole('menuitem', { name: 'Quick start' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Mine' })).toBeTruthy()
   })
 
   it('raises the flow straight from the anchor gesture when adding is the only entry', () => {
@@ -222,7 +239,7 @@ describe('WorkspacePicker', () => {
         open useSessions={hook(sessions)} useWorkspaces={hook(workspaceState([workspace('alpha', 'Alpha')]))}
         useSessionPendingInteraction={hook(noPendingInteraction)}
         usePanelInfo={usePanelInfo} useResource={useResource}
-        onPick={vi.fn()} onClose={vi.fn()} createWorkspace={vi.fn()}
+        onPick={vi.fn()} onClose={vi.fn()} createWorkspace={vi.fn()} quickStart={vi.fn()}
         useDirectoryFlow={occupancySource().useDirectoryFlow} renderSlot={renderSlot} t={t}
       />,
     )
@@ -239,7 +256,7 @@ describe('WorkspacePicker', () => {
         open anchorRef={anchor()} useSessions={hook(sessions)} useWorkspaces={hook(state)}
         useSessionPendingInteraction={hook(noPendingInteraction)}
         usePanelInfo={usePanelInfo} useResource={useResource}
-        onPick={vi.fn()} onClose={vi.fn()} createWorkspace={vi.fn()}
+        onPick={vi.fn()} onClose={vi.fn()} createWorkspace={vi.fn()} quickStart={vi.fn()}
         useDirectoryFlow={occupancySource().useDirectoryFlow} renderSlot={renderSlot} t={t}
       />,
     )

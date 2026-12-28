@@ -409,6 +409,10 @@ function bootPatches(
   if (jsonl !== undefined) {
     patches.push({ id: 'session-persistence-jsonl', config: { ...configOf(jsonl), compression: 'none' } })
   }
+  // The preview shows its own image and nothing else, so it never adds a Workspace by itself.
+  if (find(rows, 'workspace-controller') !== undefined) {
+    patches.push({ id: 'workspace-controller', config: {} })
+  }
   return { patches, presetOverlay }
 }
 

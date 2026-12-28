@@ -136,6 +136,11 @@ class FakeWorkspaces implements IWorkspaces {
   }
 
   declare readonly create: IWorkspaces['create']
+  readonly quickStart = vi.fn<IWorkspaces['quickStart']>(async (title) => {
+    const created = { ...workspace('quick'), title }
+    this.list.update(state => ({ ...state, items: [created, ...state.items] }))
+    return created
+  })
   declare readonly rename: IWorkspaces['rename']
   declare readonly delete: IWorkspaces['delete']
   declare readonly insertBefore: IWorkspaces['insertBefore']
@@ -208,6 +213,7 @@ function bench(options: BenchOptions = {}) {
     directoryPicker.remote,
     workspaces,
     sessions as unknown as ISessions,
+    () => 'Quick start',
   )
   return { ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel }
 }
@@ -501,6 +507,31 @@ describe('UiWorkspaceService', () => {
     expect(b.sessions.create).toHaveBeenCalledTimes(3)
     expect(warning).toHaveBeenCalledTimes(3)
     expect(b.sessions.open).not.toHaveBeenCalled()
+  })
+
+  it('opens the quick-start Workspace on an empty start and for New Session without one', async () => {
+    const offered = { ...workspaceState(), quickStartPath: '/w/quick' }
+    const start = bench({ workspaces: offered, sessions: sessionState() })
+    await vi.waitFor(() => { expect(start.sessions.open).toHaveBeenCalledWith(sid('created-quick')) })
+    expect(start.workspaces.quickStart).toHaveBeenCalledExactlyOnceWith('Quick start')
+
+    // With a Session list still arriving, a listed Workspace is never bypassed.
+    const listed = bench({ workspaces: { ...offered, items: [workspace('one')] } })
+    listed.uiWorkspace.startSession()
+    expect(listed.workspaces.quickStart).not.toHaveBeenCalled()
+    expect(listed.sessions.clear).toHaveBeenCalled()
+
+    const manual = bench({ workspaces: offered })
+    manual.uiWorkspace.startSession()
+    await vi.waitFor(() => { expect(manual.sessions.open).toHaveBeenCalledWith(sid('created-quick')) })
+
+    const superseded = bench({ workspaces: offered })
+    superseded.uiWorkspace.startSession()
+    superseded.layout.beginNavigation()
+    await flush()
+    await flush()
+    expect(superseded.workspaces.quickStart).toHaveBeenCalledOnce()
+    expect(superseded.sessions.create).not.toHaveBeenCalled()
   })
 
   it('stops initial navigation when its Cordis lifetime is disposed', async () => {

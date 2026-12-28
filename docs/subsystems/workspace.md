@@ -217,6 +217,13 @@ Host service backing the generated `ctx.remote.workspace` namespace.
 @Remote('create') create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue>
 
 /**
+ * Create the quick-start directory when it is missing and resolve its Workspace.
+ * @param request - title for a Workspace registered by this call.
+ * @returns the Workspace and whether this call created it.
+ */
+@Remote('quickStart') quickStart(request: WorkspaceQuickStartRequest): Promise<WorkspaceCreateValue>
+
+/**
  * Rename one Workspace to a unique non-blank title.
  * @param request - Workspace identity and proposed title.
  * @returns the updated Workspace projection.

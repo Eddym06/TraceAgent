@@ -3458,6 +3458,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the Workspace and whether this call created it.',
       },
       {
+        signature: '@Remote(\'quickStart\') quickStart(request: WorkspaceQuickStartRequest): Promise<WorkspaceCreateValue>',
+        description: 'Create the quick-start directory when it is missing and resolve its Workspace.',
+        parameters: [{ name: 'request', description: 'title for a Workspace registered by this call.' }],
+        returns: 'the Workspace and whether this call created it.',
+      },
+      {
         signature: '@Remote(\'rename\') rename(request: WorkspaceRenameRequest): Promise<WorkspaceValue>',
         description: 'Rename one Workspace to a unique non-blank title.',
         parameters: [{ name: 'request', description: 'Workspace identity and proposed title.' }],
@@ -7798,7 +7804,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'WorkspaceBaseline',
-    declaration: 'export interface WorkspaceBaseline {\n    readonly items: readonly WorkspaceView[];\n    readonly archivedSessionIds: readonly SessionId[];\n}',
+    declaration: 'export interface WorkspaceBaseline {\n    readonly items: readonly WorkspaceView[];\n    readonly archivedSessionIds: readonly SessionId[];\n    readonly quickStartPath?: string;\n}',
   },
   {
     name: 'WorkspaceByteRange',
@@ -7943,6 +7949,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceOrderValue',
     declaration: 'export interface WorkspaceOrderValue {\n    readonly workspaceIds: readonly WorkspaceId[];\n}',
+  },
+  {
+    name: 'WorkspaceQuickStartRequest',
+    declaration: 'export interface WorkspaceQuickStartRequest {\n    readonly title: string;\n}',
   },
   {
     name: 'WorkspaceRenameRequest',
