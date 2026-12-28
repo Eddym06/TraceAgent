@@ -137,6 +137,8 @@ const Reconnect: z<ReconnectConfig> = z.object({
 
 const Startup: z<StartupMode | undefined> = z.union([z.const('background'), z.const('blocking')])
 
+const ConnectTimeoutMs = z.number().min(1).max(MAX_TIMER_DELAY_MS).default(DEFAULT_CONNECT_TIMEOUT_MS)
+
 export const Config = z.union([
   z.object({
     transport: z.const('stdio'),
@@ -146,7 +148,7 @@ export const Config = z.union([
     env: z.dict(String).default({}),
     cwd: z.string().default(''),
     toolCallTimeoutMs: z.number().default(DEFAULT_TOOL_CALL_TIMEOUT_MS),
-    connectTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(DEFAULT_CONNECT_TIMEOUT_MS),
+    connectTimeoutMs: ConnectTimeoutMs,
     failOnStartupError: z.boolean().default(false),
     startup: Startup,
     reconnect: Reconnect,
@@ -157,7 +159,7 @@ export const Config = z.union([
     url: z.string().required(),
     headers: z.dict(String).default({}),
     toolCallTimeoutMs: z.number().default(DEFAULT_TOOL_CALL_TIMEOUT_MS),
-    connectTimeoutMs: z.number().min(1).max(MAX_TIMER_DELAY_MS).default(DEFAULT_CONNECT_TIMEOUT_MS),
+    connectTimeoutMs: ConnectTimeoutMs,
     failOnStartupError: z.boolean().default(false),
     startup: Startup,
     reconnect: Reconnect,
