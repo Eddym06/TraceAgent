@@ -153,6 +153,11 @@ describe('access scopes', () => {
     reason = 'Write a.txt'
     expect((await call(ctx, agent, 'gated')).asked).toEqual([])
     off()
+    // Another project's conversations are opened by the user, although reading them is a low risk.
+    const other = ctx.on('tools/pre-execute', (exec, next) =>
+      exec.name === 'gated' ? Promise.resolve({ kind: 'ask' as const, reason: 'Read', reasonCode: 'sessions.otherProject' }) : next())
+    expect((await call(ctx, agent, 'gated')).asked).toEqual(['Read'])
+    other()
     const noReason = ctx.on('tools/pre-execute', (exec, next) =>
       exec.name === 'gated' ? Promise.resolve({ kind: 'ask' as const }) : next())
     expect((await call(ctx, agent, 'gated')).asked).toEqual([])

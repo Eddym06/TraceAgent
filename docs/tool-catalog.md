@@ -36,6 +36,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-lsp` | `impact`, `lsp`, `lsp_code_action`, `lsp_rename` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt`, `ctx.fs (lsp_rename, lsp_code_action)`, `ctx.executionSafety (lsp_rename, lsp_code_action)`, `ctx.editValidation (lsp_rename, lsp_code_action)` | `tool/call`, `fs/observed after a successful lsp_rename or lsp_code_action`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing. |
 | `@eddym06/traceagent-tool-ralph` | `ralph` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh round)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap. |
 | `@eddym06/traceagent-tool-skill` | `skill` | `ctx.tools`, `ctx.agents`, `ctx.skills` | `tool/call`, `tool/result`, `user/message replacement catalogs via agent.inject()` | - | - |
+| `@eddym06/traceagent-tool-peer-sessions` | `find_sessions`, `read_session` | `ctx.tools`, `ctx.sessionQuery`, `a calling Agent` | `tool/call`, `approval/asked before the first read of another project`, `tool/result` | - | What was said and done in other sessions, without tool outputs, reasoning or injected context. |
 | `@eddym06/traceagent-tool-session-query` | `session_event_read`, `session_event_search`, `session_event_trace`, `session_search`, `session_trace` | `ctx.tools`, `ctx.systemPrompt`, `ctx.sessionQuery`, `a calling Agent for workspace authority` | `tool/call`, `tool/result` | - | The five read-only tools hide provider cursors and authorize every result from the immutable calling agent session. The package is opt-in; compositions that need enforced deadlines or bounded inline output also mount the generic timeout or spill policies. |
 | `@eddym06/traceagent-tool-subagent` | `list_subagent_models`, `subagent` | `ctx.tools`, `ctx.subagents`, `ctx.systemPrompt`, `ctx.llm for model discovery and selected-route validation` | `tool/call`, `tool/result`, `child session events through the chosen provider` | `subagent`, `subagent_fork` | The registered delegation name is the load-time `toolName` config (default `subagent`); the default schema above has model selection off, while the discovery schema is shown as the fixed companion available in an enabled Session. Web presets sample the Plugins preference for each new top-level Session and preserve that decision for its child Sessions; `subagent_fork` remains fixed-route. Each instance independently controls whether it reads model-selection settings and its background behavior through `modelSelectionSettings`, `backgroundMode`, and `enableRunInBackground`. |
 | `@eddym06/traceagent-tool-subagent-control` | `agent_access`, `agent_delete`, `agent_restrict`, `agent_status`, `interrupt_agent`, `list_agents`, `send_message` | `ctx.tools`, `ctx.subagents`, `ctx.agents and ctx.sessionProjections (list_agents only)` | `tool/call`, `tool/result`, `child session events through ctx.subagents` | - | The globally named control tools over continuable background subagents: provider-bound `tool-subagent` instances register distinct delegation tools, while this package registers `send_message` and `interrupt_agent` once, plus `list_agents` from its separately loaded `/list-agents` plugin (whose catalog rows use the sessionProjections and live Agent registries), and `agent_access` from its separately loaded `/access` plugin. `agent_status`, `agent_restrict`, and `agent_delete` (from `/lead.ts`) let any agent manage exactly the agents it deployed, directly or through other agents; an agent that merely coexists with another is invisible to it. |
@@ -1924,6 +1925,67 @@ Load the full instructions for an available skill before planning or editing. Ca
 ```
 
 Source: [`packages/skill/tool-skill/src/index.ts`](../packages/skill/tool-skill/src/index.ts)
+
+<a id="eddym06traceagent-tool-peer-sessions"></a>
+
+## `@eddym06/traceagent-tool-peer-sessions`
+
+### `find_sessions`
+
+List the user's other sessions, newest first, to find earlier or parallel work. Use it when the user mentions another conversation, or when what you need was probably done or decided in one. With query, returns only sessions whose title or conversation contains that text. Read one with read_session.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "description": "Words to look for, matched literally and ignoring case. Omit to list the newest sessions."
+    },
+    "all_projects": {
+      "type": "boolean",
+      "description": "Include sessions of other projects. Default false: only this project. Conversations of a project you have not been allowed to read are matched by title only."
+    }
+  }
+}
+```
+
+Source: [`packages/session-query/tool-peer-sessions/src/index.ts`](../packages/session-query/tool-peer-sessions/src/index.ts)
+
+### `read_session`
+
+Read another session: what the user and its agent said, and which actions the agent ran (commands, edits, searches), without their outputs. Returns the newest turns first; page back with before_turn. If you need an output, run the command or read the file yourself.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "description": "The session_id from find_sessions."
+    },
+    "turns": {
+      "type": "integer",
+      "description": "How many turns to read. Default 10; fewer are returned when they are long."
+    },
+    "before_turn": {
+      "type": "integer",
+      "description": "Read turns before this number."
+    },
+    "query": {
+      "type": "string",
+      "description": "Only turns that contain this text, ignoring case."
+    }
+  },
+  "required": [
+    "session_id"
+  ]
+}
+```
+
+Source: [`packages/session-query/tool-peer-sessions/src/index.ts`](../packages/session-query/tool-peer-sessions/src/index.ts)
+
+What was said and done in other sessions, without tool outputs, reasoning or injected context.
 
 <a id="eddym06traceagent-tool-session-query"></a>
 

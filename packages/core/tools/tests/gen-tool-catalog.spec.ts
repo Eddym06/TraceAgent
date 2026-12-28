@@ -26,7 +26,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     const catalog = await collectToolCatalog()
     const names = catalog.flatMap(entry => entry.schemas.map(s => s.name)).sort()
     expect(names).toEqual([
-      'agent_delete', 'agent_restrict', 'agent_status', 'api_lookup', 'ask_user_question', 'ast_replace', 'ast_search',
+      'agent_access', 'agent_delete', 'agent_restrict', 'agent_status', 'api_lookup', 'ask_user_question', 'ast_replace', 'ast_search',
       'audio_browser_listen', 'audio_events', 'audio_inspect', 'audio_transcribe', 'bash', 'bash',
       'bisect', 'browser_cdp', 'browser_click', 'browser_close', 'browser_console', 'browser_dialog', 'browser_drag', 'browser_eval', 'browser_extract', 'browser_fill_form',
       'browser_navigate', 'browser_network', 'browser_observe', 'browser_perf', 'browser_press', 'browser_screenshot', 'browser_scroll',
@@ -34,11 +34,11 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'checkpoint_diff', 'checkpoint_list', 'checkpoint_restore', 'ci_doctor', 'codemod', 'copy_file', 'cordis_define', 'cordis_inspect_list',
       'cordis_inspect_query', 'cordis_inspect_self', 'cordis_run', 'cordis_stop',
       'cordis_undefine', 'create_goal', 'data_peek', 'delete', 'edit', 'env_doctor',
-      'envylock_env_check', 'envylock_forget', 'envylock_http', 'envylock_list', 'envylock_request', 'envylock_run', 'envylock_test', 'file_info', 'get_goal', 'glob', 'grep',
+      'envylock_env_check', 'envylock_forget', 'envylock_http', 'envylock_list', 'envylock_request', 'envylock_run', 'envylock_test', 'file_info', 'find_sessions', 'get_goal', 'glob', 'grep',
       'impact', 'interrupt_agent', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
       'list_agents', 'list_agents', 'list_subagent_models', 'lsp', 'lsp_code_action', 'lsp_rename', 'make_dir', 'memory_forget', 'memory_list', 'memory_remember', 'migrate_check', 'move_file',
       'multi_file_edit', 'patch', 'perf_profile', 'ports', 'ports', 'present', 'preview_change', 'probe', 'profile_update', 'propose_next_actions', 'pwsh', 'pwsh', 'ralph',
-      'read', 'read_document', 'read_document', 'read_image', 'replace_lines', 'run_chain', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
+      'read', 'read_document', 'read_document', 'read_image', 'read_session', 'replace_lines', 'run_chain', 'run_code', 'run_tests', 'run_tests', 'schedule_create', 'schedule_delete',
       'schedule_list', 'scout', 'send_message', 'send_message', 'session_event_read', 'session_event_search',
       'session_event_trace', 'session_search', 'session_trace', 'show_widget', 'skill', 'snapshot_review', 'spawn_teammate',
       'str_replace_editor', 'subagent', 'team_task_create',
@@ -71,6 +71,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     expect(bash?.sources.bash).toBe('packages/shell/tool-bash/src/index.ts')
     const control = catalog.find(entry => entry.pkg === '@eddym06/traceagent-tool-subagent-control')
     expect(control?.sources).toEqual({
+      agent_access: 'packages/subagent/tool-subagent-control/src/access.ts',
       agent_delete: 'packages/subagent/tool-subagent-control/src/lead.ts',
       agent_restrict: 'packages/subagent/tool-subagent-control/src/lead.ts',
       agent_status: 'packages/subagent/tool-subagent-control/src/lead.ts',

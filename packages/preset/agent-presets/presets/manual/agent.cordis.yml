@@ -487,6 +487,11 @@
 - id: tool-show-widget
   name: '@eddym06/traceagent-tool-show-widget'
 
+# Other sessions of the user: which exist, and what was said and done in one,
+# without tool outputs. Another project is read only after the user allows it.
+- id: tool-peer-sessions
+  name: '@eddym06/traceagent-tool-peer-sessions'
+
 - id: tool-todo
   name: '@eddym06/traceagent-tool-todo'
   config:

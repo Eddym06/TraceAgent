@@ -251,6 +251,7 @@ function actingToolChoices(has: ToolPresence): string {
     has('ralph') ? 'ralph when an objective is too large for one context but each round can be checked in the workspace' : false,
   ].filter((item): item is string => item !== false)
   const remember = [
+    has('find_sessions') && has('read_session') ? 'find_sessions and then read_session when the user mentions another conversation, or when earlier work here was probably done in one' : false,
     has('schedule_create') ? 'schedule_create for a reminder or a check-in on a long job' : false,
     has('skill') ? 'skill to load a named procedure when the task matches one' : false,
   ].filter((item): item is string => item !== false)

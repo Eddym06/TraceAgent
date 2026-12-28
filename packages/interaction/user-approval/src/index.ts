@@ -465,8 +465,9 @@ export class ApprovalService extends Service {
     // documented promise that 'never' rejects deterministically regardless
     // of registration order — only the service's own request path can.
     if (this.effectivePolicy(session) === 'never') return { outcome: 'rejected' }
-    // A Manual mode question is what the user chose that mode for, so no autonomy level answers it.
-    const autonomy = req.reasonCode?.startsWith('manual.') === true ? 'stepwise' : this.effectiveAutonomy(session)
+    // A Manual mode question is what the user chose that mode for, and only the user can open another project's
+    // conversations to an agent, so no autonomy level answers either.
+    const autonomy = req.reasonCode?.startsWith('manual.') === true || req.reasonCode === 'sessions.otherProject' ? 'stepwise' : this.effectiveAutonomy(session)
     if (
       (autonomy === 'guided' && classified.risk === 'low')
       || (autonomy === 'autonomous' && classified.risk !== 'high')

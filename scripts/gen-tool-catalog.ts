@@ -63,6 +63,7 @@ import * as ToolAgentMemory from '@eddym06/traceagent-agent-memory'
 import Lsp from '@eddym06/traceagent-lsp'
 import * as ToolLsp from '@eddym06/traceagent-tool-lsp'
 import * as ToolSkill from '@eddym06/traceagent-tool-skill'
+import * as ToolPeerSessions from '@eddym06/traceagent-tool-peer-sessions'
 import * as ToolSessionQuery from '@eddym06/traceagent-tool-session-query'
 import * as ToolTasks from '@eddym06/traceagent-tool-jobs'
 import type TeamService from '@eddym06/traceagent-experimental-agent-team'
@@ -531,6 +532,20 @@ const TOOL_PACKAGES: ToolPackage[] = [
       })
       await ctx.plugin(ToolSkill)
     },
+  },
+  {
+    pkg: '@eddym06/traceagent-tool-peer-sessions',
+    dir: 'tool-peer-sessions',
+    source: 'packages/session-query/tool-peer-sessions/src/index.ts',
+    requires: ['ctx.tools', 'ctx.sessionQuery', 'a calling Agent'],
+    writes: ['tool/call', 'approval/asked before the first read of another project', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(SessionStore)
+      await ctx.plugin(SqliteSessionQueryEngine, { path: ':memory:' })
+      await ctx.plugin(ToolPeerSessions)
+    },
+    note:
+      'What was said and done in other sessions, without tool outputs, reasoning or injected context.',
   },
   {
     pkg: '@eddym06/traceagent-tool-session-query',

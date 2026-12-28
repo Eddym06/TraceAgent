@@ -462,6 +462,11 @@ describe('ApprovalPanel', () => {
     expect(screen.getByText(approvalMessages[key].replace('{names}', names).replace('{host}', host))).toBeTruthy()
   })
 
+  it('names the project whose conversations an agent wants to read', () => {
+    render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'read_session', reason: 'Read the conversations of another project: C:/otro', reasonCode: 'sessions.otherProject' }))} />)
+    expect(screen.getByText(approvalMessages['reason.sessionsOtherProject'].replace('{project}', 'C:/otro'))).toBeTruthy()
+  })
+
   it('says what a preview with the private settings means', () => {
     render(<ApprovalPanel {...panelProps(new PendingApproval(id('s1'), { toolName: 'preview_change', reason: 'Host sentence', reasonCode: 'proposal.realData' }))} />)
     expect(screen.getByText(approvalMessages['reason.proposalRealData'])).toBeTruthy()

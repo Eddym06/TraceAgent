@@ -537,7 +537,8 @@ export class PermissionPresetService extends Service {
       if (asks === 'risky') {
         const decision = await next()
         if (decision.kind === 'ask') {
-          return classifyApprovalRequest({ toolName: exec.name, reason: decision.reason ?? '' }).risk === 'high'
+          // Only Full access opens another project's conversations without the user.
+          return decision.reasonCode === 'sessions.otherProject' || classifyApprovalRequest({ toolName: exec.name, reason: decision.reason ?? '' }).risk === 'high'
             ? decision
             : { kind: 'allow' }
         }

@@ -4014,6 +4014,28 @@ export interface Config {
 
 Source: [`packages/fs/tool-multi-file-edit/src/index.ts:38`](../packages/fs/tool-multi-file-edit/src/index.ts)
 
+<a id="eddym06traceagent-tool-peer-sessions"></a>
+
+## `@eddym06/traceagent-tool-peer-sessions`
+
+Requires: `tools` · `sessionQuery`
+
+```ts config-catalog
+/** Bounds on what one call reads and returns. */
+export interface Config {
+  /** Most sessions one `find_sessions` call lists. */
+  maxSessions?: number
+  /** Newest conversations whose text one search reads; older ones are matched by title only. */
+  searchedConversations?: number
+  /** Most characters one `read_session` call returns. */
+  maxResultChars?: number
+  /** Longest text kept from one argument of an action. */
+  argumentChars?: number
+}
+```
+
+Source: [`packages/session-query/tool-peer-sessions/src/index.ts:31`](../packages/session-query/tool-peer-sessions/src/index.ts)
+
 <a id="eddym06traceagent-tool-perf-profile"></a>
 
 ## `@eddym06/traceagent-tool-perf-profile`
