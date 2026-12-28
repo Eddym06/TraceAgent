@@ -113,6 +113,7 @@ const EXPECTED_TOOLS = [
   'subagent',
   'subagent_explore',
   'subagent_fork',
+  'subagent_review',
   'terminal_dynamics_read',
   'todo_write',
   'trace_prepare',

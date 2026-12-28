@@ -1501,6 +1501,19 @@ describe('access, limits, and report guidance', () => {
     expect(seen.map(request => request.delegatedPolicy)).toEqual([{ access: 'read-only' }, { limits: { minutes: 5, warnAt: 0.9 } }])
   })
 
+  it('starts a child with the configured access and says what the instance is for', async () => {
+    const seen: SubagentStartRequest[] = []
+    const provider = { capabilities: { delegatedPolicy: true }, onStart: (request: SubagentStartRequest) => { seen.push(request) } }
+    const ctx = await setup({ provider: 'mock', accessSelection: true, defaultAccess: 'read-only', purpose: 'Have work reviewed.' }, provider)
+    await callSubagent(ctx, base, { agent: parent() })
+    await callSubagent(ctx, { ...base, access: 'workspace-write' }, { agent: parent() })
+    expect(seen.map(request => request.delegatedPolicy)).toEqual([{ access: 'read-only' }, { access: 'workspace-write' }])
+    const schema = ctx.tools.schemas().find(entry => entry.name === 'subagent')
+    expect(schema?.description.startsWith('Have work reviewed. Delegate a self-contained task')).toBe(true)
+    expect(JSON.stringify(schema?.parameters)).toContain('Omit it for read-only; it cannot have more than you.')
+    await expect(setup({ provider: 'mock', defaultAccess: 'read-only' })).rejects.toThrow('no delegatedPolicy capability')
+  })
+
   it('offers no access parameter by default and refuses a forced one', async () => {
     const seen: SubagentStartRequest[] = []
     const ctx = await setup({ provider: 'mock' }, { onStart: (request) => { seen.push(request) } })

@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The `guard/` group keeps the agent loop productive and recoverable. `repeat-tool-reminder` reminds the model to change approach when it repeats a tool call, `timeout-policy` limits tool calls that declare a time limit, `execution-safety` gives multi-file operations bounded snapshots and Git observations, `edit-diagnostics` returns errors the model's edits introduced before the turn ends, `edit-validation` rolls a transaction back when a configured check fails, and `verify-before-finish` asks for a check when a turn ends after unverified changes. These ship enabled in the `ta` base bundle or the agent presets.
+The `guard/` group keeps the agent loop productive and recoverable. `repeat-tool-reminder` reminds the model to change approach when it repeats a tool call, `timeout-policy` limits tool calls that declare a time limit, `execution-safety` gives multi-file operations bounded snapshots and Git observations, `edit-diagnostics` returns errors the model's edits introduced before the turn ends, `edit-validation` rolls a transaction back when a configured check fails, and `verify-before-finish` sends the model back when a turn ends with unverified changes or a failed check. These ship enabled in the `ta` base bundle or the agent presets.
 
 ## Table of Contents
 
@@ -31,7 +31,7 @@ Each package covers one focused guard; its README explains when to keep, tune, o
 | [`execution-safety/`](execution-safety/README.md) | Captures bounded file snapshots for rollback and reads Git status/diff through the managed subprocess seam |
 | [`edit-diagnostics/`](edit-diagnostics/README.md) | Checks files the model edited when it is about to stop and returns only the errors the edits introduced |
 | [`edit-validation/`](edit-validation/README.md) | Runs a deployment's configured checks after a mutation lands and before its transaction commits, so a failing check restores the tree |
-| [`verify-before-finish/`](verify-before-finish/README.md) | Asks the model to run a check, or to say it could not, when a turn ends after file changes with no check run since |
+| [`verify-before-finish/`](verify-before-finish/README.md) | Asks the model to run a check, fix a failed one, or say it could not, when a turn ends after file changes; can offer a review |
 
 -----
 

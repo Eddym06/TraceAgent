@@ -129,8 +129,8 @@ describe('when the gate reminds', () => {
 
     const found = reminders(agent)
     expect(found).toHaveLength(1)
-    expect(found[0]!.text).toContain('src/a.ts, src/b.ts')
-    expect(found[0]!.source).toMatchObject({ summary: '2 unverified changes' })
+    expect(found[0]!.text).toContain('you changed src/b.ts this turn')
+    expect(found[0]!.source).toMatchObject({ summary: '1 unverified change' })
   })
 
   it('names the first paths and counts the rest', async () => {
@@ -204,11 +204,11 @@ describe('when the gate stays silent', () => {
     expect(reminders(agent)).toHaveLength(0)
   })
 
-  it('counts a check that ran and failed, because the model saw its output', async () => {
+  it('asks for a fix, not for a check, when the check ran and failed', async () => {
     const ctx = await harness({ failing: { bash: 'tests failed\n[exit code: 1]' } })
-    const { agent } = await run(ctx, [edit('c1'), shell('c2', 'npm test'), textResponse('tests fail, reporting')])
+    const { agent } = await run(ctx, [edit('c1'), shell('c2', 'npm test'), textResponse('done'), textResponse('ok')])
 
-    expect(reminders(agent)).toHaveLength(0)
+    expect(reminders(agent).map(item => item.source)).toMatchObject([{ summary: '1 failed check' }])
   })
 
   it('does not count a check call that did not run', async () => {
@@ -219,7 +219,7 @@ describe('when the gate stays silent', () => {
     expect(reminders(agent)).toHaveLength(1)
   })
 
-  it('counts a successful run_tests call, even one that reports failing tests', async () => {
+  it('counts a run_tests call that gives no verdict', async () => {
     const ctx = await harness()
     const { agent, requests } = await run(ctx, [edit('c1'), toolCallResponse('c2', 'run_tests', {}), textResponse('done')])
 

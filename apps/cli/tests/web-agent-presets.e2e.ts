@@ -270,7 +270,7 @@ describe('the shipped Web composition', () => {
         'get_goal', 'impact', 'interrupt_agent', 'job_kill', 'job_list', 'job_output',
         'list_agents', 'lsp', 'memory_remember', 'multi_file_edit', 'present', 'ralph', 'read',
         'read_document', 'read_image', 'schedule_create', 'send_message', 'skill', 'subagent',
-        'subagent_explore', 'subagent_fork', SHELL, 'todo_write', 'update_goal', 'web_fetch',
+        'subagent_explore', 'subagent_fork', 'subagent_review', SHELL, 'todo_write', 'update_goal', 'web_fetch',
         'web_search', 'workflow', 'write',
       ]))
       // Editing the live runtime belongs to `creator`, not to the default agent.

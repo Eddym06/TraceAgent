@@ -13,7 +13,7 @@
  */
 
 /** Largest size the list may have; lower it whenever an entry is removed. */
-export const COVERAGE_DEBT_LIMIT = 206
+export const COVERAGE_DEBT_LIMIT = 205
 
 /** Repo-relative source files exempt from the per-file 100% coverage gate. */
 export const coverageDebtFiles: readonly string[] = [
@@ -149,7 +149,6 @@ export const coverageDebtFiles: readonly string[] = [
   'packages/guard/edit-diagnostics/src/parsers.ts',
   'packages/guard/edit-validation/src/index.ts',
   'packages/guard/execution-safety/src/index.ts',
-  'packages/guard/verify-before-finish/src/index.ts',
   'packages/host/directory-picker-native/src/win32-dialog-bindings.ts',
   'packages/host/external-agents/src/detect.ts',
   'packages/host/external-agents/src/index.ts',

@@ -8278,6 +8278,9 @@ importers:
       '@eddym06/traceagent-fs-local':
         specifier: workspace:^
         version: link:../../fs/fs-local
+      '@eddym06/traceagent-jobs':
+        specifier: workspace:^
+        version: link:../../jobs/jobs
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm

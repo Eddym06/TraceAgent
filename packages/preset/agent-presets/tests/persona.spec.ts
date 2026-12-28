@@ -56,7 +56,7 @@ describe('the shipped personas', () => {
   it('tells Manual mode when the person is asked', () => {
     const text = Persona.personaText('manual', everyTool(true))
     expect(text).toContain('the first time you use a tool that changes something')
-    expect(text).toContain('Subagents can only read in this mode')
+    expect(text).toContain('A subagent\'s requests reach the person the same way')
   })
 
   it('names a tool only when the scope can call it', () => {
@@ -66,6 +66,7 @@ describe('the shipped personas', () => {
     expect(withTools).toContain('browser_*')
     expect(withTools).toContain('present for existing files')
     expect(withTools).toContain('subagent_explore')
+    expect(withTools).toContain('subagent_review when you complete a substantial piece of work')
     expect(withTools).toContain('workflow')
     expect(withTools).toContain('schedule_create')
     expect(withTools).toContain('move_file to rename or move')
@@ -82,6 +83,7 @@ describe('the shipped personas', () => {
     expect(withoutTools).not.toContain('- Deliver: present')
     expect(withoutTools).not.toContain('propose_next_actions')
     expect(withoutTools).not.toContain('subagent_explore')
+    expect(withoutTools).not.toContain('subagent_review')
     expect(withoutTools).not.toContain('subagent_fork')
     expect(withoutTools).not.toContain('Use workflow when')
     expect(withoutTools).not.toContain('schedule_create')

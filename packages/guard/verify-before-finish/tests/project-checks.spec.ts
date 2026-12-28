@@ -70,6 +70,8 @@ describe('reminding only where the project can be checked', () => {
   it('treats a package.json with no check script, or only the npm init placeholder, as nothing to run', async () => {
     const bare = await workspaceWith({ 'package.json': JSON.stringify({ name: 'x', scripts: { start: 'node tool.js' } }) })
     expect(reminders(await runIn(bare, {}, edited()))).toBe(0)
+    const scriptless = await workspaceWith({ 'package.json': '{"name":"x"}' })
+    expect(reminders(await runIn(scriptless, {}, edited()))).toBe(0)
     const placeholder = await workspaceWith({ 'package.json': JSON.stringify({ scripts: { test: 'echo "Error: no test specified" && exit 1' } }) })
     expect(reminders(await runIn(placeholder, {}, edited()))).toBe(0)
   })
@@ -84,6 +86,12 @@ describe('reminding only where the project can be checked', () => {
   it('reminds when the manifest cannot be parsed, because it says nothing about checks', async () => {
     const dir = await workspaceWith({ 'package.json': '{ not json' })
     expect(reminders(await runIn(dir, {}, edited()))).toBe(1)
+  })
+
+  it('reminds when the workspace cannot be read', async () => {
+    const dir = await workspaceWith({ 'tool.js': 'x' })
+    // No filesystem can resolve a name with a null character.
+    expect(reminders(await runIn(dir, { checkMarkers: ['bad\0name'] }, edited()))).toBe(1)
   })
 
   it('reminds in any folder when onlyWithProjectChecks is off', async () => {

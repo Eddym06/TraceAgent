@@ -4405,6 +4405,14 @@ export interface Config {
    */
   accessSelection?: boolean
   /**
+   * Sandbox mode of every child whose call chooses none; omission gives it the
+   * calling agent's own. A mode wider than the calling agent's fails the call.
+   * Requires the provider's `delegatedPolicy` capability.
+   */
+  defaultAccess?: SandboxMode
+  /** Sentences placed before the generated tool description that say what this instance is for. */
+  purpose?: string
+  /**
    * Limits applied to each turn of every child. A child near a limit is told to
    * report, and a new message starts another turn with fresh limits. Requires
    * the provider's `delegatedPolicy` capability.
@@ -4424,7 +4432,7 @@ export interface Config {
 }
 ```
 
-Depends on: [`AgentOptions`](subsystems/core.md)
+Depends on: [`AgentOptions`](subsystems/core.md) · [`SandboxMode`](subsystems/sandbox.md)
 
 Source: [`packages/subagent/tool-subagent/src/index.ts:50`](../packages/subagent/tool-subagent/src/index.ts)
 
@@ -4694,6 +4702,8 @@ Source: [`packages/interaction/user-approval/src/index.ts:241`](../packages/inte
 
 ## `@eddym06/traceagent-verify-before-finish`
 
+Requires: `tools`
+
 ```ts config-catalog
 /**
  * Plugin config. Every pattern is a regular expression source tested
@@ -4710,9 +4720,28 @@ export interface Config {
   verificationTools?: string[]
   /** Shell commands matching any of these count as a verification run (default: common test, type-check, lint and build commands). */
   verificationPatterns?: string[]
+  /**
+   * Output of a verification command that shows failures although the command exited with 0 (default: the failure
+   * lines of common tools). Tested line by line, and only when the command joins others with a pipe, a semicolon, or
+   * a new line, because then the exit code may belong to another program.
+   */
+  failurePatterns?: string[]
+  /** Browser tools whose result shows a page (default `browser_navigate`, `browser_observe`, `browser_screenshot`; may be empty). */
+  browserTools?: string[]
+  /** Page addresses that can show the project's own work (default: this computer and local files). */
+  browserPages?: string[]
+  /** Changed paths that looking at such a page verifies (default: markup, styles, and browser scripts). */
+  browserPaths?: string[]
   /** Changed paths matching any of these need no verification (default: prose documents). */
   ignoredPaths?: string[]
-  /** Reminders per user turn before the turn is allowed to end (default 1). */
+  /**
+   * Changed files from which a top-level agent is offered a review once its checks are settled; 0 (the default)
+   * never offers one. The offer needs `reviewTool` to be visible to the agent.
+   */
+  reviewAfterFiles?: number
+  /** Tool that starts the reviewer (default `subagent_review`). */
+  reviewTool?: string
+  /** Reminders of each kind, missing check and failed check, per user turn before the turn may end (default 1). */
   maxReminders?: number
   /** Changed paths named in the reminder before it summarizes the rest (default 5). */
   maxListedPaths?: number
@@ -4732,7 +4761,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/guard/verify-before-finish/src/index.ts:28`](../packages/guard/verify-before-finish/src/index.ts)
+Source: [`packages/guard/verify-before-finish/src/index.ts:33`](../packages/guard/verify-before-finish/src/index.ts)
 
 <a id="eddym06traceagent-web"></a>
 

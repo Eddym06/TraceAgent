@@ -109,6 +109,14 @@ export interface Config {
    */
   accessSelection?: boolean
   /**
+   * Sandbox mode of every child whose call chooses none; omission gives it the
+   * calling agent's own. A mode wider than the calling agent's fails the call.
+   * Requires the provider's `delegatedPolicy` capability.
+   */
+  defaultAccess?: SandboxMode
+  /** Sentences placed before the generated tool description that say what this instance is for. */
+  purpose?: string
+  /**
    * Limits applied to each turn of every child. A child near a limit is told to
    * report, and a new message starts another turn with fresh limits. Requires
    * the provider's `delegatedPolicy` capability.
@@ -153,6 +161,8 @@ export const Config: z<Config> = z.object({
   }).default(undefined as unknown as { allow: string[]; deny: string[] }),
   maxDepth: z.union([z.natural().max(Number.MAX_SAFE_INTEGER), z.const('provider-managed' as const)]).default(3),
   accessSelection: z.boolean().default(false),
+  defaultAccess: z.union(['read-only', 'workspace-write', 'danger-full-access'] as const),
+  purpose: z.string(),
   // Preserve omission: absent limits must not reach a provider that cannot apply them.
   limits: z.object({
     steps: z.number().step(1).min(1),
@@ -372,6 +382,8 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
   const continuable = (config.backgroundMode ?? 'one-shot') === 'continuable'
   const toolName = config.toolName ?? 'subagent'
   const accessSelection = config.accessSelection === true
+  const defaultAccess = config.defaultAccess
+  const purpose = config.purpose === undefined ? '' : `${config.purpose} `
   const limits = resolveLimits(config.limits)
 
   const modelSelectionCapable = config.modelSelectionSettings === true
@@ -394,9 +406,10 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
         `tool-subagent: provider "${subagentProvider.name}" does not support child model selection`,
       )
     }
-    if ((accessSelection || limits !== undefined) && subagentProvider.capabilities.delegatedPolicy !== true) {
+    const needsPolicy = accessSelection || defaultAccess !== undefined || limits !== undefined
+    if (needsPolicy && subagentProvider.capabilities.delegatedPolicy !== true) {
       throw new Error(
-        `tool-subagent: provider "${subagentProvider.name}" cannot apply \`accessSelection\` or \`limits\` (no delegatedPolicy capability)`,
+        `tool-subagent: provider "${subagentProvider.name}" cannot apply \`accessSelection\`, \`defaultAccess\` or \`limits\` (no delegatedPolicy capability)`,
       )
     }
     if (continuable && subagentProvider.prepareContinuable === undefined) {
@@ -435,7 +448,7 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
             : '')
       const disposeTool = runtimeCtx.tools.register(defineTool({
         name: toolName,
-        description: wording.description + (backgroundEnabled
+        description: purpose + wording.description + (backgroundEnabled
           // The completion notice is the continuation service's own behavior, not
           // a separately installed capability, so this promise holds whenever the
           // continuable background path is reachable at all.
@@ -478,7 +491,8 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
             access: {
               type: 'string' as const,
               enum: ['read-only', 'workspace-write', 'danger-full-access'],
-              description: 'What the subagent may do to files and commands. Omit it to give the subagent your own access; '
+              description: 'What the subagent may do to files and commands. '
+                + (defaultAccess === undefined ? 'Omit it to give the subagent your own access; ' : `Omit it for ${defaultAccess}; `)
                 + 'it cannot have more than you. Use read-only for work that only looks, and workspace-write for work that stays in the workspace.',
             },
           } : {},
@@ -576,11 +590,12 @@ export function apply(ctx: Context, config: Config, session?: Session): void {
             }
           }
           exec.signal.throwIfAborted()
-          const { access } = args as { readonly access?: SandboxMode }
+          const { access: requestedAccess } = args as { readonly access?: SandboxMode }
           // The validator permits undeclared keys, so omitting the parameter also needs a check here.
-          if (access !== undefined && !accessSelection) {
+          if (requestedAccess !== undefined && !accessSelection) {
             throw new Error('access cannot be chosen for this tool instance (accessSelection: false)')
           }
+          const access = requestedAccess ?? defaultAccess
           const delegatedPolicy = access === undefined && limits === undefined
             ? undefined
             : { ...access === undefined ? {} : { access }, ...limits === undefined ? {} : { limits } }

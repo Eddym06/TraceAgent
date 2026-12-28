@@ -52,6 +52,8 @@ Load the subagent service, an in-process or remote backend, and this tool; then 
 | `toolFilter` | — | Per-child global-tool restriction; requires the `toolFilter` capability |
 | `maxDepth` | `3` | Absolute delegation-depth cap (`0` forbids delegation); `'provider-managed'` sends no cap to an out-of-process provider |
 | `accessSelection` | `false` | Add an optional `access` parameter with which the caller picks the child's sandbox mode, never wider than its own; requires provider `delegatedPolicy` support |
+| `defaultAccess` | — | Sandbox mode of a child whose call names no `access`; the caller's own when omitted. A mode wider than the caller's fails the call; requires provider `delegatedPolicy` support |
+| `purpose` | — | Text placed before the generated tool description that says what this instance is for |
 | `limits` | — | Per-turn `steps`, `minutes`, and `usd` limits of every child, with `warnAt` (default `0.8`); a smaller limit the user set on the parent wins; requires provider `delegatedPolicy` support |
 | `reportGuidance` | — | Text appended to every delegated prompt that tells the child how to report |
 
