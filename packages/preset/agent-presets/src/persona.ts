@@ -244,6 +244,7 @@ function actingToolChoices(has: ToolPresence): string {
   if (has('subagent_explore')) delegations.push('subagent_explore for a read-only survey or a wide search whose raw output you do not need (it can read, search and browse the web, and cannot change anything)')
   if (has('subagent')) delegations.push('subagent for a self-contained side task that may change files')
   if (has('subagent_fork')) delegations.push('subagent_fork when the child needs your current context')
+  if (has('subagent_browser')) delegations.push('subagent_browser to try a page or a flow in a browser, or to read sites that need clicking through: give it the address, what to do, and what should happen. It keeps its screenshots and page text and sends you a short report. It cannot change files unless you give it write access: check a problem it reports, then fix it yourself or let it fix it with agent_access and check the result. Use the browser_* tools yourself only for a quick look')
   if (has('subagent_review')) delegations.push('subagent_review when you complete a substantial piece of work, before you report it: say what was asked, what changed and how you checked it. It only reads unless you give it write access, so check its findings yourself, then fix the real ones or let it fix them with agent_access, and run the checks again after its changes')
   const fanOut = [
     has('workflow') ? 'workflow when a task fans out into many independent units (an audit over many files, a migration)' : false,

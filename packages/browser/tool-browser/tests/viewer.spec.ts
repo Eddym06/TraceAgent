@@ -106,7 +106,7 @@ describe('viewer', () => {
     await ctx.plugin(LocalFileSystem)
     await ctx.plugin(BrowserService, { paceMs: 0, recordToDisk: false })
     await ctx.plugin(BrowserPlugin)
-    const agent = { session: { id: 'sess-9', requestHeader: () => undefined }, options: {} }
+    const agent = { session: { id: 'sess-9', header: {}, requestHeader: () => undefined }, options: {} }
     const run = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({ callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal, agent } as never)
     expect(routes).toHaveLength(1)
 
@@ -212,7 +212,7 @@ describe('viewer', () => {
     await ctx.plugin(BrowserPlugin)
     const run = (sessionId: string, name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({
       callId: ToolCallId('c' + String(Math.random())), name, arguments: args, signal: new AbortController().signal,
-      agent: { session: { id: sessionId, requestHeader: () => undefined }, options: {} },
+      agent: { session: { id: sessionId, header: {}, requestHeader: () => undefined }, options: {} },
     } as never)
     const get = async (sessionId: string, action: string): Promise<{ status: number; body: Record<string, unknown> }> => {
       const response = await fetch(`${appBase}/_ta/browser/s/${sessionId}/${action}`)
@@ -245,7 +245,10 @@ describe('viewer', () => {
         return frame?.contentDocument?.body?.innerText.includes('Fixture Shop') === true
       }, undefined, { timeout: 15_000 })
 
+      const listOpen = async (): Promise<unknown> => (await fetch(`${appBase}/_ta/browser/open`)).json()
+      expect(await listOpen()).toEqual({ sessions: ['sess-a'] })
       await run('sess-a', 'browser_close')
+      expect(await listOpen()).toEqual({ sessions: [] })
       const closed = await get('sess-a', 'status')
       expect(closed.body).toMatchObject({ open: false, ended: true, activeTabId: 't1' })
       expect((closed.body.tabs as { title: string }[]).map(tab => tab.title)).toEqual(['Fixture Shop'])
@@ -446,7 +449,7 @@ describe('viewer', () => {
       expect(await view.locator('#banner').textContent()).toContain('Estás controlando el navegador')
       expect(await view.locator('#release').textContent()).toBe('Devolver al agente')
       // The agent waits while the user holds the browser.
-      const refused = await ctx.tools.execute({ callId: ToolCallId('c-held'), name: 'browser_observe', arguments: {}, signal: new AbortController().signal, agent: { session: { id: 'sess-e', requestHeader: () => undefined }, options: {} } } as never).catch((error: unknown) => error)
+      const refused = await ctx.tools.execute({ callId: ToolCallId('c-held'), name: 'browser_observe', arguments: {}, signal: new AbortController().signal, agent: { session: { id: 'sess-e', header: {}, requestHeader: () => undefined }, options: {} } } as never).catch((error: unknown) => error)
       expect(refused instanceof Error ? refused.message : JSON.stringify(refused)).toContain('taken control')
       await view.locator('#release').click()
       await expect.poll(() => session.userControl, { timeout: 5000 }).toBe(false)

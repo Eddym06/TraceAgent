@@ -893,6 +893,14 @@ export interface EndedBrowserSession {
   readonly logs: ReadonlyMap<string, TabLog>
 }
 
+/** The agent session whose browser runs on the persistent profile. */
+interface ProfileHolder {
+  readonly sessionId: string
+  readonly context: Promise<BrowserContext>
+  /** Settles when the holder's browser has closed; set once it starts closing. */
+  closed?: Promise<void>
+}
+
 /** The shared Chromium process and its per-agent sessions. */
 export class BrowserManager {
   private browser: Promise<Browser> | undefined
@@ -902,6 +910,8 @@ export class BrowserManager {
   private closing = false
   private launchedVia: BrowserEngine['via'] | undefined
   private launchedVersion: string | undefined
+  /** Set from the launch of the profile's browser until it has closed. */
+  private profileHolder: ProfileHolder | undefined
   /** Captures and session openings under way, which keep a browser without sessions open. */
   private holds = 0
 
@@ -977,7 +987,9 @@ export class BrowserManager {
 
   /** Close the shared browser once no agent session, session opening, or capture needs it. */
   private async closeUnused(): Promise<void> {
-    if (this.sessions.size > 0 || this.holds > 0 || this.closing) return
+    // The profile's session runs in a Chromium process of its own.
+    const shared = [...this.sessions.keys()].some(id => id !== this.profileHolder?.sessionId)
+    if (shared || this.holds > 0 || this.closing) return
     const browser = this.browser
     this.browser = undefined
     await (await browser?.catch(() => undefined))?.close().catch(() => undefined)
@@ -999,19 +1011,45 @@ export class BrowserManager {
     return await launching.catch((error: unknown) => { this.browser = undefined; throw error })
   }
 
-  /** A fresh, isolated context in the shared Chromium. */
-  private async isolatedContext(): Promise<BrowserContext> {
+  /**
+   * A fresh, isolated context in the shared Chromium.
+   * @param logins - cookies and site storage the context starts with.
+   */
+  private async isolatedContext(logins?: Awaited<ReturnType<BrowserContext['storageState']>>): Promise<BrowserContext> {
     const browser = await this.launched()
-    return await browser.newContext({ ...contextOptions(this.config), userAgent: userAgentFor(browser.version()) })
+    return await browser.newContext({
+      ...contextOptions(this.config),
+      userAgent: userAgentFor(browser.version()),
+      ...logins === undefined ? {} : { storageState: logins },
+    })
   }
 
   /**
    * The context over the persistent profile directory, which keeps cookies and logins between sessions. Chromium
-   * allows one process per profile, so the profile serves one agent session at a time.
+   * allows one process per profile, so while one agent session holds it, another gets an isolated context that
+   * starts with a copy of the holder's logins and saves nothing to the profile.
    */
   private async profileContext(sessionId: string, profileDir: string): Promise<BrowserContext> {
-    const holder = [...this.sessions.keys()].find(id => id !== sessionId)
-    if (holder !== undefined) throw new Error(`The persistent browser profile is in use by session "${holder}". Ask that session to call browser_close, or turn off "Keep browser logins" in Settings.`)
+    while (this.profileHolder?.closed !== undefined) await this.profileHolder.closed
+    if (this.profileHolder !== undefined) {
+      const context = await this.profileHolder.context
+      return await this.isolatedContext(await context.storageState({ indexedDB: true }))
+    }
+    const holder: ProfileHolder = { sessionId, context: this.launchProfile(profileDir) }
+    this.profileHolder = holder
+    const release = (): void => { if (this.profileHolder === holder) this.profileHolder = undefined }
+    try {
+      const context = await holder.context
+      context.on('close', release)
+      return context
+    } catch (error) {
+      release()
+      throw error
+    }
+  }
+
+  /** Start Chromium on the persistent profile directory. */
+  private async launchProfile(profileDir: string): Promise<BrowserContext> {
     mkdirSync(profileDir, { recursive: true })
     const { chromium } = await import('playwright-core')
     const headless = this.config.headless !== false
@@ -1130,8 +1168,6 @@ export class BrowserManager {
    */
   private endedFromDisk(sessionId: string): EndedBrowserSession | undefined {
     const dir = this.sessionDir(sessionId)
-    // A reopened session records afresh: the previous run's files would otherwise run into the new ones.
-    if (dir !== undefined) rmSync(dir, { recursive: true, force: true })
     if (dir === undefined || this.sessions.has(sessionId)) return undefined
     try {
       const status = JSON.parse(readFileSync(join(dir, ENDED_FILE), 'utf8')) as BrowserStatus
@@ -1181,7 +1217,9 @@ export class BrowserManager {
     if (session === undefined) return
     this.sessions.delete(sessionId)
     this.remember(session)
-    await session.close()
+    const closed = session.close()
+    if (this.profileHolder?.sessionId === sessionId) this.profileHolder.closed = closed
+    await closed
     await this.closeUnused()
   }
 

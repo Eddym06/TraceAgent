@@ -9,6 +9,9 @@
   ],
   "references": [
     {
+      "path": "../../api/session-controller/tsconfig.client.json"
+    },
+    {
       "path": "../../../vendor/cordis"
     },
     {
@@ -18,7 +21,13 @@
       "path": "../locale"
     },
     {
+      "path": "../ui-conversation"
+    },
+    {
       "path": "../ui-primitives"
+    },
+    {
+      "path": "../ui-session"
     },
     {
       "path": "../ui-settings"

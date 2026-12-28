@@ -503,13 +503,20 @@ export function apply(ctx: Context, config: Config): void {
     recordChecks(state, [filter === undefined ? name : `${name} ${filter}`], (value as { passed?: unknown } | undefined)?.passed !== false)
   }
 
-  /** Looking at the project's own page covers the changes a browser can show, unless the page answered with an error. */
+  /**
+   * Looking at the project's own page covers the changes a browser can show, unless the page answered with an error.
+   * A subagent's look also covers what the agents that lead it changed before it.
+   */
   function recordBrowser(agent: Agent, text: string): void {
     const url = /^URL: (\S+)/m.exec(text)?.[1]
     if (url === undefined || /^HTTP [45]\d\d/.test(text) || !browserPages.some(pattern => pattern.test(url))) return
-    const { unverified } = stateOf(agent)
-    const shown = [...unverified].filter(path => browserPaths.some(pattern => pattern.test(path)))
-    for (const path of shown) unverified.delete(path)
+    let viewer: Agent | undefined = agent
+    while (viewer !== undefined) {
+      const unverified = states.get(viewer)?.unverified ?? new Set<string>()
+      for (const path of [...unverified]) if (browserPaths.some(pattern => pattern.test(path))) unverified.delete(path)
+      const { origin, parentSession }: Agent['session']['header'] = viewer.session.header
+      viewer = origin === 'subagent' && parentSession !== undefined ? ctx.get('agents')?.get(parentSession) : undefined
+    }
   }
 
   /**

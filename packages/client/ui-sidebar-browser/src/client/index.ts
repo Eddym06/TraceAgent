@@ -7,6 +7,8 @@
  * session, so the user sees the page the agent is driving without asking for it.
  */
 import type { Context as ClientContext } from '@eddym06/cordis'
+import type {} from '@eddym06/traceagent-api-session-controller/client'
+import type {} from '@eddym06/traceagent-client-ui-conversation/client'
 import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-settings/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
@@ -18,6 +20,7 @@ import { BROWSER_TOOLS, createBrowserRow } from './BrowserRow.tsx'
 import { BrowserEngineRow } from './BrowserEngineRow.tsx'
 import { BrowserProfileRow, type BrowserProfileRowInjected } from './BrowserProfileRow.tsx'
 import { BrowserTitle } from './BrowserTitle.tsx'
+import { SubagentBrowserChip, type SubagentBrowserChipInjected } from './SubagentBrowserChip.tsx'
 import { agentBrowserLink, createLinkRequests } from './link-requests.ts'
 import { en, NS, es } from './locales.ts'
 
@@ -27,8 +30,8 @@ export type { CallDescription } from './BrowserRow.tsx'
 export { viewerUrl } from './BrowserBody.tsx'
 export { describeCall } from './BrowserRow.tsx'
 
-/** Required browser services: the tab registry, slots, locale, and the theme. */
-export const inject = ['slots', 'locale', 'settingsScope', 'sidebarRight', 'sidebarRightTabs', 'theme']
+/** Required browser services: the tab registry, slots, locale, sessions, and the theme. */
+export const inject = ['sessions', 'slots', 'locale', 'settingsScope', 'sidebarRight', 'sidebarRightTabs', 'theme']
 
 /**
  * Client plugin body: register the type, its dictionaries, its body, its chip title, and the tool rows.
@@ -98,12 +101,30 @@ export function apply(ctx: ClientContext): void {
   const opened = new Set<string>()
   const open = (): void => { ctx.sidebarRight.openTab(BROWSER_KIND) }
   const openUrl = (url: string): void => { links.request(url); open() }
-  const BrowserRow = createBrowserRow({
-    openOnce: (sessionId) => {
-      if (opened.has(sessionId)) return
-      opened.add(sessionId)
-      open()
+  const openOnce = (sessionId: string): void => {
+    if (opened.has(sessionId)) return
+    opened.add(sessionId)
+    open()
+  }
+  const chipInjected: SubagentBrowserChipInjected = {
+    openOnce,
+    openChild: (parentSessionId, childSessionId) => {
+      // The catalog says how the child was started, which its address needs.
+      void ctx.sessions.refreshSubagents(parentSessionId).then(() => {
+        const entry = ctx.sessions.list.getSnapshot().subagentsByParent[parentSessionId]?.entries.find(({ id }) => id === childSessionId)
+        if (entry?.kind === 'child') ctx.sessions.openSubagent({ parentSessionId, childSessionId, mode: entry.mode })
+      })
     },
+  }
+  ctx.effect(() => ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
+    name: 'conversation.session.header.actions',
+    id: 'subagent-browser',
+    order: 5,
+    locale: NS,
+    inject: () => chipInjected,
+  }, SubagentBrowserChip)), 'ui-sidebar-browser: subagent browsing notice')
+  const BrowserRow = createBrowserRow({
+    openOnce,
     open,
     openUrl,
   })

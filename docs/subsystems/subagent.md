@@ -115,7 +115,7 @@ interface SubagentStartRequest {
 
 `signal` is the single cancellation channel before and after readiness. The [subagent composition-controls Agent Note](../../.agents/notes/implemented/feature/2026-07-12-subagent-persona-tool-filter-and-depth.md) owns the persona, live global-tool filter, absolute-depth, and visibility-not-authority rationale.
 
-The shipped presets also mount the delegation tool as `subagent_review`, a reviewer that starts with read access and fixes defects only after the lead agent widens it. The [review Agent Note](../../.agents/notes/implemented/feature/2026-12-28-review-subagent-and-stricter-finish-gate.md) owns that decision.
+The shipped presets also mount the delegation tool as `subagent_review`, a reviewer that starts with read access and fixes defects only after the lead agent widens it. The [review Agent Note](../../.agents/notes/implemented/feature/2026-12-28-review-subagent-and-stricter-finish-gate.md) owns that decision. They mount it once more as `subagent_browser`, which tries pages in a browser of its own and reports; the [browser subagent Agent Note](../../.agents/notes/implemented/feature/2026-12-28-browser-subagent.md) owns its access and lifetime.
 
 The caller-facing request does not carry catalog format details or continuation state. `SubagentRuntime.start()` resolves the detached one-shot descriptor after capability checks, then passes this provider-facing request to the selected transport; a continuable child never reaches `SubagentProvider.start()`:
 

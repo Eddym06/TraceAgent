@@ -13,6 +13,9 @@
     { "path": "../../host/webserver" },
     { "path": "../../llm/llm" },
     { "path": "../../core/tools" },
+    { "path": "../../core/agent" },
+    { "path": "../../core/session" },
+    { "path": "../../interaction/user-approval" },
     { "path": "../../fs/fs" },
     { "path": "../../settings/settings" },
     { "path": "../../sandbox/sandbox-policy" }

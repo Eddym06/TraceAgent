@@ -21,6 +21,10 @@ import z from '@eddym06/schemastery'
 import type {} from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-fs'
 import type {} from '@eddym06/traceagent-sandbox-policy'
+// Type-only: the optional services that say who started a subagent and whether its questions reach the user.
+import type {} from '@eddym06/traceagent-agent'
+import type {} from '@eddym06/traceagent-user-approval'
+import type { Session } from '@eddym06/traceagent-session'
 import { reviewBrowserCall } from './approval.ts'
 import { registerBrowserTools } from './tools.ts'
 import type {} from './service.ts'
@@ -68,6 +72,24 @@ function hostOfUrl(url: string | undefined): string | undefined {
 }
 
 /**
+ * Whether the session's browser calls run without a question: under full access, and in a subagent whose questions
+ * reach nobody while the agent that leads it has full access. A subagent's narrower access restricts its files and
+ * commands; its lead already decided that it may browse.
+ */
+function browsesFreely(ctx: Context, session: Session): boolean {
+  const isOpen = (candidate: Session): boolean =>
+    ctx.get('sandboxPolicy')?.resolve({ session: candidate }).mode === OPEN_SANDBOX_MODE
+  if (isOpen(session)) return true
+  if (session.header.origin !== 'subagent' || ctx.get('approval')?.effectivePolicy(session) !== 'never') return false
+  let lead: Session | undefined = session
+  while (lead?.header.origin === 'subagent') {
+    const { parentSession }: Session['header'] = lead.header
+    lead = parentSession === undefined ? undefined : ctx.get('agents')?.get(parentSession)?.session
+  }
+  return lead !== undefined && isOpen(lead)
+}
+
+/**
  * Register the browser tools over the shared browser, and the approval review for their sensitive calls.
  * @param ctx - plugin context.
  * @param config - plugin config.
@@ -83,7 +105,7 @@ export function apply(ctx: Context, config: Config): void {
     const verdict = await next()
     if (verdict.kind !== 'allow' || !exec.name.startsWith('browser_')) return verdict
     const session = exec.agent?.session
-    if (session !== undefined && ctx.get('sandboxPolicy')?.resolve({ session }).mode === OPEN_SANDBOX_MODE) return verdict
+    if (session !== undefined && browsesFreely(ctx, session)) return verdict
     const live = session === undefined ? undefined : manager.peek(session.id)
     const review = reviewBrowserCall(exec.name, exec.arguments as Readonly<Record<string, unknown>>, {
       visitedHosts: live?.visitedHosts ?? new Set<string>(),

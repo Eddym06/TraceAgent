@@ -17,6 +17,7 @@ import { apply, inject } from '../src/client/index.ts'
 import { apply as hostApply } from '../src/index.ts'
 import { BrowserTitle } from '../src/client/BrowserTitle.tsx'
 import { BROWSER_TOOLS } from '../src/client/BrowserRow.tsx'
+import type { SubagentBrowserChipInjected } from '../src/client/SubagentBrowserChip.tsx'
 import { en, es } from '../src/client/locales.ts'
 
 interface Recorded {
@@ -59,6 +60,12 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   ctx.provide('sidebarRightTabs', tabs as never)
   const openTabIn = vi.fn()
   ctx.provide('sidebarRight', { openTab, openTabIn } as never)
+  const sessions = {
+    refreshSubagents: vi.fn(async () => {}),
+    openSubagent: vi.fn(),
+    list: { getSnapshot: () => ({ subagentsByParent: { lead: { entries: [{ kind: 'child', id: 'kid', mode: 'continuable' }, { kind: 'diagnostic', id: 'broken' }] } } }) },
+  }
+  ctx.provide('sessions', sessions as never)
   ctx.provide('slots', slots as never)
   ctx.provide('locale', locale as never)
   ctx.provide('theme', theme as never)
@@ -80,7 +87,7 @@ async function boot(scheme: 'dark' | 'light' = 'dark') {
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
   booted.push(fiber)
-  return { ctx, tabs, registered, dictionaries, fiber, openTab, openTabIn, theme, stored, writes, listeners }
+  return { ctx, sessions, tabs, registered, dictionaries, fiber, openTab, openTabIn, theme, stored, writes, listeners }
 }
 
 afterEach(async () => {
@@ -103,7 +110,7 @@ describe('ui-sidebar-browser apply', () => {
       .toEqual([[20, 'guide.title', 'guide.description']])
     expect(dictionaries.get('sidebarBrowser')).toEqual({ en, es })
     const seats = registered.filter(entry => entry.name !== 'tool.call.toolview'
-      && entry.name !== 'settings.general.item' && entry.name !== 'sidebar.right.overview.more')
+      && entry.name !== 'settings.general.item' && entry.name !== 'conversation.session.header.actions' && entry.name !== 'sidebar.right.overview.more')
     expect(seats.map(entry => [entry.name, entry.key, entry.locale, entry.component === BrowserTitle])).toEqual([
       ['sidebar.right.pane.tab', BROWSER_ID, 'sidebarBrowser', false],
       ['sidebar.right.pane.tab.title', BROWSER_ID, undefined, true],
@@ -155,6 +162,20 @@ describe('ui-sidebar-browser apply', () => {
     render(<Row {...live('s-1')} />)
     render(<Row {...live('s-2')} />)
     expect(openTab.mock.calls).toEqual([[BROWSER_KIND], [BROWSER_KIND]])
+  })
+
+  it('enters a subagent\'s chat by its catalog address, and only one the catalog can open', async () => {
+    const { registered, sessions, openTab } = await boot()
+    const chip = registered.find(entry => entry.name === 'conversation.session.header.actions') as unknown as { inject: () => SubagentBrowserChipInjected }
+    const { openChild, openOnce } = chip.inject()
+    for (const child of ['broken', 'gone', 'kid']) openChild('lead' as never, child as never)
+    openChild('stranger' as never, 'kid' as never)
+    await vi.waitFor(() => { expect(sessions.openSubagent).toHaveBeenCalled() })
+    expect(sessions.refreshSubagents).toHaveBeenCalledTimes(4)
+    expect(sessions.openSubagent.mock.calls).toEqual([[{ parentSessionId: 'lead', childSessionId: 'kid', mode: 'continuable' }]])
+    openOnce('kid')
+    openOnce('kid')
+    expect(openTab.mock.calls).toEqual([[BROWSER_KIND]])
   })
 
   it('sends a link clicked in the chat to the agent browser, until the plugin is disposed', async () => {

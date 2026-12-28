@@ -3618,7 +3618,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/browser/tool-browser/src/index.ts:47`](../packages/browser/tool-browser/src/index.ts)
+Source: [`packages/browser/tool-browser/src/index.ts:51`](../packages/browser/tool-browser/src/index.ts)
 
 <a id="eddym06traceagent-tool-call-timeout-policy"></a>
 

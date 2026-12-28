@@ -290,6 +290,7 @@ export function createViewerHandler(
     // which Ghostery and others apply) drop a request for the library's own file name, and the viewer
     // then shows nothing.
     // Which browser the agent drives, for the Settings page. Nothing here depends on a session.
+    if (rest[0] === 'open') { replyJson(res)(200, { sessions: [...manager.sessions.keys()] }); return }
     if (rest[0] === 'engine') { replyJson(res)(200, manager.engine() ?? null); return }
     if (rest[0] === 'assets' && rest[1] === PLAYER_SCRIPT) {
       cachedPlayer ??= distFile('rrweb.umd.min.cjs')

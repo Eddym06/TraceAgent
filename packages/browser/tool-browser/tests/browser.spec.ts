@@ -915,18 +915,17 @@ describe('upload, drag and a persistent profile (real Chromium)', () => {
     }
   })
 
-  it('keeps cookies between sessions with a persistent profile, and serves it to one session at a time', async () => {
+  it('keeps cookies between sessions with a persistent profile, and gives a second session a copy', async () => {
     const home = await mkdtemp(join(tmpdir(), 'ta-profile-'))
     const previous = process.env.TA_HOME
     process.env.TA_HOME = home
     const ctx = await setup({ profileDir: home })
     try {
       await run(ctx, 'browser_navigate', { url: `${base}/login-cookie` })
-      const busy = await run(ctx, 'browser_navigate', { url: `${base}/whoami` }, agentFor('sess-2'))
-      expect(busy.isError).toBe(true)
-      expect(busy.text).toMatch(/persistent browser profile is in use by session "sess-1"/)
+      const copy = await run(ctx, 'browser_navigate', { url: `${base}/whoami` }, agentFor('sess-2'))
+      expect(copy.text).toContain('cookie:ta_sid=abc123')
       await run(ctx, 'browser_close')
-      const again = await run(ctx, 'browser_navigate', { url: `${base}/whoami` }, agentFor('sess-2'))
+      const again = await run(ctx, 'browser_navigate', { url: `${base}/whoami` }, agentFor('sess-3'))
       expect(again.isError).toBe(false)
       expect(again.text).toContain('cookie:ta_sid=abc123')
       expect(existsSync(join(home, 'browser', 'profile'))).toBe(true)

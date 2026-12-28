@@ -111,6 +111,7 @@ const EXPECTED_TOOLS = [
   'show_widget',
   'skill',
   'subagent',
+  'subagent_browser',
   'subagent_explore',
   'subagent_fork',
   'subagent_review',

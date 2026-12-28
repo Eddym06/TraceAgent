@@ -34,7 +34,7 @@ The web app bundle mounts the service in `packages/bundle/web-app/cordis.patch.y
 - name: '@eddym06/traceagent-tool-browser'
 ```
 
-The service needs `webServer` for the viewer routes. The tools need `tools`, `browser`, and `fs` (uploads are confined to the workspace). Each agent session gets its own isolated browser context; a session that makes no `browser_*` call for `idleMinutes` has its context closed, and `browser_close` closes it at once.
+The service needs `webServer` for the viewer routes. The tools need `tools`, `browser`, and `fs` (uploads are confined to the workspace). Each agent session gets its own isolated browser context; a session that makes no `browser_*` call for `idleMinutes` has its context closed, and `browser_close` closes it at once. A subagent is a session of its own, so it browses beside its lead without sharing tabs; its browser closes `subagentIdleMinutes` after it stops working, unless the user is driving it, so its lead can still send it on from the same page. The last pages of a closed browser stay viewable, also after a restart when `recordToDisk` is on.
 
 ### The tools
 
@@ -77,12 +77,13 @@ The tool plugin takes two keys; the service takes the rest. All keys are optiona
 | `tool-browser/service` | `executablePath` | auto | Chrome, Chromium, or Edge executable; `TRACEAGENT_BROWSER_EXECUTABLE` is read when unset |
 | `tool-browser/service` | `viewportWidth`, `viewportHeight` | `1280`, `800` | Viewport in CSS pixels; both must be set |
 | `tool-browser/service` | `idleMinutes` | `10` | Close a session's browser after this long without a call |
+| `tool-browser/service` | `subagentIdleMinutes` | `2` | Close a subagent's browser this long after the subagent stops working |
 | `tool-browser/service` | `paceMs` | `260` | How long the visible cursor glides before a click; the action waits for it only while a live view is open on the tab |
 | `tool-browser/service` | `maskAllInputs` | `false` | Blank every typed character in the recording; passwords are always blanked |
 | `tool-browser/service` | `allowedHosts`, `blockedHosts` | empty | Host allow list (with subdomains) and extra refused hosts |
 | `tool-browser/service` | `allowFileUrls` | `false` | Allow `file:` URLs |
 | `tool-browser/service` | `recordToDisk` | on | Append each tab's events to `<TA home>/browser/rec/<tab>.ndjson`, up to 200 MiB per tab |
-| `tool-browser/service` | `persistentProfile` | `false` | Keep cookies and logins in `<TA home>/browser/profile`; one agent session can hold it at a time |
+| `tool-browser/service` | `persistentProfile` | `false` | Keep cookies and logins in `<TA home>/browser/profile`; one agent session holds it at a time, and the others start from a copy of its logins and save nothing |
 
 The generated [configuration catalog](../../../docs/config-catalog.md) is the exhaustive source for accepted fields.
 
@@ -90,13 +91,13 @@ The generated [configuration catalog](../../../docs/config-catalog.md) is the ex
 
 `localhost`, loopback addresses, and `*.localhost` are always reachable, because testing the user's own app is the main use. `169.254.169.254`, `metadata.google.internal`, `metadata.goog`, and `100.100.100.200` are refused even when an allow list would admit them, as are `chrome:`, `devtools:`, `view-source:`, and similar schemes. Subresource requests from a page are checked by the same rules.
 
-Reading a page never asks. The session's approval policy decides these calls: opening a host the session has not loaded, clicking or typing into a control that sends a form, pressing Enter in a password field, `browser_upload`, and `browser_eval`. Approval is skipped under the `danger-full-access` sandbox mode. The approval reason never includes text typed into a field.
+Reading a page never asks. The session's approval policy decides these calls: opening a host the session has not loaded, clicking or typing into a control that sends a form, pressing Enter in a password field, `browser_upload`, and `browser_eval`. Approval is skipped under the `danger-full-access` sandbox mode. It is also skipped in a subagent whose questions would reach nobody (approval policy `never`) while the agent at the top of its chain has that mode: the lead chose to have it browse, and the subagent's narrower access still restricts its files and commands. A subagent whose policy is `ask`, as in Manual mode, asks the user. The approval reason never includes text typed into a field.
 
 Page text reaches the model as untrusted data. The tool descriptions say so, and a page cannot grant itself tools or approvals.
 
 ### Live view and recording
 
-Each tab's rrweb stream is kept in a bounded log (24 MiB in memory; the log is cut back to the newest full snapshot when over budget). The viewer routes under `/_ta/browser/s/<session>/` serve the player page, a long-polled `events` stream, `history`, and `status`. Requests must arrive with a `Host` header that names `localhost` or an address, which blocks DNS rebinding. Passwords are masked in the recording; elements with class `ta-private` or `rr-block` are dropped from it.
+Each tab's rrweb stream is kept in a bounded log (24 MiB in memory; the log is cut back to the newest full snapshot when over budget). The viewer routes under `/_ta/browser/s/<session>/` serve the player page, a long-polled `events` stream, `history`, and `status`; `/_ta/browser/open` lists the sessions with an open browser. Requests must arrive with a `Host` header that names `localhost` or an address, which blocks DNS rebinding. Passwords are masked in the recording; elements with class `ta-private` or `rr-block` are dropped from it.
 
 -----
 
@@ -235,7 +236,8 @@ Append-only; newly visible content follows the reusable request prefix and does 
 - **Live view can be driven, one holder at a time** - clicking in the viewer takes control for 20 seconds at a time and the agent's calls wait; the agent learns what the user did on its next call, but the record is a summary, not a replay of their keystrokes.
 - **Recording is DOM-only** — canvas, WebGL, and video content is not captured, so replay shows those areas blank; cross-origin iframes are recorded only where rrweb can reach them.
 - **Sound stays on the host** — pages sound on the speakers of the machine that runs the browser, not on a remote viewer such as a paired phone. The viewer's sound button silences the main frame; audio inside embedded frames keeps playing.
-- **Persistent profile is exclusive** — with `persistentProfile`, one agent session holds the profile at a time.
+- **Persistent profile has one writer** — with `persistentProfile`, one agent session holds the profile; a login made in another session's copy is lost when that browser closes. The copy runs in a second Chromium process.
+- **Recordings are not pruned** — each session's files under `<TA home>/browser` stay until that session opens a browser again.
 - **Perception limits** - at most six iframes, three levels deep, are merged into the listing; closed shadow roots are invisible to the page script.
 - **Diagnostics keep the last 200 entries per tab** - console messages and requests drop their oldest entries, and a request number that was dropped no longer resolves.
 - **A body read is text-only and short-lived** - only textual content types are returned, clipped to 8 kB, and only while the response is still reachable; navigating away loses it. Binary payloads point at `browser_screenshot` and `browser_eval`.

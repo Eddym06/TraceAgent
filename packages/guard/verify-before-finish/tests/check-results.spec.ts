@@ -264,6 +264,28 @@ describe('changes made by a subagent', () => {
     expect(reminders(await delegate({ bash: [exit(0), exit(0)] }, [edit(), shell('npm test')], [shell('npm test')]))).toEqual([])
   })
 
+  it('are not needed to see a page: a child\'s look covers what the lead changed before it', async () => {
+    const page = (url: string): Setup => ({ answers: { browser_observe: { value: {}, text: `Title: App\nURL: ${url}\n` } } })
+    const child = async (setup: Setup, files: string[]): Promise<string[]> => {
+      const ctx = await boot(setup)
+      ctx.llm.registerAdapter(['child'], new MockAdapter([toolCallResponse('look', 'browser_observe', {}), textResponse('it works')]))
+      ctx.llm.registerAdapter(['lead'], new MockAdapter([...files.map(file => edit(file)), textResponse('done'), textResponse('ok'), textResponse('ok')]))
+      const parent = await ctx.agentLoop.create(SessionId('lead'), { provider: 'lead', model: 'mock' })
+      const { agent } = await ctx.agentLoop.createAgent(ctx, {
+        sessionId: SessionId('child'), meta: { origin: 'subagent', parentSession: SessionId('lead') }, agentOptions: { provider: 'child', model: 'mock' },
+      })
+      // The lead waits for its subagent before it finishes.
+      ctx.on('agent/turn-stopping', async () => { if (agent.session.snapshotEvents().every(event => event.type !== 'user/message')) { agent.followup(message('look')); await idle(ctx, agent) } }, { prepend: true })
+      parent.followup(message('do it'))
+      await idle(ctx, parent)
+      return reminders(parent).map(item => item.text)
+    }
+    expect(await child(page('http://localhost:3000/'), ['index.html'])).toEqual([])
+    const [left] = await child(page('http://localhost:3000/'), ['index.html', 'server.py'])
+    expect(left).toContain('you changed server.py this turn')
+    expect(await child(page('https://example.com/'), ['index.html'])).toHaveLength(1)
+  })
+
   it('bring along the checks the child left failing', async () => {
     const found = reminders(await delegate({ bash: [exit(1)] }, [edit(), shell('npm test')], []))
     expect(found[0]?.text).toContain('you or your subagents changed files this turn, and the last run of `npm test` failed. No check has run since the change to src/a.ts.')

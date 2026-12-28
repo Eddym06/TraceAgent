@@ -8,6 +8,8 @@
 import type { Context } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
+// Type-only: merges the `agent/*` events that say when a subagent stops working.
+import type {} from '@eddym06/traceagent-agent'
 import type {} from '@eddym06/traceagent-host-webserver'
 import type {} from '@eddym06/traceagent-settings'
 import { BrowserManager } from './session.ts'
@@ -26,6 +28,11 @@ export interface Config {
   readonly viewportWidth?: number
   readonly viewportHeight?: number
   readonly idleMinutes?: number
+  /**
+   * Minutes a subagent's browser stays open after the subagent stops working, so its lead can send it on from the
+   * same page. Default 2; its last pages stay viewable afterwards.
+   */
+  readonly subagentIdleMinutes?: number
   /** How many closed sessions keep their last recording so the Browser tab can still show it. Default 8. */
   readonly endedSessionsKept?: number
   readonly paceMs?: number
@@ -34,7 +41,10 @@ export interface Config {
   readonly blockedHosts?: string[]
   readonly allowFileUrls?: boolean
   readonly recordToDisk?: boolean
-  /** Keep cookies and logins between sessions in `<TA home>/browser/profile`. One agent session can hold it at a time. */
+  /**
+   * Keep cookies and logins between sessions in `<TA home>/browser/profile`. One agent session holds it at a time;
+   * the others start from a copy of its logins and save nothing.
+   */
   readonly persistentProfile?: boolean
   /** Require this secret on every live-view request; the desktop app sets a fresh one per launch. */
   readonly viewerToken?: string
@@ -46,6 +56,7 @@ export const Config: z<Config> = z.object({
   viewportWidth: z.number(),
   viewportHeight: z.number(),
   idleMinutes: z.number(),
+  subagentIdleMinutes: z.number().default(2),
   endedSessionsKept: z.number(),
   paceMs: z.number(),
   maskAllInputs: z.boolean(),
@@ -94,6 +105,40 @@ declare module '@eddym06/cordis' {
     /** The shared agent browser service. */
     browser: BrowserService
   }
+}
+
+/**
+ * Close the browser of each subagent that stopped working, so finished children hold no memory. A subagent leaves the
+ * registry as soon as it has reported and comes back when its lead writes to it, so leaving it only starts the wait.
+ * @param ctx - plugin context; the listeners and timers end with it.
+ * @param manager - the shared browser.
+ * @param idleMs - how long a browser outlives its subagent's last turn.
+ */
+function closeSubagentBrowsers(ctx: Context, manager: BrowserManager, idleMs: number): void {
+  const timers = new Map<string, NodeJS.Timeout>()
+  const disarm = (id: string): void => {
+    clearTimeout(timers.get(id))
+    timers.delete(id)
+  }
+  const arm = (id: string): void => {
+    disarm(id)
+    timers.set(id, setTimeout(() => {
+      // The user may be driving the page from the live view.
+      if (manager.peek(id)?.userControl === true) { arm(id); return }
+      timers.delete(id)
+      void manager.closeSession(id)
+    }, idleMs).unref())
+  }
+  ctx.on('agent/status', ({ agent, status }) => {
+    if (agent.session.header.origin !== 'subagent') return
+    if (status === 'idle' && manager.peek(agent.session.id) !== undefined) arm(agent.session.id)
+    else disarm(agent.session.id)
+  }, { global: true })
+  ctx.on('agent/disposed', ({ agent }) => {
+    if (agent.session.header.origin !== 'subagent') return
+    if (manager.peek(agent.session.id) !== undefined) arm(agent.session.id)
+  }, { global: true })
+  ctx.effect(() => () => { for (const id of [...timers.keys()]) disarm(id) }, 'tool-browser: subagent browser timers')
 }
 
 /**
@@ -151,6 +196,7 @@ export function apply(ctx: Context, config: Config): void {
     },
   }
   ctx.provide('browser', { manager, live })
+  closeSubagentBrowsers(ctx, manager, (config.subagentIdleMinutes as number) * 60_000)
   ctx.inject(['webServer'], (inner) => {
     inner.effect(() => inner.webServer.register({
       kind: 'prefix',

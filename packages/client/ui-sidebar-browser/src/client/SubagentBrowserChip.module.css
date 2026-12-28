@@ -1,0 +1,22 @@
+.chip {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: var(--ta-radius-sm);
+  background: transparent;
+  color: var(--ta-ink-3);
+  font: inherit;
+  font-size: var(--ta-text-xs);
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--ta-hover);
+  color: var(--ta-ink);
+}

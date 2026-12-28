@@ -92,7 +92,7 @@ Each agent has one record, kept in a `WeakMap` and cleared by a new user message
 - A successful `verificationTools` call is a check named after the tool and its `filter`. It failed when its value has `passed: false`; a call that returned an error did not run.
 - Every check that ran covers the changes made before it. A failed check stays recorded until the same check passes, or a wider run of it: `npx vitest run` settles `npx vitest run a.spec.ts`.
 - A check started in the background is read from the `jobs` service when the turn ends. While it runs the gate stays silent, because its completion notice starts another turn. A killed or unknown job did not run.
-- A `browserTools` result whose `URL:` line matches `browserPages` covers the unverified paths that match `browserPaths`, unless the page answered with an HTTP error.
+- A `browserTools` result whose `URL:` line matches `browserPages` covers the unverified paths that match `browserPaths`, unless the page answered with an HTTP error. A subagent's look also covers what the agents above it changed before it, so a lead can delegate the look; files the subagent changed itself still arrive unverified.
 - When a subagent goes idle, its changed paths move to its parent's record as unverified, with the checks it left failing. The parent is found through the `agents` service, and a parent that is no longer live gets nothing.
 
 ### Delivery
