@@ -233,11 +233,12 @@ export class SubagentContinuationManager {
         'UNAUTHORIZED',
       )
     }
+    // Resolved before the delivery so a refused access sends nothing. The child keeps the limits it started with.
+    const captured = access === undefined ? undefined : captureDelegatedPolicyOverrides(sender, { access })
     return this.deliverToChild(sender, targetId, content, {
       signal: options.signal,
       delivery: 'steer',
-      // Resolved before the delivery so a refused access sends nothing.
-      ...access === undefined ? {} : { policy: captureDelegatedPolicyOverrides(sender, { access }) },
+      ...captured === undefined ? {} : { policy: { ...captured, limits: undefined } },
     })
   }
 

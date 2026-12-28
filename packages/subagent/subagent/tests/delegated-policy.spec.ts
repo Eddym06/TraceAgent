@@ -23,6 +23,8 @@ import ApprovalService from '@eddym06/traceagent-user-approval'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import SubagentRuntime from '../src/index.ts'
 import type { ChildApprovals, DelegatedPolicyRequest } from '../src/index.ts'
+import { appendDelegatedPolicyOverrides, captureDelegatedPolicyOverrides } from '../src/child-agent.ts'
+import * as turnLimits from '../../../guard/timeout-policy/src/index.ts'
 import { loadStoredSession } from './persistence-helpers.ts'
 import { TestSessionQuery } from './test-session-query.ts'
 
@@ -170,7 +172,8 @@ describe('a child whose questions reach the user', { timeout: 20_000 }, () => {
     const { ctx, parent, runChild } = await setup({
       script: [textResponse('needs more access'), textResponse('done')], preset: 'full-access',
     })
-    const { childId } = await runChild({ access: 'read-only' })
+    const { childId } = await runChild({ access: 'read-only', limits: { steps: 9, warnAt: 0.8 } })
+    parent.session.append('guard/limits', { usd: 5, warnAt: 0.8 }, { ignorable: true })
     await ctx.subagents.sendMessage(parent, childId, [{ type: 'text', text: 'try again' }], {
       signal: new AbortController().signal, access: 'danger-full-access',
     })
@@ -179,6 +182,7 @@ describe('a child whose questions reach the user', { timeout: 20_000 }, () => {
     expect(dataOf(events, 'sandbox/mode').at(-1)).toEqual({ mode: 'danger-full-access', source: 'delegation' })
     expect(dataOf(events, 'approval/policy').at(-1)).toEqual({ policy: 'ask', source: 'delegation' })
     expect(dataOf(events, 'permission/preset')).toEqual([{ preset: 'full-access' }])
+    expect(dataOf(events, 'guard/limits')).toEqual([{ steps: 9, warnAt: 0.8 }])
   })
 
   it('refuses to change the access of the sender\'s own parent', async () => {
@@ -195,6 +199,25 @@ describe('a child whose questions reach the user', { timeout: 20_000 }, () => {
     expect(await refused).toMatchObject({ code: 'UNAUTHORIZED' })
   })
 
+  it('tells the parent which limit stopped the child, and a message gives it another turn', async () => {
+    const { ctx, parent, runChild } = await setup({
+      script: [
+        toolCallResponse('c1', 'act', {}), toolCallResponse('c2', 'act', {}),
+        textResponse('noted'), textResponse('finished after all'), textResponse('noted again'),
+      ],
+      preset: 'full-access',
+    })
+    await ctx.plugin(turnLimits)
+    const { childId } = await runChild({ limits: { steps: 2, warnAt: 0.8 } })
+    const told = () => JSON.stringify(parent.session.snapshotEvents().filter(event => event.type === 'user/message'))
+    await vi.waitFor(() => { expect(told()).toContain(`Background subagent ${childId} was stopped before it finished: `) })
+    expect(told()).toContain('a new message starts another turn')
+    await parent.whenIdle()
+    await ctx.subagents.sendMessage(parent, childId, [{ type: 'text', text: 'continue' }], { signal: new AbortController().signal })
+    await vi.waitFor(() => { expect(told()).toContain(`Background subagent ${childId} finished`) }, { timeout: 15_000 })
+    await parent.whenIdle()
+  })
+
   it('applies the smaller of the requested limits and the ones the user set', async () => {
     const { parent, runChild } = await setup({
       script: [textResponse('one'), textResponse('two'), textResponse('three')], preset: 'workspace-write',
@@ -204,5 +227,54 @@ describe('a child whose questions reach the user', { timeout: 20_000 }, () => {
     parent.session.append('guard/limits', { steps: 20, minutes: 30, usd: 1, warnAt: 0.8 }, { ignorable: true })
     expect(dataOf((await runChild({ limits })).events, 'guard/limits')).toEqual([{ steps: 20, minutes: 9, usd: 1, warnAt: 0.7 }])
     expect(dataOf((await runChild()).events, 'guard/limits')).toEqual([{ steps: 20, minutes: 30, usd: 1, warnAt: 0.8 }])
+  })
+})
+
+describe('the policy captured from a parent', () => {
+  /** A parent whose services are only the named ones. */
+  const parentWith = (services: Record<string, unknown>) =>
+    ({ session: {}, ctx: { get: (name: string) => services[name] } }) as unknown as Agent
+  const sandboxPolicy = { resolve: () => ({ mode: 'workspace-write' }), overrideOf: () => undefined }
+  const approval = { effectivePolicy: () => 'ask', overrideAutonomyOf: () => 'stepwise' }
+  const subagents = { childApprovals: 'user' }
+
+  it('cannot choose access without a sandbox policy', () => {
+    expect(() => captureDelegatedPolicyOverrides(parentWith({}), { access: 'read-only' }))
+      .toThrow(expect.objectContaining({ code: 'ACCESS_UNAVAILABLE' }))
+    expect(captureDelegatedPolicyOverrides(parentWith({}))).toEqual({ sandboxMode: undefined, approvalPolicy: undefined })
+  })
+
+  it('copies the autonomy level, and works without access presets', () => {
+    const plain = parentWith({ sandboxPolicy, approval, subagents })
+    expect(captureDelegatedPolicyOverrides(plain)).toEqual({ sandboxMode: undefined, approvalPolicy: 'ask', autonomy: 'stepwise' })
+    expect(captureDelegatedPolicyOverrides(plain, { access: 'read-only' }))
+      .toEqual({ sandboxMode: 'read-only', approvalPolicy: 'ask', autonomy: 'stepwise' })
+  })
+
+  it('does not copy an access combination that has no preset name', () => {
+    const permissionPresets = { limitsOf: () => ({ steps: 5, warnAt: 0.8 }), current: () => 'custom', names: ['full-access'] }
+    const custom = parentWith({ sandboxPolicy, approval, subagents, permissionPresets })
+    expect(captureDelegatedPolicyOverrides(custom, { limits: { usd: 1, warnAt: 0.9 } }))
+      .toEqual({ sandboxMode: undefined, approvalPolicy: 'ask', autonomy: 'stepwise', limits: { steps: 5, usd: 1, warnAt: 0.9 } })
+    expect(captureDelegatedPolicyOverrides(custom, { limits: { minutes: 3, warnAt: 0.9 } }).limits)
+      .toEqual({ steps: 5, minutes: 3, warnAt: 0.9 })
+    const priced = parentWith({ sandboxPolicy, permissionPresets: { limitsOf: () => ({ usd: 2, warnAt: 0.8 }) } })
+    expect(captureDelegatedPolicyOverrides(priced, { limits: { usd: 4, warnAt: 0.9 } }).limits).toEqual({ usd: 2, warnAt: 0.9 })
+  })
+
+  it('is written to the child\'s log with its autonomy level', () => {
+    const append = vi.fn()
+    appendDelegatedPolicyOverrides({ append } as never, { sandboxMode: undefined, approvalPolicy: undefined, autonomy: 'stepwise' })
+    expect(append.mock.calls).toEqual([['approval/autonomy', { level: 'stepwise' }, { ignorable: true }]])
+  })
+
+  it('rejects a child\'s questions when the service is created without a choice', async () => {
+    const ctx = new Context()
+    contexts.push(ctx)
+    let service: SubagentRuntime | undefined
+    await ctx.plugin((inner: Context) => { service = new SubagentRuntime(inner) })
+    expect(service?.childApprovals).toBe('reject')
+    // Plugins that wait for the service mount after it; let them finish before the context closes.
+    await new Promise(resolve => setTimeout(resolve, 50))
   })
 })

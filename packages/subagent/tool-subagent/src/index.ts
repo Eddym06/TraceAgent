@@ -174,7 +174,8 @@ function resolveLimits(limits: Config['limits']): TurnLimitsSpec | undefined {
     ...steps === undefined ? {} : { steps },
     ...minutes === undefined ? {} : { minutes },
     ...usd === undefined ? {} : { usd },
-    warnAt: limits.warnAt ?? 0.8,
+    // The Config schema resolved the default.
+    warnAt: limits.warnAt as number,
   }
 }
 

@@ -271,11 +271,29 @@ export function apply(ctx: Context, config: Config): void {
   const states = new WeakMap<Session, SessionLimitState>()
   const liveTrackers = new Set<ActiveTurnTracker>()
 
+  /** Fold one event that sets the limits or the priced route; returns whether it did. */
+  const recordSettings = (state: SessionLimitState, event: SessionEvent): boolean => {
+    if ((event.type as string) === 'guard/limits') {
+      const override = extractLimitsOverride(event.data)
+      if (override !== undefined) state.limitsOverride = override
+      return true
+    }
+    if (event.type === 'request/header') {
+      state.route = { provider: event.data.header.config.provider, model: event.data.header.config.model }
+      return true
+    }
+    return false
+  }
+
   const stateOf = (session: Session): SessionLimitState => {
     const existing = states.get(session)
     if (existing !== undefined) return existing
     const created: SessionLimitState = { limitsOverride: undefined, route: undefined, active: undefined }
     states.set(session, created)
+    // Events written before the session was published, such as a subagent's limits
+    // or everything in a resumed log, never reach the live listener.
+    // oxlint-disable-next-line typescript/no-deprecated -- Reads each session's log once.
+    for (const event of session.snapshotEvents()) recordSettings(created, event)
     return created
   }
 
@@ -398,15 +416,7 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.on('session/event', (session, event) => {
     const state = stateOf(session)
-    if ((event.type as string) === 'guard/limits') {
-      const override = extractLimitsOverride(event.data)
-      if (override !== undefined) state.limitsOverride = override
-      return
-    }
-    if (event.type === 'request/header') {
-      state.route = { provider: event.data.header.config.provider, model: event.data.header.config.model }
-      return
-    }
+    if (recordSettings(state, event)) return
     if (event.type === 'turn/start') {
       if (state.active !== undefined) clearTrackerTimers(state.active, liveTrackers)
       state.active = {

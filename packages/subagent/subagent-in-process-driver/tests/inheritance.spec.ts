@@ -267,4 +267,19 @@ describe('in-process policy inheritance', () => {
       await run.dispose()
     }
   })
+
+  it('names the guard that stopped a one-shot child', async () => {
+    const { ctx, parent } = await setupWalled([])
+    ctx.on('agent/pre-step', ({ agent }, next) => {
+      if (agent === parent) return next()
+      agent.cancel({ kind: 'hook', reason: 'turn limit reached: 2 steps' })
+      return Promise.resolve({ kind: 'reject' })
+    }, { global: true })
+    const run = await startInProcessRun(spawnRequest(parent), {})
+    try {
+      expect(await run.result).toMatchObject({ stopReason: 'aborted', diagnostic: 'turn limit reached: 2 steps' })
+    } finally {
+      await run.dispose()
+    }
+  })
 })

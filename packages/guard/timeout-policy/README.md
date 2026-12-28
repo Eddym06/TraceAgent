@@ -45,7 +45,7 @@ Mount the plugin with no configuration or supply optional `defaultLimits` / fall
       warnAt: 0.8
 ```
 
-Tool call limits come from each tool's configuration (`fetchTimeoutMs`/`searchTimeoutMs` in `ta-tool-web`, default 30,000 ms). Session `/limits` events (`guard/limits`) override `defaultLimits` per session, including clearing limits explicitly. Per-turn limits warn once per metric when `current / limit >= warnAt` (`guard/limit-event` with `stage: 'warn'`) and stop the turn at 100% (`stage: 'reached'`) using `agent.cancel({ kind: 'hook', reason }, { keepInbox: true })`. The generated [configuration catalog](../../../docs/config-catalog.md) lists the full schema. A subagent whose limit warning fired is told once, in the message batch of its next step, to finish and report before it is stopped.
+Tool call limits come from each tool's configuration (`fetchTimeoutMs`/`searchTimeoutMs` in `ta-tool-web`, default 30,000 ms). Session `/limits` events (`guard/limits`), including those already in a resumed or newly created session's log, override `defaultLimits` per session, including clearing limits explicitly. Per-turn limits warn once per metric when `current / limit >= warnAt` (`guard/limit-event` with `stage: 'warn'`) and stop the turn at 100% (`stage: 'reached'`) using `agent.cancel({ kind: 'hook', reason }, { keepInbox: true })`. The generated [configuration catalog](../../../docs/config-catalog.md) lists the full schema. A subagent whose limit warning fired is told once, in the message batch of its next step, to finish and report before it is stopped.
 
 ### What you get
 

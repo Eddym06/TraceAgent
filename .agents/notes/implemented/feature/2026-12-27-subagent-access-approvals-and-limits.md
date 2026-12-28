@@ -13,6 +13,7 @@ A delegated child rejected every operation that needed approval, so under Manual
 - The delegation tool takes `access`, and `agent_access` changes it together with a message. The change travels with a message because a finished child is not in memory; the message resumes it. The subagent service refuses access wider than the caller's own, so no tool or other caller can bypass the rule.
 - The user's confirm-before rules, such as asking before `git push`, also bind children. A child that cannot ask is refused and told to leave the command to the lead agent.
 - Children have a step limit in the shipped presets. The lead's settlement notice names the limit that stopped a child, and a child near its limit is told to report. That notice enters with the next step instead of waiting in the inbox, because a pending message would keep a finished child from settling.
+- The limit guard reads the session log the first time it meets a session. A child's limits are written before the child is published, and a resumed session's limits are only in its log, so a live listener alone misses both.
 - An open conversation shows its own question first, then one from any subagent below it. The Host sends the command with a subagent's request, because the open conversation does not contain that tool call. Commands are sent whole, since the user decides on them. The sidebar marks the conversation above a waiting subagent.
 
 ## Alternatives considered

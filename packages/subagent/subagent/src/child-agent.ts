@@ -250,7 +250,7 @@ export interface DelegatedPolicyOverrides {
   /** The parent's explicit autonomy level, copied under the same condition as {@link preset}. */
   readonly autonomy?: AutonomyLevel
   /** Per-turn limits of the child. */
-  readonly limits?: TurnLimitsSpec
+  readonly limits?: TurnLimitsSpec | undefined
 }
 
 /** Sandbox modes from the narrowest to the widest. */

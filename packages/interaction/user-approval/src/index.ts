@@ -160,7 +160,7 @@ function subagentCallDetail(session: Session, callId: ToolCallId | undefined): s
   for (let seq = session.seq - 1; seq >= 0; seq -= 1) {
     // oxlint-disable-next-line typescript/no-deprecated -- Reads back only to the call being decided.
     const event = session.eventAt(SessionSeq(seq))
-    if (event?.type === 'turn/start') return undefined
+    if (event?.type === 'turn/start') break
     if (event?.type !== 'tool/call' || event.data.callId !== callId) continue
     const raw = event.data.arguments
     let command: unknown

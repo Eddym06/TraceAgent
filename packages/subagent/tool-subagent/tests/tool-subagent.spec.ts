@@ -1491,6 +1491,16 @@ describe('access, limits, and report guidance', () => {
     expect((await callSubagent(ctx, { ...base, access: 'root' }, { agent: parent() })).isError).toBe(true)
   })
 
+  it('passes access without limits, and limits without steps', async () => {
+    const seen: SubagentStartRequest[] = []
+    const provider = { capabilities: { delegatedPolicy: true }, onStart: (request: SubagentStartRequest) => { seen.push(request) } }
+    const chosen = await setup({ provider: 'mock', accessSelection: true }, provider)
+    await callSubagent(chosen, { ...base, access: 'read-only' }, { agent: parent() })
+    const limited = await setup({ provider: 'mock', limits: { minutes: 5, warnAt: 0.9 } }, provider)
+    await callSubagent(limited, base, { agent: parent() })
+    expect(seen.map(request => request.delegatedPolicy)).toEqual([{ access: 'read-only' }, { limits: { minutes: 5, warnAt: 0.9 } }])
+  })
+
   it('offers no access parameter by default and refuses a forced one', async () => {
     const seen: SubagentStartRequest[] = []
     const ctx = await setup({ provider: 'mock' }, { onStart: (request) => { seen.push(request) } })
