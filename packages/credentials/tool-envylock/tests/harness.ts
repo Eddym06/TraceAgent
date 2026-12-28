@@ -63,16 +63,19 @@ interface MountOptions {
   approval?: boolean
   /** Whether a form is answered while the turn that asked still runs, instead of after it. */
   quick?: boolean
+  /** Fill the workspace before the agent exists; its creation searches the workspace for settings files. */
+  prepare?: (workspace: string) => void
 }
 
 export async function mountHarness(
   responses: ConstructorParameters<typeof MockAdapter>[0],
   config: ToolEnvyLock.Config = {},
-  { approval = true, quick = false }: MountOptions = {},
+  { approval = true, quick = false, prepare }: MountOptions = {},
 ): Promise<Harness> {
   const root = mkdtempSync(join(tmpdir(), 'ta-envylock-'))
   const home = join(root, 'home')
   const workspace = mkdtempSync(join(root, 'workspace-'))
+  prepare?.(workspace)
   const ctx = new Context()
   const user: ScriptedUser = { form: () => ({ kind: 'declined' }), approve: () => 'allowed-once', forms: [], approvals: [] }
   await mountAgentLoopTestDependencies(ctx)

@@ -33,20 +33,22 @@ interface Bench extends Harness {
 }
 
 async function bench(files: Record<string, string> = { '.env': ENV }): Promise<Bench> {
-  const harness = await mountHarness([])
+  const put = (workspace: string, name: string, text: string): void => {
+    mkdirSync(join(workspace, name, '..'), { recursive: true })
+    writeFileSync(join(workspace, name), text)
+  }
+  const harness = await mountHarness([], {}, {
+    prepare: (workspace) => { for (const [name, text] of Object.entries(files)) put(workspace, name, text) },
+  })
   open.push(harness)
   await harness.ctx.plugin(LocalFileSystem, { cwd: harness.workspace })
   await harness.ctx.plugin(FsPolicy)
   await harness.ctx.plugin(ToolFs)
   await harness.ctx.plugin(ToolFsSearch, { sampleOverCapGlobResults: true })
-  const write = (name: string, text: string): void => {
-    mkdirSync(join(harness.workspace, name, '..'), { recursive: true })
-    writeFileSync(join(harness.workspace, name), text)
-  }
-  for (const [name, text] of Object.entries(files)) write(name, text)
   let calls = 0
   return {
-    ...harness, write,
+    ...harness,
+    write: (name, text) => { put(harness.workspace, name, text) },
     disk: name => readFileSync(join(harness.workspace, name), 'utf8'),
     async use(tool, args) {
       calls += 1
