@@ -164,8 +164,10 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   spawn_teammate: SUBAGENT_NOT_TRACKED,
   wait_agent: SUBAGENT_NOT_TRACKED,
   send_message: SUBAGENT_NOT_TRACKED,
+  message_session: SUBAGENT_NOT_TRACKED,
   workflow: SUBAGENT_NOT_TRACKED,
   ralph: SUBAGENT_NOT_TRACKED,
+  agent_access: 'read-only',
   agent_delete: 'read-only',
   agent_restrict: 'read-only',
   agent_status: 'read-only',
@@ -201,6 +203,8 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   session_event_search: 'read-only',
   session_event_trace: 'read-only',
   session_search: 'read-only',
+  find_sessions: 'read-only',
+  read_session: 'read-only',
   session_trace: 'read-only',
 })
 
