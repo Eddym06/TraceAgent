@@ -4,6 +4,9 @@
 - button "New session":
   - img
   - text: New Session
+- navigation "Global panels":
+  - button "Plugins"
+  - button "Extensions"
 - text: Workspaces
 - button "Search sessions":
   - img

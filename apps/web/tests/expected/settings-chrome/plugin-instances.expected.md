@@ -12,6 +12,12 @@
       - img
       - code: tool-subagent-list-agents
   - listitem:
+    - button "tool-subagent-control/access, tool-subagent-access, Enabled":
+      - strong: tool-subagent-control/access
+      - text: Enabled
+      - img
+      - code: tool-subagent-access
+  - listitem:
     - button "tool-subagent, tool-subagent, Enabled":
       - strong: tool-subagent
       - text: Enabled
@@ -29,6 +35,18 @@
       - text: Enabled
       - img
       - code: tool-subagent-explore
+  - listitem:
+    - button "tool-subagent, tool-subagent-review, Enabled":
+      - strong: tool-subagent
+      - text: Enabled
+      - img
+      - code: tool-subagent-review
+  - listitem:
+    - button "tool-subagent, tool-subagent-browser, Enabled":
+      - strong: tool-subagent
+      - text: Enabled
+      - img
+      - code: tool-subagent-browser
   - listitem:
     - button "tool-subagent, tool-subagent-codex, Disabled":
       - strong: tool-subagent

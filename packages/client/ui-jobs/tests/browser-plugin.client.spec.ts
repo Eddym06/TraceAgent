@@ -112,6 +112,30 @@ describe('ui-job turn-finished notification', () => {
     }
   }
 
+  it('marks the document while a session runs or a job is live, and clears the mark with the plugin', async () => {
+    const marks = new Set<string>()
+    vi.stubGlobal('document', { documentElement: {
+      toggleAttribute: (name: string, on: boolean) => { if (on) marks.add(name); else marks.delete(name) },
+      removeAttribute: (name: string) => { marks.delete(name) },
+    } })
+    let snapshot = { byId: { s1: { running: false } }, jobsBySession: { s1: [{ id: 'j1', status: 'running' }] } }
+    const listeners = new Set<() => void>()
+    const { fiber } = await bench({
+      list: { getSnapshot: () => snapshot, subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } } },
+    })
+    const set = (running: boolean, status: string): void => {
+      snapshot = { byId: { s1: { running } }, jobsBySession: { s1: [{ id: 'j1', status }] } }
+      for (const listener of listeners) listener()
+    }
+    expect(marks.has('data-ta-working')).toBe(true)
+    set(false, 'completed')
+    expect(marks.has('data-ta-working')).toBe(false)
+    set(true, 'completed')
+    expect(marks.has('data-ta-working')).toBe(true)
+    await fiber.dispose()
+    expect(marks.has('data-ta-working')).toBe(false)
+  })
+
   it('tells a user in another tab when a turn stops, once, and says nothing while the tab is visible', async () => {
     const shown: [string, NotificationOptions][] = []
     const Fake = vi.fn(function (this: unknown, title: string, options: NotificationOptions) { shown.push([title, options]) })
@@ -127,7 +151,7 @@ describe('ui-job turn-finished notification', () => {
       close() { return Promise.resolve() }
     }
     vi.stubGlobal('AudioContext', FakeAudio)
-    const visibility = { visibilityState: 'hidden', documentElement: {} }
+    const visibility = { visibilityState: 'hidden', documentElement: { toggleAttribute: vi.fn(), removeAttribute: vi.fn() } }
     vi.stubGlobal('document', visibility)
 
     const sessions = listOf(true)
@@ -154,7 +178,7 @@ describe('ui-job turn-finished notification', () => {
     const Fake = vi.fn(function (this: unknown, title: string, options: NotificationOptions) { shown.push([title, options]) })
     Object.assign(Fake, { permission: 'granted', requestPermission: vi.fn() })
     vi.stubGlobal('Notification', Fake)
-    const visibility = { visibilityState: 'visible', hasFocus: () => true, documentElement: {} }
+    const visibility = { visibilityState: 'visible', hasFocus: () => true, documentElement: { toggleAttribute: vi.fn(), removeAttribute: vi.fn() } }
     vi.stubGlobal('document', visibility)
 
     const listeners = new Set<() => void>()

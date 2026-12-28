@@ -442,6 +442,7 @@ export const InputBar = memo(function InputBar({
         ref={cardRef}
         className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
         data-composer-card
+        data-composer-attachments={attachments.length > 0 || undefined}
         data-has-draft={!empty || undefined}
         data-ta-glass=""
         onClick={workspaceTrigger ? onRequestWorkspace : undefined}

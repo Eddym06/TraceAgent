@@ -146,6 +146,24 @@ export function apply(ctx: ClientContext): void {
     return unsubscribe
   }, 'ui-job: browser notifications')
 
+  // The desktop shell keeps the page of a minimized window while this mark is present,
+  // because the notifications below and above come from the page.
+  ctx.effect(() => {
+    if (typeof document === 'undefined') return () => {}
+    const root = document.documentElement
+    const mark = (): void => {
+      const { byId, jobsBySession } = ctx.sessions.list.getSnapshot()
+      root.toggleAttribute('data-ta-working', Object.values(byId).some(summary => summary.running)
+        || Object.values(jobsBySession).some(jobs => jobs.some(job => !SETTLED.has(job.status))))
+    }
+    mark()
+    const unsubscribe = ctx.sessions.list.subscribe(mark)
+    return () => {
+      unsubscribe()
+      root.removeAttribute('data-ta-working')
+    }
+  }, 'ui-job: working mark')
+
   // A turn that ends while this tab is in the background: the user is elsewhere, so say so.
   const wasRunning = new Map<string, boolean>()
   ctx.effect(() => {

@@ -28,6 +28,7 @@ import { releaseNotesFor } from './release-notes.ts'
 import { claimDesktopSingleInstance } from './single-instance.ts'
 import { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { desktopErrorState } from './startup-error.ts'
+import { restWhileMinimized, type PageRest } from './page-rest.ts'
 import { showIntro, type DesktopIntro } from './intro.ts'
 import { startupFailureDocument } from './startup-document.ts'
 import { readStartupFiles } from './startup-files.ts'
@@ -244,6 +245,23 @@ async function serveShellAsset(request: Request): Promise<Response> {
   }
 }
 
+/**
+ * Ask the Host whether any Session has a running Agent.
+ * @param host - Active Host, absent while it is stopped.
+ * @returns true also when the answer cannot be read, so the page stays.
+ */
+async function agentWorking(host: Pick<DesktopHostProcess, 'fetch'> | undefined): Promise<boolean> {
+  if (host === undefined) return true
+  const response = await host.fetch(new Request(`${SCHEME}://app/api/session/list`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'client-request', rpcId: 'desktop-page-rest', method: 'session/list', payload: { args: { _request: {} } } }),
+  }))
+  if (!response.ok) return true
+  const body = await response.json() as { result?: { value?: { items?: readonly { running: boolean }[] } } }
+  return body.result?.value?.items?.some(item => item.running) ?? true
+}
+
 async function main(): Promise<void> {
   restoreTheme()
   const resources = runtimeResources()
@@ -273,6 +291,8 @@ async function main(): Promise<void> {
   const installingUrl = `${startupUrl}#installing`
   let installing = false
   const applicationUrl = `${SCHEME}://app/index.html`
+  const restingUrl = `${SCHEME}://shell/resting.html`
+  let pageRest: PageRest | undefined
   let navigation: { window: BrowserWindow; url: string; promise: Promise<void> } | undefined
   let emergencyDocument = false
 
@@ -581,6 +601,12 @@ async function main(): Promise<void> {
   const calls = new Map<string, AbortController>()
   protocol.handle(SCHEME, (request) => {
     const url = new URL(request.url)
+    if (url.hostname === 'shell' && url.pathname === '/resting.png') {
+      const picture = pageRest?.picture
+      return Promise.resolve(picture === undefined
+        ? new Response(null, { status: 404 })
+        : new Response(new Uint8Array(picture), { headers: { 'content-type': 'image/png', 'cache-control': 'no-store' } }))
+    }
     if (url.hostname === 'shell') return serveShellAsset(request).then((response) => {
       if (response.status >= 400 && ['/startup.html', '/startup.js', '/startup.css'].includes(url.pathname)) {
         void showEmergencyError(new Error(`Desktop recovery resource could not be loaded: ${url.pathname} (HTTP ${response.status})`))
@@ -818,6 +844,13 @@ async function main(): Promise<void> {
       emergencyDocument = false
       void showStartupError(new Error(`Desktop renderer exited: ${details.reason}`))
         .catch((failure: unknown) => { console.error(failure) })
+    })
+    pageRest = restWhileMinimized(window, {
+      restingUrl,
+      ready: () => !quitting && !installing && !emergencyDocument && startup === undefined && intro === undefined
+        && backendState().phase === 'ready' && window.webContents.getURL().startsWith(applicationUrl),
+      working: () => agentWorking(backend.host),
+      navigate: navigateMain,
     })
     return window
   }
