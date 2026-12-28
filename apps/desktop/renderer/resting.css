@@ -1,0 +1,21 @@
+/* The picture has the window's size in device pixels; resting.js gives it the same size in CSS pixels. */
+body {
+  margin: 0;
+  overflow: hidden;
+  cursor: default;
+}
+
+#picture {
+  display: block;
+  transition: opacity 160ms ease-out;
+}
+
+.leaving #picture {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #picture {
+    transition: none;
+  }
+}

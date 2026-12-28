@@ -294,6 +294,7 @@ export function AppFrame({
       data-mobile={mobile || undefined}
       data-drawer-open={mobile && layoutInfo.narrowExpanded || undefined}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
+      data-sidebar-changed={layoutInfo.sidebar !== SIDEBAR_DEFAULT || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}
       data-rightbar-fullscreen={layoutInfo.rightbarFullscreen || undefined}
       data-rightbar-instant={layoutInfo.rightbarInstant || undefined}
