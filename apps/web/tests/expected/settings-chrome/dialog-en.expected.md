@@ -72,7 +72,7 @@
   - button "Compact":
     - text: Compact
     - img
-  - text: Checkpoint storage 0 bytes · 0 blobs · 0 manifests Keep browser logins Keep the agent browser's cookies and logins between sessions. Only one session can use the profile at a time.
+  - text: Checkpoint storage 0 bytes · 0 blobs · 0 manifests Keep browser logins Keep the agent browser's cookies and logins between sessions. One session uses them at a time; the others start with a copy and do not save changes.
   - switch "Keep browser logins"
   - text: Model pricing USD per million tokens for turn cost estimates
   - button "Add model"
