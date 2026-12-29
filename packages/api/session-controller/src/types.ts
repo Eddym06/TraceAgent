@@ -208,6 +208,12 @@ declare module '@eddym06/traceagent-typert-protocol' {
     'session/steer-unavailable': { readonly itemId: MessageId }
     'session/title-invalid': { readonly sessionId: SessionId }
     'session/fork-unavailable': { readonly sessionId: SessionId }
+    'session/project-unavailable': {
+      readonly sessionId: SessionId
+      readonly reason: 'no-folder' | 'subagent' | 'isolated-copy'
+    }
+    'session/project-name-invalid': { readonly name: string }
+    'session/project-exists': { readonly path: string }
     'session/undo-unavailable': { readonly sessionId: SessionId; readonly reason: string }
     'session/undo-failed': { readonly sessionId: SessionId; readonly failed: readonly string[] }
     'session/merge-unavailable': Record<string, never>
@@ -422,6 +428,39 @@ export interface SessionPromptTestValue {
 /** Identity of a newly forked Session. */
 export interface SessionForkValue {
   readonly sessionId: SessionId
+}
+
+/** Request to describe what a Session would take into a project directory. */
+export interface SessionProjectPlanRequest {
+  readonly sessionId: SessionId
+}
+
+/** What a Session would take into a project directory. */
+export interface SessionProjectPlanValue {
+  /** Directory the project folder would be created in. */
+  readonly parent: string
+  /** Files only this conversation made, relative with `/` separators; they move. */
+  readonly own: readonly string[]
+  /** Files that were there before or that another Session also changed; they are copied. */
+  readonly shared: readonly string[]
+  /** Whether the conversation may have made files that were not recorded. */
+  readonly incomplete: boolean
+}
+
+/** Request to continue a Session in a new project directory. */
+export interface SessionProjectRequest {
+  readonly sessionId: SessionId
+  /** Name of the new folder and of its Workspace. */
+  readonly name: string
+}
+
+/** Session that continues in its own project directory. */
+export interface SessionProjectValue {
+  readonly sessionId: SessionId
+  /** Absolute project directory. */
+  readonly path: string
+  /** Moved files whose original could not be removed from the shared directory. */
+  readonly left: readonly string[]
 }
 
 /** Request to restore an in-place Session's workspace from its change journal. */

@@ -64,7 +64,7 @@ function toRelative(path: string, plan: RevertFilesPlan): string | undefined {
  * @param root - physical workspace root.
  * @returns false when a symlinked directory leads outside the root. The walk ends at the root, which exists.
  */
-async function parentInsideRoot(target: string, root: string): Promise<boolean> {
+export async function parentInsideRoot(target: string, root: string): Promise<boolean> {
   const realRoot = await realpath(root)
   let probe = dirname(target)
   for (;;) {

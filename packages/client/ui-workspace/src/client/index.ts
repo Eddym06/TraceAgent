@@ -12,6 +12,7 @@ import type { Context } from '@eddym06/cordis'
 import type { RemoteHostFacts } from '@eddym06/traceagent-api-remotes/client'
 import type { ISessions } from '@eddym06/traceagent-api-session-controller/client'
 import type { IWorkspaces, WorkspaceSnapshot } from '@eddym06/traceagent-api-workspace-controller/client'
+import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { HostObservable, SnapshotSelectorHook } from '@eddym06/traceagent-client-ui-slots'
 // Type-only: pulls the Controller service merges.
 import type {} from '@eddym06/traceagent-api-session-controller/client'
@@ -23,16 +24,18 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-layout/client'
 // Type-only: pulls the Session root standard-hook merge.
 import type {} from '@eddym06/traceagent-client-ui-session/client'
-import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from './contract/slots.ts'
+import type { ProjectDockInjected, WorkspaceBrowserInjected, WorkspacePickerInjected } from './contract/slots.ts'
 import { UiWorkspaceService } from './navigation.ts'
 import { createWorkspaceViewStore } from './stores.ts'
 import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
+import { ProjectDock } from './ProjectDock.tsx'
 import { WorkspacePicker } from './WorkspacePicker.tsx'
 import { en, es, type WorkspaceKey } from './locales.ts'
 
 export type { UiWorkspace } from './navigation.ts'
 export type {
   DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected,
+  ProjectDockInjected, ProjectDockProps,
   WorkspaceBrowserInjected, WorkspaceBrowserProps, WorkspacePickerInjected, WorkspacePickerProps,
 } from './contract/slots.ts'
 export type { WorkspaceKey } from './locales.ts'
@@ -157,5 +160,21 @@ export function apply(ctx: Context): void {
       locale: NS,
     },
     WorkspacePicker,
+  ))
+  const dismissedProjects = new Set<SessionId>()
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register(
+    {
+      name: 'conversation.input.dock',
+      id: 'project',
+      order: 5,
+      inject: (sessionId: SessionId): ProjectDockInjected => ({
+        plan: () => sessions.projectPlan(sessionId),
+        create: name => uiWorkspace.turnIntoProject(sessionId, name),
+        isDismissed: () => dismissedProjects.has(sessionId),
+        dismiss: () => { dismissedProjects.add(sessionId) },
+      }),
+      locale: NS,
+    },
+    ProjectDock,
   ))
 }

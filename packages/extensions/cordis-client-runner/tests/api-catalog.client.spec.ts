@@ -25,6 +25,7 @@ describe('Client Cordis inspect catalog', () => {
         'openSession(sessionId: SessionId): void',
         'openWorkspace(workspaceId: WorkspaceId, beforeOpen?: (sessionId: SessionId) => void): Promise<void>',
         'forkSession(sessionId: SessionId): Promise<void>',
+        'turnIntoProject(sessionId: SessionId, name: string): Promise<void>',
         'connectWorkspace(workspaceId: WorkspaceId): Promise<SessionId>',
         'startSession(workspaceId?: WorkspaceId): void',
         'archiveSession(sessionId: SessionId): Promise<void>',

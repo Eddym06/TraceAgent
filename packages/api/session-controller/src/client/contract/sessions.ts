@@ -10,6 +10,7 @@ import type { SessionId } from '@eddym06/traceagent-session/types'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import type { RemoteResult } from '@eddym06/traceagent-typert-protocol'
 import type {
+  SessionProjectPlanValue, SessionProjectRequest, SessionProjectValue,
   SessionUndoTurnsRequest, SessionUndoTimelineValue, SessionUndoTurnsValue,
 } from '../../types.ts'
 import type { AgentContext } from '../scope.ts'
@@ -98,6 +99,22 @@ export interface ISessions {
    * @throws when the fork fails, or when a requested child-title rename fails after creation.
    */
   fork(opts: { sessionId: SessionId; atSeq?: number; rewindTurn?: number; increaseTitle?: boolean }): Promise<SessionId>
+  /**
+   * Describe what a session would take into a project folder of its own.
+   * @param sessionId - session to describe.
+   * @returns the parent of the new folder and the files that would move or be copied.
+   * @throws {SessionProjectError} with the Host code.
+   */
+  projectPlan(sessionId: SessionId): Promise<SessionProjectPlanValue>
+  /**
+   * Continue a session in a new folder with its own workspace; on resolution
+   * the new session is in the list store and `open()` can target it. The
+   * source session stays listed.
+   * @param opts - source session and folder name.
+   * @returns the new session, its folder, and the originals that stayed behind.
+   * @throws {SessionProjectError} with the Host code.
+   */
+  turnIntoProject(opts: SessionProjectRequest): Promise<SessionProjectValue>
   /**
    * Restore an in-place session's workspace to its state before a turn suffix,
    * or report the plan a dry run would apply.

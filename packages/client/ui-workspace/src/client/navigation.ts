@@ -33,6 +33,14 @@ export interface UiWorkspace {
    */
   forkSession(sessionId: SessionId): Promise<void>
   /**
+   * Continue a Session in a new project folder, open it there unless a later navigation supersedes it, and
+   * archive the source, whose whole conversation the new Session holds.
+   * @param sessionId - source Session.
+   * @param name - folder and Workspace name.
+   * @returns completion; an archive failure leaves both Sessions listed.
+   */
+  turnIntoProject(sessionId: SessionId, name: string): Promise<void>
+  /**
    * Resolve the reusable or newly created blank Session for a Workspace.
    * @param workspaceId - target Workspace.
    * @returns a Session already addressable through the Session Controller.
@@ -157,6 +165,18 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
     const childId = await this.sessions.fork({ sessionId, increaseTitle: true })
     if (!navigation.aborted) this.openSession(childId)
+  }
+
+  async turnIntoProject(sessionId: SessionId, name: string): Promise<void> {
+    const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
+    const project = await this.sessions.turnIntoProject({ sessionId, name })
+    // The new Session opens first: archiving the current one would clear the selection.
+    if (!navigation.aborted) this.openSession(project.sessionId)
+    try {
+      await this.archiveSession(sessionId)
+    } catch (reason) {
+      console.warn('archiving the moved session failed:', reason)
+    }
   }
 
   startSession(workspaceId?: WorkspaceId): void {

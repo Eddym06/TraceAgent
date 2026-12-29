@@ -27,7 +27,7 @@ import type { HostObservable, PropsHooks, PropsLocale, PropsRenderSlots, PropsRu
 // runtime shares below.
 import type {} from '@eddym06/traceagent-client-ui-sidebar/client'
 import type {} from '@eddym06/traceagent-client-ui-conversation/client'
-import type { SessionSearchResultItem } from '@eddym06/traceagent-api-session-controller/client'
+import type { ISessions, SessionSearchResultItem } from '@eddym06/traceagent-api-session-controller/client'
 import type { RemoteHostFacts } from '@eddym06/traceagent-api-remotes/client'
 import type { WorkspaceId, WorkspaceView } from '@eddym06/traceagent-api-workspace-controller/client'
 import type { SessionId } from '@eddym06/traceagent-session/types'
@@ -176,3 +176,19 @@ export type WorkspacePickerProps =
   & Omit<WorkspacePickerInjected, 'hooks'>
   & DirectoryPickingHooks
   & PropsLocale<'workspace'>
+
+/** Actions of the card that turns a quick-start conversation into a project. */
+export interface ProjectDockInjected {
+  /** Read what the conversation would take with it. */
+  readonly plan: () => ReturnType<ISessions['projectPlan']>
+  /** Create the project and continue there; rejects with the Host failure. */
+  readonly create: (name: string) => Promise<void>
+  /** Whether the user hid the card for this Session. */
+  readonly isDismissed: () => boolean
+  /** Hide the card for this Session until the app is loaded again. */
+  readonly dismiss: () => void
+}
+
+/** Full props of the project card above the composer. */
+export type ProjectDockProps =
+  PropsRuntime<'conversation.input.dock'> & ProjectDockInjected & PropsLocale<'workspace'>

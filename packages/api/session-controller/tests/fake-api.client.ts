@@ -17,6 +17,8 @@ import type {
   SessionPage,
   SessionPageRequest,
   SessionProjectionBaseline,
+  SessionProjectPlanValue,
+  SessionProjectValue,
   SessionSelectModelRequest,
   SessionSelectModelValue,
   SessionUndoTurnsValue,
@@ -140,6 +142,12 @@ export class FakeApiClient {
     }))
   onRename: (payload: unknown) => Promise<RemoteResult<{ title: string; seq: number }>> = () => Promise.resolve(ok({ title: 'fk-renamed', seq: 0 }))
   onFork: (payload: unknown) => Promise<RemoteResult<{ sessionId: SessionId }>> = () => Promise.resolve(ok({ sessionId: 'fk-fork' as SessionId }))
+  onProjectPlan: (payload: unknown) => Promise<RemoteResult<SessionProjectPlanValue>> = () => Promise.resolve(ok({
+    parent: '/fk', own: [], shared: [], incomplete: false,
+  }))
+  onTurnIntoProject: (payload: unknown) => Promise<RemoteResult<SessionProjectValue>> = () => Promise.resolve(ok({
+    sessionId: 'fk-project' as SessionId, path: '/fk/demo', left: [],
+  }))
   onUndoTurns: (payload: unknown) => Promise<RemoteResult<SessionUndoTurnsValue>> = () => Promise.resolve(ok({
     applied: [], conflicts: [], skipped: 0, modeRestored: false, dryRun: false,
   }))
@@ -262,6 +270,8 @@ export class FakeApiClient {
         ),
         rename: payload => this.record('session.rename', payload, this.onRename(payload)),
         fork: payload => this.record('session.fork', payload, this.onFork(payload)),
+        projectPlan: payload => this.record('session.projectPlan', payload, this.onProjectPlan(payload)),
+        turnIntoProject: payload => this.record('session.turnIntoProject', payload, this.onTurnIntoProject(payload)),
         undoTurns: payload => this.record('session.undoTurns', payload, this.onUndoTurns(payload)),
         redoTurns: payload => this.record('session.redoTurns', payload, this.onRedoTurns(payload)),
         undoTimeline: payload => this.record('session.undoTimeline', payload, this.onUndoTimeline(payload)),

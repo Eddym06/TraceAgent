@@ -1959,6 +1959,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the new Session identity.',
       },
       {
+        signature: '@Remote(\'projectPlan\') projectPlan(request: SessionProjectPlanRequest): Promise<SessionProjectPlanValue>',
+        description: 'Describe what a Session would take into a project directory of its own.',
+        parameters: [{ name: 'request', description: 'Session to describe.' }],
+        returns: 'the parent of the new directory and the files that would move or be copied.',
+      },
+      {
+        signature: '@Remote(\'turnIntoProject\') turnIntoProject(request: SessionProjectRequest): Promise<SessionProjectValue>',
+        description: 'Continue a Session in a new directory beside its current one, with its own Workspace. The source Session is not archived or changed.',
+        parameters: [{ name: 'request', description: 'Session and folder name.' }],
+        returns: 'the new Session, its directory, and the originals that stayed behind.',
+      },
+      {
         signature: '@Remote(\'revertFiles\') revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue>',
         description: 'Restore chosen files to the state they had when one completed Turn started.',
         parameters: [{ name: 'request', description: 'Session, Turn, and files to restore.' }],
@@ -6565,6 +6577,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionProjectionValues',
     declaration: 'export type SessionProjectionValues = Partial<SessionProjectionMap> & Readonly<Record<string, SessionProjectionValue>>;',
+  },
+  {
+    name: 'SessionProjectPlanRequest',
+    declaration: 'export interface SessionProjectPlanRequest {\n    readonly sessionId: SessionId;\n}',
+  },
+  {
+    name: 'SessionProjectPlanValue',
+    declaration: 'export interface SessionProjectPlanValue {\n    readonly parent: string;\n    readonly own: readonly string[];\n    readonly shared: readonly string[];\n    readonly incomplete: boolean;\n}',
+  },
+  {
+    name: 'SessionProjectRequest',
+    declaration: 'export interface SessionProjectRequest {\n    readonly sessionId: SessionId;\n    readonly name: string;\n}',
+  },
+  {
+    name: 'SessionProjectValue',
+    declaration: 'export interface SessionProjectValue {\n    readonly sessionId: SessionId;\n    readonly path: string;\n    readonly left: readonly string[];\n}',
   },
   {
     name: 'SessionPromptRequest',

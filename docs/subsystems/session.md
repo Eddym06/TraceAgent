@@ -852,6 +852,21 @@ workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 
 @Remote('fork') fork(request: SessionForkRequest): Promise<SessionForkValue>
 
 /**
+ * Describe what a Session would take into a project directory of its own.
+ * @param request - Session to describe.
+ * @returns the parent of the new directory and the files that would move or be copied.
+ */
+@Remote('projectPlan') projectPlan(request: SessionProjectPlanRequest): Promise<SessionProjectPlanValue>
+
+/**
+ * Continue a Session in a new directory beside its current one, with its own Workspace.
+ * The source Session is not archived or changed.
+ * @param request - Session and folder name.
+ * @returns the new Session, its directory, and the originals that stayed behind.
+ */
+@Remote('turnIntoProject') turnIntoProject(request: SessionProjectRequest): Promise<SessionProjectValue>
+
+/**
  * Restore chosen files to the state they had when one completed Turn started.
  * @param request - Session, Turn, and files to restore.
  * @returns per-file outcome; files in `failed` were left unchanged.

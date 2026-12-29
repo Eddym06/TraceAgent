@@ -935,6 +935,29 @@ describe('create', () => {
   })
 })
 
+describe('projects', () => {
+  it('reads the plan and lists the new session in its own folder at once', async () => {
+    const b = bench()
+    await feedList(b, [{ id: 'source', cwd: '/quick' }])
+    await expect(b.svc.projectPlan(sid('source'))).resolves.toMatchObject({ parent: '/fk' })
+    await expect(b.svc.turnIntoProject({ sessionId: sid('source'), name: 'demo' })).resolves.toMatchObject({ path: '/fk/demo' })
+    expect(b.api.callsOf('session.projectPlan')).toEqual([{ sessionId: 'source' }])
+    expect(b.api.callsOf('session.turnIntoProject')).toEqual([{ sessionId: 'source', name: 'demo' }])
+    expect(b.svc.list.getSnapshot().byId[sid('fk-project')]).toMatchObject({ cwd: '/fk/demo', parentId: 'source' })
+  })
+
+  it('carries the Host code of a refusal and lists nothing', async () => {
+    const b = bench()
+    const refusal = new RemoteError('session/project-exists', 'taken', { path: '/fk/demo' })
+    b.api.onProjectPlan = () => Promise.resolve(err(refusal))
+    b.api.onTurnIntoProject = () => Promise.resolve(err(refusal))
+    const expected = { name: 'SessionProjectError', rpcError: { code: 'session/project-exists' } }
+    await expect(b.svc.projectPlan(sid('source'))).rejects.toMatchObject(expected)
+    await expect(b.svc.turnIntoProject({ sessionId: sid('source'), name: 'demo' })).rejects.toMatchObject(expected)
+    expect(b.svc.list.getSnapshot().ids).toEqual([])
+  })
+})
+
 describe('fork', () => {
   it.each([
     ['Roadmap', 'Roadmap (1)'],

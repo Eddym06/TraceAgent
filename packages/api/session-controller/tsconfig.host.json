@@ -22,6 +22,8 @@
     "src/model-selection-projection.ts",
     "src/prompt-test.ts",
     "src/skill-catalog.ts",
+    "src/project-files.ts",
+    "src/project.ts",
     "src/revert-files.ts",
     "src/terminals.ts",
     "src/workspace-merge.ts",

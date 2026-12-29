@@ -28,6 +28,7 @@ import { RemoteError, remoteErrorOf } from '@eddym06/traceagent-typert-protocol'
 import type { Workspace } from '@eddym06/traceagent-workspace'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
 import { hasExcludedNodeModules } from '@eddym06/traceagent-workspace-branch-view'
+import { SessionProjects } from './project.ts'
 import { revertFiles } from './revert-files.ts'
 import {
   ApiSessionAgentController,
@@ -113,8 +114,22 @@ function isQuiet(agent: Agent): boolean {
   return agent.status === 'idle' && agent.inbox.nextTurn.length === 0 && agent.inbox.nextStep.length === 0
 }
 
+/**
+ * Prefix length that ends with a completed turn and the events logged before the next one starts.
+ * @param events - complete log.
+ * @param boundary - end of the last turn to keep.
+ * @returns the number of leading events to keep.
+ */
+function cutAfterTurn(events: readonly SessionEvent[], boundary: SessionEvent): SessionLogOffset {
+  const next = events.findIndex(event => event.seq > boundary.seq && event.type === 'turn/start')
+  return SessionLogOffset(next === -1 ? events.length : next)
+}
+
 /** Implements Session business commands delegated by the Session Controller Remote service. */
 export class SessionCommandController {
+  /** Moves of a conversation into a project directory of its own. */
+  readonly projects: SessionProjects
+
   /**
    * @param ctx - Host context carrying Agent, model, attachment, title, and Workspace services.
    * @param agents - sole owner of create, resume, and Session-local model selection.
@@ -124,7 +139,13 @@ export class SessionCommandController {
     private readonly ctx: Context,
     private readonly agents: ApiSessionAgentController,
     private readonly defaultCwd: string,
-  ) {}
+  ) {
+    this.projects = new SessionProjects(ctx, {
+      observe: sessionId => this.observeSource(sessionId),
+      continueIn: (source, workspace) => this.continueIn(source, workspace),
+      isQuiet,
+    })
+  }
 
   /**
    * Create or idempotently adopt one ordinary Session.
@@ -259,16 +280,7 @@ export class SessionCommandController {
     const store = this.ctx.get('workspaceCheckpointStore')
     const views = this.ctx.get('workspaceBranchViews')
     if (store === undefined || views === undefined) throw unavailable('checkpoints-unavailable')
-    let observed: SessionObservation
-    try {
-      observed = await this.ctx.sessionQuery.observeSession(request.sessionId)
-    } catch (error) {
-      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
-        throw new RemoteError('session/not-found', `session "${request.sessionId}" not found`, { sessionId: request.sessionId })
-      }
-      throw new RemoteError('gateway/internal', `restore source unavailable for session "${request.sessionId}": ${String(error)}`, {})
-    }
-    using source = observed
+    using source = await this.observeSource(request.sessionId)
     const start = source.events.find(event => event.type === 'turn/start' && event.data.turn === request.turn)
     if (start?.type !== 'turn/start' || start.data.rewindable !== true || start.data.checkpointManifestId === undefined) {
       throw unavailable('turn-not-rewindable')
@@ -379,14 +391,9 @@ export class SessionCommandController {
     if (rewindStart !== undefined && request.rewindTurn !== 1 && previousEnd === undefined) {
       throw new RemoteError('session/fork-unavailable', 'previous turn has not completed', { sessionId: request.sessionId })
     }
-    let cut = rewindStart === undefined
-      ? SessionLogOffset((boundary as SessionEvent<'turn/end'>).seq + 1)
+    const cut = rewindStart === undefined
+      ? cutAfterTurn(source.events, boundary as SessionEvent<'turn/end'>)
       : SessionLogOffset((previousEnd?.seq ?? -1) + 1)
-    if (rewindStart === undefined) {
-      while (cut < source.events.length && source.events[cut]?.type !== 'turn/start') {
-        cut = SessionLogOffset(cut + 1)
-      }
-    }
     let workspace: Workspace | undefined
     try {
       workspace = await this.forkWorkspace(source.header)
@@ -412,22 +419,7 @@ export class SessionCommandController {
         })
         branchCreated = true
       }
-      const { provider, model } = this.ctx.agentDefaultModel.currentSelection()
-      await this.ctx.agents.create({
-        sessionId: childId,
-        seed: source.events.slice(0, cut),
-        inheritedEventCount: cut,
-        meta: {
-          ...(source.header.cwd === undefined ? {} : { cwd: source.header.cwd }),
-          parentSession: source.header.id,
-          isSeeded: true,
-          ...(composition.agentPreset === undefined
-            ? {}
-            : { agentPreset: composition.agentPreset }),
-        },
-        agentOptions: { provider, model },
-        setup: composition.setup,
-      })
+      await this.createChild(source, { childId, cut, cwd: source.header.cwd, composition })
     } catch (error) {
       if (branchCreated) await this.ctx.get('workspaceBranchViews')?.drop(childId)
       throw new RemoteError(
@@ -448,6 +440,79 @@ export class SessionCommandController {
       }
     }
     return { sessionId: childId }
+  }
+
+  /**
+   * Observe the Session a child will continue from.
+   * @param sessionId - source Session.
+   * @returns the observation, which the caller disposes.
+   */
+  private async observeSource(sessionId: SessionId): Promise<SessionObservation> {
+    try {
+      return await this.ctx.sessionQuery.observeSession(sessionId)
+    } catch (error) {
+      if (error instanceof SessionQueryError
+        && error.code === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+        throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId })
+      }
+      throw new RemoteError(
+        'gateway/internal',
+        `fork source unavailable for session "${sessionId}": ${String(error)}`,
+        {},
+      )
+    }
+  }
+
+  /**
+   * Create the Agent of a Session seeded with a prefix of another one.
+   * @param source - Session the prefix comes from.
+   * @param child - identity, prefix length, working directory, and Agent composition of the new Session.
+   * @returns the published Agent.
+   */
+  private async createChild(
+    source: SessionObservation,
+    { childId, cut, cwd, composition }: {
+      readonly childId: SessionId
+      readonly cut: SessionLogOffset
+      readonly cwd: string | undefined
+      readonly composition: Awaited<ReturnType<ApiSessionAgentController['composeAgent']>>
+    },
+  ): Promise<Agent> {
+    const { provider, model } = this.ctx.agentDefaultModel.currentSelection()
+    const { agent } = await this.ctx.agents.create({
+      sessionId: childId,
+      seed: source.events.slice(0, cut),
+      inheritedEventCount: cut,
+      meta: {
+        ...(cwd === undefined ? {} : { cwd }),
+        parentSession: source.header.id,
+        isSeeded: true,
+        ...(composition.agentPreset === undefined
+          ? {}
+          : { agentPreset: composition.agentPreset }),
+      },
+      agentOptions: { provider, model },
+      setup: composition.setup,
+    })
+    return agent
+  }
+
+  /** Continue every completed turn of a Session in the directory of another Workspace. */
+  private async continueIn(source: SessionObservation, workspace: Workspace): Promise<Agent> {
+    const boundary = source.events.findLast(event => event.type === 'turn/end')
+    if (boundary === undefined) {
+      throw new RemoteError(
+        'session/fork-unavailable',
+        `session "${source.header.id}" has no completed turn to continue from`,
+        { sessionId: source.header.id },
+      )
+    }
+    return await this.createChild(source, {
+      childId: brandString<SessionId>(`session-${randomUUID()}`),
+      cut: cutAfterTurn(source.events, boundary),
+      cwd: workspace.path,
+      composition: await this.agents.composeAgent(this.agents.presetForObservation(source)),
+    })
   }
 
   /**
