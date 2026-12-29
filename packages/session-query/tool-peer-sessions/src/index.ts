@@ -1,6 +1,6 @@
 /**
- * Model-facing `find_sessions`, `read_session` and `message_session` tools: which other sessions exist, what was said
- * and done in one of them, and a message to its agent.
+ * Model-facing `find_sessions`, `read_session`, `message_session` and `turn_into_project` tools: which other sessions
+ * exist, what was said and done in one of them, a message to its agent, and a project folder for this one.
  *
  * Titles and folders of every project are listed freely. Reading a conversation of another project asks the user the
  * first time a session reads that project, through the tool registry's `tools/pre-execute` seam. A
@@ -21,6 +21,7 @@ import type {} from '@eddym06/traceagent-session-projection-cache'
 import type {} from '@eddym06/traceagent-session-query'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-user-approval'
+import { registerProjectTool } from './project.ts'
 import { pageOf, viewTurns } from './view.ts'
 
 export { pageOf, viewTurns } from './view.ts'
@@ -237,6 +238,8 @@ export function apply(ctx: Context, config: Config): void {
       }
     },
   }))
+
+  registerProjectTool(ctx, readsFreely)
 
   // Only the web application opens another session's agent on demand, so only it has a mailbox.
   ctx.inject(['tools', 'sessionQuery', 'sessionMailbox'], (inner) => {

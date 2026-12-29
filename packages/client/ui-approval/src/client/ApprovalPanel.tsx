@@ -23,6 +23,7 @@ const REASON_COPY: Readonly<Record<string, ApprovalKey>> = {
   'envylock.file': 'reason.envylockFile',
   'sessions.otherProject': 'reason.sessionsOtherProject',
   'sessions.message': 'reason.sessionsMessage',
+  'sessions.project': 'reason.sessionsProject',
   'proposal.realData': 'reason.proposalRealData',
 }
 
@@ -42,9 +43,9 @@ function projectName(reason: string | undefined): { project: string } {
   return { project: /^Read the conversations of another project: (.+)$/.exec(reason ?? '')?.[1] ?? '' }
 }
 
-/** The session a question about writing to it names, for its translated sentence. */
+/** The session or new project a question names, for its translated sentence. */
 function sessionTitle(reason: string | undefined): { title: string } {
-  return { title: /^Send a message to the agent of another session: (.+)$/.exec(reason ?? '')?.[1] ?? '' }
+  return { title: /^(?:Send a message to the agent of another session|Turn this conversation into a project): (.+)$/.exec(reason ?? '')?.[1] ?? '' }
 }
 
 /** Whether an allowed request also covers later ones of its kind in this conversation, as Manual mode does. */

@@ -571,6 +571,15 @@ export class SessionController extends TypertRemoteService {
   }
 
   /**
+   * Refuse a move that {@link turnIntoProject} would refuse, while the Session's own Agent is still working.
+   * @param request - Session and folder name.
+   * @returns the directory the move would create.
+   */
+  checkProject(request: SessionProjectRequest): Promise<{ readonly path: string }> {
+    return this.commands.projects.check(request)
+  }
+
+  /**
    * Restore chosen files to the state they had when one completed Turn started.
    * @param request - Session, Turn, and files to restore.
    * @returns per-file outcome; files in `failed` were left unchanged.

@@ -1,6 +1,6 @@
 /** Continuation of a conversation in a new project directory beside the one it shares with others. */
 
-import { mkdir, rm } from 'node:fs/promises'
+import { lstat, mkdir, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { Context } from '@eddym06/cordis'
 import type { Agent } from '@eddym06/traceagent-agent'
@@ -60,16 +60,29 @@ export class SessionProjects {
   }
 
   /**
+   * Refuse a move that `create` would refuse, before the calling Agent ends its Turn.
+   * Its own Turn is not a refusal; its background jobs and its subagents' work are.
+   * @param request - Session and folder name.
+   * @returns the directory `create` would make.
+   */
+  async check(request: SessionProjectRequest): Promise<{ readonly path: string }> {
+    const name = this.requireName(request)
+    using source = await this.sessions.observe(request.sessionId)
+    const { root, sessionIds } = await this.locate(source)
+    this.requireQuiet(sessionIds, request.sessionId)
+    const path = join(dirname(root), name)
+    if (await lstat(path).then(() => true, () => false)) throw this.taken(path)
+    return { path }
+  }
+
+  /**
    * Create the directory, bring the files, and continue the conversation there.
    * The originals go last, so a failure before that point leaves the shared directory as it was.
    * @param request - Session and folder name.
    * @returns the new Session, its directory, and the originals that stayed.
    */
   async create(request: SessionProjectRequest): Promise<SessionProjectValue> {
-    const name = projectFolderName(request.name)
-    if (name === undefined) {
-      throw new RemoteError('session/project-name-invalid', 'the name cannot be used as a folder', { name: request.name })
-    }
+    const name = this.requireName(request)
     using source = await this.sessions.observe(request.sessionId)
     const { root, sessionIds, files } = await this.locate(source)
     this.requireQuiet(sessionIds)
@@ -77,9 +90,7 @@ export class SessionProjects {
     try {
       await mkdir(path)
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-        throw new RemoteError('session/project-exists', `"${path}" already exists`, { path })
-      }
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw this.taken(path)
       throw new RemoteError('gateway/internal', `cannot create "${path}": ${String(error)}`, {})
     }
     let workspace: Workspace | undefined
@@ -141,18 +152,29 @@ export class SessionProjects {
     return { root, sessionIds, files: await projectFiles(journal, root, sessionIds, others) }
   }
 
-  private requireQuiet(sessionIds: readonly SessionId[]): void {
-    if (!this.busy(sessionIds)) return
+  private requireName(request: SessionProjectRequest): string {
+    const name = projectFolderName(request.name)
+    if (name !== undefined) return name
+    throw new RemoteError('session/project-name-invalid', 'the name cannot be used as a folder', { name: request.name })
+  }
+
+  private taken(path: string) {
+    return new RemoteError('session/project-exists', `"${path}" already exists`, { path })
+  }
+
+  private requireQuiet(sessionIds: readonly SessionId[], working?: SessionId): void {
+    if (!this.busy(sessionIds, working)) return
     throw new RemoteError(
       'session/agent-busy', 'wait for the agent and its background jobs before moving the conversation', { reason: 'busy' },
     )
   }
 
-  private busy(sessionIds: readonly SessionId[]): boolean {
+  /** @param working - Session whose own Turn does not count. */
+  private busy(sessionIds: readonly SessionId[], working?: SessionId): boolean {
     const jobs = this.ctx.get('jobs')
     return sessionIds.some((sessionId) => {
       const agent = this.ctx.agents.get(sessionId)
-      return agent !== undefined && (!this.sessions.isQuiet(agent)
+      return agent !== undefined && ((sessionId !== working && !this.sessions.isQuiet(agent))
         || jobs?.list(agent).some(job => job.ownerSession === sessionId && job.status === 'running') === true)
     })
   }
@@ -164,8 +186,9 @@ function subagentIds(nodes: readonly SessionLineageNode[]): SessionId[] {
 }
 
 function movedNotice(from: string, to: string): string {
-  return `The user turned this conversation into a project. The working directory is now ${to}, and the files this `
+  return `This conversation became a project. The working directory is now ${to}, and the files this `
     + `conversation made were moved there from ${from}. Paths in earlier messages that start with ${from} refer to the `
-    + 'old location: use the same relative path in the new directory. Files the earlier turns installed or generated '
-    + 'outside the recorded changes, such as dependencies, may need to be created again.'
+    + 'old location: use the same relative path in the new directory. Dependencies and other generated files stayed '
+    + 'there. Install the ones this project needs in its own directory, never in the old one: with the package manager '
+    + 'it already uses, or else one that keeps a single copy on disk for all projects, such as pnpm or uv.'
 }

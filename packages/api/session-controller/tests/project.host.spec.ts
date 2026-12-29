@@ -175,6 +175,25 @@ describe('turn a conversation into a project', () => {
     await expect(move()).resolves.toMatchObject({ left: [] })
   })
 
+  it('checks a move while the agent that asks for it is still working', async () => {
+    session('main', { cwd: root })
+    session('helper', { cwd: root, parent: main, subagent: true })
+    register(main, { status: 'running' })
+    let jobs: object[] = []
+    ctx.provide('jobs', { list: () => jobs } as never)
+    const { projects } = mount()
+    const check = (name: string) => projects.check({ sessionId: main, name })
+    await expect(check(' demo ')).resolves.toEqual({ path: join(base, 'demo') })
+    expect(existsSync(join(base, 'demo'))).toBe(false)
+    await expect(check('a/b')).rejects.toMatchObject({ code: 'session/project-name-invalid' })
+    await expect(check('quick-start')).rejects.toMatchObject({ code: 'session/project-exists' })
+    jobs = [{ ownerSession: 'main', status: 'running' }]
+    await expect(check('demo')).rejects.toMatchObject({ code: 'session/agent-busy' })
+    jobs = []
+    register(SessionId('helper'), { status: 'running' })
+    await expect(check('demo')).rejects.toMatchObject({ code: 'session/agent-busy' })
+  })
+
   it('refuses Sessions whose files are not in a shared folder of their own', async () => {
     session('subagent', { cwd: root, parent: main, subagent: true })
     session('homeless')
@@ -221,6 +240,8 @@ describe('turn a conversation into a project', () => {
     const controller = createSessionTestController(ctx, { defaultModelSelection: () => ({ provider: 'p', model: 'm' }), cwd: base })
     await expect(controller.projectPlan({ sessionId: main })).rejects.toMatchObject({ code: 'session/not-found' })
     await expect(controller.turnIntoProject({ sessionId: main, name: '' }))
+      .rejects.toMatchObject({ code: 'session/project-name-invalid' })
+    await expect(controller.checkProject({ sessionId: main, name: '' }))
       .rejects.toMatchObject({ code: 'session/project-name-invalid' })
   })
 })

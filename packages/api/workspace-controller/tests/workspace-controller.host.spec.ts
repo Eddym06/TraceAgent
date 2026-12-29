@@ -342,6 +342,7 @@ describe('quick start', () => {
   it('announces its path before the directory exists, then creates and registers it once', async () => {
     const { controller, ctx, root } = await harness(inside)
     const path = join(root, 'TraceAgent', 'quick-start')
+    expect(controller.quickStartPath).toBe(path)
     const abort = new AbortController()
     const frames = controller.follow(abort.signal)[Symbol.asyncIterator]()
     expect(await nextFrame(frames)).toEqual({

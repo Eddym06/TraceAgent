@@ -538,15 +538,18 @@ const TOOL_PACKAGES: ToolPackage[] = [
     dir: 'tool-peer-sessions',
     source: 'packages/session-query/tool-peer-sessions/src/index.ts',
     requires: ['ctx.tools', 'ctx.sessionQuery', 'a calling Agent'],
-    writes: ['tool/call', 'approval/asked before the first read of another project and before each message', 'tool/result'],
+    writes: ['tool/call', 'approval/asked before the first read of another project and before each message or project', 'tool/result'],
     async mount(ctx) {
       await ctx.plugin(SessionStore)
       await ctx.plugin(SqliteSessionQueryEngine, { path: ':memory:' })
       ctx.provide('sessionMailbox', {} as never)
+      ctx.provide('sessionController', {} as never)
+      ctx.provide('workspaceController', {} as never)
+      ctx.provide('workspaceRegistry', {} as never)
       await ctx.plugin(ToolPeerSessions)
     },
     note:
-      'What was said and done in other sessions, without tool outputs, reasoning or injected context, and messages to their agents. `message_session` exists only where `ctx.sessionMailbox` does.',
+      'What was said and done in other sessions, without tool outputs, reasoning or injected context, and messages to their agents. `message_session` exists only where `ctx.sessionMailbox` does, and `turn_into_project`, which moves a quick-start conversation to a folder of its own after the turn, only where Workspaces and the Session Controller do.',
   },
   {
     pkg: '@eddym06/traceagent-tool-session-query',

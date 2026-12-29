@@ -597,6 +597,7 @@
           - find_sessions
           - read_session
           - message_session
+          - turn_into_project
           - envylock_list
           - envylock_env_check
           - envylock_test

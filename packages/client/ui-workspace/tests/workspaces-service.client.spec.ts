@@ -620,6 +620,40 @@ describe('UiWorkspaceService', () => {
     expect(archived.sessions.clear).toHaveBeenCalledOnce()
   })
 
+  it('follows an archived conversation to the project it continues in, in whichever order both arrive', () => {
+    const source = summary('source', { cwd: '/ta/quick-start' })
+    const related = { parentId: source.id }
+    const project = summary('project', { ...related, cwd: '/ta/Calculadora' })
+    const others = [
+      summary('fork', { ...related, cwd: '/ta/quick-start' }),
+      summary('helper', { ...related, cwd: '/ta/other', origin: 'subagent' }),
+    ]
+    const archive = (b: ReturnType<typeof bench>): void => {
+      b.workspaces.list.update(state => ({ ...state, archivedSessionIds: [source.id] }))
+    }
+    const listed = bench({ sessions: sessionState([source, ...others, project], source.id) })
+    archive(listed)
+    expect(listed.sessions.list.getSnapshot().current).toBe(project.id)
+    expect(listed.sessions.clear).not.toHaveBeenCalled()
+
+    const late = bench({ sessions: sessionState([source, ...others], source.id) })
+    archive(late)
+    expect(late.sessions.list.getSnapshot().current).toBeUndefined()
+    late.sessions.list.set(sessionState([source, ...others, project]))
+    expect(late.sessions.list.getSnapshot().current).toBe(project.id)
+
+    const elsewhere = bench({ sessions: sessionState([source, ...others], source.id) })
+    archive(elsewhere)
+    elsewhere.sessions.open(sid('fork'))
+    elsewhere.sessions.list.set(sessionState([source, ...others, project], sid('fork')))
+    expect(elsewhere.sessions.list.getSnapshot().current).toBe('fork')
+
+    const removed = bench({ sessions: sessionState([source], source.id) })
+    archive(removed)
+    removed.sessions.list.set(sessionState([project]))
+    expect(removed.sessions.open).not.toHaveBeenCalled()
+  })
+
   it('forwards archive commands and preserves failures', async () => {
     const idle = sid('idle')
     const b = bench()

@@ -165,6 +165,8 @@ export const DEFAULT_TOOL_TRACKING: Readonly<Record<string, ToolTracking>> = Obj
   wait_agent: SUBAGENT_NOT_TRACKED,
   send_message: SUBAGENT_NOT_TRACKED,
   message_session: SUBAGENT_NOT_TRACKED,
+  // The host moves the files after the turn, into a folder of another session.
+  turn_into_project: TOOL_NOT_TRACKED,
   workflow: SUBAGENT_NOT_TRACKED,
   ralph: SUBAGENT_NOT_TRACKED,
   agent_access: 'read-only',

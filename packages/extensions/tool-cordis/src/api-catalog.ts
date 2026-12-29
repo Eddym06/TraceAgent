@@ -1971,6 +1971,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'the new Session, its directory, and the originals that stayed behind.',
       },
       {
+        signature: 'checkProject(request: SessionProjectRequest): Promise<{ readonly path: string }>',
+        description: 'Refuse a move that turnIntoProject would refuse, while the Session\'s own Agent is still working.',
+        parameters: [{ name: 'request', description: 'Session and folder name.' }],
+        returns: 'the directory the move would create.',
+      },
+      {
         signature: '@Remote(\'revertFiles\') revertFiles(request: SessionRevertFilesRequest): Promise<SessionRevertFilesValue>',
         description: 'Restore chosen files to the state they had when one completed Turn started.',
         parameters: [{ name: 'request', description: 'Session, Turn, and files to restore.' }],
@@ -3463,6 +3469,11 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     summary: 'Host service backing the generated `ctx.remote.workspace` namespace.',
     description: 'Host service backing the generated `ctx.remote.workspace` namespace.',
     methods: [
+      {
+        signature: 'readonly quickStartPath: string | undefined',
+        description: 'Canonical quick-start directory, when this Host offers one.',
+        parameters: [],
+      },
       {
         signature: '@Remote(\'create\') create(request: WorkspaceCreateRequest): Promise<WorkspaceCreateValue>',
         description: 'Create or idempotently resolve one Workspace over an existing directory.',

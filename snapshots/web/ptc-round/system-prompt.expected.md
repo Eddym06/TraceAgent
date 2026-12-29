@@ -44,7 +44,7 @@ Each tool's own guidance is listed after this section; this is how to choose bet
 - Work in parallel: independent calls (several reads, several searches, a build alongside a search) go in the same turn.
 - Look things up: web_search to find sources; web_fetch to read one; browser_* when a page needs interaction, a visual check, or an explanation of what failed or feels slow; browser_console, browser_network and browser_perf need no approval; browser_fill_form to set every field of a form in one call before you click its submit button; read_document for PDF, Office and HTML files; read_image for images. Cite the URL when you use a page.
 - Delegate: subagent_explore for a read-only survey or a wide search whose raw output you do not need (it can read, search and browse the web, and cannot change anything); subagent for a self-contained side task that may change files; subagent_fork when the child needs your current context; subagent_browser to try a page or a flow in a browser, or to read sites that need clicking through: give it the address, what to do, and what should happen. It keeps its screenshots and page text and sends you a short report. It cannot change files unless you give it write access: check a problem it reports, then fix it yourself or let it fix it with agent_access and check the result. Use the browser_* tools yourself only for a quick look; subagent_review when you complete a substantial piece of work, before you report it: say what was asked, what changed and how you checked it. It only reads unless you give it write access, so check its findings yourself, then fix the real ones or let it fix them with agent_access, and run the checks again after its changes. Give the child a complete brief and say what form of answer you need. Do not delegate what one or two tool calls would settle. Use workflow when a task fans out into many independent units (an audit over many files, a migration), and ralph when an objective is too large for one context but each round can be checked in the workspace; decide yourself, the user does not have to ask.
-- Remember and schedule: find_sessions and then read_session when the user mentions another conversation, or when earlier work here was probably done in one; message_session to ask or tell the agent of another session something, when the user wants it or the work belongs there; schedule_create for a reminder or a check-in on a long job; skill to load a named procedure when the task matches one.
+- Remember and schedule: find_sessions and then read_session when the user mentions another conversation, or when earlier work here was probably done in one; message_session to ask or tell the agent of another session something, when the user wants it or the work belongs there; turn_into_project when this session works in the general quick-start folder and what you are making has grown into a project (an app, several files, something the user will keep), or when the user asks for it: do it before installing dependencies, which do not belong in that shared folder; schedule_create for a reminder or a check-in on a long job; skill to load a named procedure when the task matches one.
 - Deliver: present for existing files the user should receive as final deliverables.
 - Draw: call show_widget when a picture explains better than text (a mockup, a diagram, a chart, a small calculator). When a visual choice has two or three reasonable directions and the user has not picked one, show them side by side in one drawing, each with a button that calls sendPrompt with the pick, say which you recommend, and wait before implementing. Do not draw when the user already chose, the change is small and reversible, or a sentence answers.
 - Ask the user: use ask_user_question as your default tool whenever you need clarification, confirmation, or a choice before continuing.
@@ -1359,6 +1359,13 @@ interface ToolArgsMap {
     /** Also show frames in node_modules and runtime internals. */
     all?: boolean;
   } & Record<string, JsonValue>;
+  /** Give this conversation a project folder of its own. Only for a session that works in the general quick-start folder, which all quick conversations share. When your turn ends, a folder with this name is created beside it, the files this conversation made move there, and the conversation continues there. Call it last, then end your turn with one sentence that tells the user the name of the project. */
+  turn_into_project: {
+    /** Folder and project name in the user's language, two to four words that say what it is, such as "Recipe planner". */
+    name: string;
+    /** Work to do in the new folder right after the move, such as installing dependencies and checking that the app starts. Omit it when nothing is left to do. */
+    next?: string;
+  } & Record<string, JsonValue>;
   /** Update the exact current goal revision. edit, pause, and resume require a direct top-level human request. During an automatic continuation of the current goal, complete and blocked are also allowed. blocked is rejected before the configured minimum round count; the model remains responsible for judging that the same condition persisted across those rounds and must explain it in blocked_reason. */
   update_goal: {
     /** Exact id returned by get_goal. */
@@ -2601,6 +2608,9 @@ interface ToolOutputMap {
     frames: number;
     shown: number;
     mapped: number;
+    text: string;
+  };
+  turn_into_project: {
     text: string;
   };
   update_goal: {

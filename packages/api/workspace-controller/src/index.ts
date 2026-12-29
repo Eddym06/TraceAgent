@@ -50,6 +50,8 @@ export class WorkspaceController extends TypertRemoteService {
     quickStartDirectory: Schema.string(),
   })
 
+  /** Canonical quick-start directory, when this Host offers one. */
+  readonly quickStartPath: string | undefined
   private readonly commands: WorkspaceCommands
   private readonly feed: WorkspaceFeed
 
@@ -63,7 +65,8 @@ export class WorkspaceController extends TypertRemoteService {
       ? undefined
       : new QuickStartDirectory(config.quickStartDirectory)
     this.commands = new WorkspaceCommands(ctx, quickStart)
-    this.feed = new WorkspaceFeed(ctx, quickStart?.path)
+    this.quickStartPath = quickStart?.path
+    this.feed = new WorkspaceFeed(ctx, this.quickStartPath)
     // This package is the Loader entry for both Remote owners it hosts: the
     // directory-picking seam is abstract and never an entry itself. The child
     // stays pending until a picking backend is composed, so a host without one
