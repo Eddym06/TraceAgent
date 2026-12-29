@@ -89,11 +89,14 @@ function MessageItem({ node, t: translate, referenceLabels, skillNames }: Messag
 describe('MessageItem arms', () => {
   describe('editing or resending an in-place turn', () => {
     const SESSION = 's-inplace'
-    const inPlaceNode = (state: 'tracking' | 'partial' | 'unavailable', resubmit: ChatNodeViewProps['resubmit']) => {
+    const inPlaceNode = (
+      state: 'tracking' | 'partial' | 'unavailable', resubmit: ChatNodeViewProps['resubmit'], inherited?: true,
+    ) => {
       const location = {
         kind: 'turn',
         turn: {
           turn: 1,
+          ...inherited === undefined ? {} : { inherited },
           start: {
             type: 'turn/start', seq: 0, time: 1,
             data: { turn: 1, rewindable: false, nonRewindableReasons: ['isolation-disabled'], undo: { journalTurn: 1, state } },
@@ -141,6 +144,17 @@ describe('MessageItem arms', () => {
       fireEvent.click(await screen.findByRole('button', { name: /^Undo/ }))
       await act(async () => { await Promise.resolve() })
       await vi.waitFor(() => { expect(resubmit).toHaveBeenCalledWith(1, 'hello') })
+    })
+
+    it('runs a turn copied from another session again without offering an undo this session cannot do', () => {
+      const resubmit = vi.fn()
+      const undoTurns = vi.fn()
+      const props = { ...inPlaceNode('tracking', resubmit, true), undoTurns }
+      render(<UserMessageNodeView {...(props as unknown as ChatNodeViewProps<'user' | 'steering'>)} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Re-run this turn' }))
+      expect(resubmit).toHaveBeenCalledWith(1, 'hello')
+      expect(undoTurns).not.toHaveBeenCalled()
+      expect(screen.queryByRole('dialog')).toBeNull()
     })
 
     it('can run the turn again without undoing any file', async () => {

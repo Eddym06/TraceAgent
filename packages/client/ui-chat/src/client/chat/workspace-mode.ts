@@ -60,9 +60,10 @@ export function workspaceUndoState(
  * Read the workspace mode of one turn.
  *
  * @param turn - turn boundaries, as the conversation timeline publishes them.
- * @returns the mode, or `null` when the turn carries no workspace facts (no workspace, or an older log).
+ * @returns the mode, or `null` when the turn carries no workspace facts (no workspace, or an older log)
+ *   or ran in place in the Session this one continues, whose journal holds its changes.
  */
-export function workspaceModeOf(turn: Pick<TurnLocation, 'start' | 'end'>): WorkspaceMode | null {
+export function workspaceModeOf(turn: Pick<TurnLocation, 'start' | 'end' | 'inherited'>): WorkspaceMode | null {
   const start = turn.start
   if (start?.type !== 'turn/start') return null
   const data = (start as Partial<NonNullable<typeof start>>).data
@@ -70,6 +71,7 @@ export function workspaceModeOf(turn: Pick<TurnLocation, 'start' | 'end'>): Work
   const reasons = [...data.nonRewindableReasons ?? [], ...turn.end?.type === 'turn/end' ? turn.end.data.nonRewindableReasons ?? [] : []]
   const inPlace = reasons.find(reason => IN_PLACE_REASONS.has(reason))
   if (inPlace !== undefined) {
+    if (turn.inherited === true) return null
     // The end boundary carries the final state: a turn tracked at its start can
     // be partial by the time it seals.
     const undo = undoFactsOf(turn.end?.type === 'turn/end' ? turn.end.data : data)
@@ -93,7 +95,7 @@ export function workspaceModeOf(turn: Pick<TurnLocation, 'start' | 'end'>): Work
  */
 export function latestWorkspaceEntry(
   order: readonly number[],
-  turns: ReadonlyMap<number, Pick<TurnLocation, 'start' | 'end'>>,
+  turns: ReadonlyMap<number, Pick<TurnLocation, 'start' | 'end' | 'inherited'>>,
 ): { readonly turn: number; readonly mode: WorkspaceMode } | null {
   for (let index = order.length - 1; index >= 0; index -= 1) {
     const turn = order[index] as number
@@ -113,7 +115,7 @@ export function latestWorkspaceEntry(
  */
 export function latestWorkspaceMode(
   order: readonly number[],
-  turns: ReadonlyMap<number, Pick<TurnLocation, 'start' | 'end'>>,
+  turns: ReadonlyMap<number, Pick<TurnLocation, 'start' | 'end' | 'inherited'>>,
 ): WorkspaceMode | null {
   return latestWorkspaceEntry(order, turns)?.mode ?? null
 }

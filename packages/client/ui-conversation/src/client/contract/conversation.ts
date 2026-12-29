@@ -94,6 +94,8 @@ export interface TurnLocation {
   readonly start: SessionEvent<'turn/start'> | undefined
   readonly end: SessionEvent<'turn/end'> | undefined
   readonly status: 'open' | 'closed' | 'unknown'
+  /** Present when the Turn ran in the Session this one continues, not in this one. */
+  readonly inherited?: true
   readonly steps: readonly StepLocation[]
   /** Stable reader for Turn-scoped business values. */
   readonly data: ConversationLocationDataStore<ConversationTurnDataMap>

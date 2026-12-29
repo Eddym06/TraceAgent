@@ -38,6 +38,7 @@
     "@eddym06/traceagent-session-projection": "workspace:^",
     "@eddym06/traceagent-session-projection-cache": "workspace:^",
     "@eddym06/traceagent-session-query": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
     "@eddym06/traceagent-user-approval": "workspace:^",
     "@eddym06/traceagent-workspace": "workspace:^"

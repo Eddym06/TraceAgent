@@ -77,6 +77,19 @@ describe('turn_into_project', () => {
     expect(steer).not.toHaveBeenCalled()
   })
 
+  it('tells only the main agent of a quick-start session when to make a project', async () => {
+    await mount()
+    const told = async (header?: object): Promise<boolean> => {
+      const { sections } = await ctx.systemPrompt.assemble(header === undefined ? {} : { agent: { session: { header } } } as never)
+      return sections.some(section => section.name === 'session:quick-start' && section.text.includes('turn_into_project'))
+    }
+    expect(await told({ cwd: QUICK })).toBe(true)
+    expect(await told({ cwd: QUICK, origin: 'subagent' })).toBe(false)
+    expect(await told({ cwd: '/ta/Calculadora' })).toBe(false)
+    expect(await told({})).toBe(false)
+    expect(await told()).toBe(false)
+  })
+
   it('does not ask with full access, and starts no work nobody asked for', async () => {
     free = true
     await mount()

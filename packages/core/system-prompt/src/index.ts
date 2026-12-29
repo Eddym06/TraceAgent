@@ -167,7 +167,8 @@ const SECTION_ORDERS = {
   TOOLS_SDK: 5000,
   DELIVERABLE_FILE_REFERENCES: 9000,
   STRUCTURED_OUTPUT: 9900,
-  // Local paths and endpoints follow reusable instructions.
+  // What depends on the folder, local paths, and endpoints follow reusable instructions.
+  QUICK_START: 9950,
   HARNESS_SOURCE: 10000,
   WEB_SURFACE: 10100,
   DEPLOYMENT_PERSONA_SUFFIX: 10200,

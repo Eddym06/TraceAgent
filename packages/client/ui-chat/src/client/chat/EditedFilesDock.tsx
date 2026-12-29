@@ -15,6 +15,7 @@ import { reviewRows } from './mobile-review.ts'
 import { collectEdits, restoredPaths, type EditedFile, type ReviewDecisionStore } from './review-edits.ts'
 import { UndoDialog } from './undo-dialog.tsx'
 import { undoRowsOf } from './undo-rows.ts'
+import { workspaceModeOf } from './workspace-mode.ts'
 import { useActivityNodes } from './use-activity-nodes.ts'
 import { ReviewSheet } from './ReviewSheet.tsx'
 import css from './EditedFilesDock.module.css'
@@ -169,6 +170,11 @@ export const EditedFilesDock = memo(function EditedFilesDock({
   const running = useSession(session => session.running)
   const turn = useChat(snapshot => snapshot.timeline.turnOrder.at(-1))
   const ended = useChat(snapshot => turn !== undefined && snapshot.legacy.turnEnds.has(turn))
+  // The files of a turn copied from another Session are this one's starting point, unless a checkpoint can restore them.
+  const settled = useChat((snapshot) => {
+    const location = turn === undefined ? undefined : snapshot.timeline.turns.get(turn)
+    return location?.inherited === true && workspaceModeOf(location) === null
+  })
   const keys = useChat(snapshot => turn === undefined ? [] : snapshot.locations.getTurn(turn))
   const nodeStore = useChat(snapshot => snapshot.nodes)
   const nodes = useActivityNodes(nodeStore, keys)
@@ -218,7 +224,7 @@ export const EditedFilesDock = memo(function EditedFilesDock({
   }
 
   // On a phone the approval card owns the dock's space.
-  if (turn === undefined || running || !ended || (mobile && awaitingUser)) return null
+  if (turn === undefined || settled || running || !ended || (mobile && awaitingUser)) return null
   const added = pending.reduce((sum, file) => sum + file.linesAdded, 0)
   const removed = pending.reduce((sum, file) => sum + file.linesRemoved, 0)
   const showIsland = island !== undefined && islandFiles.length > 0
