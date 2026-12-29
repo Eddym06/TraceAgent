@@ -11,7 +11,9 @@
     { "path": "../../../vendor/cosmokit" },
     { "path": "../../../vendor/cordis" },
     { "path": "../../../vendor/schemastery" },
+    { "path": "../../api/session-controller/tsconfig.host.json" },
     { "path": "../../api/session-mailbox" },
+    { "path": "../../api/workspace-controller/tsconfig.host.json" },
     { "path": "../../core/agent" },
     { "path": "../../core/session" },
     { "path": "../../core/tools" },
@@ -21,6 +23,7 @@
     { "path": "../../session/session-projection" },
     { "path": "../../session/session-projection-cache" },
     { "path": "../../util/brand" },
+    { "path": "../../workspace/workspace" },
     { "path": "../session-query" }
   ]
 }

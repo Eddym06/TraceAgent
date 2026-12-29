@@ -49,6 +49,7 @@ export const en = {
   'reason.envylockFile': 'Write {names} into {host}? The file then holds the real value, and any program that reads the file gets it.',
   'reason.sessionsOtherProject': 'Read your conversations of another project ({project})? The agent sees what was said and done there. If you allow it, I will not ask about that project again in this conversation.',
   'reason.sessionsMessage': 'Send this message to the agent of your session “{title}”? It opens that session and its agent starts working with its own permissions.',
+  'reason.sessionsProject': 'Turn this conversation into the project “{title}”? It gets its own folder, and its files move there.',
   'reason.proposalRealData': 'Start your app for the preview with the private settings of its .env file? It then works with your real data and services.',
 } satisfies Record<string, string>
 
@@ -98,5 +99,6 @@ export const es: Record<keyof typeof en, string> = {
   'reason.envylockFile': '¿Escribir {names} en {host}? El archivo tendrá el valor real, y cualquier programa que lo lea podrá verlo.',
   'reason.sessionsOtherProject': '¿Leer tus conversaciones de otro proyecto ({project})? El agente ve lo que se dijo e hizo allí. Si lo permites, no volveré a preguntarte por ese proyecto en esta conversación.',
   'reason.sessionsMessage': '¿Enviar este mensaje al agente de tu sesión «{title}»? Se abre esa sesión y su agente se pone a trabajar con sus propios permisos.',
+  'reason.sessionsProject': '¿Convertir esta conversación en el proyecto «{title}»? Tendrá su propia carpeta y sus archivos pasan ahí.',
   'reason.proposalRealData': '¿Arrancar tu app para la vista previa con los ajustes privados de su archivo .env? Entonces trabaja con tus datos y servicios reales.',
 }

@@ -1,5 +1,5 @@
 ---
-description: "The model-facing find_sessions, read_session and message_session tools: which other sessions the user has, what was said and done in one, and messages to its agent."
+description: "The model-facing find_sessions, read_session, message_session and turn_into_project tools: which other sessions the user has, what was said and done in one, messages to its agent, and a project folder for this one."
 kind: "package-reference"
 ---
 
@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-`find_sessions` lists the user's other sessions, or those that mention a text. `read_session` shows what the user and the agent said in one of them and which actions the agent ran, never what those actions returned. Sessions of the same project are read freely; the first read of another project asks the user. `message_session` sends a message to the agent of another session. For raw events, tracing and full-text ranking use [`tool-session-query`](../tool-session-query/README.md) instead.
+`find_sessions` lists the user's other sessions, or those that mention a text. `read_session` shows what the user and the agent said in one of them and which actions the agent ran, never what those actions returned. Sessions of the same project are read freely; the first read of another project asks the user. `message_session` sends a message to the agent of another session. `turn_into_project` gives a quick-start conversation a folder of its own. For raw events, tracing and full-text ranking use [`tool-session-query`](../tool-session-query/README.md) instead.
 
 ## Table of Contents
 
@@ -39,6 +39,14 @@ Titles and folders of every project are listed without a question. Reading a con
 
 The user is asked before every message, with its text, except when the sender has full access outside Manual mode. Only the lead agent of a session can send. After `maxMessagesPerRequest` messages without a new message from its own user, the agent has to report back instead, which stops two agents that only answer each other.
 
+### Projects
+
+`turn_into_project` exists where the application has Workspaces and the [Session Controller](../../api/session-controller/README.md), and works only in a session whose directory is the quick-start folder. The agent chooses the name. The call checks the name, the background jobs, and the subagents at once, so the agent can correct them; the move itself waits until the agent has nothing left to do, because a working session cannot move. A turn that did not end normally cancels it.
+
+After the move the source session is archived, which takes a browser that shows it to the project. `next` is handed to the agent there, which starts working on it: that is how dependencies are installed in the project and not in the shared folder. If the move fails, the agent of the source session is told, so that it tells the user.
+
+The user is asked first, with the name, except when the session has full access outside Manual mode. A move that is waiting is lost when the application closes.
+
 -----
 
 <a id="understand-the-implementation"></a>
@@ -52,6 +60,7 @@ The user is asked before every message, with its text, except when the sender ha
 | File | Role |
 |---|---|
 | [`src/index.ts`](src/index.ts) | The tools, the permission questions, titles and status |
+| [`src/project.ts`](src/project.ts) | `turn_into_project` and the move after the turn |
 | [`src/view.ts`](src/view.ts) | From a session log to what was said and done, and paging |
 | — | No runtime invariant companion is published: the tools derive every answer from the session log at call time and keep no second copy to compare. |
 

@@ -10217,9 +10217,15 @@ importers:
       '@eddym06/traceagent-agent':
         specifier: workspace:^
         version: link:../../core/agent
+      '@eddym06/traceagent-api-session-controller':
+        specifier: workspace:^
+        version: link:../../api/session-controller
       '@eddym06/traceagent-api-session-mailbox':
         specifier: workspace:^
         version: link:../../api/session-mailbox
+      '@eddym06/traceagent-api-workspace-controller':
+        specifier: workspace:^
+        version: link:../../api/workspace-controller
       '@eddym06/traceagent-llm':
         specifier: workspace:^
         version: link:../../llm/llm
@@ -10247,6 +10253,9 @@ importers:
       '@eddym06/traceagent-user-approval':
         specifier: workspace:^
         version: link:../../interaction/user-approval
+      '@eddym06/traceagent-workspace':
+        specifier: workspace:^
+        version: link:../../workspace/workspace
 
   packages/session-query/tool-session-query:
     dependencies:

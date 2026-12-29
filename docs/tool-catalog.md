@@ -36,7 +36,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@eddym06/traceagent-tool-lsp` | `impact`, `lsp`, `lsp_code_action`, `lsp_rename` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt`, `ctx.fs (lsp_rename, lsp_code_action)`, `ctx.executionSafety (lsp_rename, lsp_code_action)`, `ctx.editValidation (lsp_rename, lsp_code_action)` | `tool/call`, `fs/observed after a successful lsp_rename or lsp_code_action`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@eddym06/traceagent-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. lsp_rename asks the server for a rename edit and applies every file or none inside an execution-safety transaction; `preview` reports the files without writing. |
 | `@eddym06/traceagent-tool-ralph` | `ralph` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh round)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured child per round; the model selects only the immutable objective and an optional round cap. |
 | `@eddym06/traceagent-tool-skill` | `skill` | `ctx.tools`, `ctx.agents`, `ctx.skills` | `tool/call`, `tool/result`, `user/message replacement catalogs via agent.inject()` | - | - |
-| `@eddym06/traceagent-tool-peer-sessions` | `find_sessions`, `message_session`, `read_session` | `ctx.tools`, `ctx.sessionQuery`, `a calling Agent` | `tool/call`, `approval/asked before the first read of another project and before each message`, `tool/result` | - | What was said and done in other sessions, without tool outputs, reasoning or injected context, and messages to their agents. `message_session` exists only where `ctx.sessionMailbox` does. |
+| `@eddym06/traceagent-tool-peer-sessions` | `find_sessions`, `message_session`, `read_session`, `turn_into_project` | `ctx.tools`, `ctx.sessionQuery`, `a calling Agent` | `tool/call`, `approval/asked before the first read of another project and before each message or project`, `tool/result` | - | What was said and done in other sessions, without tool outputs, reasoning or injected context, and messages to their agents. `message_session` exists only where `ctx.sessionMailbox` does, and `turn_into_project`, which moves a quick-start conversation to a folder of its own after the turn, only where Workspaces and the Session Controller do. |
 | `@eddym06/traceagent-tool-session-query` | `session_event_read`, `session_event_search`, `session_event_trace`, `session_search`, `session_trace` | `ctx.tools`, `ctx.systemPrompt`, `ctx.sessionQuery`, `a calling Agent for workspace authority` | `tool/call`, `tool/result` | - | The five read-only tools hide provider cursors and authorize every result from the immutable calling agent session. The package is opt-in; compositions that need enforced deadlines or bounded inline output also mount the generic timeout or spill policies. |
 | `@eddym06/traceagent-tool-subagent` | `list_subagent_models`, `subagent` | `ctx.tools`, `ctx.subagents`, `ctx.systemPrompt`, `ctx.llm for model discovery and selected-route validation` | `tool/call`, `tool/result`, `child session events through the chosen provider` | `subagent`, `subagent_fork` | The registered delegation name is the load-time `toolName` config (default `subagent`); the default schema above has model selection off, while the discovery schema is shown as the fixed companion available in an enabled Session. Web presets sample the Plugins preference for each new top-level Session and preserve that decision for its child Sessions; `subagent_fork` remains fixed-route. Each instance independently controls whether it reads model-selection settings and its background behavior through `modelSelectionSettings`, `backgroundMode`, and `enableRunInBackground`. |
 | `@eddym06/traceagent-tool-subagent-control` | `agent_access`, `agent_delete`, `agent_restrict`, `agent_status`, `interrupt_agent`, `list_agents`, `send_message` | `ctx.tools`, `ctx.subagents`, `ctx.agents and ctx.sessionProjections (list_agents only)` | `tool/call`, `tool/result`, `child session events through ctx.subagents` | - | The globally named control tools over continuable background subagents: provider-bound `tool-subagent` instances register distinct delegation tools, while this package registers `send_message` and `interrupt_agent` once, plus `list_agents` from its separately loaded `/list-agents` plugin (whose catalog rows use the sessionProjections and live Agent registries), and `agent_access` from its separately loaded `/access` plugin. `agent_status`, `agent_restrict`, and `agent_delete` (from `/lead.ts`) let any agent manage exactly the agents it deployed, directly or through other agents; an agent that merely coexists with another is invisible to it. |
@@ -2011,7 +2011,32 @@ Read another session: what the user and its agent said, and which actions the ag
 
 Source: [`packages/session-query/tool-peer-sessions/src/index.ts`](../packages/session-query/tool-peer-sessions/src/index.ts)
 
-What was said and done in other sessions, without tool outputs, reasoning or injected context, and messages to their agents. `message_session` exists only where `ctx.sessionMailbox` does.
+### `turn_into_project`
+
+Give this conversation a project folder of its own. Only for a session that works in the general quick-start folder, which all quick conversations share. When your turn ends, a folder with this name is created beside it, the files this conversation made move there, and the conversation continues there. Call it last, then end your turn with one sentence that tells the user the name of the project.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Folder and project name in the user's language, two to four words that say what it is, such as \"Recipe planner\"."
+    },
+    "next": {
+      "type": "string",
+      "description": "Work to do in the new folder right after the move, such as installing dependencies and checking that the app starts. Omit it when nothing is left to do."
+    }
+  },
+  "required": [
+    "name"
+  ]
+}
+```
+
+Source: [`packages/session-query/tool-peer-sessions/src/index.ts`](../packages/session-query/tool-peer-sessions/src/index.ts)
+
+What was said and done in other sessions, without tool outputs, reasoning or injected context, and messages to their agents. `message_session` exists only where `ctx.sessionMailbox` does, and `turn_into_project`, which moves a quick-start conversation to a folder of its own after the turn, only where Workspaces and the Session Controller do.
 
 <a id="eddym06traceagent-tool-session-query"></a>
 

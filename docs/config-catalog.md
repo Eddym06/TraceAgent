@@ -4059,7 +4059,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/session-query/tool-peer-sessions/src/index.ts:33`](../packages/session-query/tool-peer-sessions/src/index.ts)
+Source: [`packages/session-query/tool-peer-sessions/src/index.ts:34`](../packages/session-query/tool-peer-sessions/src/index.ts)
 
 <a id="eddym06traceagent-tool-perf-profile"></a>
 

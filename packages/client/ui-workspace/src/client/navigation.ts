@@ -104,6 +104,8 @@ export class DirectoryBrowseError extends Error {
 class UiWorkspaceService extends Service implements UiWorkspace {
   private readonly connecting = new Map<WorkspaceId, Promise<SessionId>>()
   private readonly lifetime = new AbortController()
+  /** Archived selection that was cleared, until another Session is selected. */
+  private cleared: SessionId | undefined
 
   /**
    * @param ctx - Client root Context.
@@ -237,7 +239,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     let failures = 0
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
-      if (this.clearArchivedCurrent()) return
+      if (this.leaveArchivedCurrent()) return
       if (initial !== 'waiting') return
       const workspace = this.workspaces.list.getSnapshot()
       const sessions = this.sessions.list.getSnapshot()
@@ -283,11 +285,30 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }
   }
 
-  /** @returns true when an archived current selection was cleared. */
-  private clearArchivedCurrent(): boolean {
-    const current = this.sessions.list.getSnapshot().current
-    if (current === undefined
-      || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false
+  /**
+   * Leave an archived selection: for the project it continues in, or for no Session.
+   * The list and the archive set arrive separately, so the project may be listed after the clearing.
+   * @returns true when the selection changed.
+   */
+  private leaveArchivedCurrent(): boolean {
+    const { current, ids, byId } = this.sessions.list.getSnapshot()
+    const { archivedSessionIds } = this.workspaces.list.getSnapshot()
+    if (current !== undefined && !archivedSessionIds.includes(current)) this.cleared = undefined
+    const left = current !== undefined && archivedSessionIds.includes(current) ? current : this.cleared
+    if (left === undefined) return false
+    const source = byId[left]
+    const project = source === undefined ? undefined : ids.find((id) => {
+      const summary = byId[id]
+      return summary?.parentId === left && summary.origin !== 'subagent' && summary.cwd !== source.cwd
+        && !archivedSessionIds.includes(id)
+    })
+    if (project !== undefined) {
+      this.cleared = undefined
+      this.sessions.open(project)
+      return true
+    }
+    if (current === undefined) return false
+    this.cleared = current
     this.sessions.clear()
     return true
   }

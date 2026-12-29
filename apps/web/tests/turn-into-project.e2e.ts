@@ -6,8 +6,10 @@ import { join } from 'node:path'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
-import { LlmAdapter, ToolCallId } from '@eddym06/traceagent-llm'
+import { createUserMessage, LlmAdapter, ToolCallId } from '@eddym06/traceagent-llm'
 import type { GenerateOptions, StreamChunk } from '@eddym06/traceagent-llm'
+import { SessionId } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-user-approval'
 import { launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
 import { ES_BROWSER_LOCALE, saveFailureShot } from './support.ts'
 
@@ -17,22 +19,35 @@ const NEXT = 'Ahora ponle modo oscuro'
 /** Folder for pictures of the steps, for people; the test itself does not read them. */
 const PICTURES = process.env.TA_PROJECT_PICTURES
 
+function call(name: string, input: object): StreamChunk[] {
+  const id = ToolCallId(`call-${name}`)
+  const args = JSON.stringify(input)
+  return [
+    { type: 'block-start', index: 0, blockType: 'tool-call' },
+    { type: 'tool-call-delta', index: 0, id, name, argumentsDelta: args },
+    { type: 'block-end', index: 0, block: { type: 'tool-call', id, name, arguments: args } },
+    { type: 'finish', reason: { kind: 'tool-calls' } },
+  ]
+}
+
 /** A model that writes one file when asked for a calculator and records what it reads afterwards. */
 class CalculatorModel extends LlmAdapter {
   /** Complete text of the last request that offered tools. */
   lastRequest = ''
+  /** Calls to make before anything else, in order. */
+  calls: StreamChunk[][] = []
 
   override async * stream({ messages, tools }: GenerateOptions): AsyncIterable<StreamChunk> {
     let answer = 'Calculadora'
     if (tools?.some(tool => tool.name === 'write') === true) {
       this.lastRequest = JSON.stringify(messages)
+      const next = this.calls.shift()
+      if (next !== undefined) {
+        yield * next
+        return
+      }
       if (!messages.some(message => message.content.some(block => block.type === 'tool-result'))) {
-        const id = ToolCallId('write-calculator')
-        const args = JSON.stringify({ file_path: 'app/calculadora.html', content: '<h1>Calculadora</h1>\n' })
-        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
-        yield { type: 'tool-call-delta', index: 0, id, name: 'write', argumentsDelta: args }
-        yield { type: 'block-end', index: 0, block: { type: 'tool-call', id, name: 'write', arguments: args } }
-        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        yield * call('write', { file_path: 'app/calculadora.html', content: '<h1>Calculadora</h1>\n' })
         return
       }
       answer = 'Lista. Ábrela en el navegador.'
@@ -118,7 +133,7 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: turn a quick-start con
     expect(scaffold.ctx.agents.get(projectSession as never)?.session.header.cwd).toBe(project)
     // The model keeps the conversation and learns where it works now.
     expect(model.lastRequest).toContain(ASK)
-    expect(model.lastRequest).toContain('The user turned this conversation into a project')
+    expect(model.lastRequest).toContain('This conversation became a project')
     expect(model.lastRequest).toContain(`Your working directory is ${JSON.stringify(project).slice(1, -1)}`)
     expect(scaffold.ctx.workspaceRegistry.list().map(({ path, title }) => ({ path, title }))).toEqual([
       { path: project, title: 'Calculadora' }, { path: quickStart, title: 'Inicio rápido' },
@@ -126,6 +141,46 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: turn a quick-start con
     // Its parent works in another folder, so there is no branch to merge.
     expect(await page.getByRole('button', { name: 'Fusionar rama' }).count()).toBe(0)
     await picture('3-project')
+    expect(tripwire.pageErrors).toEqual([])
+  }, 120_000)
+
+  it('lets the agent choose the name, asks the user, and goes on by itself in the project', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-into-project'))
+    const { agent } = await scaffold.ctx.agents.create({
+      sessionId: SessionId('reloj'),
+      meta: { cwd: quickStart, agentPreset: 'agent' },
+      agentOptions: { provider: PROVIDER, model: 'scripted' },
+      setup: async (agentCtx) => { await scaffold.ctx.agentPresets.mount(agentCtx, 'agent') },
+    })
+    // Without Full access: with it, an agent in Agent mode decides by itself.
+    agent.session.append('sandbox/mode', { mode: 'workspace-write' })
+    agent.session.append('approval/policy', { policy: 'ask' })
+    await (await scaffold.ctx.workspaceRegistry.resolveByPath(quickStart))?.attachSession(agent.id)
+    await page.goto(`${scaffold.authenticatedUrl}#/s/reloj`, { waitUntil: 'load' })
+    await page.locator('[data-composer-input][contenteditable="true"]').first().waitFor({ timeout: 30_000 })
+    model.calls = [
+      call('write', { file_path: 'reloj.html', content: '<h1>Reloj</h1>\n' }),
+      call('enable_tools', { names: ['turn_into_project'] }),
+      call('turn_into_project', { name: 'Reloj mundial', next: 'Instala las dependencias' }),
+    ]
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'Hazme un reloj' }], source: { kind: 'user' } }))
+    const panel = page.locator('[data-approval-key]')
+    await panel.getByText('¿Convertir esta conversación en el proyecto «Reloj mundial»?').waitFor({ timeout: 30_000 })
+    await picture('4-agent-asks')
+    await panel.getByRole('button', { name: 'Permitir' }).click()
+
+    const project = join(parent, 'Reloj mundial')
+    await expect.poll(() => scaffold.ctx.workspaceRegistry.archivedSessionIds, { timeout: 30_000 }).toContain('reloj')
+    expect(await readFile(join(project, 'reloj.html'), 'utf8')).toBe('<h1>Reloj</h1>\n')
+    expect(await readdir(quickStart)).toEqual(['otra-idea.txt'])
+    const moved = scaffold.ctx.workspaceRegistry.list().find(({ path }) => path === project)?.sessionIds[0]
+    if (moved === undefined) throw new Error('the project has no session')
+    // The browser follows, and the agent starts on what it left for the new folder.
+    await expect.poll(() => page.url(), { timeout: 15_000 }).toContain(moved)
+    await expect.poll(() => model.lastRequest, { timeout: 30_000 }).toContain('Go on with what you left for this moment: Instala las dependencias')
+    expect(model.lastRequest).toContain('never in the old one')
+    await scaffold.ctx.agents.get(moved)?.whenIdle()
+    await picture('5-agent-project')
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 })

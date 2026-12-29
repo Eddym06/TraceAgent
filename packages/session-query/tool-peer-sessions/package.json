@@ -29,7 +29,9 @@
   "peerDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-api-session-controller": "workspace:^",
     "@eddym06/traceagent-api-session-mailbox": "workspace:^",
+    "@eddym06/traceagent-api-workspace-controller": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
@@ -37,10 +39,20 @@
     "@eddym06/traceagent-session-projection-cache": "workspace:^",
     "@eddym06/traceagent-session-query": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
-    "@eddym06/traceagent-user-approval": "workspace:^"
+    "@eddym06/traceagent-user-approval": "workspace:^",
+    "@eddym06/traceagent-workspace": "workspace:^"
   },
   "peerDependenciesMeta": {
+    "@eddym06/traceagent-api-session-controller": {
+      "optional": true
+    },
     "@eddym06/traceagent-api-session-mailbox": {
+      "optional": true
+    },
+    "@eddym06/traceagent-api-workspace-controller": {
+      "optional": true
+    },
+    "@eddym06/traceagent-workspace": {
       "optional": true
     }
   },
@@ -51,7 +63,9 @@
   "devDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-agent": "workspace:^",
+    "@eddym06/traceagent-api-session-controller": "workspace:^",
     "@eddym06/traceagent-api-session-mailbox": "workspace:^",
+    "@eddym06/traceagent-api-workspace-controller": "workspace:^",
     "@eddym06/traceagent-llm": "workspace:^",
     "@eddym06/traceagent-sandbox-policy": "workspace:^",
     "@eddym06/traceagent-session": "workspace:^",
@@ -60,6 +74,7 @@
     "@eddym06/traceagent-session-query": "workspace:^",
     "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
-    "@eddym06/traceagent-user-approval": "workspace:^"
+    "@eddym06/traceagent-user-approval": "workspace:^",
+    "@eddym06/traceagent-workspace": "workspace:^"
   }
 }
