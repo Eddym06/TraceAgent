@@ -253,7 +253,6 @@ function actingToolChoices(has: ToolPresence): string {
   const remember = [
     has('find_sessions') && has('read_session') ? 'find_sessions and then read_session when the user mentions another conversation, or when earlier work here was probably done in one' : false,
     has('message_session') ? 'message_session to ask or tell the agent of another session something, when the user wants it or the work belongs there' : false,
-    has('turn_into_project') ? 'turn_into_project when this session works in the general quick-start folder and what you are making has grown into a project (an app, several files, something the user will keep), or when the user asks for it: do it before installing dependencies, which do not belong in that shared folder' : false,
     has('schedule_create') ? 'schedule_create for a reminder or a check-in on a long job' : false,
     has('skill') ? 'skill to load a named procedure when the task matches one' : false,
   ].filter((item): item is string => item !== false)

@@ -446,7 +446,8 @@ function processAlive(pid: number): boolean {
     const state = stat.slice(stat.lastIndexOf(')') + 2).split(/\s+/, 1)[0]
     return !/^[ZXx]$/.test(state ?? '')
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    // The process can disappear between opening the file and reading it, which reports ESRCH.
+    if (['ENOENT', 'ESRCH'].includes(String((error as NodeJS.ErrnoException).code))) return false
     throw error
   }
 }

@@ -130,6 +130,7 @@ interface TurnDraft {
   firstSeq: number
   start?: SessionEvent<'turn/start'>
   end?: SessionEvent<'turn/end'>
+  inherited?: true
   readonly steps: Map<number, StepDraft>
 }
 
@@ -161,6 +162,7 @@ function sameStep(left: StepLocation | undefined, right: StepLocation): boolean 
 function sameTurn(left: TurnLocation | undefined, right: TurnLocation): boolean {
   return left !== undefined
     && left.start === right.start && left.end === right.end && left.status === right.status
+    && left.inherited === right.inherited
     && left.data === right.data && sameReferences(left.steps, right.steps)
 }
 
@@ -328,6 +330,9 @@ export class ConversationLocationIndex {
         stepDraft(event.data.turn, event.data.step, event.seq).start = event
       } else if (event.type === 'step/end') {
         stepDraft(event.data.turn, event.data.step, event.seq).end = event
+      } else if (event.type === 'session/end-seed' && event.data.inherited === true) {
+        // A continued Session writes this marker once, where its copied history ends.
+        for (const draft of turns.values()) draft.inherited = true
       }
 
       if (event.type === 'step/end' && currentTurn === event.data.turn && currentStep === event.data.step) {
@@ -366,6 +371,7 @@ export class ConversationLocationIndex {
         start: draft.start,
         end: draft.end,
         status: draft.end !== undefined ? 'closed' : draft.start === undefined ? 'unknown' : 'open',
+        ...draft.inherited === undefined ? {} : { inherited: draft.inherited },
         steps,
         data: this.turnData(draft.turn),
       }

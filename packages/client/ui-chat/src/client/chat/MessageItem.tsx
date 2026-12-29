@@ -406,6 +406,8 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
                     : firstReason === 'workspace-too-large' ? t('rewind.reason.workspaceTooLarge')
                       : firstReason === 'isolation-disabled' ? t('rewind.reason.isolationDisabled')
                         : t('rewind.notAvailable')
+  // A turn of the Session this one continues has no changes to undo here; only later turns may.
+  const inherited = (location.kind === 'turn' || location.kind === 'step') && location.turn.inherited === true
   // An in-place turn has no copy to branch from, but its file changes are journaled: editing or resending it
   // first offers to undo them, then branches the conversation from there.
   const inPlaceReason = firstReason === 'isolation-disabled' || firstReason === 'workspace-too-large'
@@ -420,7 +422,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
   })
   const canResendInPlace = resubmitUnavailable !== undefined && inPlaceReason
     && undoTurns !== undefined && optionalSessionId !== undefined
-    && journal.some(row => row.turn === turn)
+    && (inherited || journal.some(row => row.turn === turn))
     && journal.every(row => row.state !== 'unavailable')
   const needsUndo = canResendInPlace && journal.some(row => !isUndone(optionalSessionId, row.turn))
   const startEdit = (text: string): void => { setDraft(text); setEditing(true) }

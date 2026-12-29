@@ -33,6 +33,8 @@ interface Options {
   ended?: boolean
   pending?: boolean
   turns?: number[]
+  /** Facts of the latest turn when it was copied from another Session. */
+  inherited?: { rewindable: boolean; nonRewindableReasons?: string[]; checkpointManifestId?: string }
   nodes?: ReturnType<typeof toolNode>[]
   revert?: (turn: number, paths: readonly string[]) => Promise<RevertOutcome>
 }
@@ -45,7 +47,12 @@ function mount(options: Options = {}) {
   const byKey = new Map(nodes.map(node => [node.key, node]))
   const keys = nodes.map(node => node.key)
   const snapshot = {
-    timeline: { turnOrder: options.turns ?? [1], turns: new Map() },
+    timeline: {
+      turnOrder: options.turns ?? [1],
+      turns: new Map(options.inherited === undefined
+        ? []
+        : [[1, { inherited: true, start: { type: 'turn/start', data: { turn: 1, ...options.inherited } } }]]),
+    },
     legacy: { turnEnds: new Map((options.ended ?? true) ? [[1, 0]] : []) },
     locations: { getTurn: () => keys },
     nodes: {
@@ -115,6 +122,14 @@ describe('EditedFilesDock', () => {
     expect(mount({ turns: [] }).container.querySelector('[data-edited-files]')).toBeNull()
     cleanup()
     expect(mount({ nodes: [] }).container.querySelector('[data-edited-files]')).toBeNull()
+  })
+
+  it('offers nothing for an in-place turn copied from another session, and still offers what a checkpoint restores', () => {
+    const inPlace = mount({ inherited: { rewindable: false, nonRewindableReasons: ['isolation-disabled'] } })
+    expect(inPlace.container.querySelector('[data-edited-files]')).toBeNull()
+    cleanup()
+    const isolated = mount({ inherited: { rewindable: true, checkpointManifestId: 'm' } })
+    expect(isolated.container.querySelector('[data-edited-files]')).not.toBeNull()
   })
 
   it('lists files in a dropdown with per-file Keep, and Undo asks first in an island with that file only', async () => {

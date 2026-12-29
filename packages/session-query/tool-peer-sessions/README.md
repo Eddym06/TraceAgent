@@ -45,6 +45,8 @@ The user is asked before every message, with its text, except when the sender ha
 
 After the move the source session is archived, which takes a browser that shows it to the project. `next` is handed to the agent there, which starts working on it: that is how dependencies are installed in the project and not in the shared folder. If the move fails, the agent of the source session is told, so that it tells the user.
 
+In that folder, and only there, the system prompt has a short section that says when a conversation becomes a project and that dependencies are never installed in the shared folder. Subagents do not get it, because they cannot move the conversation.
+
 The user is asked first, with the name, except when the session has full access outside Manual mode. A move that is waiting is lost when the application closes.
 
 -----

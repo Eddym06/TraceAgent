@@ -19,8 +19,10 @@ const NEXT = 'Ahora ponle modo oscuro'
 /** Folder for pictures of the steps, for people; the test itself does not read them. */
 const PICTURES = process.env.TA_PROJECT_PICTURES
 
+let calls = 0
 function call(name: string, input: object): StreamChunk[] {
-  const id = ToolCallId(`call-${name}`)
+  calls += 1
+  const id = ToolCallId(`call-${name}-${String(calls)}`)
   const args = JSON.stringify(input)
   return [
     { type: 'block-start', index: 0, blockType: 'tool-call' },
@@ -127,7 +129,13 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: turn a quick-start con
     await page.getByText(ASK).first().waitFor({ timeout: 15_000 })
     await expect.poll(() => scaffold.ctx.workspaceRegistry.archivedSessionIds).toEqual([sourceId])
     expect(await card.count()).toBe(0)
+    // The files it brought are where the project starts, so nothing offers to undo them.
+    await page.getByText('Lista. Ábrela en el navegador.').first().waitFor({ timeout: 15_000 })
+    const edited = page.locator('[data-edited-files]')
+    expect(await edited.count()).toBe(0)
+    expect(await page.locator('[data-workspace-mode]').count()).toBe(0)
 
+    model.calls = [call('write', { file_path: 'app/oscuro.css', content: 'body { background: black }\n' })]
     const projectSession = await send(NEXT)
     expect(projectSession).not.toBe(sourceId)
     expect(scaffold.ctx.agents.get(projectSession as never)?.session.header.cwd).toBe(project)
@@ -141,6 +149,11 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: turn a quick-start con
     // Its parent works in another folder, so there is no branch to merge.
     expect(await page.getByRole('button', { name: 'Fusionar rama' }).count()).toBe(0)
     await picture('3-project')
+    // Work done in the project can be undone, and that leaves the rest of it alone.
+    expect(await readdir(join(project, 'app'))).toEqual(['calculadora.html', 'oscuro.css'])
+    await edited.getByRole('button', { name: 'Deshacer', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Deshacer cambios' }).getByRole('button', { name: 'Deshacer', exact: true }).click()
+    await expect.poll(() => readdir(join(project, 'app')), { timeout: 15_000 }).toEqual(['calculadora.html'])
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 

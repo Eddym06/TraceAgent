@@ -36,6 +36,13 @@ describe('workspaceModeOf', () => {
     expect(workspaceModeOf({ start: start({ turn: 1, rewindable: false }), end: undefined })).toEqual({ kind: 'limited', reason: 'unknown' })
   })
 
+  it('says nothing for an in-place turn copied from another session, but keeps an isolated one', () => {
+    const inPlace = start({ turn: 1, rewindable: false, nonRewindableReasons: ['isolation-disabled'], undo: { journalTurn: 1, state: 'tracking' } })
+    expect(workspaceModeOf({ start: inPlace, end: undefined, inherited: true })).toBeNull()
+    expect(workspaceModeOf({ start: start({ turn: 1, rewindable: true, checkpointManifestId: 'm' }), end: undefined, inherited: true }))
+      .toEqual({ kind: 'isolated' })
+  })
+
   it('says nothing for a session without a workspace or a log that carries no workspace facts', () => {
     expect(workspaceModeOf({ start: start({ turn: 1, rewindable: false, nonRewindableReasons: ['workspace-not-configured'] }), end: undefined })).toBeNull()
     expect(workspaceModeOf({ start: start({ turn: 1 }), end: undefined })).toBeNull()

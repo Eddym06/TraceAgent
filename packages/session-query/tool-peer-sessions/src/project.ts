@@ -6,10 +6,20 @@ import type {} from '@eddym06/traceagent-api-session-controller'
 import type {} from '@eddym06/traceagent-api-workspace-controller'
 import { createUserMessage } from '@eddym06/traceagent-llm'
 import type { Session } from '@eddym06/traceagent-session'
+import type {} from '@eddym06/traceagent-system-prompt'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type {} from '@eddym06/traceagent-workspace'
 
-const SERVICES = ['tools', 'sessionController', 'workspaceController', 'workspaceRegistry']
+const SERVICES = ['tools', 'systemPrompt', 'sessionController', 'workspaceController', 'workspaceRegistry']
+
+/** Said only in the quick-start folder, where the agent would otherwise work as in any project. */
+const QUICK_START = `# Quick start folder
+
+This session works in the quick-start folder, which all quick conversations of the user share. A small thing (a note, one page, a script) stays here.
+
+An app, a site, a server, or anything with several files that the user will keep becomes a project with a folder of its own. You decide when that is so and choose the name; the user does not have to ask. Use turn_into_project (load it with enable_tools if it is not available yet) as soon as you know, and always before you run a package manager, create an environment, or start a server. Put the work that remains in next: you continue it by yourself in the new folder.
+
+Never install dependencies in this folder.`
 
 function notice(text: string, summary: string) {
   return createUserMessage({
@@ -63,6 +73,18 @@ export function registerProjectTool(ctx: Context, movesFreely: (caller: Agent) =
       if (verdict.kind !== 'allow' || exec.name !== 'turn_into_project' || exec.agent === undefined || movesFreely(exec.agent)) return verdict
       const { name } = exec.arguments as { readonly name: string }
       return { kind: 'ask', reasonCode: 'sessions.project', reason: `Turn this conversation into a project: ${name.trim()}` }
+    })
+
+    inner.systemPrompt.section({
+      name: 'session:quick-start',
+      order: inner.systemPrompt.getSectionOrder('QUICK_START'),
+      text: ({ agent }) => {
+        const header = agent?.session.header
+        // A subagent works for the conversation that would move, and cannot move itself.
+        return header?.cwd !== undefined && header.origin !== 'subagent' && header.cwd === inner.workspaceController.quickStartPath
+          ? QUICK_START
+          : ''
+      },
     })
 
     inner.tools.register(defineTool({

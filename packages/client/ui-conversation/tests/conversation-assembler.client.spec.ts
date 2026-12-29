@@ -172,6 +172,28 @@ function fallbackDefinition(start: () => string): ConversationNodeDefinition<str
 }
 
 describe('ConversationNodeAssembler', () => {
+  it('marks the Turns copied from the Session this one continues', () => {
+    const index = new ConversationLocationIndex()
+    const first = [
+      input(at(SessionSeq(1), 'turn/start', { turn: 1 })),
+      input(at(SessionSeq(2), 'turn/end', { turn: 1, reason: { kind: 'completed' } })),
+    ]
+    // Resuming writes a marker without the tag: those Turns still belong to this Session.
+    index.rebuild([...first, input(at(SessionSeq(3), 'session/end-seed', {}))])
+    const own = index.snapshot().turns.get(1)
+    expect(own).not.toHaveProperty('inherited')
+
+    index.rebuild([
+      ...first,
+      input(at(SessionSeq(3), 'session/end-seed', { inherited: true })),
+      input(at(SessionSeq(4), 'turn/start', { turn: 2 })),
+    ])
+    const { turns } = index.snapshot()
+    expect(turns.get(1)).not.toBe(own)
+    expect(turns.get(1)?.inherited).toBe(true)
+    expect(turns.get(2)).not.toHaveProperty('inherited')
+  })
+
   it('publishes Location data through stable per-key sources', () => {
     const index = new ConversationLocationIndex()
     const turnStart = at(SessionSeq(1), 'turn/start', { turn: 1 })

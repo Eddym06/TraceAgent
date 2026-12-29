@@ -15,7 +15,7 @@ Status: implemented
 - **The model is told.** The child's system prompt names the new directory, and a queued context message explains that older absolute paths refer to the old one.
 - **The Client archives the source** after opening the child. The other order would clear the selection for a moment. The Host call leaves the source alone, so other callers can keep it.
 - **The user sees the plan first.** The dialog lists the files, says which ones stay too, and says when the journal knows of work it could not record.
-- **The agent can do it too.** `turn_into_project`, in [`tool-peer-sessions`](../../../../packages/session-query/tool-peer-sessions/README.md), lets the agent choose the moment and the name. The user approves it, except with full access outside Manual mode. It runs after the turn, archives the source on the Host, and the Client follows an archived selection to the project that continues it.
+- **The agent can do it too.** `turn_into_project`, in [`tool-peer-sessions`](../../../../packages/session-query/tool-peer-sessions/README.md), lets the agent choose the moment and the name. The user approves it, except with full access outside Manual mode. A prompt section that exists only in the quick-start folder says when to use it: as one clause of the general tool guidance, a real model overlooked it and installed dependencies in the shared folder. It runs after the turn, archives the source on the Host, and the Client follows an archived selection to the project that continues it.
 - **Each project has its own dependencies.** The agent installs them after the move, with the project's package manager or one that keeps a single copy on disk, such as pnpm or uv.
 
 ## Alternatives considered
@@ -27,4 +27,4 @@ Status: implemented
 
 ## Consequences
 
-Undo of the turns before the move is not available in the project: their journal belongs to the source Session. Dependencies and other files the journal does not record stay in Quick start. The queued message is lost if the app closes before the next prompt; the system prompt still names the new directory.
+Undo of the turns before the move is not available in the project: their journal belongs to the source Session. The files brought are the project's starting point, so the Client offers no undo for those turns; it reads which ones were copied from the `session/end-seed` marker. The same holds for any fork that works in place. Dependencies and other files the journal does not record stay in Quick start. The queued message is lost if the app closes before the next prompt; the system prompt still names the new directory.
