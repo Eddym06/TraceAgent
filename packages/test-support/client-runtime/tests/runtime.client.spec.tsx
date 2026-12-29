@@ -180,6 +180,9 @@ describe('sessions', () => {
     await expect(runtime.sessions.fork({
       sessionId: 's1' as SessionId, atSeq: 7, increaseTitle: true,
     })).resolves.toBe('s1')
+    await expect(runtime.sessions.projectPlan('s1' as SessionId)).resolves.toMatchObject({ own: [], shared: [] })
+    await expect(runtime.sessions.turnIntoProject({ sessionId: 's1' as SessionId, name: 'demo' }))
+      .resolves.toEqual({ sessionId: 's1', path: '/projects/demo', left: [] })
     expect(runtime.sessions.calls).toEqual([
       { method: 'openSubagent', args: [address] },
       { method: 'setSubagentCatalogOpen', args: ['s2', true] },
@@ -187,6 +190,8 @@ describe('sessions', () => {
       { method: 'open', args: ['s1'] },
       { method: 'clear', args: [] },
       { method: 'fork', args: [{ sessionId: 's1', atSeq: 7, increaseTitle: true }] },
+      { method: 'projectPlan', args: ['s1'] },
+      { method: 'turnIntoProject', args: [{ sessionId: 's1', name: 'demo' }] },
     ])
     await runtime.dispose()
   })

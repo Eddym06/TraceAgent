@@ -21,7 +21,8 @@ import { workspaceTitleOf } from '@eddym06/traceagent-util-workspace-path'
 import type { WorkspaceId } from '@eddym06/traceagent-workspace/types'
 import { SESSION_SEARCH_RESULT_LIMIT } from '../../types.ts'
 import type {
-  SessionJob as JobView, SessionUndoTimelineValue, SessionUndoTurnsRequest, SessionUndoTurnsValue,
+  SessionJob as JobView, SessionProjectPlanValue, SessionProjectRequest, SessionProjectValue,
+  SessionUndoTimelineValue, SessionUndoTurnsRequest, SessionUndoTurnsValue,
 } from '../../types.ts'
 import type { SessionProjectionMap } from '@eddym06/traceagent-session-projection/types'
 import {
@@ -123,6 +124,16 @@ export class SessionForkError extends Error {
     readonly sourceSessionId: SessionId,
   ) {
     super(`session fork failed: ${rpcError.code}: ${rpcError.message}`)
+  }
+}
+
+/** Structured failure to describe or create the project folder of a session. */
+export class SessionProjectError extends Error {
+  override readonly name = 'SessionProjectError'
+
+  /** @param rpcError - Host business or folded transport error. */
+  constructor(readonly rpcError: RemoteFailure) {
+    super(`session project failed: ${rpcError.code}: ${rpcError.message}`)
   }
 }
 
@@ -471,6 +482,31 @@ export class ClientSessions implements ISessions {
       if (!renamed.ok) throw new Error(`fork child rename failed: ${renamed.error.code}: ${renamed.error.message}`)
     }
     return childId
+  }
+
+  /**
+   * Describe what a session would take into a project folder of its own.
+   * @param sessionId - session to describe.
+   * @returns the parent of the new folder and the files that would move or be copied.
+   * @throws {SessionProjectError} with the Host code.
+   */
+  async projectPlan(sessionId: SessionId): Promise<SessionProjectPlanValue> {
+    const result = await this.manager.projectPlan(sessionId)
+    if (!result.ok) throw new SessionProjectError(result.error)
+    return result.value
+  }
+
+  /**
+   * Continue a session in a new folder with its own workspace.
+   * @param opts - source session and folder name.
+   * @returns the new session, its folder, and the originals that stayed behind.
+   * @throws {SessionProjectError} with the Host code.
+   */
+  async turnIntoProject(opts: SessionProjectRequest): Promise<SessionProjectValue> {
+    const result = await this.manager.turnIntoProject({ sessionId: opts.sessionId, name: opts.name })
+    if (!result.ok) throw new SessionProjectError(result.error)
+    this.projectList()
+    return result.value
   }
 
   /**

@@ -18,6 +18,8 @@ To work on a project, open the workspace menu next to the message box, add the p
 
 You can also start writing at once. When you have no workspace yet, TraceAgent opens **Quick start**, a general workspace in `TraceAgent/quick-start` below your home directory. Its sessions share that one folder. The menu keeps offering it when you have other workspaces.
 
+When a quick idea grows, select **Turn into a project** above the message box. TraceAgent shows which files belong to the conversation, creates a folder next to `quick-start` with its own workspace, and continues the conversation there. Files made by other sessions stay where they are.
+
 ## Run a task
 
 Start a session and send:

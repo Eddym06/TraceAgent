@@ -279,7 +279,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/api/session-controller/src/index.ts:114`](../packages/api/session-controller/src/index.ts)
+Source: [`packages/api/session-controller/src/index.ts:118`](../packages/api/session-controller/src/index.ts)
 
 <a id="eddym06traceagent-api-settings-controller"></a>
 

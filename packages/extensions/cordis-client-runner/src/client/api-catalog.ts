@@ -217,6 +217,20 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['when the fork fails, or when a requested child-title rename fails after creation.'],
       },
       {
+        signature: 'projectPlan(sessionId: SessionId): Promise<SessionProjectPlanValue>',
+        description: 'Describe what a session would take into a project folder of its own.',
+        parameters: [{ name: 'sessionId', description: 'session to describe.' }],
+        returns: 'the parent of the new folder and the files that would move or be copied.',
+        throws: ['{SessionProjectError} with the Host code.'],
+      },
+      {
+        signature: 'turnIntoProject(opts: SessionProjectRequest): Promise<SessionProjectValue>',
+        description: 'Continue a session in a new folder with its own workspace; on resolution the new session is in the list store and `open()` can target it. The source session stays listed.',
+        parameters: [{ name: 'opts', description: 'source session and folder name.' }],
+        returns: 'the new session, its folder, and the originals that stayed behind.',
+        throws: ['{SessionProjectError} with the Host code.'],
+      },
+      {
         signature: 'scope(id: SessionId): AgentContext | undefined',
         description: 'Resolve an Agent-scoped context view (use-and-discard).',
         parameters: [{ name: 'id', description: 'session id.' }],
@@ -342,6 +356,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Fork a Session and open the child unless a later navigation supersedes it.',
         parameters: [{ name: 'sessionId', description: 'source Session.' }],
         returns: 'completion; a superseded request leaves its child available without selecting it.',
+      },
+      {
+        signature: 'turnIntoProject(sessionId: SessionId, name: string): Promise<void>',
+        description: 'Continue a Session in a new project folder, open it there unless a later navigation supersedes it, and archive the source, whose whole conversation the new Session holds.',
+        parameters: [{ name: 'sessionId', description: 'source Session.' }, { name: 'name', description: 'folder and Workspace name.' }],
+        returns: 'completion; an archive failure leaves both Sessions listed.',
       },
       {
         signature: 'connectWorkspace(workspaceId: WorkspaceId): Promise<SessionId>',
@@ -795,6 +815,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionMaybeStandardProps',
     declaration: 'export interface SessionMaybeStandardProps {\n}',
+  },
+  {
+    name: 'SessionProjectPlanValue',
+    declaration: 'export interface SessionProjectPlanValue {\n    readonly parent: string;\n    readonly own: readonly string[];\n    readonly shared: readonly string[];\n    readonly incomplete: boolean;\n}',
+  },
+  {
+    name: 'SessionProjectRequest',
+    declaration: 'export interface SessionProjectRequest {\n    readonly sessionId: SessionId;\n    readonly name: string;\n}',
+  },
+  {
+    name: 'SessionProjectValue',
+    declaration: 'export interface SessionProjectValue {\n    readonly sessionId: SessionId;\n    readonly path: string;\n    readonly left: readonly string[];\n}',
   },
   {
     name: 'SessionProviderComponent',

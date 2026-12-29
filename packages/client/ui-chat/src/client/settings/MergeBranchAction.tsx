@@ -19,7 +19,10 @@ export type MergeBranchActionProps = PropsRuntime<'conversation.session.header.a
 export function MergeBranchAction({ sessionId, useSessions, preview, propose, applyMerge, t }: MergeBranchActionProps) {
   const parentSessionId = useSessions((state) => {
     const row = state.byId[sessionId]
-    return row?.origin === 'subagent' ? undefined : row?.parentId
+    if (row?.parentId === undefined || row.origin === 'subagent') return undefined
+    // A conversation that moved to a project folder shares no files with its parent.
+    const parent = state.byId[row.parentId]
+    return parent !== undefined && parent.cwd !== row.cwd ? undefined : row.parentId
   })
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)

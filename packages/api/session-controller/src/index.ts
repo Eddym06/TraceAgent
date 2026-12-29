@@ -52,6 +52,10 @@ import type {
   SessionFollowRequest,
   SessionForkRequest,
   SessionForkValue,
+  SessionProjectPlanRequest,
+  SessionProjectPlanValue,
+  SessionProjectRequest,
+  SessionProjectValue,
   SessionJobKillValue,
   SessionJobOutputValue,
   SessionJobRequest,
@@ -543,6 +547,27 @@ export class SessionController extends TypertRemoteService {
   @Remote('fork')
   fork(request: SessionForkRequest): Promise<SessionForkValue> {
     return this.commands.fork(request)
+  }
+
+  /**
+   * Describe what a Session would take into a project directory of its own.
+   * @param request - Session to describe.
+   * @returns the parent of the new directory and the files that would move or be copied.
+   */
+  @Remote('projectPlan')
+  projectPlan(request: SessionProjectPlanRequest): Promise<SessionProjectPlanValue> {
+    return this.commands.projects.plan(request)
+  }
+
+  /**
+   * Continue a Session in a new directory beside its current one, with its own Workspace.
+   * The source Session is not archived or changed.
+   * @param request - Session and folder name.
+   * @returns the new Session, its directory, and the originals that stayed behind.
+   */
+  @Remote('turnIntoProject')
+  turnIntoProject(request: SessionProjectRequest): Promise<SessionProjectValue> {
+    return this.commands.projects.create(request)
   }
 
   /**

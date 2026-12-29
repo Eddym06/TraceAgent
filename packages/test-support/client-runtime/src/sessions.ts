@@ -198,7 +198,7 @@ export class TestSessions implements ISessions {
   /** Calls observed on the service-level face, newest last. */
   readonly calls: {
     method: 'create' | 'open' | 'openSubagent' | 'setSubagentCatalogOpen' | 'refreshSubagents'
-      | 'clear' | 'refresh' | 'search' | 'fork' | 'undoTurns' | 'redoTurns' | 'undoTimeline'
+      | 'clear' | 'refresh' | 'search' | 'fork' | 'projectPlan' | 'turnIntoProject' | 'undoTurns' | 'redoTurns' | 'undoTimeline'
     args: unknown[]
   }[] = []
 
@@ -515,6 +515,26 @@ export class TestSessions implements ISessions {
   fork(opts: { sessionId: SessionId; atSeq?: number; increaseTitle?: boolean }): Promise<SessionId> {
     this.calls.push({ method: 'fork', args: [opts] })
     return Promise.resolve(opts.sessionId)
+  }
+
+  /**
+   * Record a project plan read and report no file.
+   * @param sessionId - session to describe.
+   * @returns an empty plan.
+   */
+  projectPlan(sessionId: SessionId): ReturnType<ISessions['projectPlan']> {
+    this.calls.push({ method: 'projectPlan', args: [sessionId] })
+    return Promise.resolve({ parent: '/projects', own: [], shared: [], incomplete: false })
+  }
+
+  /**
+   * Recorded project stub: no session materializes, like {@link fork}.
+   * @param opts - source session and folder name.
+   * @returns the source id in a folder of the given name.
+   */
+  turnIntoProject(opts: Parameters<ISessions['turnIntoProject']>[0]): ReturnType<ISessions['turnIntoProject']> {
+    this.calls.push({ method: 'turnIntoProject', args: [opts] })
+    return Promise.resolve({ sessionId: opts.sessionId, path: `/projects/${opts.name}`, left: [] })
   }
 
   /**

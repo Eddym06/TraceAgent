@@ -19,6 +19,7 @@ const plan = {
 function mount(options: {
   parent?: SessionId
   origin?: 'subagent'
+  parentCwd?: string
   preview?: MergeBranchActionProps['preview']
   propose?: MergeBranchActionProps['propose']
   applyMerge?: MergeBranchActionProps['applyMerge']
@@ -31,7 +32,10 @@ function mount(options: {
   const props = {
     sessionId: SID,
     useSessions: (selector: (state: unknown) => unknown) => selector({
-      byId: { [SID]: { parentId: options.parent, origin: options.origin } },
+      byId: {
+        [SID]: { parentId: options.parent, origin: options.origin, cwd: '/w' },
+        ...options.parentCwd === undefined ? {} : { [PARENT]: { cwd: options.parentCwd } },
+      },
     }),
     preview, propose, applyMerge, t: makeTranslate(en),
   } as unknown as MergeBranchActionProps
@@ -45,6 +49,12 @@ it('shows only for ordinary child sessions and keeps proposals unapproved', asyn
   cleanup()
   mount({ parent: PARENT, origin: 'subagent' })
   expect(screen.queryByText('Merge branch')).toBeNull()
+  cleanup()
+  mount({ parent: PARENT, parentCwd: '/quick-start' })
+  expect(screen.queryByText('Merge branch')).toBeNull()
+  cleanup()
+  mount({ parent: PARENT, parentCwd: '/w' })
+  expect(screen.queryByText('Merge branch')).not.toBeNull()
   cleanup()
   const actions = mount({ parent: PARENT })
   fireEvent.click(screen.getByText('Merge branch'))

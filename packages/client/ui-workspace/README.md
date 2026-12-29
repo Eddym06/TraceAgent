@@ -39,6 +39,10 @@ Collapsed search is one header action beside the view and add actions: activatin
 
 The Session row's Rename action opens a dialog prefilled with the row's display title; confirming an unchanged title is deliberately allowed — it pins the current automatic title against regeneration. Archive commits without a confirmation dialog and the row disappears from every grouping surface when the archive-set echo lands. Fork forks at the source's last completed turn, increments the inherited persisted title on the client, and then opens the child. Workspace Delete opens a confirmation that states the retention boundary; success removes the group while its Sessions remain under Ungrouped.
 
+### Turning a quick-start conversation into a project
+
+A finished conversation in the Quick start Workspace shows a card above the composer. **Turn into a project** opens a dialog that suggests a folder name from the title, shows the location, and lists the files that move or are copied. Creating the project opens the new Session and then archives the source. Hiding the card lasts until the app is loaded again. The card is absent while the agent runs, in an empty conversation, and in every other Workspace.
+
 ### Pending interactions
 
 Session rows render the runtime's live `pendingInteraction` classification: approvals report **Waiting for approval**, plan reviews report **Plan awaiting review**, and ordinary questions report **Waiting for answer**. Every pending interaction uses an amber warning dot that takes precedence over the running indicator.

@@ -111,6 +111,8 @@ class FakeSessions {
   readonly open: ReturnType<typeof vi.fn<(id: SessionId) => void>>
   readonly clear: ReturnType<typeof vi.fn<() => void>>
   readonly fork = vi.fn<ISessions['fork']>(async () => sid('forked'))
+  readonly turnIntoProject = vi.fn<ISessions['turnIntoProject']>(async ({ name }) =>
+    ({ sessionId: sid('moved'), path: `/w/${name}`, left: [] }))
 
   constructor(initial: SessionListState) {
     this.list = new MutableSource(initial)
@@ -323,6 +325,36 @@ describe('UiWorkspaceService', () => {
     b.sessions.fork.mockRejectedValueOnce(new Error('fork failed'))
     await expect(b.uiWorkspace.forkSession(sid('source'))).rejects.toThrow('fork failed')
     expect(b.sessions.open).toHaveBeenCalledOnce()
+  })
+
+  it('opens the project session before archiving its source, and keeps it when archiving fails', async () => {
+    const b = bench({ sessions: sessionState([summary('source')], sid('source')) })
+    await b.uiWorkspace.turnIntoProject(sid('source'), 'Calculator')
+    expect(b.sessions.turnIntoProject).toHaveBeenCalledWith({ sessionId: sid('source'), name: 'Calculator' })
+    expect(b.workspaces.archiveCalls).toEqual([sid('source')])
+    expect(b.sessions.list.getSnapshot().current).toBe(sid('moved'))
+    expect(b.sessions.clear).not.toHaveBeenCalled()
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    b.workspaces.onArchive = () => Promise.reject(new Error('storage offline'))
+    await expect(b.uiWorkspace.turnIntoProject(sid('source'), 'Again')).resolves.toBeUndefined()
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
+
+  it('leaves a later navigation alone and archives nothing when the project fails', async () => {
+    const b = bench()
+    const moved = Promise.withResolvers<Awaited<ReturnType<ISessions['turnIntoProject']>>>()
+    b.sessions.turnIntoProject.mockReturnValueOnce(moved.promise)
+    const pending = b.uiWorkspace.turnIntoProject(sid('source'), 'Calculator')
+    b.layout.selectPanel('panel-a' as MainPanelId)
+    moved.resolve({ sessionId: sid('late'), path: '/w/late', left: [] })
+    await pending
+    expect(b.sessions.open).not.toHaveBeenCalled()
+    b.workspaces.archiveCalls.length = 0
+    b.sessions.turnIntoProject.mockRejectedValueOnce(new Error('exists'))
+    await expect(b.uiWorkspace.turnIntoProject(sid('source'), 'Calculator')).rejects.toThrow('exists')
+    expect(b.workspaces.archiveCalls).toEqual([])
   })
 
   it('does not open a pending Workspace or fork after the navigation owner is disposed', async () => {

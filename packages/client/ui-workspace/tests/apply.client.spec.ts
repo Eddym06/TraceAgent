@@ -4,8 +4,9 @@ import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import { RemoteError, TestRemote } from '@eddym06/traceagent-client-test-runtime'
 import { LocaleRuntime } from '@eddym06/traceagent-client-locale/client'
 import { apply, inject } from '@eddym06/traceagent-client-ui-workspace/client'
-import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from '@eddym06/traceagent-client-ui-workspace/client'
+import type { ProjectDockInjected, WorkspaceBrowserInjected, WorkspacePickerInjected } from '@eddym06/traceagent-client-ui-workspace/client'
 import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
+import { ProjectDock } from '../src/client/ProjectDock.tsx'
 import { WorkspacePicker } from '../src/client/WorkspacePicker.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
@@ -30,6 +31,7 @@ async function bench() {
   const renameSession = vi.fn(async (title: string) => ({ ok: true, value: { title, seq: 1 } }))
   const binding = vi.fn(() => ({ session: { rename: renameSession } }))
   const fork = vi.fn(async () => 'forked' as never)
+  const projectPlan = vi.fn(async () => ({ parent: '/p', own: [], shared: [], incomplete: false }))
   const subscribe = () => () => {}
   ctx.provide('workspaces', {
     list: {
@@ -60,6 +62,7 @@ async function bench() {
     searchResultLimit: 20,
     binding,
     fork,
+    projectPlan,
   } as never)
   const pickDirectory = vi.fn(() => Promise.resolve({ ok: true as const, value: '/projects/picked' }))
   const directoryPicker = { pick: pickDirectory }
@@ -73,7 +76,7 @@ async function bench() {
   ctx.provide('locale', locale)
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, locale, create, rename,
-    insertSessionBefore, open, clear, selectPanel, search, renameSession, binding, fork, pickDirectory,
+    insertSessionBefore, open, clear, selectPanel, search, renameSession, binding, fork, projectPlan, pickDirectory,
   }
 }
 
@@ -112,6 +115,24 @@ describe('ui-workspace apply', () => {
     await Promise.resolve()
     expect(after.slots.entries('conversation.hero.workspace')[0]!.component).toBe(WorkspacePicker)
     // expect(after.slots.entries('conversation.empty.workspace')[0]!.component).toBe(WorkspacePicker)
+  })
+
+  it('gives each session its own project card actions', async () => {
+    const b = await bench()
+    b.slots.register({ name: 'root', children: { 'conversation.input.dock': { kind: 'list', scope: 'session' } } } as never, () => null)
+    await b.ctx.plugin({ inject: [...inject], apply }).await()
+    const entry = b.slots.entries('conversation.input.dock')[0]!
+    expect(entry.component).toBe(ProjectDock)
+    const injectFor = entry.inject as unknown as (sessionId: string) => ProjectDockInjected
+    const card = injectFor('s1')
+    await card.plan()
+    expect(b.projectPlan).toHaveBeenCalledWith('s1')
+    const turnIntoProject = vi.spyOn(b.ctx.uiWorkspace, 'turnIntoProject').mockResolvedValue()
+    await card.create('Calculator')
+    expect(turnIntoProject).toHaveBeenCalledWith('s1', 'Calculator')
+    card.dismiss()
+    expect(injectFor('s1').isDismissed()).toBe(true)
+    expect(injectFor('s2').isDismissed()).toBe(false)
   })
 
   it('routes browser actions and picker creation to the services', async () => {

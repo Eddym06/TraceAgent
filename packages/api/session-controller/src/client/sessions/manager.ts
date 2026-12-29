@@ -12,6 +12,9 @@ import type {
   SessionSummary,
   SessionJob as JobView,
   SessionUndoTurnsRequest,
+  SessionProjectPlanValue,
+  SessionProjectRequest,
+  SessionProjectValue,
   SessionUndoTimelineValue,
   SessionUndoTurnsValue,
 } from '../../types.ts'
@@ -613,6 +616,32 @@ export class SessionManager {
         sessionId: childId, updatedAt: Date.now(), running: false, blank: false,
         parentSessionId: opts.sessionId,
         ...(source?.cwd !== undefined ? { cwd: source.cwd } : {}),
+      } })
+    }
+    return result
+  }
+
+  /**
+   * Contract session.projectPlan: a read that changes no list state.
+   * @param sessionId - session to describe.
+   * @returns the plan, or the Host failure that refused it.
+   */
+  async projectPlan(sessionId: SessionId): Promise<RemoteResult<SessionProjectPlanValue>> {
+    return await this.remote.session.projectPlan({ sessionId })
+  }
+
+  /**
+   * Contract session.turnIntoProject; the new session merges into summaries
+   * at once, under the same guarantee as a fork child.
+   * @param request - source session and folder name.
+   * @returns the new session and its folder, or the Host failure.
+   */
+  async turnIntoProject(request: SessionProjectRequest): Promise<RemoteResult<SessionProjectValue>> {
+    const result = await this.remote.session.turnIntoProject(request)
+    if (result.ok) {
+      this.recordMutation({ kind: 'upsert', summary: {
+        sessionId: result.value.sessionId, updatedAt: Date.now(), running: false, blank: false,
+        parentSessionId: request.sessionId, cwd: result.value.path,
       } })
     }
     return result

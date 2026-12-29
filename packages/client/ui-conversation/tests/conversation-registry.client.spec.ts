@@ -90,6 +90,8 @@ function fakeSessions(ctx: Context): { sessions: ISessions; binding: SessionBind
     refresh: () => Promise.reject(new Error('unused fake Sessions operation')),
     search: () => Promise.reject(new Error('unused fake Sessions operation')),
     fork: () => Promise.reject(new Error('unused fake Sessions operation')),
+    projectPlan: () => Promise.reject(new Error('unused fake Sessions operation')),
+    turnIntoProject: () => Promise.reject(new Error('unused fake Sessions operation')),
     undoTurns: () => Promise.reject(new Error('unused fake Sessions operation')),
     redoTurns: () => Promise.reject(new Error('unused fake Sessions operation')),
     undoTimeline: () => Promise.reject(new Error('unused fake Sessions operation')),
