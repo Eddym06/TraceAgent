@@ -284,13 +284,16 @@ describe('web e2e: Trajectory virtualization over tail-paged history', () => {
       await selectedRow.click()
       await expect.poll(() => selectedRow.getAttribute('aria-selected'), { timeout: 10_000 })
         .toBe('true')
+      // Measured after the click, which may scroll the row by a few pixels to reach it.
+      const heldTop = await rowTop(page, anchor.key)
+      if (heldTop === null) throw new Error('the selected trajectory row left the window before the older page arrived')
 
       releaseHistory()
       await expect.poll(() => logicalRows(page), { timeout: 60_000 }).toBeGreaterThan(residentRows)
       await nextPaint(page)
       await expect.poll(async () => {
         const top = await rowTop(page, anchor.key)
-        return top === null ? Number.POSITIVE_INFINITY : Math.abs(top - anchor.top)
+        return top === null ? Number.POSITIVE_INFINITY : Math.abs(top - heldTop)
       }, { timeout: 15_000 }).toBeLessThanOrEqual(GEOMETRY_TOLERANCE)
       await expect.poll(() => selectedRow.getAttribute('aria-selected'), { timeout: 10_000 })
         .toBe('true')
