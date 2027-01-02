@@ -312,7 +312,7 @@ describe('Workbench', () => {
   })
 
   it('titles the tab with the mark and the name', () => {
-    const { container } = render(<WorkbenchTitle {...{ useTabInfo: () => ({ tab: { title: 'Agent3D' } }) } as never} />)
+    const { container } = render(<WorkbenchTitle {...{ useTabInfo: () => ({ tab: { title: 'Agent3D' } }) } as unknown as Parameters<typeof WorkbenchTitle>[0]} />)
     expect(container.textContent).toBe('Agent3D')
     expect(container.querySelector('svg')).not.toBeNull()
   })

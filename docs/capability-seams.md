@@ -15,6 +15,9 @@ flowchart LR
   svc_envylock["ctx.envylock<br/>Vault of values an agent uses and never sees"]
   pkg_tool_envylock["tool-envylock"]
   pkg_host_envylock_manager["host-envylock-manager"]
+  pkg_host_mcp_manager["host-mcp-manager"]
+  svc_mcpManager["ctx.mcpManager<br/>MCP servers of the installation"]
+  pkg_host_extension_manager["host-extension-manager"]
   pkg_change_proposals["change-proposals"]
   svc_changeProposals["ctx.changeProposals<br/>Visual changes seen before they are made"]
   pkg_tool_change_proposal["tool-change-proposal"]
@@ -313,6 +316,7 @@ flowchart LR
   pkg_host_directory_picker --> svc_directoryPicker
   pkg_host_directory_picker_browse --> svc_directoryPicker
   pkg_host_directory_picker_native --> svc_directoryPicker
+  pkg_host_mcp_manager --> svc_mcpManager
   pkg_host_webserver --> svc_webServer
   pkg_inspector --> svc_inspector
   pkg_invariants --> svc_invariants
@@ -445,6 +449,7 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_mcpManager --> pkg_host_extension_manager
   svc_modelBenchmarks --> pkg_api_remotes
   svc_modelBenchmarks --> pkg_client_ui_model_selection
   svc_sandbox --> pkg_bash_sandbox
@@ -540,6 +545,7 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | `ctx.agentMemory` | `core` | [`agent-memory`](../packages/memory/agent-memory) | - | `tool-agent-memory`, [`host-agent-memory-manager`](../packages/host/agent-memory-manager) | - | Stores model-authored notes as durable workspace-scoped domain records; the per-agent tools and Settings-facing manager share the host-mounted store. |
 | `ctx.envylock` | `core` | [`envylock`](../packages/credentials/envylock) | - | [`tool-envylock`](../packages/credentials/tool-envylock), [`host-envylock-manager`](../packages/host/envylock-manager) | - | Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent. |
+| `ctx.mcpManager` | `core` | [`host-mcp-manager`](../packages/host/mcp-manager) | - | [`host-extension-manager`](../packages/host/extension-manager) | - | Keeps the servers of the profile, hides their tools until a session activates one, and takes servers that another plugin connects. |
 | `ctx.changeProposals` | `core` | [`change-proposals`](../packages/session/change-proposals) | - | [`tool-change-proposal`](../packages/session/tool-change-proposal) | - | Runs the current and the changed version of a project in copies, captures both, and writes the change only when the user applies it. |
 | `ctx.browser` | `core` | [`tool-browser`](../packages/browser/tool-browser) | - | [`tool-browser`](../packages/browser/tool-browser), [`change-proposals`](../packages/session/change-proposals) | - | Owns shared Chromium sessions, the read-only live surface, and viewer routes used by browser tools and the app. |
 | `ctx.modelBenchmarks` | `core` | [`api-model-benchmarks`](../packages/api/model-benchmarks) | - | [`api-remotes`](../packages/api/remotes), [`client-ui-model-selection`](../packages/client/ui-model-selection) | - | Caches published model benchmarks and links them by name to every provider model through the modelBenchmarks Remote namespace. |

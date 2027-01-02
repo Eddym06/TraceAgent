@@ -1678,6 +1678,50 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'mcpManager',
+    summary: 'Remote-only service managing the profile patch file\'s MCP rows.',
+    description: 'Remote-only service managing the profile patch file\'s MCP rows.',
+    methods: [
+      {
+        signature: 'provide(server: McpGateServer): () => void',
+        description: 'Offer the model a server that the calling plugin connects itself. It is activated per session like the others, and it stays out of the patch file and of listServers, because its plugin decides when it exists.',
+        parameters: [{ name: 'server', description: 'its name, when to use it, and how to make it ready.' }],
+        returns: 'the disposer that withdraws it.',
+        throws: ['when another plugin already provides a server of that name.'],
+      },
+      {
+        signature: '@Remote(\'listServers\') async listServers(): Promise<McpManagerSnapshot>',
+        description: 'List the MCP rows of this installation\'s patch file with live tool counts.',
+        parameters: [],
+        returns: 'the patch path and its rows in file order.',
+      },
+      {
+        signature: '@Remote(\'checkLaunchers\') async checkLaunchers(): Promise<McpLaunchers>',
+        description: 'Look for the programs that start MCP servers.',
+        parameters: [],
+        returns: 'which of them this computer has.',
+      },
+      {
+        signature: '@Remote(\'addServer\') async addServer(input: McpAddInput): Promise<McpActionResult>',
+        description: 'Append one server row. With no description a background pass writes one once the server has connected and registered its tools.',
+        parameters: [{ name: 'input', description: 'the server to add.' }],
+        returns: 'the new row id, or the reason the request was refused.',
+      },
+      {
+        signature: '@Remote(\'removeServer\') async removeServer(input: McpRemoveInput): Promise<McpActionResult>',
+        description: 'Remove one server row and the private values stored with it; the profile\'s live reload disconnects the server.',
+        parameters: [{ name: 'input', description: 'the row to remove.' }],
+        returns: 'the removed row id, or the reason nothing was removed.',
+      },
+      {
+        signature: '@Remote(\'describeServer\') async describeServer(input: McpDescribeInput): Promise<McpActionResult>',
+        description: 'Store a description on a row: the given text, or one the model writes from the server\'s registered tools.',
+        parameters: [{ name: 'input', description: 'the row and optionally the text to store.' }],
+        returns: 'the row id, or the reason no description was stored.',
+      },
+    ],
+  },
+  {
     key: 'messageFeedback',
     summary: 'Session-log service; cold operations never construct a Session or Agent.',
     description: 'Session-log service; cold operations never construct a Session or Agent.',
@@ -5678,8 +5722,48 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ManualCompactAgentContext extends CompactionAgentContext {\n    runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
   },
   {
+    name: 'McpActionResult',
+    declaration: 'export interface McpActionResult {\n    ok: boolean;\n    error?: string;\n    rowId?: string;\n    describing?: boolean;\n}',
+  },
+  {
+    name: 'McpAddInput',
+    declaration: 'export interface McpAddInput {\n    serverName: string;\n    transport: McpTransport;\n    description?: string;\n    command?: string;\n    args?: string[];\n    url?: string;\n    env?: Record<string, string>;\n    headers?: Record<string, string>;\n    secrets?: McpSecretInput[];\n    signIn?: boolean;\n}',
+  },
+  {
     name: 'McpConnectionStatus',
-    declaration: 'export type McpConnectionStatus = {\n    readonly state: \'connected\';\n} | {\n    readonly state: \'failed\';\n    readonly reason: string;\n};',
+    declaration: 'export type McpConnectionStatus = {\n    readonly state: \'connected\';\n    readonly instructions?: string;\n} | {\n    readonly state: \'failed\';\n    readonly reason: string;\n};',
+  },
+  {
+    name: 'McpDescribeInput',
+    declaration: 'export interface McpDescribeInput {\n    id: string;\n    description?: string;\n}',
+  },
+  {
+    name: 'McpGateServer',
+    declaration: 'export interface McpGateServer {\n    readonly serverName: string;\n    readonly description: string;\n    readonly start?: (signal: AbortSignal) => Promise<void>;\n    readonly instructions?: () => string;\n}',
+  },
+  {
+    name: 'McpLaunchers',
+    declaration: 'export interface McpLaunchers {\n    npx: boolean;\n    uvx: boolean;\n}',
+  },
+  {
+    name: 'McpManagerSnapshot',
+    declaration: 'export interface McpManagerSnapshot {\n    path: string;\n    rows: McpServerRow[];\n}',
+  },
+  {
+    name: 'McpRemoveInput',
+    declaration: 'export interface McpRemoveInput {\n    id: string;\n}',
+  },
+  {
+    name: 'McpSecretInput',
+    declaration: 'export interface McpSecretInput {\n    key: string;\n    label: string;\n    value: string;\n}',
+  },
+  {
+    name: 'McpServerRow',
+    declaration: 'export interface McpServerRow {\n    id: string;\n    serverName: string;\n    transport: string;\n    command: string;\n    args: string[];\n    url: string;\n    envKeys: string[];\n    secretNames: string[];\n    description: string;\n    problem: string;\n    toolCount: number;\n    toolTokens: number;\n}',
+  },
+  {
+    name: 'McpTransport',
+    declaration: 'export type McpTransport = \'stdio\' | \'streamable-http\';',
   },
   {
     name: 'Memory',

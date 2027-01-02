@@ -60,6 +60,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `connectTimeoutMs` | `60,000` | Time for the server to answer the first request; longer for a server that waits for the user to sign in |
 | `failOnStartupError` | `false` | Reject plugin activation when the initial connection or tool synchronization fails; implies `startup: blocking` |
 | `startup` | `background`, or `blocking` when `failOnStartupError` is `true` | `background` finishes activation at once and registers the tools when the server has connected; `blocking` finishes activation after the first connection and tool discovery. `failOnStartupError: true` with `startup: background` fails at load, because a background start has no outcome to fail on |
+| `confirmation` | — | How the server asks for the user's agreement; see [The user's agreement](#the-users-agreement) |
 | `reconnect.enabled` | `true` | Reconnect automatically after a lost connection |
 | `reconnect.initialDelayMs` | `500` | First reconnect delay; doubles per consecutive failed attempt |
 | `reconnect.maxDelayMs` | `30,000` | Backoff ceiling; also the uptime after which the attempt budget resets |
@@ -69,7 +70,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#eddym06tra
 
 A value of `env` or `headers` may name a shared value of the [EnvyLock](../../credentials/envylock/README.md) vault, as in `Authorization: 'Bearer [EnvyLock:GITHUB_TOKEN]'`. It is filled in at each connection, and the connection fails when the value or the vault is missing.
 
-The end of each connection attempt is emitted as `mcp/connection` with the server name and either `connected` or `failed` and its reason.
+The end of each connection attempt is emitted as `mcp/connection` with the server name and either `connected`, with the server's own instructions when it has some, or `failed` and its reason.
 
 Once the server has connected, its tools appear as `mcp__<serverName>__<tool>` — try a prompt that uses one. If the initial connection fails, the harness still starts, no tools from that server appear, an error is logged, and the supervisor keeps retrying under the reconnect policy; set `failOnStartupError: true` to make a startup failure abort the harness instead. Any command works: a server launched through `npx` and one launched through `node` use the same fields, and `npx` adds its package-resolution time to the background start, not to the harness startup.
 
@@ -88,6 +89,13 @@ The model sees each tool under a stable server-qualified name: `mcp__<serverName
 When the model calls an MCP tool, the call runs against the remote server with a per-call timeout (default 60 seconds) and can be cancelled like any other tool call. The result comes back as ordinary text in block order; resource links appear as text with their name and URI. If the server reports an error, the call fails visibly — the model does not see a fake success.
 
 Images are supported when the current model accepts image input and the harness attachment feature is enabled; they then appear in the conversation like other images. Otherwise — and for audio or embedded resources — the model sees a clear diagnostic message instead of nothing.
+
+<a id="the-users-agreement"></a>
+### The user's agreement
+
+Some servers answer a delicate call with an error that asks for agreement, and expect the same call again with one argument set. Left alone, the model can set that argument itself. `confirmation` names the `argument` and the `errorCode` of that error, and the words of the question: `header`, `allow`, and `refuse`.
+
+With it, the argument is removed from the schemas the model sees and from the calls it sends. When the server asks, the plugin shows the user the server's message and the arguments of the call, and repeats the call only if they choose `allow`. Any other answer, or nobody to answer, fails the call and nothing is done. This is a question and not an approval, because a session with full access answers approvals by itself.
 
 ### Startup, updates, and reconnection
 
@@ -161,7 +169,7 @@ Read these pages when the package-level contract is not enough. They move from t
 
 #### What the model sees
 
-After discovery succeeds, every advertised MCP tool appears as a native tool named `mcp__<serverName>__<rawName>` (or its deterministic normalized form) with the server-provided description and input schema. A successful re-sync — including the one after an automatic reconnect — replaces the generation; plugin disposal or an exhausted reconnect budget removes it. With `startup: background`, requests sent before discovery finishes do not list the server's tools.
+After discovery succeeds, every advertised MCP tool appears as a native tool named `mcp__<serverName>__<rawName>` (or its deterministic normalized form) with the server-provided description and input schema, without the argument that `confirmation` names. A successful re-sync — including the one after an automatic reconnect — replaces the generation; plugin disposal or an exhausted reconnect budget removes it. With `startup: background`, requests sent before discovery finishes do not list the server's tools.
 
 #### Token effect
 

@@ -6,6 +6,7 @@
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { ConfigInput } from '@eddym06/traceagent-mcp-client'
 import type { ExtensionQuestionCopy } from './types.ts'
 
 /** Name of its tools: `mcp__agent3d__<tool>`. */
@@ -92,8 +93,14 @@ export type PortAnswer =
   /** A listener that gives no answer in time, as Agent3D does during a long calculation. */
   | 'silent'
 
-/** Address of the program's screen on one port. */
-export const addressOf = (port: number): string => `http://127.0.0.1:${String(port)}/`
+/**
+ * Address of the program's screen.
+ * @param port - port it answers on.
+ * @returns the address, with its final slash.
+ */
+export function addressOf(port: number): string {
+  return `http://127.0.0.1:${String(port)}/`
+}
 
 /** The reason code under a failed `fetch`. */
 function failureCode(error: unknown): unknown {
@@ -141,9 +148,9 @@ export async function readProject(address: string, timeoutMs: number): Promise<{
  * @param copy - words of its questions.
  * @returns the configuration of `@eddym06/traceagent-mcp-client`.
  */
-export function connectionConfig(address: string, copy: ExtensionQuestionCopy) {
+export function connectionConfig(address: string, copy: ExtensionQuestionCopy): ConfigInput {
   return {
-    transport: 'streamable-http' as const,
+    transport: 'streamable-http',
     serverName: SERVER_NAME,
     url: `${address}mcp/`,
     // It answers a long calculation with a job after 45 s; exports and renders can take longer.

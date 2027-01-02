@@ -34,6 +34,7 @@ Nine packages play the host roles; each package README owns its contract and con
 | [`directory-picker-auto/`](directory-picker-auto/README.md) | Host-adaptive chooser that mounts the matching backend at boot | mounts a backend |
 | [`open-in-app/`](open-in-app/README.md) | Application probe, icon, and launch routes opening the workspace directory in an installed application | consumes `ctx.webServer` |
 | [`envylock-manager/`](envylock-manager/README.md) | Lists and deletes EnvyLock entries for Settings, without their values | Remote `envylockManager/*` |
+| [`extension-manager/`](extension-manager/README.md) | Installs, opens, connects, and removes programs with their own screen, such as Agent3D | Remote `extensionManager/*` |
 | [`plugin-inventory/`](plugin-inventory/README.md) | Read-only projection of current Loader entries | Remote `pluginInventory/list` |
 
 -----

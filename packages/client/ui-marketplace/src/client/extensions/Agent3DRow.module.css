@@ -5,7 +5,7 @@
   min-width: 0;
   padding: 6px 10px;
   border: 0.5px solid var(--ta-line-1);
-  border-radius: 8px;
+  border-radius: var(--ta-radius-md);
   color: var(--ta-ink-2);
   font-size: var(--ta-content-font-size-secondary, 13px);
   line-height: 1.5;

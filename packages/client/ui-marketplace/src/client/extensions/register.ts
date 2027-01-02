@@ -47,7 +47,8 @@ export interface ExtensionsOptions {
  * @param ctx - client context with the services named by the plugin.
  * @param options - the page's place and words.
  */
-export function registerExtensions(ctx: ClientContext, { panel, locale, t, value }: ExtensionsOptions): void {
+export function registerExtensions(ctx: ClientContext, options: ExtensionsOptions): void {
+  const { panel, locale, t, value } = options
   const { extensionManager } = ctx.remote
   const source = new ExtensionsSource(() => value(extensionManager.listExtensions()))
   const act = (call: () => Promise<RemoteResult<ExtensionView>>) => () => source.run(() => value(call()))

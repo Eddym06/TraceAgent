@@ -31,13 +31,6 @@ import type {
 
 export type * from './types.ts'
 
-declare module '@eddym06/cordis' {
-  interface Context {
-    /** Programs with their own screen that the agent works with. */
-    extensionManager: ExtensionManagerGateway
-  }
-}
-
 /** Plugin configuration. */
 export interface Config {
   /** File that remembers what the user connected. Omission resolves to `extensions.json` under this installation's home. */
@@ -485,7 +478,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
 
   /**
    * Remove the installed program. The user's projects are outside its folder and stay.
-   * @param input - the extension.
+   * @param _input - the extension.
    * @returns the view with the work started.
    */
   @Remote('uninstallExtension')
@@ -497,7 +490,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
 
   /**
    * Take the extension away from the agent without closing or removing the program.
-   * @param input - the extension.
+   * @param _input - the extension.
    * @returns the view after the change.
    */
   @Remote('disconnectExtension')
@@ -510,7 +503,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
 
   /**
    * Stop a download. An installer that already runs is left to finish.
-   * @param input - the extension.
+   * @param _input - the extension.
    * @returns the view after the action stopped, or as it was when it cannot stop.
    */
   @Remote('cancelExtension')

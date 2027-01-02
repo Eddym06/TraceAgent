@@ -52,15 +52,16 @@ export function Workbench({ useExtensions, local, open, showExtensions, enlarge,
       </div>
     )
   }
-  const message = !local ? 'ext.remote'
-    : activity !== null ? `ext.phase.${activity.phase}` as const
-      : problem !== null ? `ext.problem.${problem.code}` as const
-        : installed ? 'ext.closed' : 'ext.absent'
+  const status = !local
+    ? t('ext.remote')
+    : activity !== null
+      ? t(`ext.phase.${activity.phase}`, { percent: activity.percent })
+      : problem !== null ? t(`ext.problem.${problem.code}`) : t(installed ? 'ext.closed' : 'ext.absent')
   return (
     <div className={css.root}>
       <div className={css.empty}>
         <Agent3DLogo size={44} />
-        <p role="status">{t(message, { percent: activity?.percent ?? 0 })}</p>
+        <p role="status">{status}</p>
         {refusal !== '' && <p role="alert">{refusal}</p>}
         {local && activity === null && (installed
           ? (
