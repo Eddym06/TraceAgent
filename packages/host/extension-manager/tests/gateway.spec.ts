@@ -99,6 +99,16 @@ describe('extensionManager', () => {
     ])
   })
 
+  it('asks nothing of the computer before a page or a saved choice wants it', async () => {
+    const asked = vi.spyOn(globalThis, 'fetch')
+    closers.push(() => { asked.mockRestore(); return Promise.resolve() })
+    const { ctx, view } = await harness({ before: open })
+    await ctx.fiber.await()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(asked).not.toHaveBeenCalled()
+    expect(await view()).toMatchObject({ running: true })
+  })
+
   it('remembers its choices in the home of this installation unless told otherwise', async () => {
     const home = await mkdtemp(join(tmpdir(), 'extension-home-'))
     closers.push(() => rm(home, { recursive: true, force: true }))

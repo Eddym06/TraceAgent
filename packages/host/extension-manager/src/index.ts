@@ -14,7 +14,7 @@ import z from '@eddym06/schemastery'
 import { writeFileAtomic } from '@eddym06/traceagent-atomic-write'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
 import type {} from '@eddym06/traceagent-host-mcp-manager'
-import * as mcpClient from '@eddym06/traceagent-mcp-client'
+import type * as mcpClient from '@eddym06/traceagent-mcp-client'
 import * as skillFilesystem from '@eddym06/traceagent-skill-filesystem'
 import type {} from '@eddym06/traceagent-tools'
 import { Remote, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
@@ -92,8 +92,10 @@ export class ExtensionManagerGateway extends TypertRemoteService {
 
   private readonly stateFile: string
   private readonly stop = new AbortController()
-  /** Settles when the saved choice and the first look at the computer are in. */
+  /** Settles when the saved choice is read and, for an extension in use, the computer was looked at. */
   private readonly ready: Promise<void>
+  /** The first look at the computer: at startup for an extension in use, else when a page asks. */
+  private firstLook: Promise<void> | undefined
 
   private saved: SavedState = { enabled: false, copy: NO_COPY }
   private installed: InstalledCopy | undefined
@@ -125,7 +127,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
    * context would look their services up in that one.
    */
   private readonly mount: {
-    readonly connection: (config: mcpClient.ConfigInput) => Fiber
+    readonly connection: (client: typeof mcpClient, config: mcpClient.ConfigInput) => Fiber
     readonly guides: (config: skillFilesystem.Config) => Fiber
   }
   /** Serializes the looks, which mount and unmount plugins. */
@@ -135,7 +137,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     super(ctx, 'extensionManager')
     this.stateFile = config.stateFile ?? taHomePath('extensions.json')
     this.mount = {
-      connection: input => ctx.plugin(mcpClient, input),
+      connection: (client, input) => ctx.plugin(client, input),
       guides: input => ctx.plugin(skillFilesystem, input),
     }
     ctx.on('mcp/connection', ({ serverName, status }) => {
@@ -169,7 +171,14 @@ export class ExtensionManagerGateway extends TypertRemoteService {
       // Before the first connection there is no file; any other failure only forgets that choice.
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') this.ctx.logger.warn(`extension-manager: cannot read ${this.stateFile}: ${String(error)}`)
     }
-    await this.look()
+    // Nothing on the computer is asked before the user wants an extension or opens its page.
+    if (this.saved.enabled) await (this.firstLook = this.look())
+  }
+
+  /** Wait until the computer was looked at once. */
+  private async looked(): Promise<void> {
+    await this.ready
+    await (this.firstLook ??= this.look())
   }
 
   private async save(next: SavedState): Promise<void> {
@@ -232,7 +241,9 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     this.connection = undefined
     if (wanted === '') return
     this.connectionProblem = ''
-    const fiber = this.mount.connection(connectionConfig(wanted, this.saved.copy))
+    // Loaded at the first connection: its SDK runs programs, which the browser-only host cannot even import.
+    const client = await import('@eddym06/traceagent-mcp-client')
+    const fiber = this.mount.connection(client, connectionConfig(wanted, this.saved.copy))
     this.connection = { address: wanted, close: async () => { await fiber.dispose() } }
     // It refuses to start when the user already added a server of this name by hand.
     await fiber.await().catch((error: unknown) => { this.connectionProblem = (error as Error).message })
@@ -426,7 +437,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
    */
   @Remote('listExtensions')
   async listExtensions(): Promise<ExtensionView[]> {
-    await this.ready
+    await this.looked()
     if (this.work === undefined) void this.look()
     if (this.address !== '' && Date.now() - this.project.at >= this.config.projectCacheMs) {
       // Taken now, so that a slow answer is not asked for again meanwhile.
@@ -452,7 +463,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
    */
   @Remote('installExtension')
   async installExtension(input: ExtensionConnectInput): Promise<ExtensionView> {
-    await this.ready
+    await this.looked()
     this.begin('downloading', signal => this.installProgram(input.copy, signal))
     return this.view()
   }
@@ -464,7 +475,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
    */
   @Remote('openExtension')
   async openExtension(input: ExtensionConnectInput): Promise<ExtensionView> {
-    await this.ready
+    await this.looked()
     this.begin('opening', async (signal) => {
       const copyChanged = JSON.stringify(this.saved.copy) !== JSON.stringify(input.copy)
       if (!this.saved.enabled || copyChanged) await this.save({ enabled: true, copy: input.copy })
@@ -488,7 +499,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
    */
   @Remote('uninstallExtension')
   async uninstallExtension(_input: ExtensionInput): Promise<ExtensionView> {
-    await this.ready
+    await this.looked()
     this.begin('uninstalling', signal => this.uninstallProgram(signal))
     return this.view()
   }
@@ -500,7 +511,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
    */
   @Remote('disconnectExtension')
   async disconnectExtension(_input: ExtensionInput): Promise<ExtensionView> {
-    await this.ready
+    await this.looked()
     await this.save({ ...this.saved, enabled: false })
     await this.look()
     return this.view()

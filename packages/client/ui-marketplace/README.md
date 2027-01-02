@@ -55,7 +55,7 @@ Add an entry to [`catalog.ts`](src/client/catalog.ts), with `about.<id>` and `as
 
 **Install** cannot be pressed while nothing is published or when the system has no installer, and the page says why. **Uninstall** takes two presses, and the first says that the projects stay. **Open** starts the program, goes to the conversation, and shows the workbench tab.
 
-The tab shows the program's own screen with the name of the open project and **Open in a window**. It also opens by itself at the first Agent3D call of a session, and from the guide of the right Sidebar. On another device than the one that runs TraceAgent it says so, because the program answers only on its own computer. The camera is not given to the embedded screen; for hand control, open it in a window.
+The tab shows the program's own screen with the name of the open project and **Open in a window**. It also opens by itself at the first Agent3D call of a session. The guide of the right Sidebar does not offer it, because everyone sees that guide and most people do not have the program. On another device than the one that runs TraceAgent it says so, because the program answers only on its own computer. The camera is not given to the embedded screen; for hand control, open it in a window.
 
 -----
 

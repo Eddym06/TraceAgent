@@ -61,7 +61,7 @@ Set `TA_AGENT3D_INSTALLER` to the path of an installer on this computer before s
 
 ### Design concept
 
-The service looks at the computer and makes the rest match: whether the installer's mark file exists, which port the program answers on, and what the user chose. From those facts it mounts or disposes one [mcp-client](../../mcp/mcp-client/README.md) and one [skill-filesystem](../../skill/skill-filesystem/README.md) below itself and offers the server to mcp-manager. Looks run one after the other, every three seconds while the extension is connected. A program that accepts a connection and does not answer in time is treated as busy, not as closed.
+The service looks at the computer and makes the rest match: whether the installer's mark file exists, which port the program answers on, and what the user chose. From those facts it mounts or disposes one [mcp-client](../../mcp/mcp-client/README.md) and one [skill-filesystem](../../skill/skill-filesystem/README.md) below itself and offers the server to mcp-manager. The first look is at startup for an extension in use, and otherwise when a page asks. Looks run one after the other, every three seconds while the extension is connected. A program that accepts a connection and does not answer in time is treated as busy, not as closed.
 
 ### The user's agreement
 

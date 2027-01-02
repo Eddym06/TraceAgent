@@ -8,7 +8,6 @@ import type { MainPanelId } from '@eddym06/traceagent-client-ui-layout/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar-right/client'
 import type {} from '@eddym06/traceagent-client-ui-tool/client'
 import type {} from '@eddym06/traceagent-client-ui-workspace/client'
-import { Agent3DLogo } from './Agent3DLogo.tsx'
 import { Agent3DRow, type Agent3DRowInjected } from './Agent3DRow.tsx'
 import { ExtensionsPanel, type ExtensionsPanelInjected } from './ExtensionsPanel.tsx'
 import { ExtensionsSource } from './source.ts'
@@ -93,12 +92,12 @@ export function registerExtensions(ctx: ClientContext, options: ExtensionsOption
     showExtensions: () => { ctx.layout.selectPanel(panel) },
     enlarge: (address) => { window.open(address, '_blank', 'noopener') },
   }
+  // Not offered in the Sidebar's guide, whose entries everyone sees: most people do not have the program.
   ctx.effect(() => ctx.sidebarRightTabs.register({
     id: WORKBENCH_ID,
     kind: WORKBENCH_KIND,
     priority: 'builtin',
     title: () => t('ext.name'),
-    guide: [{ order: 30, title: () => t('ext.name'), description: () => t('ext.guide'), icon: Agent3DLogo }],
   }), 'ui-marketplace: Agent3D tab type')
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
     name: 'sidebar.right.pane.tab', key: WORKBENCH_ID, locale, inject: () => workbench,

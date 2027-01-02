@@ -424,7 +424,7 @@ describe('registration', () => {
     expect(entry('tool.call.toolview', TOOLS_KEY)?.component).toBe(Agent3DRow)
     const type = tabs.get(WORKBENCH_KIND)
     expect(type?.title('')).toBe('Agent3D')
-    expect(type?.guide?.map(item => [item.title(), item.description?.()])).toEqual([['Agent3D', en['ext.guide']]])
+    expect(type?.guide).toBeUndefined()
     await fiber.dispose()
     expect(entry('tool.call.toolview', TOOLS_KEY)).toBeUndefined()
     expect(tabs.get(WORKBENCH_KIND)).toBeUndefined()
