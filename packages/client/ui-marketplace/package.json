@@ -1,6 +1,6 @@
 {
   "name": "@eddym06/traceagent-client-ui-marketplace",
-  "description": "Plugins page with ready-to-connect services, and the Extensions page",
+  "description": "Plugins page with ready-to-connect services, and the Extensions page with Agent3D and its workbench",
   "version": "0.2.1",
   "publishConfig": {
     "access": "public"
@@ -32,7 +32,11 @@
         "@eddym06/traceagent-client-ui-settings",
         "@eddym06/traceagent-client-locale",
         "@eddym06/traceagent-client-ui-layout",
-        "@eddym06/traceagent-client-ui-sidebar"
+        "@eddym06/traceagent-client-ui-sidebar",
+        "@eddym06/traceagent-api-session-controller",
+        "@eddym06/traceagent-client-ui-sidebar-right",
+        "@eddym06/traceagent-client-ui-tool",
+        "@eddym06/traceagent-client-ui-workspace"
       ],
       "platform": "web"
     }
@@ -48,6 +52,7 @@
   "devDependencies": {
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-api-remotes": "workspace:^",
+    "@eddym06/traceagent-api-session-controller": "workspace:^",
     "@eddym06/traceagent-client-locale": "workspace:^",
     "@eddym06/traceagent-client-test-runtime": "workspace:^",
     "@eddym06/traceagent-client-ui-layout": "workspace:^",
@@ -55,7 +60,11 @@
     "@eddym06/traceagent-client-ui-renderer": "workspace:^",
     "@eddym06/traceagent-client-ui-settings": "workspace:^",
     "@eddym06/traceagent-client-ui-sidebar": "workspace:^",
+    "@eddym06/traceagent-client-ui-sidebar-right": "workspace:^",
     "@eddym06/traceagent-client-ui-slots": "workspace:^",
+    "@eddym06/traceagent-client-ui-tool": "workspace:^",
+    "@eddym06/traceagent-client-ui-workspace": "workspace:^",
+    "@eddym06/traceagent-session": "workspace:^",
     "@testing-library/react": "^16.1.0",
     "@types/react": "~18.3.1",
     "react": "^18.2.0",

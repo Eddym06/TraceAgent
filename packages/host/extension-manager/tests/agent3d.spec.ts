@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { askPort, connectionConfig, hasUnsavedChanges, readInstalled, RELEASES } from '../src/agent3d.ts'
+import { askPort, connectionConfig, readInstalled, readProject, RELEASES } from '../src/agent3d.ts'
 import { internals } from '../src/internals.ts'
 import { FakeComputer, FakeProgram, freePort } from './stand-in.ts'
 
@@ -53,12 +53,14 @@ describe('Agent3D on this computer', () => {
     expect(await askPort(1, 50)).toBe('other')
   })
 
-  it('reads whether the open project has unsaved changes', async () => {
+  it('reads the name of the open project and whether it has unsaved changes', async () => {
     const open = await program()
     const address = `http://127.0.0.1:${String(open.port)}/`
-    expect(await hasUnsavedChanges(address, 5000)).toBe(false)
+    expect(await readProject(address, 5000)).toEqual({ name: 'Prensa de banco', unsaved: false })
     open.dirty = true
-    expect(await hasUnsavedChanges(address, 5000)).toBe(true)
+    expect(await readProject(address, 5000)).toEqual({ name: 'Prensa de banco', unsaved: true })
+    open.state = '{}'
+    expect(await readProject(address, 5000)).toEqual({ name: '', unsaved: false })
   })
 
   it('connects over MCP and keeps the user\'s agreement out of the model\'s hands', () => {

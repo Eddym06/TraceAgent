@@ -248,6 +248,17 @@ describe('extensionManager', () => {
       await computer.open((await harness()).port)
     })
 
+    it('tells the name of the open project, and keeps it while the program does not answer', async () => {
+      const { computer, until, view } = await harness({ before: open, config: { projectCacheMs: 20 } })
+      await until({ project: 'Prensa de banco' })
+      if (computer.program === undefined) throw new Error('nothing is open')
+      computer.program.state = 'not JSON'
+      await new Promise(resolve => setTimeout(resolve, 100))
+      expect(await view()).toMatchObject({ project: 'Prensa de banco' })
+      await computer.program.stop()
+      await until({ project: '', running: false })
+    })
+
     it('connects again when the program opens again', async () => {
       const { gateway, settled, computer, until, port } = await harness({ before: open })
       await gateway.openExtension(connect)

@@ -19,8 +19,8 @@ import * as skillFilesystem from '@eddym06/traceagent-skill-filesystem'
 import type {} from '@eddym06/traceagent-tools'
 import { Remote, TypertRemoteService } from '@eddym06/traceagent-typert-protocol'
 import {
-  addressOf, askPort, connectionConfig, DESCRIPTION, hasUnsavedChanges, INSTALL_ARGS, OPEN_ARGS, PORT_SPAN, PORT_VARIABLE,
-  readInstalled, SERVER_NAME, UNINSTALL_ARGS, UNINSTALL_KEY, USAGE, type InstalledCopy,
+  addressOf, askPort, connectionConfig, DESCRIPTION, INSTALL_ARGS, OPEN_ARGS, PORT_SPAN, PORT_VARIABLE,
+  readInstalled, readProject, SERVER_NAME, UNINSTALL_ARGS, UNINSTALL_KEY, USAGE, type InstalledCopy,
 } from './agent3d.ts'
 import { internals } from './internals.ts'
 import { downloadInstaller, ExtensionFailure, findInstaller, type PublishedInstaller } from './release.ts'
@@ -54,6 +54,8 @@ export interface Config {
   startTimeoutMs: number
   /** How long an answer about the published versions is kept, in milliseconds. */
   releaseCacheMs: number
+  /** How long the name of the open project is kept, in milliseconds. */
+  projectCacheMs: number
 }
 
 /** What the state file holds for one extension. */
@@ -92,6 +94,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     probeTimeoutMs: z.number().min(1).default(5000),
     startTimeoutMs: z.number().min(1).default(180_000),
     releaseCacheMs: z.number().min(0).default(600_000),
+    projectCacheMs: z.number().min(0).default(5000),
   }) as unknown as z<Partial<Config>, Config>
 
   private readonly stateFile: string
@@ -105,6 +108,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
   private chosenFolder: string | undefined
   /** Address of the open program's screen; empty while it is closed. */
   private address = ''
+  private project: { readonly name: string; readonly at: number } = { name: '', at: 0 }
   /** Whether something that is not the program answers on its port. */
   private portTaken = false
   private installer: ExtensionInstaller & { readonly at: number; readonly published?: PublishedInstaller } = { state: 'unknown', version: '', bytes: 0, at: 0 }
@@ -390,7 +394,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     await this.look()
     const { installed, address } = this
     if (installed === undefined) throw new ExtensionFailure('missing')
-    if (address !== '' && await hasUnsavedChanges(address, this.config.probeTimeoutMs)) throw new ExtensionFailure('unsaved')
+    if (address !== '' && (await readProject(address, this.config.probeTimeoutMs)).unsaved) throw new ExtensionFailure('unsaved')
     const result = await internals.run(installed.executable, UNINSTALL_ARGS)
       .catch((error: unknown) => { throw new ExtensionFailure('uninstall', (error as Error).message) })
     if (result.code !== 0) throw new ExtensionFailure('uninstall', result.stderr.trim())
@@ -410,6 +414,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
       enabled: this.saved.enabled,
       toolCount: this.toolCount(),
       address: this.address,
+      project: this.address === '' ? '' : this.project.name,
       installer: { state, version, bytes },
       activity: this.activity,
       problem: this.problem,
@@ -425,6 +430,12 @@ export class ExtensionManagerGateway extends TypertRemoteService {
   async listExtensions(): Promise<ExtensionView[]> {
     await this.ready
     if (this.work === undefined) void this.look()
+    if (this.address !== '' && Date.now() - this.project.at >= this.config.projectCacheMs) {
+      // Taken now, so that a slow answer is not asked for again meanwhile.
+      this.project = { ...this.project, at: Date.now() }
+      // A busy program gives no answer in time; the last name stays until one comes.
+      void readProject(this.address, this.config.probeTimeoutMs).then(({ name }) => { this.project = { ...this.project, name } }, () => {})
+    }
     if (this.installed === undefined && !this.lookingUp && Date.now() - this.installer.at >= this.config.releaseCacheMs) {
       this.lookingUp = true
       void this.lookUpInstaller(this.stop.signal)

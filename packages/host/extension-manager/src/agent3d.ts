@@ -124,14 +124,15 @@ export async function askPort(port: number, timeoutMs: number): Promise<PortAnsw
 }
 
 /**
- * Ask the open program whether its project has unsaved changes.
+ * Ask the open program about its project.
  * @param address - address of its screen.
  * @param timeoutMs - how long to wait for the answer.
- * @returns whether changes would be lost if it closed now.
+ * @returns the project's name, and whether changes would be lost if the program closed now.
  */
-export async function hasUnsavedChanges(address: string, timeoutMs: number): Promise<boolean> {
+export async function readProject(address: string, timeoutMs: number): Promise<{ name: string; unsaved: boolean }> {
   const response = await fetch(`${address}api/state`, { signal: AbortSignal.timeout(timeoutMs) })
-  return (await response.json() as { dirty?: unknown }).dirty === true
+  const { dirty, document } = await response.json() as { dirty?: unknown; document?: { name?: unknown } }
+  return { name: typeof document?.name === 'string' ? document.name : '', unsaved: dirty === true }
 }
 
 /**

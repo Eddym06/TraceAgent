@@ -68,7 +68,7 @@ export class FakeProgram {
       return
     }
     if (request.url === '/api/state') {
-      response.end(this.state ?? JSON.stringify({ dirty: this.dirty }))
+      response.end(this.state ?? JSON.stringify({ dirty: this.dirty, document: { name: 'Prensa de banco' } }))
       return
     }
     if (this.broken) {

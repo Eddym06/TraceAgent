@@ -73,6 +73,8 @@ export interface ExtensionView {
   toolCount: number
   /** Address of its screen on this computer; empty while closed. */
   address: string
+  /** Name of the project open in it; empty while closed or unknown. */
+  project: string
   /** What Install would use. */
   installer: ExtensionInstaller
   /** Work in progress, or null. */
