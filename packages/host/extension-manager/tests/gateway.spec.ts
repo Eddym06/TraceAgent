@@ -33,6 +33,8 @@ interface Setup {
   before?: (computer: FakeComputer, port: number) => Promise<unknown>
   /** Content of the state file. */
   state?: string
+  /** Whether the test chooses the state file; the default one is used otherwise. */
+  ownState?: boolean
 }
 
 /** A Windows computer with the plugin, a publisher, and nothing installed. */
@@ -67,7 +69,9 @@ async function harness(setup: Setup = {}) {
     await writeFile(join(folder, 'extensions.json'), setup.state)
   }
   await ctx.plugin(ExtensionManagerGateway, {
-    port, stateFile: setup.state === undefined ? stateFile : join(folder, 'extensions.json'), probeMs: 20, startTimeoutMs: 1500, ...setup.config,
+    port, probeMs: 20, startTimeoutMs: 1500,
+    ...setup.ownState === false ? {} : { stateFile: setup.state === undefined ? stateFile : join(folder, 'extensions.json') },
+    ...setup.config,
   })
   const gateway = ctx.get('extensionManager') as ExtensionManagerGateway
   const view = async (): Promise<ExtensionView> => (await gateway.listExtensions())[0] as ExtensionView
@@ -99,7 +103,7 @@ describe('extensionManager', () => {
     const home = await mkdtemp(join(tmpdir(), 'extension-home-'))
     closers.push(() => rm(home, { recursive: true, force: true }))
     vi.stubEnv('TA_HOME', home)
-    const { gateway, settled } = await harness({ config: { stateFile: undefined }, before: open })
+    const { gateway, settled } = await harness({ ownState: false, before: open })
     await gateway.openExtension(connect)
     await settled()
     expect(JSON.parse(await readFile(taHomePath('extensions.json'), 'utf8'))).toEqual({ agent3d: { enabled: true, copy } })
