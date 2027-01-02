@@ -10,7 +10,6 @@ import { SlotRegistry } from '@eddym06/traceagent-client-ui-renderer/client'
 import { resolveSlotLabel } from '@eddym06/traceagent-client-ui-slots'
 import { CATEGORIES, CONNECTORS, type Connector } from '../src/client/catalog.ts'
 import { accessOf, complete, connectInput, matches, missingLauncher, stateOf } from '../src/client/connect.ts'
-import { ExtensionsPanel, type ExtensionsPanelProps } from '../src/client/ExtensionsPanel.tsx'
 import { apply, EXTENSIONS_PANEL, inject, NS, PLUGINS_PANEL } from '../src/client/index.ts'
 import { en, es } from '../src/client/locales.ts'
 import { LOGOS } from '../src/client/logos.ts'
@@ -247,6 +246,8 @@ describe('browser plugin', () => {
     ctx.provide('remote.mcpManager', remote)
     const open = vi.fn()
     ctx.provide('settingsNavigation', { open })
+    for (const name of ['remote.extensionManager', 'layout', 'sessions', 'uiWorkspace', 'sidebarRight']) ctx.provide(name as never, {} as never)
+    ctx.provide('sidebarRightTabs', { register: () => () => {} } as never)
     const slots = ctx.get('slots') as SlotRegistry
     slots.register({
       name: 'root', children: { 'main': { kind: 'keyed', scope: 'root' }, 'sidebar.panellist': { kind: 'list', scope: 'root' } },
@@ -274,11 +275,5 @@ describe('browser plugin', () => {
     expect(slots.entriesOfSlot('sidebar.panellist')).toHaveLength(0)
     expect(slots.entriesOfSlot('main')).toHaveLength(0)
     await ctx.fiber.dispose()
-  })
-
-  it('leaves the Extensions page empty', () => {
-    render(<ExtensionsPanel {...{} as ExtensionsPanelProps} t={t} />)
-    expect(screen.getByRole('heading', { name: 'Extensions' })).toBeTruthy()
-    expect(screen.getByText('Nothing here yet')).toBeTruthy()
   })
 })

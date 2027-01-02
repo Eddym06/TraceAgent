@@ -65,6 +65,25 @@ describe('ToolCallTree', () => {
     expect(view.getByText('w1')).toBeTruthy()
   })
 
+  it('offers a tool of an MCP server to the view of that server before the generic row', () => {
+    const asked: (string | undefined)[] = []
+    const draw = (name: string, taken: string) => {
+      asked.length = 0
+      const base = props(root('m1', { name, argsRaw: '{}' }))
+      const renderSlot = ((_key: string, _owner: ToolCallOwnerProps, options?: { entryKey?: string; fallback?: React.ReactNode }) => {
+        asked.push(options?.entryKey)
+        return options?.entryKey === taken ? <b>{taken}</b> : options?.fallback
+      }) as unknown as ToolTreeProps['renderSlot']
+      return render(<ToolCallTree {...base} renderSlot={renderSlot} />).container
+    }
+    expect(draw('mcp__agent3d__shape__edit', 'mcp__agent3d').querySelector('b')?.textContent).toBe('mcp__agent3d')
+    expect(new Set(asked)).toEqual(new Set(['mcp__agent3d', 'mcp__agent3d__shape__edit']))
+    expect(draw('mcp__agent3d__shape__edit', 'mcp__agent3d__shape__edit').querySelector('b')?.textContent).toBe('mcp__agent3d__shape__edit')
+    expect(draw('mcp__other__x', 'mcp__agent3d').querySelector('[data-variant="others"]')).not.toBeNull()
+    draw('mcp_use', '')
+    expect(asked).toEqual(['mcp_use'])
+  })
+
   it('renders a current-ID leaf under its historical-ID parent', () => {
     const owners: ToolCallOwnerProps[] = []
     const leaf = {

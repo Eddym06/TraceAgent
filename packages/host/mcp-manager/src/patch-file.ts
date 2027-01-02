@@ -323,10 +323,10 @@ export function setDescription(text: string, rowId: string, description: string)
 
 /**
  * Compose the model-facing server guide from the described rows.
- * @param rows - the current MCP rows.
+ * @param rows - the servers a session can activate.
  * @returns the prompt text, or empty when no row carries a description.
  */
-export function composeGuide(rows: readonly McpServerRow[]): string {
+export function composeGuide(rows: readonly Pick<McpServerRow, 'serverName' | 'description'>[]): string {
   const described = rows.filter(row => row.description !== '')
   if (described.length === 0) return ''
   return [

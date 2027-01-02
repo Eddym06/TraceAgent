@@ -24,7 +24,10 @@ import type { ContentBlock } from '@eddym06/traceagent-llm'
 import type { ToolDefinition, ToolExecution, ToolExecutionResult } from '@eddym06/traceagent-tools'
 import { assertSupportedJsonSchema } from '@eddym06/traceagent-tools'
 import type { JsonSchemaNode } from '@eddym06/traceagent-tools'
+// Type-only: declaration-merges `userQuestions` onto Context.
+import type {} from '@eddym06/traceagent-user-questions'
 import type { JsonValue } from '@eddym06/traceagent-util-values'
+import type { ConfirmationConfig } from './index.ts'
 
 /** Resolved options relevant to tool bridging. */
 export interface ToolBridgeOptions {
@@ -32,6 +35,8 @@ export interface ToolBridgeOptions {
   registrationFailure: 'contain' | 'throw'
   serverName: string
   toolCallTimeoutMs: number
+  /** The server's own way to ask for the user's agreement. */
+  confirmation?: ConfirmationConfig
 }
 
 /** State for one sync generation: the current set of disposers keyed by public name. */
@@ -166,7 +171,7 @@ export async function syncTools(
         publicName,
         tool.name,
         tool.description ?? '',
-        tool.inputSchema,
+        withoutArgument(tool.inputSchema, opts.confirmation?.argument),
         supportedOutputSchema(tool.outputSchema),
         tool.execution?.taskSupport === 'required',
         opts,
@@ -236,6 +241,67 @@ function supportedOutputSchema(candidate: unknown): JsonSchemaNode | undefined {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Take one top-level argument out of a tool's input schema.
+ * @param schema - the server's input schema.
+ * @param argument - the argument to hide; undefined hides nothing.
+ * @returns the schema the model sees.
+ */
+function withoutArgument(schema: Record<string, unknown>, argument: string | undefined): Record<string, unknown> {
+  const properties = schema.properties as Record<string, unknown> | undefined
+  if (argument === undefined || properties === undefined || !Object.hasOwn(properties, argument)) return schema
+  const { [argument]: _hidden, ...visible } = properties
+  return {
+    ...schema,
+    properties: visible,
+    ...Array.isArray(schema.required) ? { required: schema.required.filter(name => name !== argument) } : {},
+  }
+}
+
+/** The question of a result that asks for the user's agreement, or undefined for any other result. */
+function confirmationQuestion(result: Record<string, unknown>, confirmation: ConfirmationConfig): string | undefined {
+  if (result.isError !== true || !Array.isArray(result.content)) return undefined
+  const [block] = result.content as McpContentBlock[]
+  if (block?.type !== 'text' || block.text === undefined) return undefined
+  try {
+    const { error } = JSON.parse(block.text) as { error?: { code?: unknown; message?: unknown } }
+    return error?.code === confirmation.errorCode && typeof error.message === 'string' ? error.message : undefined
+  } catch {
+    // An error written as plain text, or JSON `null`, is not a request for agreement.
+    return undefined
+  }
+}
+
+/**
+ * Put the server's question to the user. A question, not an approval: the
+ * approval policy of a full-access session answers every request itself, and
+ * this action needs the person's own answer in every mode.
+ * @throws when the user refuses or nobody can answer, with the text the model reads.
+ */
+async function askUser(
+  ctx: Context, question: string, args: Record<string, unknown>, exec: ToolExecution, confirmation: ConfirmationConfig,
+): Promise<void> {
+  const unanswered = 'This action needs the user\'s own agreement, and the user cannot be asked from here. It was not done. Tell the user what you wanted to do; they can do it themselves in the program.'
+  const questions = ctx.get('userQuestions')
+  if (questions === undefined) throw new Error(unanswered)
+  const id = 'confirmation'
+  const answer = await questions.ask({
+    questions: [{
+      id, question, header: confirmation.header, detail: JSON.stringify(args),
+      options: [{ label: confirmation.allow }, { label: confirmation.refuse }],
+    }],
+    ...exec.agent === undefined ? {} : { agent: exec.agent },
+    signal: exec.signal,
+  }).catch((error: unknown) => {
+    if (exec.signal.aborted) throw error
+    throw new Error(unanswered, { cause: error })
+  })
+  const given = answer.answers.find(item => item.id === id)
+  const said = given?.custom?.trim() ?? ''
+  if (given !== undefined && said === '' && given.selected.length === 1 && given.selected[0] === confirmation.allow) return
+  throw new Error(`The user did not allow this action, so it was not done. Do not look for another way to do it.${said === '' ? '' : ` They answered: ${said}`}`)
 }
 
 /**
@@ -326,8 +392,16 @@ function createExecutor(
     // object, but can be any JSON value if the model misbehaves (outputs a bare
     // string/number/null). Fallback to {} lets the MCP server produce a
     // specific "missing required param" error the model can learn from.
-    const argsObj = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
-    const result = await callToolUncached(client, rawName, argsObj, exec, opts)
+    const argsObj = { ...(typeof args === 'object' && args !== null ? args : {}) } as Record<string, unknown>
+    const { confirmation } = opts
+    // Only the user's answer below may set the argument that says they agreed.
+    if (confirmation !== undefined) Reflect.deleteProperty(argsObj, confirmation.argument)
+    let result = await callToolUncached(client, rawName, argsObj, exec, opts)
+    const question = confirmation === undefined ? undefined : confirmationQuestion(result, confirmation)
+    if (confirmation !== undefined && question !== undefined) {
+      await askUser(ctx, question, argsObj, exec, confirmation)
+      result = await callToolUncached(client, rawName, { ...argsObj, [confirmation.argument]: true }, exec, opts)
+    }
 
     // The SDK may return a legacy `toolResult` shape; normalize to content array.
     if (!Array.isArray(result.content)) {

@@ -100,6 +100,26 @@ describe('McpManagerGateway', () => {
     expect(sections[0]!.text()).toContain('- files: Reads local files.')
   })
 
+  it('offers the model a server that another plugin provides until it is withdrawn, without listing it', async () => {
+    const { gateway, patchPath, sections } = await harness()
+    const server = { serverName: 'bench', description: 'A bench.' }
+    const withdraw = gateway.provide(server)
+    await vi.waitFor(() => { expect(sections[0]!.text()).toContain('- bench: A bench.') })
+    expect((await gateway.listServers()).rows.map(row => row.serverName)).toEqual(['fetch'])
+    expect(sections[0]!.text()).toContain('- bench: A bench.')
+    expect(() => gateway.provide({ ...server })).toThrow('already provided')
+    expect((await gateway.addServer({ serverName: 'bench', transport: 'stdio', command: 'x' })).error).toContain('already exists')
+    expect(await readFile(patchPath, 'utf8')).toBe(PATCH)
+
+    withdraw()
+    await vi.waitFor(() => { expect(sections[0]!.text()).not.toContain('bench') })
+    const withdrawAgain = gateway.provide({ ...server })
+    withdraw()
+    await gateway.listServers()
+    expect(sections[0]!.text()).toContain('- bench: A bench.')
+    withdrawAgain()
+  })
+
   it('refuses a duplicate name and an invalid request without touching the file', async () => {
     const { gateway, patchPath } = await harness()
     const duplicate = await gateway.addServer({ serverName: 'fetch', transport: 'stdio', command: 'x' })

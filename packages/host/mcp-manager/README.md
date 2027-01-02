@@ -50,6 +50,10 @@ A request lists each private value in `secrets` and refers to it as `{{KEY}}` in
 
 A description is one line of guidance telling the model when a server is worth using. When a server is added without one, a background pass waits up to about 28 seconds for the server to register its tools, then asks the default model to write a description from the tool names and summaries and stores it. Failures of that pass are logged, not shown; the description can be requested again with `describeServer`.
 
+### Servers of another plugin
+
+A plugin that connects a server itself calls `ctx.mcpManager.provide({ serverName, description, start, instructions })`. The model finds that server in the guide and in `mcp_list` and activates it with `mcp_use` like the others. `start` runs before the activation and can open the program behind the server; `instructions` is added to the result. The server is not in the patch file, `listServers` leaves it out, and its name cannot be added again. The returned function withdraws it.
+
 -----
 
 <a id="understand-the-implementation"></a>
@@ -70,6 +74,7 @@ The model-facing guide is derived state: it is recomputed from the file after ev
 |---|---|
 | [`src/index.ts`](src/index.ts) | `McpManagerGateway`: the `mcpManager` Remote, the guide section, and the background description pass |
 | [`src/patch-file.ts`](src/patch-file.ts) | Pure row reader, renderer, and editors for the patch file text |
+| [`src/lazy.ts`](src/lazy.ts) | The per-session gate: `mcp_list`, `mcp_use`, and `mcp_release` |
 | [`src/types.ts`](src/types.ts) | Public payload types |
 | — | No runtime invariant companion is published; the file is the only state and every call re-reads it. |
 
@@ -95,7 +100,7 @@ Typert generates the Host and Client Remote artifacts exposed by `./typert` and 
 
 #### What the model sees
 
-When at least one MCP row carries a description, the system prompt gains a `mcp-server-guide` section at order `900000000`, after the persona and tool sections. It lists each described server under its tool prefix; rows without a description are omitted. With no described row the section is empty and contributes nothing.
+When at least one MCP row or provided server carries a description, the system prompt gains a `mcp-server-guide` section at order `900000000`, after the persona and tool sections. It lists each described server under its tool prefix; rows without a description are omitted. With no described row the section is empty and contributes nothing.
 
 ##### Verbatim guide text
 

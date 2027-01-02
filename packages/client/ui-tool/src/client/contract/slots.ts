@@ -17,7 +17,8 @@ declare module '@eddym06/traceagent-client-ui-slots' {
      * from and a typo simply never renders.
      *
      * A key the shipped composition already covers is replaced, not shared;
-     * an unclaimed key falls back to the generic tool row, so registering is
+     * an unclaimed key falls back to the view registered under `mcp__<server>`
+     * when it names a tool of that MCP server, and then to the generic tool row, so registering is
      * additive for your own tool and a takeover for a shipped one. The owner
      * passes the call's identity, its frozen running-or-settled node, and the
      * expansion state (see ToolCallOwnerProps), so the view stays a pure

@@ -91,7 +91,11 @@ export function resolveReconnectPolicy(config: ReconnectConfig | undefined, path
 
 /** How the last connection attempt of one MCP server ended. */
 export type McpConnectionStatus =
-  | { readonly state: 'connected' }
+  | {
+    readonly state: 'connected'
+    /** What the server tells its callers about using it; absent when it says nothing. */
+    readonly instructions?: string
+  }
   | {
     readonly state: 'failed'
     /** Why it failed, as the transport or the server put it. */
@@ -147,6 +151,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     registrationFailure: 'contain',
     serverName: config.serverName,
     toolCallTimeoutMs: config.toolCallTimeoutMs,
+    ...config.confirmation === undefined ? {} : { confirmation: config.confirmation },
   }
   // The initial sync uses 'throw' when failOnStartupError is configured, so
   // a registration conflict propagates to the startup-await path. Re-syncs
@@ -329,7 +334,8 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     }
     if (!isCurrent(generation)) return
     connectedAt = Date.now()
-    report({ state: 'connected' })
+    const instructions = generation.getInstructions()
+    report({ state: 'connected', ...instructions === undefined ? {} : { instructions } })
     if (failedAttempts > 0) ctx.logger.info(`${label}: reconnected and re-synced tools (attempt ${failedAttempts}/${policy.maxAttempts})`)
   }
 

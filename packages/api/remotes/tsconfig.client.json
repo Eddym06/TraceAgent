@@ -90,6 +90,9 @@
       "path": "../../host/envylock-manager"
     },
     {
+      "path": "../../host/extension-manager"
+    },
+    {
       "path": "../session-controller/tsconfig.client.json"
     },
     {

@@ -24,12 +24,20 @@ import type {} from '@eddym06/traceagent-subprocess'
 import {
   appendRow, cleanDescription, composeGuide, parseRows, removeRow, renderRow, setDescription,
 } from './patch-file.ts'
-import { McpSessionGate } from './lazy.ts'
+import { McpSessionGate, type McpGateServer } from './lazy.ts'
 import type {
   McpActionResult, McpAddInput, McpDescribeInput, McpLaunchers, McpManagerSnapshot, McpRemoveInput, McpServerRow,
 } from './types.ts'
 
 export type * from './types.ts'
+export type { McpGateServer } from './lazy.ts'
+
+declare module '@eddym06/cordis' {
+  interface Context {
+    /** MCP servers of this installation: those of the patch file and those another plugin provides. */
+    mcpManager: McpManagerGateway
+  }
+}
 
 /** Plugin configuration. */
 export interface Config {
@@ -95,6 +103,8 @@ export class McpManagerGateway extends TypertRemoteService {
   private readonly patchPath: string
   private guide = ''
   private readonly stop = new AbortController()
+  /** Servers another plugin connects, by name; they are not in the patch file. */
+  private readonly provided = new Map<string, McpGateServer>()
   /** Why each server's last connection attempt failed. */
   private readonly problems = new Map<string, string>()
 
@@ -113,7 +123,7 @@ export class McpManagerGateway extends TypertRemoteService {
       else this.problems.set(serverName, ctx.get('envylock')?.mask(status.reason) ?? status.reason)
     })
     // Every session starts with the MCP tools hidden; the model activates servers itself.
-    void new McpSessionGate(ctx, () => this.rows())
+    void new McpSessionGate(ctx, async () => [...await this.rows(), ...this.provided.values()])
     ctx.effect(() => () => { this.stop.abort() }, 'mcp-manager: cancel background work')
     void this.refreshGuide()
   }
@@ -154,10 +164,29 @@ export class McpManagerGateway extends TypertRemoteService {
   /** Recompute the model-facing guide from the file. */
   private async refreshGuide(): Promise<void> {
     try {
-      this.guide = composeGuide(parseRows(await this.read()))
+      this.guide = composeGuide([...parseRows(await this.read()), ...this.provided.values()])
     } catch (error) {
       this.ctx.logger.warn(`mcp-manager: cannot read ${this.patchPath}: ${String(error)}`)
       this.guide = ''
+    }
+  }
+
+  /**
+   * Offer the model a server that the calling plugin connects itself. It is
+   * activated per session like the others, and it stays out of the patch file
+   * and of {@link listServers}, because its plugin decides when it exists.
+   * @param server - its name, when to use it, and how to make it ready.
+   * @returns the disposer that withdraws it.
+   * @throws when another plugin already provides a server of that name.
+   */
+  provide(server: McpGateServer): () => void {
+    if (this.provided.has(server.serverName)) throw new Error(`mcp-manager: a server named "${server.serverName}" is already provided`)
+    this.provided.set(server.serverName, server)
+    void this.refreshGuide()
+    return () => {
+      if (this.provided.get(server.serverName) !== server) return
+      this.provided.delete(server.serverName)
+      void this.refreshGuide()
     }
   }
 
@@ -248,7 +277,7 @@ export class McpManagerGateway extends TypertRemoteService {
   @Remote('listServers')
   async listServers(): Promise<McpManagerSnapshot> {
     const rows = await this.rows()
-    this.guide = composeGuide(rows)
+    this.guide = composeGuide([...rows, ...this.provided.values()])
     return { path: this.patchPath, rows }
   }
 
@@ -324,7 +353,7 @@ export class McpManagerGateway extends TypertRemoteService {
     })
     if ('error' in rendered) return { ok: false, error: rendered.error }
     const taken = (rows: readonly McpServerRow[]): { failure: string } | undefined =>
-      rows.some(row => row.serverName === serverName || row.id === rendered.rowId)
+      this.provided.has(serverName) || rows.some(row => row.serverName === serverName || row.id === rendered.rowId)
         ? { failure: `a server named "${serverName}" already exists` }
         : undefined
     // Before the values are stored, so a repeated request cannot replace the key of the existing server.

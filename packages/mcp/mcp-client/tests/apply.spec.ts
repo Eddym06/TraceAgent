@@ -13,7 +13,9 @@ import type { Config } from '@eddym06/traceagent-mcp-client'
 
 // vi.mock factories are hoisted above every import/const, so the mock fns and
 // class must be created inside vi.hoisted to exist when the factories run.
-const { mockConnect, mockClose, mockListTools, mockCallTool, mockSetNotificationHandler, MockClient } = vi.hoisted(() => {
+const {
+  mockConnect, mockClose, mockListTools, mockCallTool, mockSetNotificationHandler, mockGetInstructions, MockClient,
+} = vi.hoisted(() => {
   const mockConnect = vi.fn<() => Promise<void>>()
   const mockClose = vi.fn<() => Promise<void>>()
   const mockListTools = vi.fn<(_params?: Record<string, unknown>) => Promise<unknown>>()
@@ -21,6 +23,7 @@ const { mockConnect, mockClose, mockListTools, mockCallTool, mockSetNotification
     _params?: Record<string, unknown>, _compatibilitySchema?: unknown, _options?: unknown,
   ) => Promise<unknown>>()
   const mockSetNotificationHandler = vi.fn()
+  const mockGetInstructions = vi.fn<() => string | undefined>()
   const mockRequest = vi.fn(async (
     request: { method: string; params?: Record<string, unknown> },
     _schema: unknown,
@@ -37,8 +40,9 @@ const { mockConnect, mockClose, mockListTools, mockCallTool, mockSetNotification
     callTool = mockCallTool
     request = mockRequest
     setNotificationHandler = mockSetNotificationHandler
+    getInstructions = mockGetInstructions
   }
-  return { mockConnect, mockClose, mockListTools, mockCallTool, mockSetNotificationHandler, MockClient }
+  return { mockConnect, mockClose, mockListTools, mockCallTool, mockSetNotificationHandler, mockGetInstructions, MockClient }
 })
 
 vi.mock('@modelcontextprotocol/sdk/client/index.js', () => ({
@@ -144,6 +148,15 @@ describe('mcp-client plugin module exports', () => {
       reconnect: { initialDelayMs: 100 },
     } as never)
     expect(partial.reconnect).toEqual({ enabled: true, initialDelayMs: 100, maxDelayMs: 30_000, maxAttempts: 10 })
+  })
+
+  it('Config schema leaves the confirmation out unless it is complete', () => {
+    const base = { transport: 'stdio', serverName: 'srv', command: 'echo' }
+    expect(ConfigSchema(base as never).confirmation).toBeUndefined()
+    const confirmation = { argument: 'confirmed', errorCode: 'confirmation_required', header: 'Srv', allow: 'Yes', refuse: 'No' }
+    expect(ConfigSchema({ ...base, confirmation } as never).confirmation).toEqual(confirmation)
+    expect(ConfigSchema({ transport: 'streamable-http', serverName: 'srv', url: 'http://127.0.0.1:1/mcp', confirmation } as never).confirmation).toEqual(confirmation)
+    expect(() => ConfigSchema({ ...base, confirmation: { argument: 'confirmed' } } as never)).toThrow()
   })
 
   it('Config schema rejects an invalid reconnect block', () => {
@@ -278,6 +291,26 @@ describe('apply (plugin lifecycle)', () => {
     await apply(ctx, { ...stdioConfig, startup: 'blocking' })
 
     expect(reports[0]).toEqual({ serverName: 'srv', status: { state: 'failed', reason: 'connection refused' } })
+    await ctx.fiber.dispose()
+  })
+
+  it('reports the connection with what the server says about using it', async () => {
+    mockListTools.mockResolvedValue({ tools: [], nextCursor: undefined })
+    mockGetInstructions.mockReturnValueOnce('Read the state first.')
+    const reports: unknown[] = []
+    ctx.on('mcp/connection', (event) => { reports.push(event) })
+    await apply(ctx, { ...stdioConfig, startup: 'blocking' })
+    expect(reports).toEqual([{ serverName: 'srv', status: { state: 'connected', instructions: 'Read the state first.' } }])
+    await ctx.fiber.dispose()
+  })
+
+  it('hides the argument with which the server takes the user\'s agreement', async () => {
+    mockListTools.mockResolvedValue({
+      tools: [{ name: 'cut', inputSchema: { type: 'object', properties: { confirmed: { type: 'boolean' } } } }], nextCursor: undefined,
+    })
+    const confirmation = { argument: 'confirmed', errorCode: 'confirmation_required', header: 'Srv', allow: 'Yes', refuse: 'No' }
+    await apply(ctx, { ...stdioConfig, startup: 'blocking', confirmation })
+    expect(ctx.tools.get('mcp__srv__cut')?.parameters).toEqual({ type: 'object', properties: {} })
     await ctx.fiber.dispose()
   })
 

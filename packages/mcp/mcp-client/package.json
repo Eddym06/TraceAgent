@@ -33,6 +33,7 @@
     "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-questions": "workspace:^",
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-envylock": "workspace:^"
   },
@@ -52,6 +53,7 @@
     "@eddym06/traceagent-subprocess": "workspace:^",
     "@eddym06/traceagent-timeout": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
+    "@eddym06/traceagent-user-questions": "workspace:^",
     "@eddym06/cordis": "workspace:^",
     "@eddym06/traceagent-http-proxy": "workspace:^",
     "@eddym06/traceagent-envylock": "workspace:^"

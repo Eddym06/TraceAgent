@@ -9,12 +9,13 @@ import type {} from '@eddym06/traceagent-client-ui-renderer/client'
 import type {} from '@eddym06/traceagent-client-ui-settings/client'
 import type {} from '@eddym06/traceagent-client-ui-sidebar/client'
 import type { PropsRuntime } from '@eddym06/traceagent-client-ui-slots'
-import { ExtensionsPanel } from './ExtensionsPanel.tsx'
+import { registerExtensions } from './extensions/register.ts'
 import { en, es, type MarketplaceLocaleKey } from './locales.ts'
 import { PluginsPanel, type PluginsPanelInjected } from './PluginsPanel.tsx'
 
 export type { MarketplaceLocaleKey } from './locales.ts'
-export type { ExtensionsPanelProps } from './ExtensionsPanel.tsx'
+export type { ExtensionsPanelInjected, ExtensionsPanelProps } from './extensions/ExtensionsPanel.tsx'
+export type { ExtensionsState } from './extensions/source.ts'
 export type { PluginsPanelInjected, PluginsPanelProps } from './PluginsPanel.tsx'
 
 declare module '@eddym06/traceagent-client-ui-slots' {
@@ -33,10 +34,13 @@ export const PLUGINS_PANEL = 'plugins' as MainPanelId
 /** Main panel of the extensions. */
 export const EXTENSIONS_PANEL = 'extensions' as MainPanelId
 
-/** Services required by the pages. */
-export const inject = ['slots', 'locale', 'remote', 'remote.mcpManager', 'settingsNavigation']
+/** Services required by the pages, the workbench tab, and the tool rows. */
+export const inject = [
+  'slots', 'locale', 'remote', 'remote.mcpManager', 'remote.extensionManager', 'settingsNavigation',
+  'layout', 'sessions', 'uiWorkspace', 'sidebarRight', 'sidebarRightTabs',
+]
 
-/** Register both pages and their sidebar rows. */
+/** Register both pages, their sidebar rows, and what the extensions add to the conversation. */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { es, en }), 'ui-marketplace: dictionaries')
   const t = ctx.locale.bind(NS)
@@ -56,7 +60,7 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main', key: PLUGINS_PANEL, locale: NS, inject: () => plugins,
   }, PluginsPanel))
-  ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: EXTENSIONS_PANEL, locale: NS }, ExtensionsPanel))
+  registerExtensions(ctx, { panel: EXTENSIONS_PANEL, locale: NS, t, value })
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
     name: 'sidebar.panellist', id: PLUGINS_PANEL, order: 10, label: () => t('plugins'),
   }, ({ size }: PropsRuntime<'sidebar.panellist'>) => IconPlugOutline16({ size })))

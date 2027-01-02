@@ -116,6 +116,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   tokenMeter: 'token-meter.md',
   toolResultPruner: 'compaction.md',
   tools: 'tools.md',
+  mcpManager: 'tools.md',
   typert: 'typert.md',
   typertGateway: 'typert.md',
   userQuestions: 'user-questions.md',
@@ -756,6 +757,13 @@ export const FOUNDATION_TYPE_NAMES: ReadonlySet<string> = new Set([
 /** Project types deliberately documented outside the subsystems catalog. */
 export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   McpConnectionStatus: 'event payload is owned by packages/mcp/mcp-client/README.md',
+  McpGateServer: 'provided-server contract is owned by packages/host/mcp-manager/README.md',
+  McpActionResult: 'Remote payload is owned by packages/host/mcp-manager/src/types.ts',
+  McpAddInput: 'Remote payload is owned by packages/host/mcp-manager/src/types.ts',
+  McpDescribeInput: 'Remote payload is owned by packages/host/mcp-manager/src/types.ts',
+  McpLaunchers: 'Remote payload is owned by packages/host/mcp-manager/src/types.ts',
+  McpManagerSnapshot: 'Remote payload is owned by packages/host/mcp-manager/src/types.ts',
+  McpRemoveInput: 'Remote payload is owned by packages/host/mcp-manager/src/types.ts',
   z: 'schemastery schema constructor is owned by vendor/schemastery (vendored upstream)',
   AudioAnalysisProvider: 'audio seam vocabulary is owned by packages/audio/audio/README.md',
   AudioAnalysisSpec: 'audio seam vocabulary is owned by packages/audio/audio/README.md',

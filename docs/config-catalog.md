@@ -1279,6 +1279,36 @@ export interface Config {
 
 Source: [`packages/host/directory-picker-browse/src/index.ts:181`](../packages/host/directory-picker-browse/src/index.ts)
 
+<a id="eddym06traceagent-host-extension-manager"></a>
+
+## `@eddym06/traceagent-host-extension-manager`
+
+Requires: `mcpManager` · `tools`
+
+```ts config-catalog
+/** Plugin configuration. */
+export interface Config {
+  /** File that remembers what the user connected. Omission resolves to `extensions.json` under this installation's home. */
+  stateFile?: string
+  /** Installer file on this computer to use in place of the published one, for trying a build before it is published. */
+  installer?: string
+  /** First port on which Agent3D is expected. */
+  port: number
+  /** Time between two looks at a connected program, in milliseconds. */
+  probeMs: number
+  /** How long a program may take to answer one look, in milliseconds. Windows needs about two seconds to refuse a closed port. */
+  probeTimeoutMs: number
+  /** How long a program may take to open or to leave, in milliseconds. */
+  startTimeoutMs: number
+  /** How long an answer about the published versions is kept, in milliseconds. */
+  releaseCacheMs: number
+  /** How long the name of the open project is kept, in milliseconds. */
+  projectCacheMs: number
+}
+```
+
+Source: [`packages/host/extension-manager/src/index.ts:35`](../packages/host/extension-manager/src/index.ts)
+
 <a id="eddym06traceagent-host-frontend-static"></a>
 
 ## `@eddym06/traceagent-host-frontend-static`
@@ -1313,7 +1343,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/host/mcp-manager/src/index.ts:35`](../packages/host/mcp-manager/src/index.ts)
+Source: [`packages/host/mcp-manager/src/index.ts:43`](../packages/host/mcp-manager/src/index.ts)
 
 <a id="eddym06traceagent-host-open-in-app"></a>
 
@@ -2047,6 +2077,8 @@ export interface StdioConfig {
   startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
+  /** The server's own way to ask for the user's agreement; omission passes its tools on unchanged. */
+  confirmation?: ConfirmationConfig
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
@@ -2076,6 +2108,8 @@ export interface StreamableHttpConfig {
   startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
+  /** The server's own way to ask for the user's agreement; omission passes its tools on unchanged. */
+  confirmation?: ConfirmationConfig
 }
 
 /**
@@ -2097,9 +2131,28 @@ export interface ReconnectConfig {
   /** Consecutive failed attempts per outage before giving up for good (default 10). */
   maxAttempts?: number
 }
+
+/**
+ * How a server asks for the user's agreement through its own protocol: a
+ * sensitive call answers with an error, and the caller repeats it with one
+ * argument set once the user has agreed. With this set, the model neither sees
+ * nor can send that argument; the plugin asks the user and repeats the call.
+ */
+export interface ConfirmationConfig {
+  /** Boolean argument that says the user agreed. */
+  argument: string
+  /** `error.code` of the JSON error that asks for it; `error.message` is the question shown. */
+  errorCode: string
+  /** Heading of the question. */
+  header: string
+  /** Label of the answer that allows the call. */
+  allow: string
+  /** Label of the answer that refuses it. */
+  refuse: string
+}
 ```
 
-Source: [`packages/mcp/mcp-client/src/index.ts:123`](../packages/mcp/mcp-client/src/index.ts)
+Source: [`packages/mcp/mcp-client/src/index.ts:146`](../packages/mcp/mcp-client/src/index.ts)
 
 <a id="eddym06traceagent-message-feedback"></a>
 

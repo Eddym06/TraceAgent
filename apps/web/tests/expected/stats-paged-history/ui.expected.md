@@ -37,7 +37,7 @@
     - button "Jump to turn 26"
     - button "Jump to turn 27"
     - button "Jump to turn 28"
-  - text: m1 7/25 {{clock}}
+  - text: m1 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -56,7 +56,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m2 7/25 {{clock}}
+  - text: {{date}} {{clock}} m2 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -75,7 +75,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m3 7/25 {{clock}}
+  - text: {{date}} {{clock}} m3 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -94,7 +94,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m4 7/25 {{clock}}
+  - text: {{date}} {{clock}} m4 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -113,7 +113,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m5 7/25 {{clock}}
+  - text: {{date}} {{clock}} m5 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -132,7 +132,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m6 7/25 {{clock}}
+  - text: {{date}} {{clock}} m6 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -151,7 +151,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m7 7/25 {{clock}}
+  - text: {{date}} {{clock}} m7 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -170,7 +170,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m8 7/25 {{clock}}
+  - text: {{date}} {{clock}} m8 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -189,7 +189,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m9 7/25 {{clock}}
+  - text: {{date}} {{clock}} m9 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -208,7 +208,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m10 7/25 {{clock}}
+  - text: {{date}} {{clock}} m10 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -227,7 +227,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m11 7/25 {{clock}}
+  - text: {{date}} {{clock}} m11 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -246,7 +246,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m12 7/25 {{clock}}
+  - text: {{date}} {{clock}} m12 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -265,7 +265,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m13 7/25 {{clock}}
+  - text: {{date}} {{clock}} m13 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -284,7 +284,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m14 7/25 {{clock}}
+  - text: {{date}} {{clock}} m14 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -303,7 +303,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m15 7/25 {{clock}}
+  - text: {{date}} {{clock}} m15 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -322,7 +322,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m16 7/25 {{clock}}
+  - text: {{date}} {{clock}} m16 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -341,7 +341,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m17 7/25 {{clock}}
+  - text: {{date}} {{clock}} m17 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -360,7 +360,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m18 7/25 {{clock}}
+  - text: {{date}} {{clock}} m18 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -379,7 +379,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m19 7/25 {{clock}}
+  - text: {{date}} {{clock}} m19 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -398,7 +398,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m20 7/25 {{clock}}
+  - text: {{date}} {{clock}} m20 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -417,7 +417,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m21 7/25 {{clock}}
+  - text: {{date}} {{clock}} m21 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -436,7 +436,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m22 7/25 {{clock}}
+  - text: {{date}} {{clock}} m22 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -455,7 +455,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m23 7/25 {{clock}}
+  - text: {{date}} {{clock}} m23 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -474,7 +474,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m24 7/25 {{clock}}
+  - text: {{date}} {{clock}} m24 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -493,7 +493,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m25 7/25 {{clock}}
+  - text: {{date}} {{clock}} m25 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -512,7 +512,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m26 7/25 {{clock}}
+  - text: {{date}} {{clock}} m26 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -531,7 +531,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m27 7/25 {{clock}}
+  - text: {{date}} {{clock}} m27 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -550,7 +550,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}} m28 7/25 {{clock}}
+  - text: {{date}} {{clock}} m28 {{date}} {{clock}}
   - button "Copy":
     - img
   - button "Edit message" [disabled]:
@@ -569,7 +569,7 @@
   - button "Ran for {{duration}}":
     - img
     - text: Ran for {{duration}}
-  - text: 7/25 {{clock}}
+  - text: {{date}} {{clock}}
   - button "Back to bottom":
     - img
   - textbox "Message or run a task, / commands, @ files or sessions"

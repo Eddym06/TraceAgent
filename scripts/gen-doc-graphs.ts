@@ -116,6 +116,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Encrypts what the user types into its form, masks it in tool results and session logs, and hands it only to host code that uses it for the agent.',
   },
   {
+    key: 'mcpManager',
+    pkg: 'host-mcp-manager',
+    title: 'MCP servers of the installation',
+    mode: 'core',
+    consumers: ['host-extension-manager'],
+    note: 'Keeps the servers of the profile, hides their tools until a session activates one, and takes servers that another plugin connects.',
+  },
+  {
     key: 'changeProposals',
     pkg: 'change-proposals',
     title: 'Visual changes seen before they are made',

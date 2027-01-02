@@ -13,7 +13,22 @@
 import type { Context } from '@eddym06/cordis'
 import { defineTool } from '@eddym06/traceagent-tools'
 import type { ToolExecution } from '@eddym06/traceagent-tools'
-import type { McpServerRow } from './types.ts'
+
+/** What the gate needs to know of one server. */
+export interface McpGateServer {
+  /** Namespace of the server's tools. */
+  readonly serverName: string
+  /** Guidance telling the model when to use this server; empty when unwritten. */
+  readonly description: string
+  /**
+   * Make a server ready whose program may be closed.
+   * @param signal - cancels the wait.
+   * @returns completion once its tools are registered; rejects with the reason the model reads.
+   */
+  readonly start?: (signal: AbortSignal) => Promise<void>
+  /** @returns what the model should know before its first call, read at each activation. */
+  readonly instructions?: () => string
+}
 
 /** Structural view of an agent: its scoped context and identity. */
 interface GateAgent {
@@ -52,9 +67,9 @@ export class McpSessionGate {
 
   /**
    * @param ctx - the plugin context (`ctx.tools` must be mounted).
-   * @param rows - reads the configured MCP rows, for names and descriptions.
+   * @param rows - reads the servers a session can activate.
    */
-  constructor(private readonly ctx: Context, private readonly rows: () => Promise<McpServerRow[]>) {
+  constructor(private readonly ctx: Context, private readonly rows: () => Promise<readonly McpGateServer[]>) {
     ctx.on('agent/created' as never, ((event: { agent: GateAgent }) => {
       this.agents.set(event.agent, { enabled: new Set(), deny: '', lift: undefined })
       this.apply(event.agent)
@@ -90,9 +105,12 @@ export class McpSessionGate {
     deny.sort()
     const signature = deny.join('\n')
     if (signature === state.deny) return
-    state.lift?.()
+    // Lifting announces a tool change, which calls this again: the new state must be in place by then,
+    // or the nested call adds a second restriction that nothing lifts.
+    const { lift } = state
     state.lift = undefined
     state.deny = signature
+    lift?.()
     if (deny.length > 0) state.lift = agent.ctx.tools.restrict({ deny })
   }
 
@@ -139,16 +157,22 @@ export class McpSessionGate {
       execute: async (args: { server: string }, exec) => {
         const agent = this.agentOf(exec)
         const rows = await this.rows()
-        if (!rows.some(row => row.serverName === args.server)) {
+        const server = rows.find(row => row.serverName === args.server)
+        if (server === undefined) {
           throw new Error(`unknown MCP server "${args.server}"; configured: ${rows.map(row => row.serverName).join(', ') || 'none'}`)
         }
+        await server.start?.(exec.signal)
         const tools = serverTools(ctx.tools.schemas().map(schema => schema.name)).get(args.server) ?? []
         if (tools.length === 0) {
           throw new Error(`MCP server "${args.server}" is configured but exposes no tools; it may have failed to start. Check its command in Settings, or use another server.`)
         }
         this.agents.get(agent)?.enabled.add(args.server)
         this.apply(agent)
-        return { activated: `Activated ${args.server}. Its tools are now available from your next step: ${tools.join(', ')}` }
+        const instructions = server.instructions?.() ?? ''
+        return {
+          activated: `Activated ${args.server}. Its tools are now available from your next step: ${tools.join(', ')}`
+            + (instructions === '' ? '' : `\n\n${instructions}`),
+        }
       },
     }))
 

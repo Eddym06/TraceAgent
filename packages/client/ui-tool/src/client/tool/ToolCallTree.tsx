@@ -10,6 +10,15 @@ function callName(node: ToolCallBlock): string {
   return 'kind' in node ? node.call?.name ?? '' : node.name
 }
 
+/**
+ * The key under which one view serves every tool of an MCP server.
+ * @param toolName - wire Tool name.
+ * @returns `mcp__<server>` for a tool of a server, or undefined.
+ */
+function serverKey(toolName: string): string | undefined {
+  return /^(mcp__.+?)__/.exec(toolName)?.[1]
+}
+
 /** One atomic call dispatched through the Tool-owned keyed slot. */
 const ToolCall = memo(function ToolCall({
   renderSlot, callId, toolName, block, openFile, cwd, home, inspectCall, loadImage, t, children,
@@ -30,6 +39,8 @@ const ToolCall = memo(function ToolCall({
     loadImage,
     inspect: () => { inspectCall(callId) },
   }), [callId, toolName, block, openFile, cwd, home, loadImage, inspectCall])
+  const server = serverKey(toolName)
+  const generic = <GenericToolCard {...owner} t={t} />
   return (
     <div
       className={css.callRow}
@@ -38,7 +49,7 @@ const ToolCall = memo(function ToolCall({
     >
       {renderSlot('tool.call.toolview', owner, {
         entryKey: toolName,
-        fallback: <GenericToolCard {...owner} t={t} />,
+        fallback: server === undefined ? generic : renderSlot('tool.call.toolview', owner, { entryKey: server, fallback: generic }),
       })}
       {children}
     </div>

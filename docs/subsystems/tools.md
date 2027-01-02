@@ -475,6 +475,61 @@ The full presentation field docs live in [`packages/core/tools/src/presentation.
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxmcpmanager--mcpmanagergateway"></a>
+
+### `ctx.mcpManager` — `McpManagerGateway`
+
+Remote-only service managing the profile patch file's MCP rows.
+
+```ts cordis-catalog
+/**
+ * Offer the model a server that the calling plugin connects itself. It is
+ * activated per session like the others, and it stays out of the patch file
+ * and of {@link listServers}, because its plugin decides when it exists.
+ * @param server - its name, when to use it, and how to make it ready.
+ * @returns the disposer that withdraws it.
+ * @throws when another plugin already provides a server of that name.
+ */
+provide(server: McpGateServer): () => void
+
+/**
+ * List the MCP rows of this installation's patch file with live tool counts.
+ * @returns the patch path and its rows in file order.
+ */
+@Remote('listServers') async listServers(): Promise<McpManagerSnapshot>
+
+/**
+ * Look for the programs that start MCP servers.
+ * @returns which of them this computer has.
+ */
+@Remote('checkLaunchers') async checkLaunchers(): Promise<McpLaunchers>
+
+/**
+ * Append one server row. With no description a background pass writes one
+ * once the server has connected and registered its tools.
+ * @param input - the server to add.
+ * @returns the new row id, or the reason the request was refused.
+ */
+@Remote('addServer') async addServer(input: McpAddInput): Promise<McpActionResult>
+
+/**
+ * Remove one server row and the private values stored with it; the profile's live reload disconnects the server.
+ * @param input - the row to remove.
+ * @returns the removed row id, or the reason nothing was removed.
+ */
+@Remote('removeServer') async removeServer(input: McpRemoveInput): Promise<McpActionResult>
+
+/**
+ * Store a description on a row: the given text, or one the model writes from
+ * the server's registered tools.
+ * @param input - the row and optionally the text to store.
+ * @returns the row id, or the reason no description was stored.
+ */
+@Remote('describeServer') async describeServer(input: McpDescribeInput): Promise<McpActionResult>
+```
+
+Source: [`packages/host/mcp-manager/src/index.ts`](../../packages/host/mcp-manager/src/index.ts)
+
 <a id="ctxtools--toolruntime"></a>
 
 ### `ctx.tools` — `ToolRuntime`
