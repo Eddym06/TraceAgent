@@ -222,7 +222,8 @@ describe('ExtensionsPanel', () => {
     [new Error('offline'), 'offline'],
     ['gone', 'gone'],
   ])('shows why the Host refused a press', async (reason, text) => {
-    const { showWorkbench } = await page(installed, { open: () => Promise.reject(reason as Error) })
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a rejected Remote may carry any value.
+    const { showWorkbench } = await page(installed, { open: () => Promise.reject(reason) })
     await press('Open')
     expect(screen.getByRole('alert').textContent).toBe(text)
     expect(showWorkbench).not.toHaveBeenCalled()
@@ -291,7 +292,8 @@ describe('Workbench', () => {
     [new Error('offline'), 'offline'],
     ['gone', 'gone'],
   ])('shows why the Host refused to open it', async (reason, text) => {
-    await tab({ ...installed, problem: { code: 'start', detail: '' } }, { open: () => Promise.reject(reason as Error) })
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a rejected Remote may carry any value.
+    await tab({ ...installed, problem: { code: 'start', detail: '' } }, { open: () => Promise.reject(reason) })
     expect(screen.getByRole('status').textContent).toBe(en['ext.problem.start'])
     await press('Open')
     expect(screen.getByRole('alert').textContent).toBe(text)

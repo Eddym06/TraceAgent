@@ -324,7 +324,7 @@ describe('extensionManager', () => {
         before: async (computer, port) => { (await computer.open(port)).instructions = undefined },
       })
       let failures = 2
-      const { provide } = ctx.mcpManager
+      const provide = ctx.mcpManager.provide.bind(ctx.mcpManager)
       vi.spyOn(ctx.mcpManager, 'provide').mockImplementation((server) => {
         if (failures-- > 0) throw new Error('not now')
         return provide(server)

@@ -88,7 +88,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     startTimeoutMs: z.number().min(1).default(180_000),
     releaseCacheMs: z.number().min(0).default(600_000),
     projectCacheMs: z.number().min(0).default(5000),
-  }) as unknown as z<Partial<Config>, Config>
+  })
 
   private readonly stateFile: string
   private readonly stop = new AbortController()
@@ -156,6 +156,11 @@ export class ExtensionManagerGateway extends TypertRemoteService {
 
   // ---- What is on this computer ----
 
+  /** Whether the plugin is going away; a method, because it changes while a look waits. */
+  private stopped(): boolean {
+    return this.stop.signal.aborted
+  }
+
   private async load(): Promise<void> {
     try {
       const state = JSON.parse(await readFile(this.stateFile, 'utf8')) as { agent3d?: SavedState }
@@ -206,9 +211,9 @@ export class ExtensionManagerGateway extends TypertRemoteService {
   /** Look at the computer and make the agent's tools, guides, and server notice match what is there. */
   private look(): Promise<void> {
     const turn = this.looks.then(async () => {
-      if (this.stop.signal.aborted) return
+      if (this.stopped()) return
       const [installed, address] = await Promise.all([this.findInstalled(), this.findAddress()])
-      if (this.stop.signal.aborted) return
+      if (this.stopped()) return
       this.installed = installed
       this.address = address
       await this.connect()
