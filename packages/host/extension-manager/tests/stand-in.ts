@@ -63,6 +63,10 @@ export class FakeProgram {
 
   private async answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     if (this.silent) return
+    if (request.url === '/') {
+      response.writeHead(200, { 'content-type': 'text/html' }).end('<h1>Stand-in workbench</h1>')
+      return
+    }
     if (request.url === '/api/health') {
       response.end(this.health ?? JSON.stringify({ ok: true, version: '9.9', plugin_errors: {}, clients: 0 }))
       return

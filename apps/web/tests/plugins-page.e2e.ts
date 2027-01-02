@@ -1,5 +1,5 @@
 /**
- * The Plugins and Extensions pages in the assembled product: a connector with a key is refused by its server, then
+ * The Plugins page in the assembled product: a connector with a key is refused by its server, then
  * connected and disconnected, while the key stays out of the settings file and of the page.
  *
  * The connector's program is a local stand-in for `npx`, and the test mounts the written row itself, because this
@@ -125,8 +125,8 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: plugins page', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 
-  it('explains a sign-in, shows the empty Extensions page, and returns to the conversation', async () => {
-    onTestFailed(() => saveFailureShot(page, 'extensions-page'))
+  it('explains a sign-in, and gives way to the Extensions page and to the conversation', async () => {
+    onTestFailed(() => saveFailureShot(page, 'plugins-page-sign-in'))
     await page.reload({ waitUntil: 'load' })
     await page.getByRole('button', { name: 'Plugins', exact: true }).click()
     await page.getByRole('button', { name: 'Trabajo y notas' }).click()
@@ -136,10 +136,9 @@ describe.skipIf(webSnapshotMode() === 'record')('web e2e: plugins page', () => {
     await picture('25-isla-con-cuenta')
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Extensiones', exact: true }).click()
-    await page.getByText('Aquí todavía no hay nada').waitFor()
-    await picture('26-extensiones')
+    await page.getByRole('heading', { name: 'Extensiones', level: 1 }).waitFor()
     await page.getByRole('button', { name: 'Nueva sesión' }).first().click()
-    await page.getByText('Aquí todavía no hay nada').waitFor({ state: 'detached' })
+    await page.getByRole('heading', { name: 'Extensiones', level: 1 }).waitFor({ state: 'detached' })
 
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.getByRole('button', { name: 'Plugins', exact: true }).click()

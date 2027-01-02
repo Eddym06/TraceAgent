@@ -1,0 +1,5 @@
+# The port of the stand-in program, so that an Agent3D open on this computer does not take part in the test.
+- id: extension-manager
+  config:
+    port: 18231
+    probeMs: 200
