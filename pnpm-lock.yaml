@@ -1047,6 +1047,9 @@ importers:
       '@eddym06/traceagent-host-envylock-manager':
         specifier: workspace:^
         version: link:../../host/envylock-manager
+      '@eddym06/traceagent-host-extension-manager':
+        specifier: workspace:^
+        version: link:../../host/extension-manager
       '@eddym06/traceagent-host-external-agents':
         specifier: workspace:^
         version: link:../../host/external-agents
@@ -2511,6 +2514,9 @@ importers:
       '@eddym06/traceagent-host-envylock-manager':
         specifier: workspace:^
         version: link:../../host/envylock-manager
+      '@eddym06/traceagent-host-extension-manager':
+        specifier: workspace:^
+        version: link:../../host/extension-manager
       '@eddym06/traceagent-host-external-agents':
         specifier: workspace:^
         version: link:../../host/external-agents
@@ -8647,6 +8653,43 @@ importers:
         specifier: workspace:^
         version: link:../../typert/protocol
 
+  packages/host/extension-manager:
+    dependencies:
+      '@eddym06/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@eddym06/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@eddym06/traceagent-atomic-write':
+        specifier: workspace:^
+        version: link:../../util/atomic-write
+      '@eddym06/traceagent-home-paths':
+        specifier: workspace:^
+        version: link:../../util/home-paths
+      '@eddym06/traceagent-host-mcp-manager':
+        specifier: workspace:^
+        version: link:../mcp-manager
+      '@eddym06/traceagent-mcp-client':
+        specifier: workspace:^
+        version: link:../../mcp/mcp-client
+      '@eddym06/traceagent-skill-filesystem':
+        specifier: workspace:^
+        version: link:../../skill/skill-filesystem
+      '@eddym06/traceagent-subprocess':
+        specifier: workspace:^
+        version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+      '@eddym06/traceagent-typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
+
   packages/host/external-agents:
     dependencies:
       '@eddym06/schemastery':
@@ -9672,6 +9715,9 @@ importers:
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@eddym06/traceagent-user-questions':
+        specifier: workspace:^
+        version: link:../../interaction/user-questions
       '@modelcontextprotocol/server-everything':
         specifier: ^2026.7.4
         version: 2026.7.4

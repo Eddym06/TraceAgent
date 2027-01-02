@@ -243,6 +243,11 @@
 
     - id: mcp-manager
       name: '@eddym06/traceagent-host-mcp-manager'
+    # The programs of the Extensions page. An installer file can stand in for the published one while it is tried.
+    - id: extension-manager
+      name: '@eddym06/traceagent-host-extension-manager'
+      config:
+        installer: !!js process.env.TA_AGENT3D_INSTALLER ?? ''
 
     - id: skill-manager
       name: '@eddym06/traceagent-host-skill-manager'

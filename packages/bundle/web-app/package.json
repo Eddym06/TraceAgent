@@ -119,6 +119,7 @@
     "@eddym06/traceagent-client-ui-marketplace": "workspace:^",
     "@eddym06/traceagent-envylock": "workspace:^",
     "@eddym06/traceagent-host-envylock-manager": "workspace:^",
+    "@eddym06/traceagent-host-extension-manager": "workspace:^",
     "@eddym06/traceagent-client-ui-workflow-run": "workspace:^",
     "@eddym06/traceagent-client-ui-workspace": "workspace:^",
     "@eddym06/traceagent-cmdline": "workspace:^",

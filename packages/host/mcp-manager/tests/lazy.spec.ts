@@ -4,14 +4,14 @@ import { createScope } from '@eddym06/traceagent-scope'
 import SystemPrompt from '@eddym06/traceagent-system-prompt'
 import ToolRuntime, { defineContentToolFixture } from '@eddym06/traceagent-tools'
 import { ToolCallId } from '@eddym06/traceagent-llm'
-import { McpSessionGate, serverTools } from '../src/lazy.ts'
+import { McpSessionGate, serverTools, type McpGateServer } from '../src/lazy.ts'
 import type { McpServerRow } from '../src/types.ts'
 
 const row = (serverName: string, description: string): McpServerRow => ({
   id: `mcp-${serverName}`, serverName, transport: 'stdio', command: 'x', args: [], url: '', envKeys: [], secretNames: [], problem: '', description, toolCount: 0, toolTokens: 0,
 })
 
-async function harness() {
+async function harness(extra: readonly McpGateServer[] = []) {
   const ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -23,14 +23,14 @@ async function harness() {
   }
   const agent = { id: 'a1', session: { header: { id: 's1' } } } as { id: string; session: unknown; ctx?: Context }
   await ctx.plugin(Object.assign((inner: Context) => { agent.ctx = createScope(inner, agent).ctx }, { inject: ['tools', 'systemPrompt'] }))
-  const rows = [row('fetch', 'Reads web pages.'), row('db', 'Queries the database.')]
+  const rows = [row('fetch', 'Reads web pages.'), row('db', 'Queries the database.'), ...extra]
   await ctx.plugin(Object.assign((inner: Context) => { new McpSessionGate(inner, () => Promise.resolve(rows)) }, { inject: ['tools'] }))
   ;(ctx as unknown as { emit(name: string, payload: unknown): void }).emit('agent/created', { agent })
   const call = (name: string, args: Record<string, unknown> = {}) => ctx.tools.execute({
     callId: ToolCallId(`c-${name}`), name, arguments: args, agent: agent as never, signal: new AbortController().signal,
   })
   const visible = async () => (await ctx.systemPrompt.assemble({ scope: agent })).tools.map(tool => tool.name).sort()
-  return { call, visible }
+  return { ctx, call, visible }
 }
 
 describe('MCP session gate', () => {
@@ -57,5 +57,32 @@ describe('MCP session gate', () => {
     const listed = JSON.stringify((await call('mcp_list')).content)
     expect(listed).toContain('fetch [inactive, 2 tools]: Reads web pages.')
     expect((await call('mcp_use', { server: 'nope' })).isError).toBe(true)
+  })
+
+  it('makes a provided server ready before its activation and adds what it says about itself', async () => {
+    const started: AbortSignal[] = []
+    const { ctx, call, visible } = await harness([{
+      serverName: 'bench', description: 'A bench.',
+      start: (signal) => {
+        started.push(signal)
+        ctx.tools.register(defineContentToolFixture({
+          name: 'mcp__bench__cut', description: 'cut', parameters: {},
+          execute: () => Promise.resolve([{ type: 'text' as const, text: 'cut' }]),
+        }))
+        return Promise.resolve()
+      },
+      instructions: () => 'Measure twice.',
+    }])
+    const used = await call('mcp_use', { server: 'bench' })
+    expect(JSON.stringify(used.content)).toContain('mcp__bench__cut\\n\\nMeasure twice.')
+    expect(started).toHaveLength(1)
+    expect(await visible()).toContain('mcp__bench__cut')
+  })
+
+  it('tells the model why a provided server could not be made ready', async () => {
+    const { call } = await harness([{ serverName: 'bench', description: '', start: () => Promise.reject(new Error('The bench is closed.')) }])
+    const used = await call('mcp_use', { server: 'bench' })
+    expect(used.isError).toBe(true)
+    expect(JSON.stringify(used.content)).toContain('The bench is closed.')
   })
 })

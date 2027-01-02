@@ -38,6 +38,7 @@ const { mockConnect, mockClose, mockListTools, mockCallTool, mockSetNotification
     close = mockClose
     request = mockRequest
     setNotificationHandler = mockSetNotificationHandler
+    getInstructions = (): undefined => undefined
     constructor() { instances.push(this) }
   }
   const instances: MockClient[] = []

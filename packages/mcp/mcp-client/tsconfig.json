@@ -37,6 +37,9 @@
     },
     {
       "path": "../../credentials/envylock"
+    },
+    {
+      "path": "../../interaction/user-questions"
     }
   ]
 }

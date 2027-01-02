@@ -50,6 +50,25 @@ const activeServerNames = new WeakMap<object, Set<string>>()
 // ---- Config ----
 
 /**
+ * How a server asks for the user's agreement through its own protocol: a
+ * sensitive call answers with an error, and the caller repeats it with one
+ * argument set once the user has agreed. With this set, the model neither sees
+ * nor can send that argument; the plugin asks the user and repeats the call.
+ */
+export interface ConfirmationConfig {
+  /** Boolean argument that says the user agreed. */
+  argument: string
+  /** `error.code` of the JSON error that asks for it; `error.message` is the question shown. */
+  errorCode: string
+  /** Heading of the question. */
+  header: string
+  /** Label of the answer that allows the call. */
+  allow: string
+  /** Label of the answer that refuses it. */
+  refuse: string
+}
+
+/**
  * When plugin activation completes relative to the first connection:
  * `background` returns at once and the server's tools appear as soon as it has
  * connected, so a slow server never delays startup; `blocking` waits for the
@@ -88,6 +107,8 @@ export interface StdioConfig {
   startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
+  /** The server's own way to ask for the user's agreement; omission passes its tools on unchanged. */
+  confirmation?: ConfirmationConfig
 }
 
 /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
@@ -117,6 +138,8 @@ export interface StreamableHttpConfig {
   startup?: StartupMode
   /** Automatic reconnect policy after a lost connection; omission uses the defaults. */
   reconnect?: ReconnectConfig
+  /** The server's own way to ask for the user's agreement; omission passes its tools on unchanged. */
+  confirmation?: ConfirmationConfig
 }
 
 /** Configuration for one stdio or Streamable HTTP MCP server. */
@@ -135,6 +158,14 @@ const Reconnect: z<ReconnectConfig> = z.object({
   maxAttempts: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(RECONNECT_DEFAULTS.maxAttempts),
 })
 
+const Confirmation: z<ConfirmationConfig | undefined> = z.object({
+  argument: z.string().required(),
+  errorCode: z.string().required(),
+  header: z.string().required(),
+  allow: z.string().required(),
+  refuse: z.string().required(),
+}).default(undefined as unknown as ConfirmationConfig)
+
 const Startup: z<StartupMode | undefined> = z.union([z.const('background'), z.const('blocking')])
 
 const ConnectTimeoutMs = z.number().min(1).max(MAX_TIMER_DELAY_MS).default(DEFAULT_CONNECT_TIMEOUT_MS)
@@ -152,6 +183,7 @@ export const Config = z.union([
     failOnStartupError: z.boolean().default(false),
     startup: Startup,
     reconnect: Reconnect,
+    confirmation: Confirmation,
   }),
   z.object({
     transport: z.const('streamable-http'),
@@ -163,6 +195,7 @@ export const Config = z.union([
     failOnStartupError: z.boolean().default(false),
     startup: Startup,
     reconnect: Reconnect,
+    confirmation: Confirmation,
   }),
 ]) as unknown as z<ConfigInput, Config>
 
