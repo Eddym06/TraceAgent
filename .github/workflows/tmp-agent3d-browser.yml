@@ -1,0 +1,45 @@
+# Temporary: compares one browser test between main and this branch, and
+# pictures the Extensions page. Removed before this branch is merged.
+name: tmp agent3d browser
+on:
+  push:
+    branches: [experimental/agent3d-extension]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: main, ref: c1c29746fdfc563675ba9e45d97a29c15ac3c758, tests: 'apps/web/tests/trajectory-virtualization.e2e.ts apps/web/tests/stats-paged-history.e2e.ts' }
+          - { name: branch, ref: '', tests: 'apps/web/tests/trajectory-virtualization.e2e.ts apps/web/tests/stats-paged-history.e2e.ts apps/web/tests/skill-tool-row.e2e.ts apps/web/tests/bash-abort-row.e2e.ts apps/web/tests/sidebar-right.e2e.ts apps/web/tests/agent3d-extension.e2e.ts' }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @eddym06/traceagent-web-frontend exec playwright install --with-deps chromium
+      - run: pnpm run build
+      - name: Browser tests
+        env:
+          TA_SUBAGENT_PICTURES: ${{ github.workspace }}/.artifacts/pictures
+        run: |
+          status=0
+          pnpm exec vitest run --config vitest.web.config.ts ${{ matrix.tests }} || status=$?
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.name }}
+          path: .artifacts
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
