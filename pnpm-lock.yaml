@@ -8677,18 +8677,27 @@ importers:
       '@eddym06/traceagent-mcp-client':
         specifier: workspace:^
         version: link:../../mcp/mcp-client
+      '@eddym06/traceagent-skill':
+        specifier: workspace:^
+        version: link:../../skill/skill
       '@eddym06/traceagent-skill-filesystem':
         specifier: workspace:^
         version: link:../../skill/skill-filesystem
       '@eddym06/traceagent-subprocess':
         specifier: workspace:^
         version: link:../../subprocess/subprocess
+      '@eddym06/traceagent-system-prompt':
+        specifier: workspace:^
+        version: link:../../core/system-prompt
       '@eddym06/traceagent-tools':
         specifier: workspace:^
         version: link:../../core/tools
       '@eddym06/traceagent-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.12.0
+        version: 1.29.0(zod@4.4.3)
 
   packages/host/external-agents:
     dependencies:

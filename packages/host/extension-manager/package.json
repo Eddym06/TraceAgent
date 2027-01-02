@@ -64,9 +64,12 @@
     "@eddym06/traceagent-home-paths": "workspace:^",
     "@eddym06/traceagent-host-mcp-manager": "workspace:^",
     "@eddym06/traceagent-mcp-client": "workspace:^",
+    "@eddym06/traceagent-skill": "workspace:^",
     "@eddym06/traceagent-skill-filesystem": "workspace:^",
     "@eddym06/traceagent-subprocess": "workspace:^",
+    "@eddym06/traceagent-system-prompt": "workspace:^",
     "@eddym06/traceagent-tools": "workspace:^",
-    "@eddym06/traceagent-typert-protocol": "workspace:^"
+    "@eddym06/traceagent-typert-protocol": "workspace:^",
+    "@modelcontextprotocol/sdk": "^1.12.0"
   }
 }

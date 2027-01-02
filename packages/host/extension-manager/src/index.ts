@@ -9,7 +9,7 @@ import { mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import type { Context } from '@eddym06/cordis'
+import type { Context, Fiber } from '@eddym06/cordis'
 import z from '@eddym06/schemastery'
 import { writeFileAtomic } from '@eddym06/traceagent-atomic-write'
 import { taHomePath } from '@eddym06/traceagent-home-paths'
@@ -66,10 +66,15 @@ interface SavedState {
 const WAIT_STEP_MS = 250
 
 /** What the model reads when it turns on a program that cannot be opened. */
-const MODEL_REASONS: Partial<Record<ExtensionProblemCode, string>> = {
+const MODEL_REASONS: Partial<Record<ExtensionProblemCode | 'busy', string>> = {
   missing: 'Agent3D is closed, and it was not installed from here, so it cannot be opened from here. Ask the user to open it and try again.',
   port: 'Another program is using the address of Agent3D. Ask the user to close it or to open Agent3D again.',
   start: 'Agent3D did not finish opening. Ask the user to look at it, and try again.',
+}
+
+/** What a failure nobody foresaw means for the user, by the action in which it happened. */
+const UNEXPECTED: Record<'downloading' | 'opening' | 'uninstalling', ExtensionProblemCode> = {
+  downloading: 'installer', opening: 'start', uninstalling: 'uninstall',
 }
 
 const NO_COPY: ExtensionQuestionCopy = { header: 'Agent3D', allow: 'Allow', refuse: 'Do not allow' }
@@ -117,12 +122,25 @@ export class ExtensionManagerGateway extends TypertRemoteService {
   private instructions = ''
   /** Why its last connection failed. */
   private connectionProblem = ''
+  /**
+   * Mounts the connection and the guide below this plugin. Built from the
+   * constructor's context: `this.ctx` of a call that arrives through another
+   * context would look their services up in that one.
+   */
+  private readonly mount: {
+    readonly connection: (config: mcpClient.ConfigInput) => Fiber
+    readonly guides: (config: skillFilesystem.Config) => Fiber
+  }
   /** Serializes the looks, which mount and unmount plugins. */
   private looks: Promise<void> = Promise.resolve()
 
   constructor(ctx: Context, private readonly config: Config) {
     super(ctx, 'extensionManager')
     this.stateFile = config.stateFile ?? taHomePath('extensions.json')
+    this.mount = {
+      connection: input => ctx.plugin(mcpClient, input),
+      guides: input => ctx.plugin(skillFilesystem, input),
+    }
     ctx.on('mcp/connection', ({ serverName, status }) => {
       if (serverName !== SERVER_NAME) return
       this.instructions = status.state === 'connected' ? status.instructions ?? '' : this.instructions
@@ -212,8 +230,10 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     this.connection = undefined
     if (wanted === '') return
     this.connectionProblem = ''
-    const fiber = this.ctx.plugin(mcpClient, connectionConfig(wanted, this.saved.copy))
+    const fiber = this.mount.connection(connectionConfig(wanted, this.saved.copy))
     this.connection = { address: wanted, close: async () => { await fiber.dispose() } }
+    // It refuses to start when the user already added a server of this name by hand.
+    await fiber.await().catch((error: unknown) => { this.connectionProblem = (error as Error).message })
   }
 
   private async teach(): Promise<void> {
@@ -222,7 +242,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     await this.guides?.close()
     this.guides = undefined
     if (wanted === '') return
-    const fiber = this.ctx.plugin(skillFilesystem, {
+    const fiber = this.mount.guides({
       providerName: SERVER_NAME, includeDefaultRoots: false, customSkillDirs: [wanted], watch: false,
     })
     this.guides = { directory: wanted, close: async () => { await fiber.dispose() } }
@@ -274,6 +294,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
   /** Make the tools available to a session whose model asked for them. */
   private async startForModel(signal: AbortSignal): Promise<void> {
     await this.ready
+    signal.throwIfAborted()
     if (this.toolCount() > 0) return
     this.begin('opening', work => this.open(work))
     const aborted = new Promise<never>((_resolve, reject) => {
@@ -281,13 +302,14 @@ export class ExtensionManagerGateway extends TypertRemoteService {
     })
     await Promise.race([this.work?.done, aborted])
     if (this.toolCount() > 0) return
-    throw new Error(MODEL_REASONS[this.problem?.code ?? 'start'] ?? `Agent3D is not ready: ${this.problem?.code ?? 'busy'}. Tell the user and try again later.`)
+    const reason = this.problem?.code ?? 'busy'
+    throw new Error(MODEL_REASONS[reason] ?? `Agent3D is not ready: ${reason}. Tell the user and try again later.`)
   }
 
   // ---- Actions of the page ----
 
   /** Start one action unless another is in progress; its result shows in the view. */
-  private begin(phase: ExtensionPhase, action: (signal: AbortSignal) => Promise<void>): void {
+  private begin(phase: keyof typeof UNEXPECTED, action: (signal: AbortSignal) => Promise<void>): void {
     if (this.work !== undefined) return
     const cancel = new AbortController()
     const signal = AbortSignal.any([cancel.signal, this.stop.signal])
@@ -299,7 +321,7 @@ export class ExtensionManagerGateway extends TypertRemoteService {
         ? { code: 'cancelled', detail: '' }
         : error instanceof ExtensionFailure
           ? { code: error.code, detail: error.detail }
-          : { code: phase === 'opening' ? 'start' : phase === 'uninstalling' ? 'uninstall' : 'installer', detail: String(error) }
+          : { code: UNEXPECTED[phase], detail: String(error) }
     }).finally(() => {
       this.activity = null
       this.work = undefined
